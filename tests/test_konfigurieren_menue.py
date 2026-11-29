@@ -17,6 +17,7 @@ import voluptuous as vol
 from eta_heating_ws import config_flow as modul
 from eta_heating_ws.config_flow import ABSCHNITTE, FOLGESCHRITTE, _abschnitt_schema, _connection_schema
 from eta_heating_ws.const import (
+    CONF_EIGENE_WERTE,
     CONF_FEHLENDE_AUSBLENDEN,
     CONF_FREMDERZEUGER_ENTITAET,
     CONF_FREMDERZEUGER_FREIGEBEN_NACH,
@@ -90,6 +91,7 @@ ALLES = {
     CONF_WEITERE_INTERVALL: 120,
     CONF_ZUORDNUNGEN: {"kessel_druck": "/40/10021/0/0/12006"},
     CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET,
+    CONF_EIGENE_WERTE: {"kessel": ["sensor.eta_heizung_kessel_volllaststunden"], "hk1": []},
 }
 """Eine Einrichtung, in der jeder Schritt von Konfigurieren etwas gespeichert hat.
 

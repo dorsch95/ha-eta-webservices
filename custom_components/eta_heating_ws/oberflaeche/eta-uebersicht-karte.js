@@ -30,10 +30,18 @@ const TEXTE = {
     feld_ansicht: "Ansicht",
     feld_anlage: "Anlage",
     feld_reihenfolge: "Reihenfolge der Teile",
-    feld_eigene: "Eigene Werte",
-    hilfe_eigene_teil: "Bis zu drei Entitäten, die bei diesem Teil zusätzlich stehen.",
     feld_eigene_im_bild: "Eigene Werte im Anlagenbild",
-    hilfe_eigene_im_bild: "Ohne Auswahl erst beim Antippen des Teils. In den Kacheln und in der Kompaktansicht stehen sie immer da.",
+    hilfe_eigene_im_bild: "Welche Werte das sind, wählst du über das Zahnrad an der Karte. Ohne Auswahl hier erst beim Antippen des Teils. In den Kacheln und in der Kompaktansicht stehen sie immer da.",
+    eigene_werte: "Eigene Werte",
+    eigene_teil: "Teil der Anlage",
+    eigene_dazu: "Wert hinzufügen",
+    eigene_suchen: "Name suchen",
+    eigene_entfernen: "Entfernen",
+    eigene_leer: "Hier steht noch kein eigener Wert.",
+    eigene_voll: "Mehr als drei Werte passen nicht. Entferne erst einen.",
+    eigene_keine_treffer: "Nichts gefunden.",
+    eigene_mehr: "Es gibt weitere Treffer. Tippe mehr vom Namen ein.",
+    eigene_hinweis: "Bis zu drei Werte je Teil, zusätzlich zu den festen. Sie gelten für jede Karte dieser Heizung.",
     eigene_antippen: "Beim Antippen des Teils",
     eigene_immer: "Immer anzeigen",
     hilfe_reihenfolge: "Teile auswählen und in die gewünschte Reihenfolge ziehen. Was fehlt, folgt dahinter wie gewohnt. Im Anlagenbild gilt die Reihenfolge innerhalb einer Spalte.",
@@ -172,10 +180,18 @@ const TEXTE = {
     feld_ansicht: "View",
     feld_anlage: "System",
     feld_reihenfolge: "Order of the parts",
-    feld_eigene: "Own values",
-    hilfe_eigene_teil: "Up to three entities shown additionally with this part.",
     feld_eigene_im_bild: "Own values in the system diagram",
-    hilfe_eigene_im_bild: "Without a choice, only when the part is tapped. In the tiles and in the compact view they are always shown.",
+    hilfe_eigene_im_bild: "You choose the values with the cog on the card. Without a choice here, only when the part is tapped. In the tiles and in the compact view they are always shown.",
+    eigene_werte: "Own values",
+    eigene_teil: "Part of the system",
+    eigene_dazu: "Add a value",
+    eigene_suchen: "Search by name",
+    eigene_entfernen: "Remove",
+    eigene_leer: "No own value here yet.",
+    eigene_voll: "More than three values do not fit. Remove one first.",
+    eigene_keine_treffer: "Nothing found.",
+    eigene_mehr: "There are more matches. Type more of the name.",
+    eigene_hinweis: "Up to three values per part, in addition to the fixed ones. They apply to every card of this heating system.",
     eigene_antippen: "When the part is tapped",
     eigene_immer: "Always show",
     hilfe_reihenfolge: "Pick parts and drag them into the order you want. Anything left out follows as usual. In the system diagram the order applies within a column.",
@@ -444,6 +460,15 @@ const STIL = `
   .eta-hinweis { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--flaeche); color: var(--text); font-size: 13px; line-height: 1.45; }
   .eta-hinweis b { font-weight: 600; }
   .eta-fehler { margin: 0; color: var(--error-color, #c62828); font-size: 13px; }
+  .eta-formular label[hidden] { display: none; }
+  .eta-wahlliste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .eta-wahl, .eta-treffer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 6px 4px 12px; border: 0; border-radius: 12px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 14px; text-align: left; }
+  .eta-treffer { width: 100%; padding-right: 12px; cursor: pointer; }
+  .eta-treffer:focus-visible { outline: 2px solid var(--akzent); }
+  .eta-wahl > span, .eta-treffer > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
+  .eta-wahl b, .eta-treffer b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eta-wahl small, .eta-treffer small { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eta-treffer .eta-icon { color: var(--text-2); }
   .eta-formular-knoepfe { display: flex; justify-content: flex-end; gap: 8px; }
   .eta-formular-knoepfe button { min-height: 44px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
   .eta-formular-knoepfe button[type="submit"] { background: var(--akzent); color: var(--auf-akzent); }
@@ -800,6 +825,7 @@ const ICON = {
   minus: sym('<path d="M6 12h12"/>'),
   plus: sym('<path d="M12 6v12M6 12h12"/>'),
   zu: sym('<path d="M6 6l12 12M18 6 6 18"/>'),
+  zahnrad: sym('<path d="M10.2 5.5L10.6 3.3L13.4 3.3L13.8 5.5L15.3 6.2L17.2 4.9L19.1 6.8L17.8 8.7L18.5 10.2L20.7 10.6L20.7 13.4L18.5 13.8L17.8 15.3L19.1 17.2L17.2 19.1L15.3 17.8L13.8 18.5L13.4 20.7L10.6 20.7L10.2 18.5L8.7 17.8L6.8 19.1L4.9 17.2L6.2 15.3L5.5 13.8L3.3 13.4L3.3 10.6L5.5 10.2L6.2 8.7L4.9 6.8L6.8 4.9L8.7 6.2z"/><circle cx="12" cy="12" r="2.8"/>'),
   pfeil: sym('<path d="M6 9l6 6 6-6"/>', "eta-pfeil"),
   haken: sym('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   warn: sym('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
@@ -1255,14 +1281,25 @@ function teilName(teil, teile, t) {
 const EIGENE_HOECHSTENS = 3;
 
 /**
- * Unter diesem Namen stehen die eigenen Werte eines Teils in den
- * Einstellungen der Karte: eigene_kessel, eigene_hk1. Flach neben den
- * übrigen Einstellungen und nicht ineinander - ein Feld in einer
- * Gruppe, die es in den Einstellungen noch nicht gibt, bekommt von
- * älteren Oberflächen (Home Assistant 2025.8) einen leeren Wert, an dem
- * die Auswahl der Entitäten scheitert.
+ * Unter diesem Namen standen die eigenen Werte eines Teils in den
+ * Einstellungen der Karte: eigene_kessel, eigene_hk1. So war es in den
+ * Betas zu 0.31.0. Heute wählt man sie über das Zahnrad an der Karte,
+ * gespeichert in der Integration, siehe _eigeneFenster. Was eine Karte
+ * von damals noch trägt, gilt weiter, bis für das Teil etwas
+ * gespeichert ist, siehe _eigeneIds.
  */
 const eigeneFeld = (teilId) => `eigene_${teilId}`;
+
+const TREFFER_HOECHSTENS = 8;
+
+/** Arten von Entitäten, die keinen Wert zeigen - Knöpfe etwa. Sie stehen im Fenster "Eigene Werte" nicht zur Wahl. */
+const OHNE_WERT = ["button", "input_button", "scene", "script", "automation", "update", "event", "tts", "stt", "conversation", "notify", "zone"];
+
+/**
+ * Meldet allen Karten der Seite, dass die eigenen Werte neu gespeichert
+ * sind - die übrigen fragen die Integration dann gleich noch einmal.
+ */
+const EIGENE_GEAENDERT = "eta-eigene-werte-geaendert";
 
 /**
  * Wie die Karte den Stand einer Entität zeigt: als Text mit Einheit, dazu
@@ -1303,9 +1340,9 @@ function eigenerName(hass, id, teil) {
 }
 
 /**
- * Die Werte, die der Nutzer in den Einstellungen der Karte zu einem Teil
- * gewählt hat, als Paare aus Name und Wert - höchstens EIGENE_HOECHSTENS.
- * Eine Entität, die es nicht gibt, fehlt.
+ * Die Werte, die der Nutzer zu einem Teil gewählt hat, als Paare aus
+ * Name und Wert - höchstens EIGENE_HOECHSTENS. Eine Entität, die es
+ * nicht gibt, fehlt.
  */
 function eigeneWerte(hass, gewaehlt, teil) {
   if (!Array.isArray(gewaehlt)) return [];
@@ -1594,6 +1631,11 @@ class EtaUebersichtKarte extends HTMLElement {
     this._fensterOffen = false;
     this._druckDaneben = false;
     this._zurueck = () => this._zeitenSchliessen(true);
+    this._neuFragen = (ereignis) => {
+      if (ereignis.detail === this) return;
+      this._gefragt = 0;
+      this._fragen();
+    };
     this._dialog.addEventListener("close", () => this._zeitenSchliessen());
     this._dialog.addEventListener("pointerdown", (ereignis) => {
       this._druckDaneben = ereignis.target === this._dialog;
@@ -1635,10 +1677,10 @@ class EtaUebersichtKarte extends HTMLElement {
    * Die Einstellungen der Karte. Die Anlage steht nur zur Wahl, wenn es
    * mehrere gibt. Die Reihenfolge der Teile lässt sich ziehen, siehe
    * _geordnet. Welches Bild ein Teil zeigt, steht nicht hier, sondern
-   * am Gerät unter Konfiguration - das gilt für alle Karten. Unter
-   * "Eigene Werte" wählt der Nutzer je Teil Entitäten, die dort zusätzlich
-   * stehen, siehe eigeneWerte, und ob das Anlagenbild sie immer zeigt
-   * oder erst, wenn man das Teil antippt.
+   * am Gerät unter Konfiguration - das gilt für alle Karten. Ebenso
+   * die eigenen Werte je Teil: Die wählt man über das Zahnrad an der
+   * Karte, siehe _eigeneFenster. Hier steht nur, ob das Anlagenbild sie
+   * immer zeigt oder erst, wenn man das Teil antippt.
    */
   static async getConfigForm() {
     const t = TEXTE[sprache(document.documentElement.lang)];
@@ -1651,22 +1693,16 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     const auswahl = (name, optionen) => ({ name, selector: { select: { mode: "dropdown", options: optionen } } });
     const teile = [...new Map(anlagen.flatMap((a) => a.teile.map((teil) => [teil.id, { value: teil.id, label: teilName(teil, a.teile, t) }]))).values()];
-    const teilNamen = Object.fromEntries(teile.map((teil) => [eigeneFeld(teil.value), teil.label]));
     return {
       schema: [
         { name: "titel", selector: { text: {} } },
         auswahl("ansicht", ANSICHTEN.map((wert) => ({ value: wert, label: t[`ansicht_${wert}`] }))),
         ...(anlagen.length > 1 ? [auswahl("anlage", anlagen.map((a) => ({ value: a.eintrag, label: a.titel })))] : []),
         ...(teile.length > 1 ? [{ name: "reihenfolge", selector: { select: { multiple: true, reorder: true, options: teile } } }] : []),
-        ...(teile.length
-          ? [
-              { type: "expandable", name: "eigene", flatten: true, title: t.feld_eigene, schema: teile.map((teil) => ({ name: eigeneFeld(teil.value), selector: { entity: { multiple: true } } })) },
-              auswahl("eigene_im_bild", ["antippen", "immer"].map((wert) => ({ value: wert, label: t[`eigene_${wert}`] }))),
-            ]
-          : []),
+        auswahl("eigene_im_bild", ["antippen", "immer"].map((wert) => ({ value: wert, label: t[`eigene_${wert}`] }))),
       ],
-      computeLabel: (feld) => teilNamen[feld.name] || t[`feld_${feld.name}`],
-      computeHelper: (feld) => (feld.name in teilNamen ? t.hilfe_eigene_teil : t[`hilfe_${feld.name}`]),
+      computeLabel: (feld) => t[`feld_${feld.name}`],
+      computeHelper: (feld) => t[`hilfe_${feld.name}`],
     };
   }
 
@@ -1702,10 +1738,12 @@ class EtaUebersichtKarte extends HTMLElement {
 
   connectedCallback() {
     this._beobachter.observe(this._wurzel);
+    window.addEventListener(EIGENE_GEAENDERT, this._neuFragen);
   }
 
   /** Ein Raum Soll, das noch auf seine Pause wartet, geht vorher noch an die Anlage. */
   disconnectedCallback() {
+    window.removeEventListener(EIGENE_GEAENDERT, this._neuFragen);
     this._beobachter.disconnect();
     this._zeitenSchliessen();
     Object.keys(this._sollTakt).forEach((ziel) => this._sollSenden(ziel));
@@ -1813,11 +1851,22 @@ class EtaUebersichtKarte extends HTMLElement {
     this._leitungen(false);
   }
 
-  /** Die Entitäten, die der Nutzer in den Einstellungen der Karte zu den Teilen gewählt hat. */
+  /**
+   * Die Entitäten, die bei einem Teil zusätzlich stehen. Gilt, was über
+   * das Zahnrad gewählt und in der Integration gespeichert ist - auch
+   * eine leere Auswahl. Nur wo dort zu einem Teil nichts steht, gilt
+   * noch, was eine Karte aus der Zeit der Betas in ihren eigenen
+   * Einstellungen trägt.
+   */
+  _eigeneIds(teilId) {
+    const gespeichert = this._struktur?.eigene?.[teilId];
+    const ids = Array.isArray(gespeichert) ? gespeichert : this._konfig[eigeneFeld(teilId)];
+    return Array.isArray(ids) ? ids.slice(0, EIGENE_HOECHSTENS) : [];
+  }
+
+  /** Die Entitäten, die der Nutzer zu den Teilen gewählt hat. */
   _gewaehlteIds() {
-    return Object.entries(this._konfig)
-      .filter(([name, ids]) => name.startsWith(eigeneFeld("")) && Array.isArray(ids))
-      .flatMap(([, ids]) => ids.slice(0, EIGENE_HOECHSTENS));
+    return (this._struktur?.teile || []).flatMap((teil) => this._eigeneIds(teil.id));
   }
 
   _html() {
@@ -1826,7 +1875,7 @@ class EtaUebersichtKarte extends HTMLElement {
     if (!this._struktur.entitaeten) return `<div class="eta"><div class="eta-meldung">${e(this._struktur.fehlt ? t.anlage_fehlt : t.keine_anlage)}</div></div>`;
     const fussboden = Array.isArray(this._konfig.fussboden) ? this._konfig.fussboden : [];
     const anlage = this._geordnet(anlageLesen(this._hass, this._struktur, t, fussboden));
-    for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._konfig[eigeneFeld(teil.id)], teil);
+    for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil);
     const inhalt = this._ansicht === "anlagenbild" ? this._bild(anlage) : this._ansicht === "kompakt" ? this._kompakt(anlage) : this._kacheln(anlage);
     return `<div class="eta" ${anlage.ruhe ? "data-ruhe" : ""}>${DEFS}${inhalt}</div>`;
   }
@@ -1862,6 +1911,17 @@ class EtaUebersichtKarte extends HTMLElement {
   _zeitKnopf(teil) {
     if (!teil.programme?.length) return "";
     return `<button type="button" class="eta-rund eta-zeit" data-aktion="zeiten" data-teil="${e(teil.id)}" title="${e(this._t.zeiten)}" aria-label="${e(this._t.zeiten)}: ${e(teil.name)}">${ICON.uhr}</button>`;
+  }
+
+  /**
+   * Das Zahnrad im Kopf der Karte öffnet das Fenster "Eigene Werte",
+   * siehe _eigeneFenster. Nur für Administratoren: Die Auswahl gilt für
+   * jede Karte dieser Anlage.
+   */
+  _einstellKnopf() {
+    if (!this._hass?.user?.is_admin || !this._struktur?.teile?.length) return "";
+    const name = this._t.eigene_werte;
+    return `<button type="button" class="eta-rund eta-zeit" data-aktion="eigene-werte" title="${e(name)}" aria-label="${e(name)}">${ICON.zahnrad}</button>`;
   }
 
   /** Die Knöpfe am Namen eines Teils: die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
@@ -1925,7 +1985,7 @@ class EtaUebersichtKarte extends HTMLElement {
     if (anlage.aussen) chips.push(`<button type="button" class="eta-chip" data-info="${e(anlage.aussen.id)}">${ICON.thermo}${e(t.aussen)} ${e(anlage.aussen.text)}</button>`);
     if (kessel?.zustand) chips.push(`<button type="button" class="eta-chip" data-info="${e(kessel.zustand.id)}"><i class="eta-punkt" ${kessel.bild !== "aus" && kessel.bild !== "stoerung" ? "data-an" : ""}></i>${e(t.kessel)}: ${e(kessel.zustand.text)}</button>`);
     if (anlage.fehler) chips.push(`<button type="button" class="eta-chip" ${anlage.stoerung ? 'data-art="stoer"' : ""} data-info="${e(anlage.fehler)}">${anlage.stoerung ? ICON.warn : ICON.haken}${e(anlage.stoerung ? t.stoerung : t.keine_stoerung)}</button>`);
-    return `<div class="eta-kopf">${titel ? `<h2 class="eta-titel">${e(titel)}</h2>` : "<span></span>"}<div class="eta-chips">${chips.join("")}</div></div>${this._banner(anlage)}`;
+    return `<div class="eta-kopf">${titel ? `<h2 class="eta-titel">${e(titel)}</h2>` : "<span></span>"}<div class="eta-chips">${chips.join("")}${this._einstellKnopf()}</div></div>${this._banner(anlage)}`;
   }
 
   /** Steht eine Störung an, nennt die Karte die Meldungen der Anlage - höchstens drei, dann die Zahl der übrigen. */
@@ -2346,7 +2406,7 @@ class EtaUebersichtKarte extends HTMLElement {
       : "";
     return `<section class="eta-kachel eta-kompakt" data-zustand="${kessel ? kessel.bild : "aus"}">
       ${this._banner(anlage)}
-      <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}</header>
+      <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}${this._einstellKnopf()}</header>
       ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${this._info(kessel.temperatur)}>${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "))}</div>` : ""}${pufferTeil}</div>` : ""}
       <div class="eta-liste">${liste}</div>
       ${this._bedienung(kessel, anlage)}
@@ -2448,6 +2508,135 @@ class EtaUebersichtKarte extends HTMLElement {
     window.addEventListener("popstate", this._zurueck);
   }
 
+  /** Fehlerzeile und die Knöpfe Abbrechen und Absenden am Fuß eines Fensters der Karte. */
+  _formularKnoepfe(text) {
+    return `<p class="eta-fehler" role="alert" hidden></p><div class="eta-formular-knoepfe"><button type="button" data-aktion="dialog-zu">${e(this._t.abbrechen)}</button><button type="submit">${e(text)}</button></div>`;
+  }
+
+  /**
+   * Führt aus, was ein Fenster der Karte beim Absenden tut. Solange das
+   * läuft, sind die Knöpfe gesperrt. Klappt es, schließt das Fenster;
+   * sonst bleibt es offen und nennt den Grund.
+   */
+  async _formularAusfuehren(formular, arbeit) {
+    const t = this._t;
+    const fehler = formular.querySelector(".eta-fehler"), knopf = formular.querySelector('button[type="submit"]'), zurueck = formular.querySelector('[data-aktion="dialog-zu"]');
+    const beschriftung = knopf.textContent;
+    knopf.disabled = true;
+    zurueck.disabled = true;
+    knopf.textContent = t.speichert;
+    fehler.hidden = true;
+    try {
+      await arbeit();
+      if (formular.isConnected) this._zeitenSchliessen();
+    } catch (grund) {
+      fehler.textContent = `${t.nicht_gespeichert}: ${grund?.message || grund}`;
+      fehler.hidden = false;
+    } finally {
+      knopf.disabled = false;
+      zurueck.disabled = false;
+      knopf.textContent = beschriftung;
+    }
+  }
+
+  /**
+   * Das Fenster "Eigene Werte" hinter dem Zahnrad. Der Nutzer wählt ein
+   * Teil der Anlage und dazu bis zu EIGENE_HOECHSTENS Entitäten, die die
+   * Karte dort zusätzlich zeigt. Vorgeschlagen werden die Entitäten
+   * dieser Anlage, zuerst die mit dem Namen des Teils; die Suche findet
+   * jede Entität von Home Assistant, die einen Wert zeigt, siehe
+   * OHNE_WERT - auch die einer zweiten Heizung. Heißen zwei Zeilen
+   * gleich, steht der Name der Entität dabei. Gespeichert wird die
+   * Auswahl aller Teile auf einmal in der Integration - so gilt sie für
+   * jede Karte dieser Anlage, und niemand muss dafür das Dashboard
+   * bearbeiten.
+   */
+  _eigeneFenster() {
+    if (this._fensterOffen || !this._struktur?.teile?.length || !this._hass) return;
+    const t = this._t;
+    const hass = this._hass;
+    const teile = this._struktur.teile.map((teil) => ({ id: teil.id, name: teilName(teil, this._struktur.teile, t), block: teil.block }));
+    const auswahl = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneIds(teil.id)]));
+    const name = (id) => hass.states[id]?.attributes.friendly_name || id;
+    const wert = (id) => wertVon(hass, hass.states[id])?.text || "";
+    const unsere = (id) => {
+      const eingetragen = hass.entities?.[id];
+      if (eingetragen?.platform !== "eta_heating_ws") return false;
+      const anlagen = hass.devices?.[eingetragen.device_id]?.config_entries;
+      return !Array.isArray(anlagen) || anlagen.includes(this._struktur.eintrag);
+    };
+    const zeile = (id, doppelt) => `<span><b>${e(name(id))}</b><small>${e([wert(id), doppelt.has(name(id)) ? id : ""].filter(Boolean).join(" · ") || id)}</small></span>`;
+    const formular = document.createElement("form");
+    formular.className = "eta-formular";
+    formular.innerHTML =
+      `<label><span>${e(t.eigene_teil)}</span><span class="eta-eingabe"><select name="teil">${teile.map((teil) => `<option value="${e(teil.id)}">${e(teil.name)}</option>`).join("")}</select></span></label>` +
+      `<div class="eta-wahlliste" data-gewaehlt></div>` +
+      `<label data-suche><span>${e(t.eigene_dazu)}</span><span class="eta-eingabe"><input type="search" name="suche" placeholder="${e(t.eigene_suchen)}" autocomplete="off" enterkeyhint="search"></span></label>` +
+      `<div class="eta-wahlliste" data-treffer></div>` +
+      `<p class="eta-hinweis">${e(t.eigene_hinweis)}</p>` +
+      this._formularKnoepfe(t.speichern);
+    const suche = formular.elements.suche;
+    const gewaehlt = formular.querySelector("[data-gewaehlt]"), treffer = formular.querySelector("[data-treffer]");
+    const treffen = (teil, ids) => {
+      const worte = suche.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const rang = (id) => (unsere(id) ? 0 : 2) + ([teil.name, teil.block].some((davor) => davor && name(id).includes(davor)) ? 0 : 1);
+      return Object.keys(hass.states)
+        .filter((id) => !ids.includes(id) && !OHNE_WERT.includes(id.split(".")[0]) && (worte.length ? worte.every((wort) => `${name(id)} ${id}`.toLowerCase().includes(wort)) : unsere(id)))
+        .sort((a, b) => rang(a) - rang(b) || name(a).localeCompare(name(b), this._sprache || "de"));
+    };
+    const zeichnen = () => {
+      const teil = teile.find((x) => x.id === formular.elements.teil.value) || teile[0];
+      const ids = auswahl[teil.id];
+      const voll = ids.length >= EIGENE_HOECHSTENS;
+      const alle = voll ? [] : treffen(teil, ids);
+      const gezeigt = [...ids, ...alle.slice(0, TREFFER_HOECHSTENS)].map(name);
+      const doppelt = new Set(gezeigt.filter((x, i) => gezeigt.indexOf(x) !== i));
+      gewaehlt.innerHTML = ids.length
+        ? ids.map((id) => `<div class="eta-wahl">${zeile(id, doppelt)}<button type="button" class="eta-rund eta-zeit" data-weg="${e(id)}" title="${e(t.eigene_entfernen)}" aria-label="${e(t.eigene_entfernen)}: ${e(name(id))}">${ICON.zu}</button></div>`).join("")
+        : `<span class="eta-neben">${e(t.eigene_leer)}</span>`;
+      formular.querySelector("[data-suche]").hidden = voll;
+      if (voll) {
+        treffer.innerHTML = `<span class="eta-neben">${e(t.eigene_voll)}</span>`;
+        return;
+      }
+      treffer.innerHTML =
+        (alle.length ? alle.slice(0, TREFFER_HOECHSTENS).map((id) => `<button type="button" class="eta-treffer" data-dazu="${e(id)}">${zeile(id, doppelt)}${ICON.plus}</button>`).join("") : `<span class="eta-neben">${e(t.eigene_keine_treffer)}</span>`) +
+        (alle.length > TREFFER_HOECHSTENS ? `<span class="eta-neben">${e(t.eigene_mehr)}</span>` : "");
+    };
+    formular.elements.teil.addEventListener("change", () => {
+      suche.value = "";
+      zeichnen();
+    });
+    suche.addEventListener("input", zeichnen);
+    suche.addEventListener("keydown", (ereignis) => {
+      if (ereignis.key === "Enter") ereignis.preventDefault();
+    });
+    formular.addEventListener("click", (ereignis) => {
+      const knopf = ereignis.target.closest?.("[data-weg], [data-dazu]");
+      if (!knopf) return;
+      const ids = auswahl[formular.elements.teil.value];
+      if (knopf.dataset.weg) {
+        ids.splice(ids.indexOf(knopf.dataset.weg), 1);
+      } else if (ids.length < EIGENE_HOECHSTENS && !ids.includes(knopf.dataset.dazu)) {
+        ids.push(knopf.dataset.dazu);
+        suche.value = "";
+      }
+      zeichnen();
+    });
+    formular.addEventListener("submit", (ereignis) => {
+      ereignis.preventDefault();
+      this._formularAusfuehren(formular, async () => {
+        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl });
+        this._struktur.eigene = antwort?.eigene || auswahl;
+        this._neuZeichnen = true;
+        this._zeichnen();
+        window.dispatchEvent(new CustomEvent(EIGENE_GEAENDERT, { detail: this }));
+      });
+    });
+    zeichnen();
+    this._fensterOeffnen(t.eigene_werte, formular);
+  }
+
   /**
    * Die kleinen Fenster zum Einstellen. "lager-einstellen" zeigt Vorrat
    * und Fassungsvermögen als Zahlenfelder und schreibt, was geändert
@@ -2468,26 +2657,8 @@ class EtaUebersichtKarte extends HTMLElement {
     formular.className = "eta-formular";
     const fehlt = (s) => Boolean(s) && (s.state === "unavailable" || s.state === "unknown");
     const feld = (name, titel, s, wert, einheit, neben = "", zusatz = "") => `<label><span>${e(titel)}</span><span class="eta-eingabe"><input type="number" name="${name}" inputmode="decimal" step="any" ${s ? `min="${e(String(s.attributes.min))}" max="${e(String(s.attributes.max))}" data-ziel="${e(s.entity_id)}"` : ""} value="${wert ?? ""}" data-vorher="${wert ?? ""}" ${fehlt(s) ? "disabled" : ""} ${zusatz}><small>${e(einheit)}</small></span>${fehlt(s) || neben ? `<span class="eta-neben">${e(fehlt(s) ? t.nicht_verfuegbar : neben)}</span>` : ""}</label>`;
-    const knoepfe = (text) => `<p class="eta-fehler" role="alert" hidden></p><div class="eta-formular-knoepfe"><button type="button" data-aktion="dialog-zu">${e(t.abbrechen)}</button><button type="submit">${e(text)}</button></div>`;
-    const ausfuehren = async (arbeit) => {
-      const fehler = formular.querySelector(".eta-fehler"), knopf = formular.querySelector('button[type="submit"]'), zurueck = formular.querySelector('[data-aktion="dialog-zu"]');
-      const beschriftung = knopf.textContent;
-      knopf.disabled = true;
-      zurueck.disabled = true;
-      knopf.textContent = t.speichert;
-      fehler.hidden = true;
-      try {
-        await arbeit();
-        if (formular.isConnected) this._zeitenSchliessen();
-      } catch (grund) {
-        fehler.textContent = `${t.nicht_gespeichert}: ${grund?.message || grund}`;
-        fehler.hidden = false;
-      } finally {
-        knopf.disabled = false;
-        zurueck.disabled = false;
-        knopf.textContent = beschriftung;
-      }
-    };
+    const knoepfe = (text) => this._formularKnoepfe(text);
+    const ausfuehren = (arbeit) => this._formularAusfuehren(formular, arbeit);
     const gestellt = (eingabe) => !eingabe.disabled && eingabe.value !== "" && eingabe.value !== eingabe.dataset.vorher;
 
     if (aktion === "lager-einstellen") {
@@ -2581,6 +2752,10 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "lieferung" || aktion === "lager-einstellen") {
       this._lagerFenster(aktion);
+      return;
+    }
+    if (aktion === "eigene-werte") {
+      this._eigeneFenster();
       return;
     }
     const entitaeten = this._struktur?.entitaeten || {};

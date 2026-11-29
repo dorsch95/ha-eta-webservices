@@ -53,6 +53,7 @@ from .zeitplan import programm_zusammenfassen
 from .const import (
     COMPONENTS,
     CONF_COMPONENTS,
+    CONF_EIGENE_WERTE,
     CONF_ENABLE_ERRORS,
     CONF_ENABLE_SWITCHES,
     CONF_FREMDERZEUGER_ENTITAET,
@@ -1713,7 +1714,8 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
 
         Was das Zahlenfeld "Lager Fassungsvermögen" sich gemerkt hat, steht
         in keinem Formular und bleibt deshalb ausdrücklich erhalten. Ebenso
-        der Pelletpreis aus seinem Zahlenfeld. Ebenso
+        der Pelletpreis aus seinem Zahlenfeld und die eigenen Werte der
+        Karte "ETA Übersicht". Ebenso
         das Puffervolumen eines Puffers, nach dem dieser Durchlauf nicht
         gefragt hat - beim PufferFlex steht es nur im Zahlenfeld. Ebenso
         die eingetragenen Pelletlieferungen, die Sperrtemperatur des
@@ -1749,6 +1751,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             daten = {CONF_LIEFERUNGEN: self._current[CONF_LIEFERUNGEN], **daten}
         for schluessel in (
             CONF_PELLET_PREIS,
+            CONF_EIGENE_WERTE,
             CONF_WEITERE_WERTE,
             CONF_WEITERE_JE_ABFRAGE,
             CONF_WEITERE_INTERVALL,

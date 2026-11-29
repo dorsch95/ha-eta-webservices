@@ -135,6 +135,17 @@ Optionen der Einrichtung, in keinem Formular.
 """
 MAX_LAGER_MAXIMUM = 100000
 
+CONF_EIGENE_WERTE = "eigene_werte"
+"""Je Teil der Anlage die Entitäten, die die Karte "ETA Übersicht" dort zusätzlich zeigt.
+
+Der Nutzer wählt sie über das Zahnrad an der Karte, siehe
+uebersicht.eigene_werte. Sie stehen in den Optionen der Einrichtung und
+gelten damit für jede Karte dieser Anlage - nicht im Dashboard, wo man
+sie nur über "Dashboard bearbeiten" fände.
+"""
+EIGENE_WERTE_HOECHSTENS = 3
+"""So viele eigene Werte zeigt die Karte je Teil."""
+
 CONF_WEITERE_WERTE = "weitere_werte"
 """Die frei aus dem Menübaum gewählten Werte, siehe weitere_werte.py.
 

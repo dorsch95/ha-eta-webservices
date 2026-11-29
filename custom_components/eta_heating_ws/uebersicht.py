@@ -14,21 +14,25 @@ der zweiten ohnehin andere.
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.const import ATTR_RESTORED
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
     COMPONENTS,
+    CONF_EIGENE_WERTE,
     CONF_FREMDERZEUGER_ENTITAET,
     CONF_FREMDERZEUGER_FUEHLER,
     CONF_FREMDERZEUGER_NAME,
     CONF_VERBINDUNGEN,
     DEFAULT_FREMDERZEUGER_NAME,
     DOMAIN,
+    EIGENE_WERTE_HOECHSTENS,
     HEIZKREISE,
     KARTE_UEBERSICHT,
     PUFFER_SPEICHER,
@@ -53,8 +57,9 @@ def karte_adresse() -> str:
 
 @callback
 def async_uebersicht_anmelden(hass: HomeAssistant) -> None:
-    """Meldet den Websocket-Befehl an und lässt jedes Dashboard die Karte laden."""
+    """Meldet die Websocket-Befehle an und lässt jedes Dashboard die Karte laden."""
     websocket_api.async_register_command(hass, _ws_uebersicht)
+    websocket_api.async_register_command(hass, _ws_eigene_werte)
     if "frontend" in hass.config.components:
         add_extra_js_url(hass, karte_adresse())
 
@@ -166,8 +171,28 @@ def entitaeten(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
     return gefunden
 
 
+def eigene_werte(gespeichert: Any) -> dict[str, list[str]]:
+    """Die eigenen Werte der Karte je Teil, bereinigt, siehe CONF_EIGENE_WERTE.
+
+    Je Teil höchstens EIGENE_WERTE_HOECHSTENS Entitäten, keine doppelt.
+    Ein Teil ohne Werte bleibt mit leerer Liste stehen: Das heißt
+    ausdrücklich keine - und nicht, was eine Karte aus der Zeit der Betas
+    noch in ihren eigenen Einstellungen trägt. Was kein Teil einer Anlage
+    sein kann oder keine Entität ist, fällt weg.
+    """
+    if not isinstance(gespeichert, dict):
+        return {}
+    sauber: dict[str, list[str]] = {}
+    for teil, ids in gespeichert.items():
+        if teil not in COMPONENTS or not isinstance(ids, list):
+            continue
+        gueltig = [id_ for id_ in ids if isinstance(id_, str) and valid_entity_id(id_)]
+        sauber[teil] = list(dict.fromkeys(gueltig))[:EIGENE_WERTE_HOECHSTENS]
+    return sauber
+
+
 def anlage(hass: HomeAssistant, eintrag) -> dict:
-    """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, Schreibzugriff.
+    """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, Schreibzugriff, eigene Werte.
 
     vorrat_schreibbar: ob "Lieferung eintragen" den Vorrat an der Anlage
     erhöht - danach richtet sich der Hinweis vor dem OK.
@@ -209,6 +234,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
             for komponente in gezeigt
         ],
         "entitaeten": entitaeten(hass, eintrag.entry_id),
+        "eigene": eigene_werte({**eintrag.data, **eintrag.options}.get(CONF_EIGENE_WERTE)),
     }
 
 
@@ -227,3 +253,41 @@ def _ws_uebersicht(
             ]
         },
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/eigene_werte",
+        vol.Required("eintrag"): str,
+        vol.Required("werte"): {str: [str]},
+    }
+)
+@websocket_api.require_admin
+@callback
+def _ws_eigene_werte(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Speichert, welche Entitäten die Karte bei welchem Teil zusätzlich zeigt.
+
+    Das Zahnrad an der Karte schickt die Auswahl aller Teile auf einmal;
+    sie ersetzt die bisherige. Gespeichert wird in den Optionen der
+    Einrichtung, neu geladen wird dafür nichts - die Karte zeichnet mit
+    der Antwort neu. Nur Administratoren: Wer die Karte bloß ansieht,
+    ändert nicht, was alle sehen.
+    """
+    eintrag = next(
+        (
+            geladen
+            for geladen in hass.config_entries.async_loaded_entries(DOMAIN)
+            if geladen.entry_id == msg["eintrag"]
+        ),
+        None,
+    )
+    if eintrag is None:
+        connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
+        return
+    sauber = eigene_werte(msg["werte"])
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, CONF_EIGENE_WERTE: sauber}
+    )
+    connection.send_result(msg["id"], {"eigene": sauber})

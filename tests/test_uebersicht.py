@@ -9,9 +9,14 @@ fragt der Dialog nach.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
+
+import pytest
+from homeassistant.exceptions import Unauthorized
 
 import eta_heating_ws
-from eta_heating_ws.uebersicht import _ws_uebersicht, karte_adresse
+from eta_heating_ws.const import CONF_EIGENE_WERTE
+from eta_heating_ws.uebersicht import _ws_eigene_werte, _ws_uebersicht, eigene_werte, karte_adresse
 from eta_heating_ws.verbindungen import (
     braucht_auswahl,
     feld,
@@ -317,3 +322,93 @@ def test_karte_liegt_bei_der_integration():
 
     assert ohne_version(karte_adresse()) == "/eta_heating_ws/oberflaeche/eta-uebersicht-karte.js"
     assert (OBERFLAECHE / "eta-uebersicht-karte.js").is_file()
+
+
+VOLLLAST = "sensor.eta_heizung_kessel_volllaststunden"
+UNTEN = "sensor.eta_heizung_warmwassertemperatur_unten"
+
+
+def test_eigene_werte_werden_bereinigt():
+    """Höchstens drei je Teil, keine doppelt, nur Entitäten, nur Teile einer Anlage."""
+    assert eigene_werte(None) == {}
+    assert eigene_werte(["kessel"]) == {}
+    assert eigene_werte(
+        {
+            "kessel": [VOLLLAST, VOLLLAST, "kein name", 7, "sensor.a", "sensor.b", "sensor.c"],
+            "fwm": [],
+            "garage": [UNTEN],
+            "puffer": UNTEN,
+        }
+    ) == {"kessel": [VOLLLAST, "sensor.a", "sensor.b"], "fwm": []}
+
+
+def als_admin(admin: bool = True) -> Verbindung:
+    verbindung = Verbindung()
+    verbindung.user = SimpleNamespace(is_admin=admin)
+    return verbindung
+
+
+async def test_das_zahnrad_der_karte_speichert_die_eigenen_werte_in_der_einrichtung(hass, entry):
+    """Sie gelten dann für jede Karte dieser Anlage - neu geladen wird dafür nichts."""
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    entry.options = {"scan_interval": 45}
+    [vorher] = await uebersicht(hass)
+    assert vorher["eigene"] == {}
+
+    verbindung = als_admin()
+    _ws_eigene_werte(
+        hass,
+        verbindung,
+        {
+            "id": 5,
+            "type": "eta_heating_ws/eigene_werte",
+            "eintrag": "testeintrag",
+            "werte": {"kessel": [VOLLLAST], "fwm": [UNTEN, UNTEN], "hk1": []},
+        },
+    )
+
+    erwartet = {"kessel": [VOLLLAST], "fwm": [UNTEN], "hk1": []}
+    assert verbindung.ergebnisse == [(5, {"eigene": erwartet})]
+    assert entry.options == {"scan_interval": 45, CONF_EIGENE_WERTE: erwartet}, "alles andere bleibt"
+    assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
+    [nachher] = await uebersicht(hass)
+    assert nachher["eigene"] == erwartet
+
+
+async def test_eigene_werte_aendert_nur_ein_administrator(hass, entry):
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+
+    with pytest.raises(Unauthorized):
+        _ws_eigene_werte(
+            hass,
+            als_admin(False),
+            {"id": 5, "type": "eta_heating_ws/eigene_werte", "eintrag": "testeintrag", "werte": {"kessel": [VOLLLAST]}},
+        )
+
+    assert CONF_EIGENE_WERTE not in entry.options
+
+
+async def test_eigene_werte_einer_unbekannten_anlage_werden_abgelehnt(hass, entry):
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    verbindung = als_admin()
+
+    _ws_eigene_werte(
+        hass,
+        verbindung,
+        {"id": 5, "type": "eta_heating_ws/eigene_werte", "eintrag": "andere", "werte": {"kessel": [VOLLLAST]}},
+    )
+
+    assert verbindung.ergebnisse == []
+    assert [(nummer, grund) for nummer, grund, _ in verbindung.fehler] == [(5, "nicht_gefunden")]
+    assert CONF_EIGENE_WERTE not in entry.options
+
+
+def test_der_befehl_nimmt_je_teil_nur_eine_liste_von_namen():
+    schema = _ws_eigene_werte._ws_schema
+
+    with pytest.raises(Exception):
+        schema({"id": 1, "type": "eta_heating_ws/eigene_werte", "eintrag": "x", "werte": {"kessel": VOLLLAST}})
+    assert schema({"id": 1, "type": "eta_heating_ws/eigene_werte", "eintrag": "x", "werte": {"kessel": [VOLLLAST]}})

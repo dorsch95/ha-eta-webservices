@@ -198,6 +198,7 @@ async def test_grafiken_werden_aus_der_integration_ausgeliefert():
         "eta_heating_ws/zeitprogramme",
         "eta_heating_ws/zeitprogramm_setzen",
         "eta_heating_ws/uebersicht",
+        "eta_heating_ws/eigene_werte",
     }
 
 
