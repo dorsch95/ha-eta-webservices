@@ -118,7 +118,6 @@ const TEXTE = {
     solar: "Solar",
     leistung: "Leistung",
     kollektor: "Kollektor",
-    kollektorpumpe: "Kollektorpumpe",
     ertrag_heute: "Ertrag heute",
     heute: "Heute",
     liefert: "Liefert",
@@ -269,7 +268,6 @@ const TEXTE = {
     solar: "Solar",
     leistung: "Power",
     kollektor: "Collector",
-    kollektorpumpe: "Collector pump",
     ertrag_heute: "Yield today",
     heute: "Today",
     liefert: "Delivering",
@@ -1524,6 +1522,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
      * Kollektor und Ertrag wie beim PV-Heizmodul, ohne sie der Zustand in
      * den Worten der Anlage wie bei der Fremdwärme. Eine Leistung, die
      * nichts meldet, während der Kollektor einen Wert hat, zählt nicht.
+     * Die Pumpe selbst hat keine Zeile in der Kachel: Wer sie sehen will,
+     * wählt sie über das Zahnrad als eigenen Wert.
      */
     solar() {
       const pumpe = wert("solar_pumpe"), zustand = wert("solar_zustand");
@@ -2175,7 +2175,7 @@ class EtaUebersichtKarte extends HTMLElement {
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
       solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.ruht), s.aktiv, s.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
-        ${this._zeilen([[t.kollektorpumpe, s.pumpe], [t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
+        ${this._zeilen([[t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
       pvm: (p) => kachel(p, p.aktiv ? "data-aktiv" : "", this._chip(p.zustand?.text || (p.aktiv ? t.heizt : t.ruht), p.aktiv), `
         <div class="eta-buehne" ${this._info(p.leistung)}>${this._figur(pvmBild(), 132)}${this._haupt(t.heizstab, p.leistung)}</div>
         ${this._zeilen([[t.speicher_oben, p.oben], [t.ertrag_heute, p.heute]], p)}`),
