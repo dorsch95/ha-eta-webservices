@@ -710,6 +710,44 @@ async def test_solar_ohne_waermemengenmessung(hass, entry, menu_xml):
         assert by_name[name].state_class is None, name
 
 
+async def test_solar_nennt_zustand_und_kollektorpumpe(hass, entry):
+    """Zustand und Kollektorpumpe stehen in den Worten der Anlage da (Issue 13)."""
+    hass.session.texte["/120/10221/0/0/12183"] = "Kollektortemperatur zu niedrig"
+    hass.session.texte["/120/10221/0/11142/2001"] = "Aus"
+    entry.data["components"] = ["kessel", "solar"]
+    coordinator, by_name = await setup_integration(hass, entry)
+
+    assert by_name["Solar Zustand"].native_value == "Kollektortemperatur zu niedrig"
+    assert by_name["Solar Kollektorpumpe"].native_value == "Aus"
+    assert coordinator.sensor_defs["solar_pumpe"]["uri"] == "/120/10221/0/11142/2001"
+
+
+async def test_solar_ohne_zustand_und_pumpe_bekommt_dafuer_keine_entitaet(hass, entry, menu_xml):
+    """Führt die Anlage beides nicht, entsteht auch keine Entität mit "-"."""
+    zweige = (
+        '<object uri="/120/10221/0/0/10991" name="Ausgänge">\n'
+        '<object uri="/120/10221/0/11142/0" name="Kollektorpumpe">\n'
+        '<object uri="/120/10221/0/11142/2001" name="Anforderung"/>\n'
+        '<object uri="/120/10221/0/11142/2002" name="Zustand"/>\n'
+        "</object>\n"
+        "</object>\n"
+        '<object uri="/120/10221/0/0/19408" name="Solaranlage">\n'
+        '<object uri="/120/10221/0/0/12183" name="Solar-Zustand detailliert"/>\n'
+        '<object uri="/120/10221/0/0/12278" name="Kollektorpumpe">\n'
+        '<object uri="/120/10221/0/0/12186" name="Soll Differenz Kollektor"/>\n'
+        "</object>\n"
+        "</object>\n"
+    )
+    assert zweige in menu_xml
+    hass.session.menu = menu_xml.replace(zweige, "")
+    entry.data["components"] = ["kessel", "solar"]
+    _, by_name = await setup_integration(hass, entry)
+
+    assert "Solar Kollektortemperatur" in by_name
+    assert "Solar Zustand" not in by_name
+    assert "Solar Kollektorpumpe" not in by_name
+
+
 async def test_pv_heizmodul_entsteht_nur_bei_angekreuzter_komponente(hass, entry):
     _, by_name = await setup_integration(hass, entry)
     assert not [name for name in by_name if "PV-Heizmodul" in name]

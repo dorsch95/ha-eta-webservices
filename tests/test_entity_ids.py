@@ -132,7 +132,9 @@ ERWARTETE_IDS = {
     "solar_ertrag_heute": "sensor.eta_heizung_solar_ertrag_heute",
     "solar_kollektor": "sensor.eta_heizung_solar_kollektortemperatur",
     "solar_leistung": "sensor.eta_heizung_solar_leistung",
+    "solar_pumpe": "sensor.eta_heizung_solar_kollektorpumpe",
     "solar_waermemenge": "sensor.eta_heizung_solar_warmemenge",
+    "solar_zustand": "sensor.eta_heizung_solar_zustand",
     **{
         f"puffer{n}_{teil}": f"sensor.eta_heizung_puffer_{n}_{endung}"
         for n in range(4, 9)

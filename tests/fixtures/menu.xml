@@ -182,6 +182,18 @@
 <object uri="/120/10221/0/0/10990" name="Eingänge">
 <object uri="/120/10221/0/11139/0" name="Kollektor"/>
 </object>
+<object uri="/120/10221/0/0/10991" name="Ausgänge">
+<object uri="/120/10221/0/11142/0" name="Kollektorpumpe">
+<object uri="/120/10221/0/11142/2001" name="Anforderung"/>
+<object uri="/120/10221/0/11142/2002" name="Zustand"/>
+</object>
+</object>
+<object uri="/120/10221/0/0/19408" name="Solaranlage">
+<object uri="/120/10221/0/0/12183" name="Solar-Zustand detailliert"/>
+<object uri="/120/10221/0/0/12278" name="Kollektorpumpe">
+<object uri="/120/10221/0/0/12186" name="Soll Differenz Kollektor"/>
+</object>
+</object>
 <object uri="/120/10221/0/0/12379" name="Leistung">
 <object uri="/120/10221/0/0/12349" name="Wärmemenge"/>
 <object uri="/120/10221/0/0/12350" name="Ertrag heute"/>

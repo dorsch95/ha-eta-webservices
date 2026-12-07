@@ -118,6 +118,7 @@ const TEXTE = {
     solar: "Solar",
     leistung: "Leistung",
     kollektor: "Kollektor",
+    kollektorpumpe: "Kollektorpumpe",
     ertrag_heute: "Ertrag heute",
     heute: "Heute",
     liefert: "Liefert",
@@ -268,6 +269,7 @@ const TEXTE = {
     solar: "Solar",
     leistung: "Power",
     kollektor: "Collector",
+    kollektorpumpe: "Collector pump",
     ertrag_heute: "Yield today",
     heute: "Today",
     liefert: "Delivering",
@@ -369,6 +371,14 @@ const OHNE_FLUSS = ["Aus", "-", "", "unavailable", "unknown"];
  */
 const FREMDWAERME_HEIZT = ["Heizen", "Übertemperatur"];
 const FREMDWAERME_STOERUNG = "Störung";
+/**
+ * So nennt eine Solaranlage, dass sie Wärme liefert: "In Betrieb" und
+ * "Nachlauf" führt eine echte Anlage unter ihren möglichen Zuständen,
+ * "Laden" zeigt das Display einer anderen (Issue 13). Gefragt wird das
+ * nur an Anlagen, die weder ihre Kollektorpumpe noch eine Leistung melden.
+ */
+const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
+const SOLAR_STOERUNG = "Störung";
 const LAGER_FOERDERT = "Fördern";
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];
@@ -1505,9 +1515,32 @@ function anlageLesen(hass, struktur, t, fussboden) {
         preis: wert("pellet_preis"),
       };
     },
+    /**
+     * Ob die Solaranlage liefert, sagt ihre Kollektorpumpe. Ohne sie
+     * zählt die Leistung, die es nur mit Wärmemengenmessung gibt, und
+     * ohne beide der Zustand, siehe SOLAR_LIEFERT. haupt ist der große
+     * Wert: die Leistung, ohne Wärmemengenmessung die Kollektortemperatur.
+     * neben steht in Anlagenbild und Kompaktansicht darunter: mit Leistung
+     * Kollektor und Ertrag wie beim PV-Heizmodul, ohne sie der Zustand in
+     * den Worten der Anlage wie bei der Fremdwärme. Eine Leistung, die
+     * nichts meldet, während der Kollektor einen Wert hat, zählt nicht.
+     */
     solar() {
-      const leistung = wert("solar_leistung");
-      return { leistung, aktiv: ueber(leistung), kollektor: wert("solar_kollektor"), heute: wert("solar_ertrag_heute") };
+      const pumpe = wert("solar_pumpe"), zustand = wert("solar_zustand");
+      const kollektor = wert("solar_kollektor"), heute = wert("solar_ertrag_heute");
+      const stumm = (w) => !w || w.roh === "";
+      const leistung = [wert("solar_leistung")].find((w) => w && (!stumm(w) || stumm(kollektor))) || null;
+      return {
+        leistung,
+        pumpe,
+        zustand,
+        kollektor,
+        haupt: leistung || kollektor,
+        aktiv: pumpe ? an(pumpe) : leistung ? ueber(leistung) : SOLAR_LIEFERT.includes(zustand?.roh),
+        stoerung: zustand?.roh === SOLAR_STOERUNG,
+        heute,
+        neben: [!leistung && zustand ? zustand.text : "", leistung && kollektor ? `${t.kollektor} ${kollektor.text}` : "", heute ? `${t.heute} ${heute.text}` : ""].filter(Boolean).join(" · "),
+      };
     },
     pvm() {
       const leistung = wert("pvm_heizstab");
@@ -2140,9 +2173,9 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(lagerBild(l.anteil ?? 0), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
-      solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.aktiv ? t.liefert : t.ruht, s.aktiv), `
-        <div class="eta-buehne" ${this._info(s.leistung)}>${this._figur(solarBild(), 132)}${this._haupt(t.leistung, s.leistung)}</div>
-        ${this._zeilen([[t.kollektor, s.kollektor], [t.ertrag_heute, s.heute]], s)}`),
+      solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.ruht), s.aktiv, s.stoerung ? "stoer" : ""), `
+        <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
+        ${this._zeilen([[t.kollektorpumpe, s.pumpe], [t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
       pvm: (p) => kachel(p, p.aktiv ? "data-aktiv" : "", this._chip(p.zustand?.text || (p.aktiv ? t.heizt : t.ruht), p.aktiv), `
         <div class="eta-buehne" ${this._info(p.leistung)}>${this._figur(pvmBild(), 132)}${this._haupt(t.heizstab, p.leistung)}</div>
         ${this._zeilen([[t.speicher_oben, p.oben], [t.ertrag_heute, p.heute]], p)}`),
@@ -2218,7 +2251,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
       kessel: (k) => station(k, "", `data-zustand="${k.bild}" ${k.bild === "flamme" ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, [k.gesperrt ? t.gesperrt : "", k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · "))),
-      solar: (s, frei) => station(s, `quer links ${frei ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.leistung), this._figur(solarBild(), 92), schild(s, s.leistung, [s.kollektor ? `${t.kollektor} ${s.kollektor.text}` : "", s.heute ? `${t.heute} ${s.heute.text}` : ""].filter(Boolean).join(" · "))),
+      solar: (s, frei) => station(s, `quer links ${frei ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
       pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
       partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(abscheiderBild(a.netzteile, a.bauform), 66), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
       brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.temperatur || b.anforderung), this._figur(b.erzeuger.bild(), 72), schild(b, b.temperatur, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "")),
@@ -2383,7 +2416,7 @@ class EtaUebersichtKarte extends HTMLElement {
         return `<div class="eta-reihe" data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l)),
-      solar: (s) => zeile("sonne", s.aktiv, s.name, [s.kollektor ? `${t.kollektor} ${s.kollektor.text}` : "", s.heute ? `${t.heute} ${s.heute.text}` : ""].filter(Boolean).join(" · "), s.leistung),
+      solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt),
       partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung),
       pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung),
       brenner: (b) => zeile("flamme", b.aktiv, b.name, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "", b.temperatur, "", this._knoepfe(b)),

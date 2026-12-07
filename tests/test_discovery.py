@@ -140,6 +140,15 @@ SOLAR_ERTRAG = """<object uri="/120/10221/0/0/12379" name="Leistung">
 """
 """Der Zweig, den nur eine Solaranlage mit Wärmemengenmessung hat."""
 
+SOLAR_AUSGAENGE = """<object uri="/120/10221/0/0/10991" name="Ausgänge">
+<object uri="/120/10221/0/11142/0" name="Kollektorpumpe">
+<object uri="/120/10221/0/11142/2001" name="Anforderung"/>
+<object uri="/120/10221/0/11142/2002" name="Zustand"/>
+</object>
+</object>
+"""
+"""Die Ausgänge der Solaranlage, wie sie im Menübaum einer echten Anlage stehen."""
+
 
 async def test_abgastemperatur_heisst_am_kessel_abgas_wendekammer(hass):
     """So steht der Fühler im Menübaum der echten Anlage unter "Eingänge"."""
@@ -201,13 +210,60 @@ async def test_solarwerte_werden_gefunden(hass):
     assert uris["solar_ertrag_gestern"] == "/120/10221/0/0/12769"
 
 
-async def test_ohne_waermemengenmessung_nur_der_kollektor(hass, menu_xml):
-    """Ohne Wärmemengenmessung darf nur die Kollektortemperatur entstehen."""
+async def test_ohne_waermemengenmessung_bleiben_kollektor_zustand_und_pumpe(hass, menu_xml):
+    """Ohne Wärmemengenmessung entstehen weder Leistung noch Erträge (Issue 13)."""
     assert SOLAR_ERTRAG in menu_xml
     hass.session.menu = menu_xml.replace(SOLAR_ERTRAG, "")
     uris, _ = await discover(hass)
     assert uris["solar_kollektor"] == "/120/10221/0/11139/0"
-    assert [key for key in uris if key.startswith("solar_")] == ["solar_kollektor"]
+    assert sorted(key for key in uris if key.startswith("solar_")) == [
+        "solar_kollektor",
+        "solar_pumpe",
+        "solar_zustand",
+    ]
+
+
+async def test_kollektorpumpe_und_solar_zustand_werden_gefunden(hass):
+    """Die Pumpe meldet ihre Anforderung, der Zustand steht unter "Solaranlage"."""
+    uris, _ = await discover(hass)
+    assert uris["solar_pumpe"] == "/120/10221/0/11142/2001"
+    assert uris["solar_zustand"] == "/120/10221/0/0/12183"
+
+
+async def test_solar_zustand_einer_aelteren_regelung(hass, menu_xml):
+    """Eine Regelung von 2017 führt den Zustand als "Zustand" gleich im Block Solar.
+
+    Dieselbe Kennung 12183, aber ein anderer Name und kein Zweig
+    "Solaranlage" - gefunden wird er über die Kennung. Ausgänge hat der
+    Block dort nicht, die Kollektorpumpe bleibt also weg.
+    """
+    assert SOLAR_AUSGAENGE in menu_xml
+    hass.session.menu = (
+        menu_xml.replace(SOLAR_AUSGAENGE, "")
+        .replace('<object uri="/120/10221/0/0/19408" name="Solaranlage">', "")
+        .replace(
+            '<object uri="/120/10221/0/0/12183" name="Solar-Zustand detailliert"/>',
+            '<object uri="/120/10221/0/0/12183" name="Zustand">',
+        )
+    )
+    ueber_kennung: set = set()
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    uris, _ = await async_discover_uris(client, {}, ueber_kennung)
+    assert uris["solar_zustand"] == "/120/10221/0/0/12183"
+    assert "solar_zustand" in ueber_kennung
+    assert "solar_pumpe" not in uris
+
+
+async def test_kollektorpumpe_nur_ueber_ihre_anforderung(hass, menu_xml):
+    """Unter dem gleichnamigen Eintrag in "Solaranlage" stehen Einstellungen.
+
+    Was er selbst meldet, ist an keinem Menübaum belegt - die Integration
+    nimmt nur die Anforderung der Pumpe unter "Ausgänge".
+    """
+    hass.session.menu = menu_xml.replace(SOLAR_AUSGAENGE, "")
+    uris, _ = await discover(hass)
+    assert "solar_pumpe" not in uris
+    assert uris["solar_zustand"] == "/120/10221/0/0/12183"
 
 
 async def test_umbenannter_solar_funktionsblock(hass, menu_xml):

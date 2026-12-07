@@ -69,6 +69,7 @@ ERWARTET = {
     "lager_warngrenze": f"{LAGER}/0/0/12042",
     "lager_zustand": f"{LAGER}/0/0/12058",
     "solar_kollektor": "/121/10221/0/0/12275",
+    "solar_zustand": "/121/10221/0/0/12183",
 }
 """Wo die Messwerte an dieser Anlage stehen - so hat ihr Betreiber sie abgefragt."""
 

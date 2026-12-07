@@ -1589,6 +1589,22 @@ SENSORS = {
         "device_class": SensorDeviceClass.ENERGY,
         "default_unit": "kWh",
     },
+    "solar_zustand": {
+        "component": "solar",
+        "name": "Solar Zustand",
+        "translation_key": "solar_zustand",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:solar-power-variant",
+        "is_string": True,
+    },
+    "solar_pumpe": {
+        "component": "solar",
+        "name": "Solar Kollektorpumpe",
+        "translation_key": "solar_pumpe",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:pump",
+        "is_string": True,
+    },
     "pvm_heizstab": {
         "component": "pvm",
         "name": "PV-Heizmodul Heizstab",

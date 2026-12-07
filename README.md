@@ -276,9 +276,11 @@ Gut zu wissen:
 | **Solar** | | |
 | `sensor.eta_heizung_solar_ertrag_gestern` | Solar Ertrag gestern | kWh |
 | `sensor.eta_heizung_solar_ertrag_heute` | Solar Ertrag heute | kWh |
+| `sensor.eta_heizung_solar_kollektorpumpe` | Solar Kollektorpumpe | Text |
 | `sensor.eta_heizung_solar_kollektortemperatur` | Solar Kollektortemperatur | °C |
 | `sensor.eta_heizung_solar_leistung` | Solar Leistung | kW |
 | `sensor.eta_heizung_solar_warmemenge` | Solar Wärmemenge | kWh |
+| `sensor.eta_heizung_solar_zustand` | Solar Zustand | Text |
 | **Partikelabscheider** | | |
 | `sensor.eta_heizung_partikelabscheider_hochspannung` | Partikelabscheider Hochspannung | von der Anlage |
 | `sensor.eta_heizung_partikelabscheider_strom` | Partikelabscheider Strom | von der Anlage |
@@ -432,7 +434,7 @@ Welche Werte ankommen, entscheidet die Anlage.
 - **Abgastemperatur:** nur, wenn der Kessel einen Abgasfühler im Menübaum führt.
 - **Pelletlager:** Vorrat, Warngrenze und Fassungsvermögen kommen von der Anlage, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung).
 - **Ältere Regelungen** (Webservices 1.1): Die Integration liest Pelletkessel, älteren Puffer, Warmwasserspeicher, Heizkreise, Pelletlager, Außentemperatur und Solaranlage. Den Ladezustand des Puffers rechnet sie selbst, das Fassungsvermögen des Lagers trägst du ein. Schalten und Einstellen geht erst ab Webservices 1.2.
-- **Solaranlage:** Die Kollektortemperatur gibt es immer, Leistung, Wärmemenge und Erträge nur mit Wärmemengenmessung. Fürs Energie-Dashboard eignet sich die Wärmemenge nicht.
+- **Solaranlage:** Die Kollektortemperatur gibt es immer, Leistung, Wärmemenge und Erträge nur mit Wärmemengenmessung. Dazu kommen der Zustand, so wie die Heizung ihn nennt, etwa „In Betrieb“ oder „Kollektortemperatur zu niedrig“, und die Kollektorpumpe mit „Ein“ oder „Aus“ - beide nur, wenn die Anlage sie führt. Ohne Wärmemengenmessung zeigt die Karte „ETA Übersicht“ die Kollektortemperatur groß. Fürs Energie-Dashboard eignet sich die Wärmemenge nicht.
 - **Partikelabscheider:** je Netzteil Hochspannung, Strom und Leistung, sonst nichts aus diesem Block. Die Integration liest dort nur und schreibt nie, er arbeitet mit Hochspannung. Das erste Netzteil ist von Anfang an da. Die Sensoren der übrigen (`_netzteil_2_`, dann `_netzteil_3_` bis `_netzteil_6_` und `_netzteil_rechts_`) sind ausgeschaltet, weil der Menübaum alle aufführt, gleich wie viele eingebaut sind: Schalte in Home Assistant die ein, die deine Anlage hat. Die Karte „ETA Übersicht“ zeichnet die Elektrode und lässt ihre Zacken umso heller leuchten, je mehr Leistung fließt. Am Hackgutkessel ist sie lang, an Pellet- und Stückholzkesseln kurz. Liegt die Karte daneben, etwa bei einem großen Pelletkessel, wählst du die Form am Gerät mit `select.eta_heizung_partikelabscheider_bild`. Ist der Abscheider verriegelt, leuchtet nichts - eine Störung ist das nicht.
 - **Brennwert-Wärmetauscher:** an ePE-BW und PC. Die Integration führt seinen Zustand, so wie die Heizung ihn nennt, etwa „Bereit“, „Heizen“ oder „Spülen“. Die Karte „ETA Übersicht“ zeigt ihn als zweites Sichtfenster im Kessel, nennt seinen Zustand bei den Werten des Kessels und lässt beim Spülen Wasser laufen. Weitere Werte des Blocks, etwa die Spülwassermenge, holst du dir bei Bedarf über [Weitere Werte](#weitere-werte).
 - **PV-Heizmodul (PVM):** heizt mit überschüssigem PV-Strom ins Wasser. `sensor.eta_heizung_pv_heizmodul_gesamtenergie` gehört im Energie-Dashboard unter **Einzelne Geräte**. An einer echten Anlage ist das PV-Heizmodul noch nicht geprüft.

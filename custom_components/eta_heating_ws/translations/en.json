@@ -1491,8 +1491,14 @@
       "solar_leistung": {
         "name": "Solar power"
       },
+      "solar_pumpe": {
+        "name": "Solar collector pump"
+      },
       "solar_waermemenge": {
         "name": "Solar heat quantity"
+      },
+      "solar_zustand": {
+        "name": "Solar state"
       },
       "puffer_warmwasser": {
         "name": "Buffer hot water"

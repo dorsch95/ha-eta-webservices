@@ -128,6 +128,8 @@ DISCOVERY_PATHS = {
     "solar_waermemenge": ("solar", ["Leistung", "Wärmemenge"]),
     "solar_ertrag_heute": ("solar", ["Leistung", "Ertrag heute"]),
     "solar_ertrag_gestern": ("solar", ["Leistung", "Ertrag gestern"]),
+    "solar_zustand": ("solar", ["Solaranlage", "Solar-Zustand detailliert"]),
+    "solar_pumpe": ("solar", ["Ausgänge", "Kollektorpumpe", "Anforderung"]),
     "pvm_heizstab": ("pvm", ["Ausgänge", "Heizstab"]),
     "pvm_temperatur_oben": ("pvm", ["Eingänge", "Temperatur oben"]),
     "pvm_temperatur_mitte": ("pvm", ["Eingänge", "Temperatur mitte"]),
@@ -308,6 +310,8 @@ KENNUNGEN = {
     "solar_waermemenge": "0/0/12349",
     "solar_ertrag_heute": "0/0/12350",
     "solar_ertrag_gestern": "0/0/12769",
+    "solar_zustand": "0/0/12183",
+    "solar_pumpe": "0/11142/2001",
     "partikelabscheider_zustand": "0/0/12733",
     "partikelabscheider_leistung_soll": "0/11318/2328",
     "partikelabscheider_leistung_max": "14912/0/15424",
@@ -351,6 +355,12 @@ Einzige Ausnahme ist das PV-Heizmodul: Von ihm gibt es noch keinen echten Menüb
 Kennungen sind unbelegt. Greift eine davon, steht das in der Diagnose
 unter "ueber_kennung_gefunden". Nur Messwerte: Tasten und Schalter
 werden weiter ausschließlich über ihren Namen gefunden.
+
+Den Zustand der Solaranlage führt eine neuere Anlage als "Solar-Zustand
+detailliert" unter "Solaranlage", eine Regelung von 2017 als "Zustand"
+gleich im Block Solar - beide mit der Kennung 12183. Die Kollektorpumpe
+steht an der neueren Anlage unter "Ausgänge" und meldet mit ihrer
+"Anforderung" Aus oder Ein. Die ältere führt keine Ausgänge.
 """
 
 ANZEIGEWERTE = {

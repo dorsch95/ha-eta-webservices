@@ -1491,8 +1491,14 @@
       "solar_leistung": {
         "name": "Solar Leistung"
       },
+      "solar_pumpe": {
+        "name": "Solar Kollektorpumpe"
+      },
       "solar_waermemenge": {
         "name": "Solar Wärmemenge"
+      },
+      "solar_zustand": {
+        "name": "Solar Zustand"
       },
       "puffer_warmwasser": {
         "name": "Puffer Warmwasser"
