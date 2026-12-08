@@ -625,10 +625,36 @@ async def test_unlesbare_fehlerliste_kippt_den_zyklus_nicht(hass, entry):
     assert coordinator.data["kessel_temperatur"].display == pytest.approx(55.5)
 
 
+def geraetefeld(info, name):
+    """Liest ein Feld der Gerätedaten.
+
+    Ältere Home-Assistant-Versionen führen sie als Wörterbuch, neuere als
+    Objekt, das sich nur noch bis 2027.12 wie ein Wörterbuch lesen lässt.
+    """
+    return info[name] if isinstance(info, dict) else getattr(info, name)
+
+
 async def test_api_version_steht_am_geraet(hass, entry):
     coordinator, _ = await setup_integration(hass, entry)
     assert coordinator.api_version == "1.2"
-    assert coordinator.device_info["sw_version"] == "Webservices 1.2"
+    assert geraetefeld(coordinator.device_info, "sw_version") == "Webservices 1.2"
+
+
+async def test_geraetedaten_ohne_abgekuendigten_zugriff(hass, entry, caplog):
+    """Die Gerätedaten entstehen, ohne fertige Gerätedaten wie ein Wörterbuch zu lesen.
+
+    Home Assistant 2026.12 meldet das als abgekündigt und stellt es mit
+    2027.12 ein. Auf älteren Versionen gibt es die Meldung nicht.
+    """
+    coordinator, _ = await setup_integration(hass, entry)
+    caplog.clear()
+
+    info = coordinator.device_info
+
+    assert geraetefeld(info, "name") == "ETA Heizung"
+    assert geraetefeld(info, "manufacturer") == "ETA"
+    assert geraetefeld(info, "identifiers") == {("eta_heating_ws", entry.entry_id)}
+    assert not [m for m in caplog.messages if "deprecated" in m or "stop working" in m]
 
 
 async def test_stoerungsmeldungen_lassen_sich_abschalten(hass, entry):

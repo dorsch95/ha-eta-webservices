@@ -376,7 +376,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self._schnell_beendet = False
         self._fehler_gelesen = float("-inf")
 
-        self._device_info = DeviceInfo(
+        self._geraetedaten: dict[str, Any] = dict(
             identifiers={(DOMAIN, entry.entry_id)},
             name="ETA Heizung",
             manufacturer="ETA",
@@ -386,11 +386,18 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Gerätedaten samt gemeldeter Webservice-Version."""
-        info = dict(self._device_info)
+        """Gerätedaten samt gemeldeter Webservice-Version.
+
+        Die Grunddaten liegen als einfaches Wörterbuch bereit und werden
+        erst hier zu Gerätedaten. Fertige Gerätedaten wie ein Wörterbuch
+        zu lesen, kündigt Home Assistant 2026.12 ab und stellt es mit
+        2027.12 ein. Ihr Ersatz `as_dict()` hilft hier nicht: Home
+        Assistant 2025.8 kennt ihn noch nicht.
+        """
+        daten = dict(self._geraetedaten)
         if self.api_version:
-            info["sw_version"] = f"Webservices {self.api_version}"
-        return DeviceInfo(**info)
+            daten["sw_version"] = f"Webservices {self.api_version}"
+        return DeviceInfo(**daten)
 
     def sensor_status(self, key: str) -> str:
         """Sagt, warum ein Sensor gerade keinen frischen Wert hat.
