@@ -53,6 +53,7 @@ from .zeitplan import programm_zusammenfassen
 from .const import (
     COMPONENTS,
     CONF_COMPONENTS,
+    CONF_EIGENE_ANTIPPEN,
     CONF_EIGENE_WERTE,
     CONF_ENABLE_ERRORS,
     CONF_ENABLE_SWITCHES,
@@ -1752,6 +1753,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         for schluessel in (
             CONF_PELLET_PREIS,
             CONF_EIGENE_WERTE,
+            CONF_EIGENE_ANTIPPEN,
             CONF_WEITERE_WERTE,
             CONF_WEITERE_JE_ABFRAGE,
             CONF_WEITERE_INTERVALL,

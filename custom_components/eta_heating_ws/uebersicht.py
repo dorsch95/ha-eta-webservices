@@ -25,6 +25,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import (
     COMPONENTS,
+    CONF_EIGENE_ANTIPPEN,
     CONF_EIGENE_WERTE,
     CONF_FREMDERZEUGER_ENTITAET,
     CONF_FREMDERZEUGER_FUEHLER,
@@ -191,8 +192,31 @@ def eigene_werte(gespeichert: Any) -> dict[str, list[str]]:
     return sauber
 
 
+def eigene_antippen(gespeichert: Any, werte: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Welche eigenen Werte je Teil erst beim Antippen erscheinen, siehe CONF_EIGENE_ANTIPPEN.
+
+    werte: die bereinigten eigenen Werte, siehe eigene_werte. Es bleibt
+    nur, was bei dem Teil auch als eigener Wert gewählt ist, in dessen
+    Reihenfolge. Ein Teil, bei dem alles immer dasteht, fehlt.
+    """
+    if not isinstance(gespeichert, dict):
+        return {}
+    sauber: dict[str, list[str]] = {}
+    for teil, ids in werte.items():
+        zurueckgehalten = gespeichert.get(teil)
+        if not isinstance(zurueckgehalten, list):
+            continue
+        bleibt = [id_ for id_ in ids if id_ in zurueckgehalten]
+        if bleibt:
+            sauber[teil] = bleibt
+    return sauber
+
+
 def anlage(hass: HomeAssistant, eintrag) -> dict:
     """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, Schreibzugriff, eigene Werte.
+
+    eigene_antippen: welche der eigenen Werte erst beim Antippen des
+    Teils erscheinen, siehe CONF_EIGENE_ANTIPPEN.
 
     vorrat_schreibbar: ob "Lieferung eintragen" den Vorrat an der Anlage
     erhöht - danach richtet sich der Hinweis vor dem OK.
@@ -202,9 +226,9 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     """
     coordinator = eintrag.runtime_data
     komponenten = [k for k in coordinator.components if k in COMPONENTS]
-    wege = verbindungen(
-        komponenten, {**eintrag.data, **eintrag.options}.get(CONF_VERBINDUNGEN)
-    )
+    optionen = {**eintrag.data, **eintrag.options}
+    wege = verbindungen(komponenten, optionen.get(CONF_VERBINDUNGEN))
+    eigene = eigene_werte(optionen.get(CONF_EIGENE_WERTE))
     vorhanden = [
         komponente
         for komponente in komponenten
@@ -234,7 +258,8 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
             for komponente in gezeigt
         ],
         "entitaeten": entitaeten(hass, eintrag.entry_id),
-        "eigene": eigene_werte({**eintrag.data, **eintrag.options}.get(CONF_EIGENE_WERTE)),
+        "eigene": eigene,
+        "eigene_antippen": eigene_antippen(optionen.get(CONF_EIGENE_ANTIPPEN), eigene),
     }
 
 
@@ -260,6 +285,7 @@ def _ws_uebersicht(
         vol.Required("type"): f"{DOMAIN}/eigene_werte",
         vol.Required("eintrag"): str,
         vol.Required("werte"): {str: [str]},
+        vol.Optional("antippen"): {str: [str]},
     }
 )
 @websocket_api.require_admin
@@ -274,6 +300,12 @@ def _ws_eigene_werte(
     Einrichtung, neu geladen wird dafür nichts - die Karte zeichnet mit
     der Antwort neu. Nur Administratoren: Wer die Karte bloß ansieht,
     ändert nicht, was alle sehen.
+
+    "antippen" nennt je Teil die Werte, die erst beim Antippen
+    erscheinen, siehe CONF_EIGENE_ANTIPPEN. Fehlt es, bleibt die
+    bisherige Wahl für alle Werte, die weiter gewählt sind: So löscht
+    eine Karte, die der Browser noch in einer älteren Fassung hält,
+    nichts davon.
     """
     eintrag = next(
         (
@@ -287,7 +319,15 @@ def _ws_eigene_werte(
         connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
         return
     sauber = eigene_werte(msg["werte"])
-    hass.config_entries.async_update_entry(
-        eintrag, options={**eintrag.options, CONF_EIGENE_WERTE: sauber}
+    antippen = eigene_antippen(
+        msg.get("antippen", eintrag.options.get(CONF_EIGENE_ANTIPPEN)), sauber
     )
-    connection.send_result(msg["id"], {"eigene": sauber})
+    hass.config_entries.async_update_entry(
+        eintrag,
+        options={
+            **eintrag.options,
+            CONF_EIGENE_WERTE: sauber,
+            CONF_EIGENE_ANTIPPEN: antippen,
+        },
+    )
+    connection.send_result(msg["id"], {"eigene": sauber, "antippen": antippen})

@@ -145,6 +145,15 @@ sie nur über "Dashboard bearbeiten" fände.
 """
 EIGENE_WERTE_HOECHSTENS = 3
 """So viele eigene Werte zeigt die Karte je Teil."""
+CONF_EIGENE_ANTIPPEN = "eigene_antippen"
+"""Je Teil die eigenen Werte, die die Karte "ETA Übersicht" erst beim Antippen zeigt.
+
+Eine Teilmenge von CONF_EIGENE_WERTE. Was hier steht, hält die Karte
+zurück, bis jemand das Teil antippt - so bleibt eine Kachel schlank und
+der Wert trotzdem einen Tipp entfernt. Alle übrigen eigenen Werte stehen
+immer da. Gewählt wird je Wert im Fenster hinter dem Zahnrad, siehe
+uebersicht.eigene_antippen.
+"""
 
 CONF_WEITERE_WERTE = "weitere_werte"
 """Die frei aus dem Menübaum gewählten Werte, siehe weitere_werte.py.

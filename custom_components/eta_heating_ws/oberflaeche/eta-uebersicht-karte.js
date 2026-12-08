@@ -31,7 +31,7 @@ const TEXTE = {
     feld_anlage: "Anlage",
     feld_reihenfolge: "Reihenfolge der Teile",
     feld_eigene_im_bild: "Eigene Werte im Anlagenbild",
-    hilfe_eigene_im_bild: "Welche Werte das sind, wählst du über das Zahnrad an der Karte. Ohne Auswahl hier erst beim Antippen des Teils. In den Kacheln und in der Kompaktansicht stehen sie immer da.",
+    hilfe_eigene_im_bild: "Über das Zahnrad an der Karte wählst du die Werte und je Wert, ob er immer dasteht oder erst beim Antippen. Im Anlagenbild ist wenig Platz: Ohne Auswahl hier erscheinen dort alle erst beim Antippen des Teils.",
     eigene_werte: "Eigene Werte",
     eigene_teil: "Teil der Anlage",
     eigene_dazu: "Wert hinzufügen",
@@ -42,8 +42,13 @@ const TEXTE = {
     eigene_keine_treffer: "Nichts gefunden.",
     eigene_mehr: "Es gibt weitere Treffer. Tippe mehr vom Namen ein.",
     eigene_hinweis: "Bis zu drei Werte je Teil, zusätzlich zu den festen. Sie gelten für jede Karte dieser Heizung.",
-    eigene_antippen: "Beim Antippen des Teils",
-    eigene_immer: "Immer anzeigen",
+    eigene_hinweis_wann: "„Beim Antippen“ hält einen Wert zurück, bis du das Teil antippst - dort, wo der Pfeil steht.",
+    eigene_wann: "Anzeigen",
+    eigene_wann_immer: "Immer",
+    eigene_wann_antippen: "Beim Antippen",
+    eigene_mehr_zeigen: "mehr",
+    eigene_antippen: "Alle erst beim Antippen des Teils",
+    eigene_immer: "Wie am Zahnrad gewählt",
     hilfe_reihenfolge: "Teile auswählen und in die gewünschte Reihenfolge ziehen. Was fehlt, folgt dahinter wie gewohnt. Im Anlagenbild gilt die Reihenfolge innerhalb einer Spalte.",
     ansicht_kacheln: "Kacheln",
     ansicht_anlagenbild: "Anlagenbild",
@@ -181,7 +186,7 @@ const TEXTE = {
     feld_anlage: "System",
     feld_reihenfolge: "Order of the parts",
     feld_eigene_im_bild: "Own values in the system diagram",
-    hilfe_eigene_im_bild: "You choose the values with the cog on the card. Without a choice here, only when the part is tapped. In the tiles and in the compact view they are always shown.",
+    hilfe_eigene_im_bild: "With the cog on the card you choose the values and, for each one, whether it is always shown or only on tap. The system diagram is tight: without a choice here, all of them appear there only when the part is tapped.",
     eigene_werte: "Own values",
     eigene_teil: "Part of the system",
     eigene_dazu: "Add a value",
@@ -192,8 +197,13 @@ const TEXTE = {
     eigene_keine_treffer: "Nothing found.",
     eigene_mehr: "There are more matches. Type more of the name.",
     eigene_hinweis: "Up to three values per part, in addition to the fixed ones. They apply to every card of this heating system.",
-    eigene_antippen: "When the part is tapped",
-    eigene_immer: "Always show",
+    eigene_hinweis_wann: "“On tap” holds a value back until you tap the part - where the arrow is.",
+    eigene_wann: "Show",
+    eigene_wann_immer: "Always",
+    eigene_wann_antippen: "On tap",
+    eigene_mehr_zeigen: "more",
+    eigene_antippen: "All only when the part is tapped",
+    eigene_immer: "As chosen with the cog",
     hilfe_reihenfolge: "Pick parts and drag them into the order you want. Anything left out follows as usual. In the system diagram the order applies within a column.",
     ansicht_kacheln: "Tiles",
     ansicht_anlagenbild: "System diagram",
@@ -435,6 +445,8 @@ const STIL = `
   .eta-kachel { background: var(--karte); border: 1px solid var(--rand); border-radius: var(--rund); box-shadow: var(--ha-card-box-shadow, none); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; box-sizing: border-box; }
   .eta-kachelkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 26px; }
   .eta-kachelkopf h3 { margin: 0; font-size: 16px; font-weight: 500; }
+  .eta-kachelkopf[data-aktion] { cursor: pointer; border-radius: 8px; }
+  .eta-kachelkopf[data-aktion]:focus-visible { outline: 2px solid var(--akzent); outline-offset: 4px; }
   .eta-buehne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px; border-radius: 12px; background: var(--buehne); min-height: 132px; }
   [data-info] { cursor: pointer; }
   [data-info]:focus-visible, .eta-knopf:focus-visible, .eta-modus:focus-visible, button.eta-chip:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
@@ -477,6 +489,16 @@ const STIL = `
   .eta-wahl b, .eta-treffer b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .eta-wahl small, .eta-treffer small { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .eta-treffer .eta-icon { color: var(--text-2); }
+  .eta-wahl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; }
+  .eta-wahl > .eta-wann { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--karte); }
+  .eta-wann button { flex: 1; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .eta-wann button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+  .eta-wann button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+  @media (max-width: 520px) {
+    .eta-wahl { grid-template-columns: minmax(0, 1fr) auto; }
+    .eta-wahl > .eta-wann { grid-row: 2; grid-column: 1 / -1; margin: 0 6px 4px 0; }
+    .eta-wann button { min-height: 36px; }
+  }
   .eta-formular-knoepfe { display: flex; justify-content: flex-end; gap: 8px; }
   .eta-formular-knoepfe button { min-height: 44px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
   .eta-formular-knoepfe button[type="submit"] { background: var(--akzent); color: var(--auf-akzent); }
@@ -746,7 +768,10 @@ const STIL = `
   .eta-reihe-text span { font-size: 12px; color: var(--text-2); }
   .eta-reihe-wert { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .eta-unter { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 0 10px 48px; font-size: 13px; }
-  .eta-unter[data-info] { cursor: pointer; }
+  .eta-unter[data-info], .eta-unter[data-aktion] { cursor: pointer; }
+  .eta-unter[data-aktion] { align-items: center; }
+  .eta-unter[data-aktion]:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+  .eta-unter .eta-pfeil { width: 16px; height: 16px; }
   .eta-unter span:first-child { color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
   .eta-unter span:last-child { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -1348,17 +1373,22 @@ function eigenerName(hass, id, teil) {
 }
 
 /**
- * Die Werte, die der Nutzer zu einem Teil gewählt hat, als Paare aus
- * Name und Wert - höchstens EIGENE_HOECHSTENS. Eine Entität, die es
- * nicht gibt, fehlt.
+ * Die Werte, die der Nutzer zu einem Teil gewählt hat - höchstens
+ * EIGENE_HOECHSTENS. Je Wert der Name, der Wert und ob er erst
+ * erscheint, wenn jemand das Teil antippt; zurueck nennt die Entitäten,
+ * für die das gilt, siehe _eigeneAntippen. Eine Entität, die es nicht
+ * gibt, fehlt.
  */
-function eigeneWerte(hass, gewaehlt, teil) {
+function eigeneWerte(hass, gewaehlt, teil, zurueck = []) {
   if (!Array.isArray(gewaehlt)) return [];
   return gewaehlt
     .slice(0, EIGENE_HOECHSTENS)
-    .map((id) => [eigenerName(hass, id, teil), wertVon(hass, hass.states[id])])
+    .map((id) => [eigenerName(hass, id, teil), wertVon(hass, hass.states[id]), zurueck.includes(id)])
     .filter(([, w]) => w);
 }
+
+/** Ob ein Teil eigene Werte führt, die erst beim Antippen erscheinen. */
+const haeltZurueck = (teil) => teil.eigene.some(([, , spaeter]) => spaeter);
 
 /**
  * Liest die Anlage aus den Entitäten: je Teil, was die Karte zeigt.
@@ -1712,8 +1742,9 @@ class EtaUebersichtKarte extends HTMLElement {
    * _geordnet. Welches Bild ein Teil zeigt, steht nicht hier, sondern
    * am Gerät unter Konfiguration - das gilt für alle Karten. Ebenso
    * die eigenen Werte je Teil: Die wählt man über das Zahnrad an der
-   * Karte, siehe _eigeneFenster. Hier steht nur, ob das Anlagenbild sie
-   * immer zeigt oder erst, wenn man das Teil antippt.
+   * Karte, siehe _eigeneFenster - dort auch je Wert, ob er immer
+   * dasteht oder erst beim Antippen. Hier steht nur, ob das Anlagenbild
+   * sich daran hält oder alle erst zeigt, wenn man das Teil antippt.
    */
   static async getConfigForm() {
     const t = TEXTE[sprache(document.documentElement.lang)];
@@ -1897,6 +1928,24 @@ class EtaUebersichtKarte extends HTMLElement {
     return Array.isArray(ids) ? ids.slice(0, EIGENE_HOECHSTENS) : [];
   }
 
+  /**
+   * Welche eigenen Werte eines Teils erst erscheinen, wenn jemand das
+   * Teil antippt. Das wählt man je Wert hinter dem Zahnrad, gespeichert
+   * in der Integration; alle übrigen stehen immer da. So bleibt eine
+   * Kachel schlank und der Wert trotzdem einen Tipp entfernt. Im
+   * Anlagenbild gilt das nur, wenn die Karte dort überhaupt eigene
+   * Werte fest zeigt, siehe _bild.
+   */
+  _eigeneAntippen(teilId) {
+    const zurueck = this._struktur?.eigene_antippen?.[teilId];
+    return Array.isArray(zurueck) ? zurueck : [];
+  }
+
+  /** Die Merkmale eines Elements, das auf- und zuklappt, was ein Teil erst beim Antippen zeigt. */
+  _aufklappen(teil) {
+    return `data-aktion="aufklappen" data-teil="${e(teil.id)}" tabindex="0" role="button" aria-expanded="${this._offen === teil.id}"`;
+  }
+
   /** Die Entitäten, die der Nutzer zu den Teilen gewählt hat. */
   _gewaehlteIds() {
     return (this._struktur?.teile || []).flatMap((teil) => this._eigeneIds(teil.id));
@@ -1908,7 +1957,7 @@ class EtaUebersichtKarte extends HTMLElement {
     if (!this._struktur.entitaeten) return `<div class="eta"><div class="eta-meldung">${e(this._struktur.fehlt ? t.anlage_fehlt : t.keine_anlage)}</div></div>`;
     const fussboden = Array.isArray(this._konfig.fussboden) ? this._konfig.fussboden : [];
     const anlage = this._geordnet(anlageLesen(this._hass, this._struktur, t, fussboden));
-    for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil);
+    for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil, this._eigeneAntippen(teil.id));
     const inhalt = this._ansicht === "anlagenbild" ? this._bild(anlage) : this._ansicht === "kompakt" ? this._kompakt(anlage) : this._kacheln(anlage);
     return `<div class="eta" ${anlage.ruhe ? "data-ruhe" : ""}>${DEFS}${inhalt}</div>`;
   }
@@ -1982,9 +2031,14 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<span class="eta-chip klein" ${art ? `data-art="${art}"` : ""}><i class="eta-punkt" ${an ? "data-an" : ""}></i>${e(text)}</span>`;
   }
 
-  /** Die Zeilen einer Kachel aus Name und Wert - dahinter die eigenen Werte des Teils, siehe eigeneWerte. */
+  /**
+   * Die Zeilen einer Kachel aus Name und Wert - dahinter die eigenen
+   * Werte des Teils, siehe eigeneWerte. Was davon erst beim Antippen
+   * erscheinen soll, fehlt, bis die Kachel aufgeklappt ist.
+   */
   _zeilen(paare, teil = null) {
-    const zeilen = [...paare, ...(teil?.eigene || [])].filter(([, w]) => w);
+    const offen = teil && this._offen === teil.id;
+    const zeilen = [...paare, ...(teil?.eigene || []).filter(([, , spaeter]) => !spaeter || offen)].filter(([, w]) => w);
     if (!zeilen.length) return "";
     return `<dl class="eta-zeilen">${zeilen.map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${w.html || e(w.text)}</dd></div>`).join("")}</dl>`;
   }
@@ -2151,7 +2205,10 @@ class EtaUebersichtKarte extends HTMLElement {
 
   _kacheln(anlage) {
     const t = this._t;
-    const kachel = (teil, merkmale, kopf, inhalt) => `<article class="eta-kachel" data-art="${teil.art}" ${merkmale}><header class="eta-kachelkopf"><h3>${e(teil.name)}</h3><span class="eta-kopf-rechts">${kopf}${this._knoepfe(teil)}</span></header>${inhalt}</article>`;
+    const kachel = (teil, merkmale, kopf, inhalt) => {
+      const klappt = haeltZurueck(teil);
+      return `<article class="eta-kachel" data-art="${teil.art}" ${merkmale}><header class="eta-kachelkopf" ${klappt ? this._aufklappen(teil) : ""}><h3>${e(teil.name)}</h3><span class="eta-kopf-rechts">${kopf}${this._knoepfe(teil)}${klappt ? ICON.pfeil : ""}</span></header>${inhalt}</article>`;
+    };
     const zeichnen = {
       kessel: (k) => kachel(k, `data-zustand="${k.bild}"`, k.zustand ? this._chip(k.zustand.text, k.bild !== "aus" && k.bild !== "stoerung", k.bild === "stoerung" ? "stoer" : "") : "", `
         <div class="eta-buehne" ${this._info(k.temperatur)}>${this._kesselFigur(k, 90)}${this._haupt(t.kesseltemperatur, k.temperatur, k.soll ? `${t.soll} ${k.soll.text}` : "")}</div>
@@ -2236,10 +2293,12 @@ class EtaUebersichtKarte extends HTMLElement {
       return mehrere && von && nachId[von].art !== "kessel" ? `<span class="eta-anschluss"> · ${e(t.an_teil)} ${e(nachId[von].name)}</span>` : "";
     };
     const immer = this._konfig.eigene_im_bild === "immer";
-    const eigenZeilen = (teil) => teil.eigene.map(([name, w]) => `<span class="eta-neben eta-eigen" ${this._info(w)}>${e(name)} <b>${e(w.text)}</b></span>`).join("");
-    const eigenListe = (teil) => (teil.eigene.length ? `<dl class="eta-kennzahlen eta-eigen">${teil.eigene.map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${e(w.text)}</dd></div>`).join("")}</dl>` : "");
-    const klappe = (teil) => `${teil.art === "heizkreis" || teil.art === "fremderzeuger" ? this._stellen(teil, anlage) : ""}${immer ? "" : eigenListe(teil)}`;
-    const schild = (teil, w, neben, text = null, wort = false) => `<div class="eta-schild"><span class="eta-name">${e(teil.name)}${this._knoepfe(teil)}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${immer ? eigenZeilen(teil) : ""}</div>`;
+    const fest = (teil) => (immer ? teil.eigene.filter(([, , spaeter]) => !spaeter) : []);
+    const beimTipp = (teil) => (immer ? teil.eigene.filter(([, , spaeter]) => spaeter) : teil.eigene);
+    const eigenZeilen = (teil) => fest(teil).map(([name, w]) => `<span class="eta-neben eta-eigen" ${this._info(w)}>${e(name)} <b>${e(w.text)}</b></span>`).join("");
+    const eigenListe = (teil) => (beimTipp(teil).length ? `<dl class="eta-kennzahlen eta-eigen">${beimTipp(teil).map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${e(w.text)}</dd></div>`).join("")}</dl>` : "");
+    const klappe = (teil) => `${teil.art === "heizkreis" || teil.art === "fremderzeuger" ? this._stellen(teil, anlage) : ""}${eigenListe(teil)}`;
+    const schild = (teil, w, neben, text = null, wort = false) => `<div class="eta-schild"><span class="eta-name">${e(teil.name)}${this._knoepfe(teil)}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${eigenZeilen(teil)}</div>`;
     const station = (teil, klasse, merkmale, info, bild, text) => {
       const inhalt = info.includes('data-aktion="aufklappen"') ? "" : klappe(teil);
       const offen = this._offen === teil.id;
@@ -2395,43 +2454,56 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /* Ansicht: Kompakt */
 
+  /**
+   * Die kompakte Ansicht: Kessel und erster Puffer oben als Zeichnung,
+   * alles Übrige als Zeilen. Eigene Werte stehen als kleine Zeilen unter
+   * ihrem Teil. Was davon erst beim Antippen erscheinen soll, zeigt ein
+   * Tipp auf die Zeile des Teils - sie trägt dann einen Pfeil. Kessel
+   * und erster Puffer haben keine Zeile; für sie steht stattdessen eine
+   * kleine Zeile "mehr" da. Für einen Pfeil oben in der Zeichnung reicht
+   * der Platz auf schmalen Handys nicht.
+   */
   _kompakt(anlage) {
     const t = this._t;
     const kessel = anlage.teile.find((teil) => teil.art === "kessel");
     const erster = anlage.teile.find((teil) => teil.art === "puffer");
     const mehrere = anlage.teile.filter((teil) => teil.art === "puffer").length > 1;
-    const zeile = (symbol, an, name, neben, w, extra = "", knopf = "") => `<div class="eta-reihe" ${this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e(w ? w.text : "–")}</span>${knopf}</div>`;
+    const zeile = (symbol, an, name, neben, w, extra = "", knopf = "", teil = null) => {
+      const klappt = teil && haeltZurueck(teil);
+      return `<div class="eta-reihe" ${klappt ? this._aufklappen(teil) : this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
+    };
     const balken = (anteil, art = "") => (anteil === null ? "" : `<div class="eta-balken" ${art ? `data-art="${art}"` : ""}><i style="width:${(anteil * 100).toFixed(1)}%"></i></div>`);
     const reihen = {
       kessel: () => "",
       puffer: (p) =>
-        (p === erster ? "" : zeile("thermo", p.laedt, p.name, p.zustand?.text || "", p.ladung || p.fuehler[0], "", this._knoepfe(p))) +
+        (p === erster ? "" : zeile("thermo", p.laedt, p.name, p.zustand?.text || "", p.ladung || p.fuehler[0], "", this._knoepfe(p), p)) +
         (p.kombi ? zeile("tropfen", p.kombi.laedt, mehrere ? `${t.warmwasser} ${p.name}` : t.warmwasser_im_puffer, p.kombi.zustand?.text || "", p.kombi.temperatur) : ""),
-      warmwasser: (w) => zeile("tropfen", w.laedt || w.fliesst, w.name, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "), w.temperatur, "", this._knoepfe(w)),
+      warmwasser: (w) => zeile("tropfen", w.laedt || w.fliesst, w.name, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "), w.temperatur, "", this._knoepfe(w), w),
       heizkreis: (h) => {
         const neben = [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h), h.raum ? `${t.raum} ${h.raum.text}` : ""].filter(Boolean).join(" · ");
         const stellen = this._stellen(h, anlage);
-        if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h));
+        if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h), h);
         const offen = this._offen === h.id;
         return `<div class="eta-reihe" data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
-      lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l)),
-      solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt),
-      partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung),
-      pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung),
-      brenner: (b) => zeile("flamme", b.aktiv, b.name, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "", b.temperatur, "", this._knoepfe(b)),
-      fremdwaerme: (w) => zeile("flamme", w.heizt, w.name, w.zustand ? w.zustand.text : "", w.temperatur, "", this._knoepfe(w)),
+      lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
+      solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
+      partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung, "", "", a),
+      pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung, "", "", p),
+      brenner: (b) => zeile("flamme", b.aktiv, b.name, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "", b.temperatur, "", this._knoepfe(b), b),
+      fremdwaerme: (w) => zeile("flamme", w.heizt, w.name, w.zustand ? w.zustand.text : "", w.temperatur, "", this._knoepfe(w), w),
       fremderzeuger: (w) => {
         const neben = [w.temperatur ? w.zustand.text : "", w.sperre?.an ? `${t.kessel} ${t.gesperrt.toLowerCase()}` : ""].filter(Boolean).join(" · ");
         const stellen = this._stellen(w, anlage);
-        if (!stellen) return zeile("flamme", w.brennt, w.name, neben, w.temperatur || w.zustand, "", this._knoepfe(w));
+        if (!stellen) return zeile("flamme", w.brennt, w.name, neben, w.temperatur || w.zustand, "", this._knoepfe(w), w);
         const offen = this._offen === w.id;
         return `<div class="eta-reihe" data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${w.brennt ? "data-an" : ""}>${ICON.flamme}</span><div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
-      fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpt ? t.in_betrieb : t.ruht, f.pumpe),
+      fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpt ? t.in_betrieb : t.ruht, f.pumpe, "", "", f),
     };
     const ohneReihe = (teil) => teil.art === "kessel" || teil === erster;
-    const unter = (teil) => teil.eigene.map(([name, w]) => `<div class="eta-unter" ${this._info(w)}><span>${e(ohneReihe(teil) ? `${teil.name} · ${name}` : name)}</span><span>${e(w.text)}</span></div>`).join("");
+    const mehr = (teil) => (ohneReihe(teil) && haeltZurueck(teil) ? `<div class="eta-unter" ${this._aufklappen(teil)}><span>${e(`${teil.name} · ${t.eigene_mehr_zeigen}`)}</span>${ICON.pfeil}</div>` : "");
+    const unter = (teil) => mehr(teil) + teil.eigene.filter(([, , spaeter]) => !spaeter || this._offen === teil.id).map(([name, w]) => `<div class="eta-unter" ${this._info(w)}><span>${e(ohneReihe(teil) ? `${teil.name} · ${name}` : name)}</span><span>${e(w.text)}</span></div>`).join("");
     const liste = (!kessel && anlage.aussen ? zeile("thermo", false, t.aussentemperatur, "", anlage.aussen) : "") + anlage.teile.map((teil) => reihen[teil.art](teil) + unter(teil)).join("") + (kessel?.asche ? zeile("box", false, t.aschebox, "", kessel.ascheStatus || kessel.asche, balken(kessel.ascheAnteil, kessel.ascheFaellig ? "warn" : "")) : "");
     const titel = this._konfig.titel ?? t.titel;
     const pufferTeil = erster
@@ -2579,10 +2651,13 @@ class EtaUebersichtKarte extends HTMLElement {
    * dieser Anlage, zuerst die mit dem Namen des Teils; die Suche findet
    * jede Entität von Home Assistant, die einen Wert zeigt, siehe
    * OHNE_WERT - auch die einer zweiten Heizung. Heißen zwei Zeilen
-   * gleich, steht der Name der Entität dabei. Gespeichert wird die
-   * Auswahl aller Teile auf einmal in der Integration - so gilt sie für
-   * jede Karte dieser Anlage, und niemand muss dafür das Dashboard
-   * bearbeiten.
+   * gleich, steht der Name der Entität dabei. An jedem gewählten Wert
+   * steht, ob er immer dasteht oder erst beim Antippen des Teils, siehe
+   * _eigeneAntippen - außer, die laufende Integration kennt das noch
+   * nicht, weil Home Assistant nach dem Update nicht neu gestartet ist.
+   * Gespeichert wird die Auswahl aller Teile auf einmal in der
+   * Integration - so gilt sie für jede Karte dieser Anlage, und niemand
+   * muss dafür das Dashboard bearbeiten.
    */
   _eigeneFenster() {
     if (this._fensterOffen || !this._struktur?.teile?.length || !this._hass) return;
@@ -2590,6 +2665,8 @@ class EtaUebersichtKarte extends HTMLElement {
     const hass = this._hass;
     const teile = this._struktur.teile.map((teil) => ({ id: teil.id, name: teilName(teil, this._struktur.teile, t), block: teil.block }));
     const auswahl = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneIds(teil.id)]));
+    const kennt = this._struktur.eigene_antippen !== undefined;
+    const antippen = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneAntippen(teil.id).filter((id) => auswahl[teil.id].includes(id))]));
     const name = (id) => hass.states[id]?.attributes.friendly_name || id;
     const wert = (id) => wertVon(hass, hass.states[id])?.text || "";
     const unsere = (id) => {
@@ -2599,6 +2676,12 @@ class EtaUebersichtKarte extends HTMLElement {
       return !Array.isArray(anlagen) || anlagen.includes(this._struktur.eintrag);
     };
     const zeile = (id, doppelt) => `<span><b>${e(name(id))}</b><small>${e([wert(id), doppelt.has(name(id)) ? id : ""].filter(Boolean).join(" · ") || id)}</small></span>`;
+    const wann = (teil, id) => {
+      if (!kennt) return "";
+      const zurueck = antippen[teil.id].includes(id);
+      const knopf = (wahl, gedrueckt) => `<button type="button" data-wann="${wahl}" data-id="${e(id)}" aria-pressed="${gedrueckt}">${e(t[`eigene_wann_${wahl}`])}</button>`;
+      return `<span class="eta-wann" role="group" aria-label="${e(t.eigene_wann)}: ${e(name(id))}">${knopf("immer", !zurueck)}${knopf("antippen", zurueck)}</span>`;
+    };
     const formular = document.createElement("form");
     formular.className = "eta-formular";
     formular.innerHTML =
@@ -2606,7 +2689,7 @@ class EtaUebersichtKarte extends HTMLElement {
       `<div class="eta-wahlliste" data-gewaehlt></div>` +
       `<label data-suche><span>${e(t.eigene_dazu)}</span><span class="eta-eingabe"><input type="search" name="suche" placeholder="${e(t.eigene_suchen)}" autocomplete="off" enterkeyhint="search"></span></label>` +
       `<div class="eta-wahlliste" data-treffer></div>` +
-      `<p class="eta-hinweis">${e(t.eigene_hinweis)}</p>` +
+      `<p class="eta-hinweis">${e(kennt ? `${t.eigene_hinweis} ${t.eigene_hinweis_wann}` : t.eigene_hinweis)}</p>` +
       this._formularKnoepfe(t.speichern);
     const suche = formular.elements.suche;
     const gewaehlt = formular.querySelector("[data-gewaehlt]"), treffer = formular.querySelector("[data-treffer]");
@@ -2625,7 +2708,7 @@ class EtaUebersichtKarte extends HTMLElement {
       const gezeigt = [...ids, ...alle.slice(0, TREFFER_HOECHSTENS)].map(name);
       const doppelt = new Set(gezeigt.filter((x, i) => gezeigt.indexOf(x) !== i));
       gewaehlt.innerHTML = ids.length
-        ? ids.map((id) => `<div class="eta-wahl">${zeile(id, doppelt)}<button type="button" class="eta-rund eta-zeit" data-weg="${e(id)}" title="${e(t.eigene_entfernen)}" aria-label="${e(t.eigene_entfernen)}: ${e(name(id))}">${ICON.zu}</button></div>`).join("")
+        ? ids.map((id) => `<div class="eta-wahl">${zeile(id, doppelt)}${wann(teil, id)}<button type="button" class="eta-rund eta-zeit" data-weg="${e(id)}" title="${e(t.eigene_entfernen)}" aria-label="${e(t.eigene_entfernen)}: ${e(name(id))}">${ICON.zu}</button></div>`).join("")
         : `<span class="eta-neben">${e(t.eigene_leer)}</span>`;
       formular.querySelector("[data-suche]").hidden = voll;
       if (voll) {
@@ -2645,22 +2728,30 @@ class EtaUebersichtKarte extends HTMLElement {
       if (ereignis.key === "Enter") ereignis.preventDefault();
     });
     formular.addEventListener("click", (ereignis) => {
-      const knopf = ereignis.target.closest?.("[data-weg], [data-dazu]");
+      const knopf = ereignis.target.closest?.("[data-weg], [data-dazu], [data-wann]");
       if (!knopf) return;
-      const ids = auswahl[formular.elements.teil.value];
-      if (knopf.dataset.weg) {
+      const teilId = formular.elements.teil.value;
+      const ids = auswahl[teilId];
+      const { wann: wahl, id: gestellt } = knopf.dataset;
+      if (wahl) {
+        antippen[teilId] = antippen[teilId].filter((id) => id !== gestellt);
+        if (wahl === "antippen") antippen[teilId].push(gestellt);
+      } else if (knopf.dataset.weg) {
         ids.splice(ids.indexOf(knopf.dataset.weg), 1);
+        antippen[teilId] = antippen[teilId].filter((id) => id !== knopf.dataset.weg);
       } else if (ids.length < EIGENE_HOECHSTENS && !ids.includes(knopf.dataset.dazu)) {
         ids.push(knopf.dataset.dazu);
         suche.value = "";
       }
       zeichnen();
+      if (wahl) [...gewaehlt.querySelectorAll("[data-wann]")].find((x) => x.dataset.wann === wahl && x.dataset.id === gestellt)?.focus();
     });
     formular.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();
       this._formularAusfuehren(formular, async () => {
-        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl });
+        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl, ...(kennt ? { antippen } : {}) });
         this._struktur.eigene = antwort?.eigene || auswahl;
+        if (kennt) this._struktur.eigene_antippen = antwort?.antippen || antippen;
         this._neuZeichnen = true;
         this._zeichnen();
         window.dispatchEvent(new CustomEvent(EIGENE_GEAENDERT, { detail: this }));

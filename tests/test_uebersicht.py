@@ -15,8 +15,14 @@ import pytest
 from homeassistant.exceptions import Unauthorized
 
 import eta_heating_ws
-from eta_heating_ws.const import CONF_EIGENE_WERTE
-from eta_heating_ws.uebersicht import _ws_eigene_werte, _ws_uebersicht, eigene_werte, karte_adresse
+from eta_heating_ws.const import CONF_EIGENE_ANTIPPEN, CONF_EIGENE_WERTE
+from eta_heating_ws.uebersicht import (
+    _ws_eigene_werte,
+    _ws_uebersicht,
+    eigene_antippen,
+    eigene_werte,
+    karte_adresse,
+)
 from eta_heating_ws.verbindungen import (
     braucht_auswahl,
     feld,
@@ -369,11 +375,88 @@ async def test_das_zahnrad_der_karte_speichert_die_eigenen_werte_in_der_einricht
     )
 
     erwartet = {"kessel": [VOLLLAST], "fwm": [UNTEN], "hk1": []}
-    assert verbindung.ergebnisse == [(5, {"eigene": erwartet})]
-    assert entry.options == {"scan_interval": 45, CONF_EIGENE_WERTE: erwartet}, "alles andere bleibt"
+    assert verbindung.ergebnisse == [(5, {"eigene": erwartet, "antippen": {}})]
+    assert entry.options == {
+        "scan_interval": 45,
+        CONF_EIGENE_WERTE: erwartet,
+        CONF_EIGENE_ANTIPPEN: {},
+    }, "alles andere bleibt"
     assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
     [nachher] = await uebersicht(hass)
     assert nachher["eigene"] == erwartet
+    assert nachher["eigene_antippen"] == {}
+
+
+def test_erst_beim_antippen_gilt_nur_fuer_gewaehlte_werte():
+    """Zurückhalten lässt sich nur, was bei dem Teil auch als eigener Wert gewählt ist."""
+    werte = {"kessel": [VOLLLAST, "sensor.a"], "fwm": [UNTEN], "hk1": []}
+    assert eigene_antippen(None, werte) == {}
+    assert eigene_antippen(["kessel"], werte) == {}
+    assert eigene_antippen(
+        {
+            "kessel": ["sensor.a", "sensor.fremd", VOLLLAST, 7],
+            "fwm": UNTEN,
+            "hk1": [VOLLLAST],
+            "garage": [UNTEN],
+        },
+        werte,
+    ) == {"kessel": [VOLLLAST, "sensor.a"]}, "in der Reihenfolge der Auswahl, leere Teile fehlen"
+
+
+async def test_das_zahnrad_speichert_je_wert_ob_er_erst_beim_antippen_erscheint(hass, entry):
+    """Die Karte bekommt die Wahl mit der Anlage zurück, neu geladen wird dafür nichts."""
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    entry.options = {"scan_interval": 45}
+
+    verbindung = als_admin()
+    _ws_eigene_werte(
+        hass,
+        verbindung,
+        {
+            "id": 5,
+            "type": "eta_heating_ws/eigene_werte",
+            "eintrag": "testeintrag",
+            "werte": {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]},
+            "antippen": {"kessel": [UNTEN, "sensor.nicht_gewaehlt"], "puffer": [VOLLLAST]},
+        },
+    )
+
+    werte = {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]}
+    assert verbindung.ergebnisse == [(5, {"eigene": werte, "antippen": {"kessel": [UNTEN]}})]
+    assert entry.options[CONF_EIGENE_ANTIPPEN] == {"kessel": [UNTEN]}
+    assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
+    [nachher] = await uebersicht(hass)
+    assert nachher["eigene_antippen"] == {"kessel": [UNTEN]}
+
+
+async def test_eine_aeltere_karte_loescht_die_wahl_beim_antippen_nicht(hass, entry):
+    """Eine Karte, die der Browser noch in alter Fassung hält, schickt kein "antippen".
+
+    Die bisherige Wahl bleibt dann für alle Werte, die weiter gewählt
+    sind. Was nicht mehr gewählt ist, fällt auch dort weg.
+    """
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    entry.options = {
+        CONF_EIGENE_WERTE: {"kessel": [VOLLLAST, UNTEN]},
+        CONF_EIGENE_ANTIPPEN: {"kessel": [VOLLLAST, UNTEN]},
+    }
+
+    verbindung = als_admin()
+    _ws_eigene_werte(
+        hass,
+        verbindung,
+        {
+            "id": 6,
+            "type": "eta_heating_ws/eigene_werte",
+            "eintrag": "testeintrag",
+            "werte": {"kessel": [UNTEN, "sensor.neu"]},
+        },
+    )
+
+    assert entry.options[CONF_EIGENE_WERTE] == {"kessel": [UNTEN, "sensor.neu"]}
+    assert entry.options[CONF_EIGENE_ANTIPPEN] == {"kessel": [UNTEN]}
 
 
 async def test_eigene_werte_aendert_nur_ein_administrator(hass, entry):
