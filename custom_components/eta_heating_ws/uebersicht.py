@@ -42,7 +42,7 @@ from .const import (
     fremderzeuger_sperrt,
 )
 from .karte import VERSION
-from .verbindungen import verbindungen
+from .verbindungen import ZIELE_MIT_WARMWASSER, verbindungen, ziele
 
 OHNE_KACHEL = ("twin", "brennwert")
 """Komponenten, die kein eigenes Teil der Anlage sind: Der TWIN gehört zum Kessel, und den Brennwert-Wärmetauscher zeigt die Karte klein an ihm."""
@@ -82,8 +82,12 @@ def _nummer(komponente: str) -> int:
     return int(ziffern) if ziffern else 1
 
 
-def _teil(coordinator, komponente: str, quelle: str | None) -> dict:
+def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | None = None) -> dict:
     """Ein Teil der Anlage, wie die Karte es braucht.
+
+    von: woher das Teil seine Wärme bekommt, bei einem Erzeuger, wohin er
+    lädt. ziele: nur bei Solar - alle Speicher, die sie lädt, mit
+    Umschaltventil mehrere; von ist dann der erste.
 
     block: wie der Funktionsblock an der Anlage heißt. bauart: nur beim
     Warmwasser - das Frischwassermodul bekommt ein anderes Bild als der
@@ -108,6 +112,8 @@ def _teil(coordinator, komponente: str, quelle: str | None) -> dict:
         "von": quelle,
         "programme": coordinator.zeitprogramme_von(komponente),
     }
+    if lade is not None:
+        teil["ziele"] = lade
     if komponente in WARMWASSER_SPEICHER:
         teil["bauart"] = "fwm" if coordinator.frischwassermodul(komponente) else "speicher"
     if komponente == "partikelabscheider":
@@ -125,6 +131,17 @@ def _teil(coordinator, komponente: str, quelle: str | None) -> dict:
             else []
         )
     return teil
+
+
+def _teil_mit_wegen(
+    coordinator, komponente: str, wege: dict, lade: dict, gezeigt: list[str]
+) -> dict:
+    """Das Teil mit seinen Verbindungen - nur zu Teilen, die die Karte auch zeigt."""
+    if komponente in ZIELE_MIT_WARMWASSER:
+        da = [ziel for ziel in lade.get(komponente, []) if ziel in gezeigt]
+        return _teil(coordinator, komponente, da[0] if da else None, da)
+    quelle = wege.get(komponente)
+    return _teil(coordinator, komponente, quelle if quelle in gezeigt else None)
 
 
 def _vorhanden(coordinator, komponente: str) -> bool:
@@ -227,7 +244,11 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     coordinator = eintrag.runtime_data
     komponenten = [k for k in coordinator.components if k in COMPONENTS]
     optionen = {**eintrag.data, **eintrag.options}
-    wege = verbindungen(komponenten, optionen.get(CONF_VERBINDUNGEN))
+    speicher = [
+        k for k in komponenten if k in WARMWASSER_SPEICHER and not coordinator.frischwassermodul(k)
+    ]
+    wege = verbindungen(komponenten, optionen.get(CONF_VERBINDUNGEN), speicher)
+    lade = ziele(komponenten, optionen.get(CONF_VERBINDUNGEN), speicher)
     eigene = eigene_werte(optionen.get(CONF_EIGENE_WERTE))
     vorhanden = [
         komponente
@@ -250,12 +271,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "zeitprogramme_bereit": coordinator.zeitprogramme_geprueft,
         "vorrat_schreibbar": coordinator.vorrat_an_der_anlage,
         "teile": [
-            _teil(
-                coordinator,
-                komponente,
-                wege.get(komponente) if wege.get(komponente) in gezeigt else None,
-            )
-            for komponente in gezeigt
+            _teil_mit_wegen(coordinator, komponente, wege, lade, gezeigt) for komponente in gezeigt
         ],
         "entitaeten": entitaeten(hass, eintrag.entry_id),
         "eigene": eigene,

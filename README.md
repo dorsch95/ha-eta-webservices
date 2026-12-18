@@ -97,7 +97,7 @@ Der Schritt erscheint nur beim älteren Funktionsblock „Puffer“: Trag die Li
 
 - **Fremderzeuger**, wenn angekreuzt, siehe [Fremderzeuger](#fremderzeuger).
 - **Raumfühler** und **Zeitprogramm aus Home Assistant**, nur mit Schreibzugriff, siehe [Thermostat und Raumfühler](#thermostat-und-raumfühler-aus-home-assistant) und [Zeitprogramm aus Home Assistant](#zeitprogramm-aus-home-assistant).
-- **Wer hängt woran**, nur mit mehreren Pufferspeichern oder einer Fernleitung, siehe [Neue Karte „ETA Übersicht“](#neue-karte-eta-übersicht).
+- **Wer hängt woran**, nur mit mehreren Pufferspeichern oder einer Fernleitung, siehe [Neue Karte „ETA Übersicht“](#neue-karte-eta-übersicht). Ob die Solaranlage den Warmwasserspeicher lädt, stellst du danach unter Konfigurieren ein.
 
 **Zum Schluss**
 
@@ -112,7 +112,7 @@ Alles lässt sich später unter **Einstellungen → Geräte & Dienste → ETA We
 | Pellets | Heizwert, Verbrauch je Zeitraum, Prognose, Wettervorhersage |
 | Schalten | Schreibzugriff, Schalter „Kessel sperren“, danach Raumfühler und Zeitplan |
 | Fremderzeuger | Name, Erkennung und was er sperrt, nur mit der Komponente Fremderzeuger |
-| Anlagenbild | wer woran hängt, nur mit mehreren Pufferspeichern oder einer Fernleitung |
+| Anlagenbild | wer woran hängt, nur mit mehreren Pufferspeichern, einer Fernleitung oder Solar neben einem Warmwasserspeicher |
 | Weitere Werte auswählen | siehe [Weitere Werte](#weitere-werte) |
 | Fehlende Werte zuordnen | siehe [Fehlende Werte](#fehlende-werte) |
 
@@ -420,7 +420,7 @@ Die Karte zeigt je nach Breite 2 (Handy), 3 (Tablet) oder 4 Spalten (ab 1040 px)
 - **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard). Nur mit Schreibzugriff.
 - **Hinweise:** Eine Störung steht oben mit ihrer Meldung. Niedriger Vorrat und fällige Aschebox sind farbig hervorgehoben.
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
-- **Wer hängt woran:** Die Webservices verraten nicht, welches Teil welches versorgt. Die Karte nimmt an: Der Kessel lädt den ersten Pufferspeicher, weitere hängen hintereinander, Heizkreise und Warmwasser am letzten. Mit mehreren Pufferspeichern oder einer Fernleitung fragt die Einrichtung je Teil, woher es seine Wärme bekommt. Später änderst du das unter **Konfigurieren → Anlagenbild**.
+- **Wer hängt woran:** Die Webservices verraten nicht, welches Teil welches versorgt. Die Karte nimmt an: Der Kessel lädt den ersten Pufferspeicher, weitere hängen hintereinander, Heizkreise und Warmwasser am letzten. Mit mehreren Pufferspeichern oder einer Fernleitung fragt die Einrichtung je Teil, woher es seine Wärme bekommt. Später änderst du das unter **Konfigurieren → Anlagenbild**. Dort wählst du auch, ob die Solaranlage den Pufferspeicher lädt, den Warmwasserspeicher oder - mit Umschaltventil - beide. Lädt sie den Warmwasserspeicher, steht sie im Anlagenbild unter dem Pufferspeicher, und ihre Leitung führt unten in den Warmwasserspeicher. Ein Frischwassermodul steht dort nicht zur Wahl, es hat keinen Speicher.
 
 ---
 

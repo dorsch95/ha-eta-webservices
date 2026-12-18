@@ -180,6 +180,9 @@
           "verbindung_brenner": "Brenner lädt in",
           "verbindung_fremdwaerme": "Fremdwärme lädt in",
           "verbindung_fremderzeuger": "Fremderzeuger lädt in"
+        },
+        "data_description": {
+          "verbindung_solar": "Lädt die Solaranlage den Warmwasserspeicher statt des Pufferspeichers, hier umstellen. Mit einem Umschaltventil in der Solarleitung beide ankreuzen. Zur Wahl steht nur ein Warmwasserspeicher, kein Frischwassermodul."
         }
       },
       "abschluss": {
@@ -439,6 +442,9 @@
           "verbindung_brenner": "Brenner lädt in",
           "verbindung_fremdwaerme": "Fremdwärme lädt in",
           "verbindung_fremderzeuger": "Fremderzeuger lädt in"
+        },
+        "data_description": {
+          "verbindung_solar": "Lädt die Solaranlage den Warmwasserspeicher statt des Pufferspeichers, hier umstellen. Mit einem Umschaltventil in der Solarleitung beide ankreuzen. Zur Wahl steht nur ein Warmwasserspeicher, kein Frischwassermodul."
         }
       },
       "weitere_werte": {
@@ -514,7 +520,15 @@
         "puffer6": "Pufferspeicher 6",
         "puffer7": "Pufferspeicher 7",
         "puffer8": "Pufferspeicher 8",
-        "fernleitung": "Fernleitung"
+        "fernleitung": "Fernleitung",
+        "fwm": "Warmwasserspeicher",
+        "fwm2": "Warmwasserspeicher 2",
+        "fwm3": "Warmwasserspeicher 3",
+        "fwm4": "Warmwasserspeicher 4",
+        "fwm5": "Warmwasserspeicher 5",
+        "fwm6": "Warmwasserspeicher 6",
+        "fwm7": "Warmwasserspeicher 7",
+        "fwm8": "Warmwasserspeicher 8"
       }
     },
     "sperrbare_kessel": {

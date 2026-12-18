@@ -180,6 +180,9 @@
           "verbindung_brenner": "Burner charges",
           "verbindung_fremdwaerme": "External heat charges",
           "verbindung_fremderzeuger": "Stand-alone heat source charges"
+        },
+        "data_description": {
+          "verbindung_solar": "If the solar system charges the hot water tank instead of the buffer tank, change it here. With a diverter valve in the solar line, tick both. Only a hot water tank can be chosen, not a fresh water module."
         }
       },
       "abschluss": {
@@ -439,6 +442,9 @@
           "verbindung_brenner": "Burner charges",
           "verbindung_fremdwaerme": "External heat charges",
           "verbindung_fremderzeuger": "Stand-alone heat source charges"
+        },
+        "data_description": {
+          "verbindung_solar": "If the solar system charges the hot water tank instead of the buffer tank, change it here. With a diverter valve in the solar line, tick both. Only a hot water tank can be chosen, not a fresh water module."
         }
       },
       "weitere_werte": {
@@ -514,7 +520,15 @@
         "puffer6": "Buffer tank 6",
         "puffer7": "Buffer tank 7",
         "puffer8": "Buffer tank 8",
-        "fernleitung": "Transfer line"
+        "fernleitung": "Transfer line",
+        "fwm": "Hot water tank",
+        "fwm2": "Hot water tank 2",
+        "fwm3": "Hot water tank 3",
+        "fwm4": "Hot water tank 4",
+        "fwm5": "Hot water tank 5",
+        "fwm6": "Hot water tank 6",
+        "fwm7": "Hot water tank 7",
+        "fwm8": "Hot water tank 8"
       }
     },
     "sperrbare_kessel": {

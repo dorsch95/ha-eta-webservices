@@ -31,6 +31,7 @@ from eta_heating_ws.verbindungen import (
     moegliche_quellen,
     verbindungen,
     vorgabe,
+    ziele,
 )
 
 from . import test_mehrere_speicher as testanlage
@@ -117,6 +118,46 @@ def test_fernleitung_ohne_puffer_wird_gefragt():
     assert not braucht_auswahl(["kessel", "fernleitung"]), "ohne Verbraucher gibt es nichts zu wählen"
 
 
+def test_solar_kann_den_warmwasserspeicher_laden():
+    """Ein Warmwasserspeicher steht bei Solar zur Wahl - nur dort, und kein Frischwassermodul.
+
+    speicher sind die Warmwasser, die laut laufender Integration Speicher
+    sind. Ohne sie bleibt alles wie bisher.
+    """
+    assert moegliche_quellen(EINFACH, "solar") == ["puffer"]
+    assert moegliche_quellen(EINFACH, "solar", ["fwm"]) == ["puffer", "fwm"]
+    assert moegliche_quellen(MIT_FERNLEITUNG, "brenner", ["fwm"]) == ["puffer", "puffer2"]
+    assert felder(EINFACH, ["fwm"]) == ["solar"], "mit einem Puffer wird nur nach Solar gefragt"
+    assert braucht_auswahl(EINFACH, ["fwm"])
+    assert not braucht_auswahl(EINFACH), "das Warmwasser ist ein Frischwassermodul"
+    assert not braucht_auswahl(["kessel", "puffer", "fwm", "hk1"], ["fwm"]), "ohne Solar"
+    assert "solar" in felder(MIT_FERNLEITUNG, ["fwm"])
+
+
+def test_solar_mit_umschaltventil_laedt_mehrere_speicher():
+    """Gespeichert als Liste; zuerst die Puffer, dann die Warmwasserspeicher."""
+    zwei = {"solar": ["fwm", "puffer"]}
+
+    assert ziele(EINFACH, zwei, ["fwm"]) == {"solar": ["puffer", "fwm"]}
+    assert verbindungen(EINFACH, zwei, ["fwm"])["solar"] == "puffer", "der erste"
+    assert ziele(EINFACH, {"solar": "fwm"}, ["fwm"]) == {"solar": ["fwm"]}
+    assert verbindungen(EINFACH, {"solar": "fwm"}, ["fwm"])["solar"] == "fwm"
+    assert ziele(MIT_FERNLEITUNG, {"solar": "puffer2"}) == {"solar": ["puffer2"]}, "wie bisher"
+
+
+def test_solar_faellt_ohne_ihren_speicher_auf_die_vorgabe_zurueck():
+    """Gilt das Warmwasser nicht (mehr) als Speicher, lädt Solar wieder in den Puffer."""
+    assert ziele(EINFACH, {"solar": ["fwm"]}) == {"solar": ["puffer"]}
+    assert verbindungen(EINFACH, {"solar": ["fwm"]})["solar"] == "puffer"
+    assert ziele(EINFACH, {"solar": []}, ["fwm"]) == {"solar": ["puffer"]}
+
+
+def test_solar_ohne_puffer_laedt_den_warmwasserspeicher():
+    assert vorgabe(["kessel", "fwm", "solar"], ["fwm"])["solar"] == "fwm"
+    assert vorgabe(["kessel", "fwm", "solar"])["solar"] is None, "Frischwassermodul: kein Ziel"
+    assert ziele(["kessel", "fwm", "solar"]) == {"solar": []}
+
+
 FUB_NAMEN = {"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex", "pufferflex2": "PufferFlex 2"}
 
 
@@ -201,6 +242,78 @@ async def test_ohne_schritt_bleibt_die_letzte_auswahl(monkeypatch):
     assert fertig["data"]["verbindungen"] == {"hk1": "kessel"}
 
 
+async def test_menuepunkt_anlagenbild_fragt_nach_solar_am_warmwasserspeicher(monkeypatch):
+    """Ein Puffer, ein Warmwasserspeicher, Solar: gefragt wird nur, wohin Solar lädt."""
+    from eta_heating_ws import config_flow as modul
+
+    monkeypatch.setattr(modul.ETAOptionsFlow, "_warmwasserspeicher", lambda self: ["fwm"])
+    bisher = {"components": ["kessel", "puffer", "fwm", "hk1", "solar"]}
+    flow, schritt = await options_schritt(monkeypatch, bisher, abschnitt="verbindungen")
+
+    assert schritt["step_id"] == "verbindungen"
+    assert {str(k): k.default() for k in schritt["data_schema"].schema} == {
+        feld("solar"): ["puffer"]
+    }
+
+    fertig = await flow.async_step_verbindungen({feld("solar"): ["fwm"]})
+
+    assert fertig["type"] == "create_entry"
+    assert fertig["data"]["verbindungen"] == {"solar": "fwm"}, "einer als Name, wie bisher"
+
+
+async def test_umschaltventil_speichert_beide_und_leer_heisst_vorgabe(monkeypatch):
+    from eta_heating_ws import config_flow as modul
+
+    monkeypatch.setattr(modul.ETAOptionsFlow, "_warmwasserspeicher", lambda self: ["fwm"])
+    bisher = {"components": ["kessel", "puffer", "fwm", "solar"], "verbindungen": {"solar": ["fwm"]}}
+    flow, schritt = await options_schritt(monkeypatch, bisher, abschnitt="verbindungen")
+
+    assert {str(k): k.default() for k in schritt["data_schema"].schema} == {
+        feld("solar"): ["fwm"]
+    }
+    beide = await flow.async_step_verbindungen({feld("solar"): ["fwm", "puffer"]})
+    assert beide["data"]["verbindungen"] == {"solar": ["puffer", "fwm"]}
+
+    flow, _ = await options_schritt(monkeypatch, bisher, abschnitt="verbindungen")
+    leer = await flow.async_step_verbindungen({feld("solar"): []})
+    assert leer["data"]["verbindungen"] == {}, "nichts angekreuzt: es gilt die Vorgabe"
+
+
+async def test_ohne_laufende_integration_bleibt_die_wahl_fuer_solar(monkeypatch):
+    """Dann ist offen, welche Warmwasser Speicher sind - Solar steht nicht zur Wahl, ihre Wahl bleibt."""
+    bisher = {
+        "components": ["kessel", "puffer", "puffer2", "fwm", "solar"],
+        "verbindungen": {"solar": ["puffer", "fwm"], "puffer2": "kessel"},
+    }
+    flow, schritt = await options_schritt(monkeypatch, bisher, abschnitt="verbindungen")
+
+    vorbelegt = {str(k): k.default() for k in schritt["data_schema"].schema}
+    assert vorbelegt[feld("solar")] == ["puffer"], "nur die Puffer stehen zur Wahl"
+
+    fertig = await flow.async_step_verbindungen({**vorbelegt, feld("solar"): ["puffer2"]})
+
+    assert fertig["data"]["verbindungen"]["solar"] == ["puffer2", "fwm"], "fwm bleibt verdeckt drin"
+
+
+async def test_das_menue_zeigt_das_anlagenbild_fuer_solar_am_warmwasserspeicher(monkeypatch):
+    from eta_heating_ws import config_flow as modul
+
+    komponenten = ["kessel", "puffer", "fwm", "solar"]
+    monkeypatch.setattr(
+        modul.ETAOptionsFlow, "_current", property(lambda self: {"components": komponenten})
+    )
+    monkeypatch.setattr(
+        modul.ETAOptionsFlow, "async_show_menu", lambda self, **angaben: {"type": "menu", **angaben}
+    )
+
+    ohne = await modul.ETAOptionsFlow().async_step_init()
+    monkeypatch.setattr(modul.ETAOptionsFlow, "_warmwasserspeicher", lambda self: ["fwm"])
+    mit = await modul.ETAOptionsFlow().async_step_init()
+
+    assert "verbindungen" not in ohne["menu_options"], "Frischwassermodul oder Integration aus"
+    assert "verbindungen" in mit["menu_options"]
+
+
 async def uebersicht(hass):
     verbindung = Verbindung()
     _ws_uebersicht(hass, verbindung, {"id": 3, "type": "eta_heating_ws/uebersicht"})
@@ -247,6 +360,32 @@ async def test_karte_folgt_der_auswahl_im_dialog(hass, entry):
     assert von["puffer4"] == "puffer3"
     assert von["fwm"] == "puffer3", "die Auswahl"
     assert von["fwm2"] == "puffer4", "Vorgabe: am letzten Puffer"
+
+
+async def test_karte_erfaehrt_wohin_solar_laedt(hass, monkeypatch):
+    """Solar bekommt die Liste ihrer Speicher; ein Frischwassermodul ist keiner."""
+    eintrag = FakeConfigEntry(
+        {"host": "192.0.2.10", "port": 8080, "components": ["kessel", "puffer", "fwm", "solar"]},
+        {"verbindungen": {"solar": ["puffer", "fwm"]}},
+    )
+    assert await eta_heating_ws.async_setup_entry(hass, eintrag)
+    hass.config_entries.geladen.append(eintrag)
+    koordinator = eintrag.runtime_data
+    koordinator.components = ["kessel", "puffer", "fwm", "solar"]
+    monkeypatch.setattr(koordinator, "funktionsblock", lambda komponente: komponente)
+    monkeypatch.setattr(type(koordinator), "frischwassermodul", lambda self, k: False)
+
+    [anlage] = await uebersicht(hass)
+    teile = {teil["id"]: teil for teil in anlage["teile"]}
+
+    assert teile["solar"]["von"] == "puffer"
+    assert teile["solar"]["ziele"] == ["puffer", "fwm"]
+    assert "ziele" not in teile["puffer"]
+
+    monkeypatch.setattr(type(koordinator), "frischwassermodul", lambda self, k: True)
+    [anlage] = await uebersicht(hass)
+    solar = next(teil for teil in anlage["teile"] if teil["id"] == "solar")
+    assert solar["ziele"] == ["puffer"], "am Frischwassermodul lädt Solar nur den Puffer"
 
 
 async def test_teil_ohne_funktionsblock_fehlt_in_der_karte(hass):

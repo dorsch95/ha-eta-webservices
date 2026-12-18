@@ -47,7 +47,15 @@ from .uri_discovery import (
     kandidaten_fuer_zuordnung,
     vorschlaege_fuer_zuordnung,
 )
-from .verbindungen import braucht_auswahl, felder, im_kreis, moegliche_quellen, verbindungen
+from .verbindungen import (
+    ZIELE_MIT_WARMWASSER,
+    braucht_auswahl,
+    felder,
+    im_kreis,
+    moegliche_quellen,
+    verbindungen,
+    ziele,
+)
 from .verbindungen import feld as verbindung_feld
 from .zeitplan import programm_zusammenfassen
 from .const import (
@@ -108,6 +116,7 @@ from .const import (
     MIN_SCAN_INTERVAL,
     PUFFER_SPEICHER,
     THERMOSTATE,
+    WARMWASSER_SPEICHER,
     WOCHENTAGE,
     ZEITFENSTER_JE_TAG,
     GEZAEHLTE_KOMPONENTEN,
@@ -414,20 +423,73 @@ def _zeitplaene_schema(zeitprogramme, current: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _verbindungen_schema(komponenten: list[str], wege: dict[str, str | None]) -> vol.Schema:
-    """Je Teil mit mehreren möglichen Quellen eine Auswahl, vorbelegt mit wege."""
-    return vol.Schema(
-        {
-            vol.Required(verbindung_feld(teil), default=wege[teil]): SelectSelector(
-                SelectSelectorConfig(
-                    options=moegliche_quellen(komponenten, teil),
-                    mode=SelectSelectorMode.DROPDOWN,
-                    translation_key="waermequelle",
-                )
+def _verbindungen_schema(
+    komponenten: list[str], wege: dict[str, Any], speicher: list[str]
+) -> vol.Schema:
+    """Je Teil mit mehreren möglichen Quellen eine Auswahl, vorbelegt mit wege.
+
+    Bei Solar lassen sich mehrere Speicher ankreuzen - für ein
+    Umschaltventil in der Solarleitung. wege nennt dort eine Liste.
+    """
+    schema = {}
+    for teil in felder(komponenten, speicher):
+        mehrere = teil in ZIELE_MIT_WARMWASSER
+        schema[vol.Required(verbindung_feld(teil), default=wege[teil])] = SelectSelector(
+            SelectSelectorConfig(
+                options=moegliche_quellen(komponenten, teil, speicher),
+                mode=SelectSelectorMode.LIST if mehrere else SelectSelectorMode.DROPDOWN,
+                multiple=mehrere,
+                translation_key="waermequelle",
             )
-            for teil in felder(komponenten)
-        }
-    )
+        )
+    return vol.Schema(schema)
+
+
+def _als_liste(wert: Any) -> list[str]:
+    """Ein gespeichertes oder eingegebenes Ziel als Liste: ein Name, eine Liste oder nichts."""
+    if isinstance(wert, str):
+        return [wert] if wert else []
+    return [ziel for ziel in wert if isinstance(ziel, str)] if isinstance(wert, list) else []
+
+
+def _verbindungen_lesen(
+    komponenten: list[str],
+    speicher: list[str],
+    user_input: dict[str, Any],
+    bisher: dict[str, Any],
+) -> dict[str, Any]:
+    """Die Eingabe des Schritts Verbindungen, wie sie gespeichert wird.
+
+    Bei Solar die angekreuzten Speicher in der Reihenfolge der Anlage: ein
+    einzelner als Name wie bei allen anderen Teilen, mehrere als Liste.
+    Ist nichts angekreuzt, gilt die Vorgabe - dann fehlt Solar.
+
+    Ein Warmwasserspeicher, der diesmal nicht zur Wahl stehen kann, bleibt
+    in ihrer Wahl: Läuft die Integration nicht, ist offen, welche
+    Warmwasser Speicher sind. Ob er gilt, entscheidet beim Zeichnen die
+    laufende Integration, siehe verbindungen.ziele.
+    """
+    gefragt = felder(komponenten, speicher)
+    gewaehlt: dict[str, Any] = {}
+    for teil in gefragt:
+        wert = user_input.get(verbindung_feld(teil))
+        if teil not in ZIELE_MIT_WARMWASSER and wert:
+            gewaehlt[teil] = wert
+    for teil in ZIELE_MIT_WARMWASSER:
+        if teil not in komponenten:
+            continue
+        angeboten = moegliche_quellen(komponenten, teil, speicher)
+        alt = _als_liste(bisher.get(teil))
+        verdeckt = [
+            ziel
+            for ziel in alt
+            if ziel not in angeboten and ziel in WARMWASSER_SPEICHER and ziel in komponenten
+        ]
+        wahl = _als_liste(user_input.get(verbindung_feld(teil))) if teil in gefragt else alt
+        liste = [ziel for ziel in angeboten if ziel in wahl] + verdeckt
+        if liste:
+            gewaehlt[teil] = liste[0] if len(liste) == 1 else liste
+    return gewaehlt
 
 
 def _fremderzeuger_schema(current: dict[str, Any], schreiben: bool) -> vol.Schema:
@@ -1184,28 +1246,46 @@ class _Anlagenschritte:
     ) -> ConfigFlowResult:
         """Wer woher seine Wärme bekommt - für die Leitungen der Karte "ETA Übersicht".
 
-        Nur mit mehreren Puffern oder einer Fernleitung, siehe
-        verbindungen.py. Eine Auswahl im Kreis wird nicht angenommen.
+        Nur mit mehreren Puffern, einer Fernleitung oder Solar neben einem
+        Warmwasserspeicher, siehe verbindungen.py. Eine Auswahl im Kreis
+        wird nicht angenommen. Steht Solar diesmal nicht zur Wahl - etwa
+        weil die Integration gerade nicht läuft und offen ist, welche
+        Warmwasser Speicher sind -, bleibt ihre bisherige Wahl.
         """
         komponenten = self._data[CONF_COMPONENTS]
+        speicher = self._warmwasserspeicher()
+        bisher = self._bisher.get(CONF_VERBINDUNGEN) or {}
         errors: dict[str, str] = {}
-        wege = verbindungen(komponenten, self._bisher.get(CONF_VERBINDUNGEN))
+        wege: dict[str, Any] = {
+            **verbindungen(komponenten, bisher, speicher),
+            **ziele(komponenten, bisher, speicher),
+        }
         if user_input is not None:
-            gewaehlt = {
-                teil: user_input[verbindung_feld(teil)]
-                for teil in felder(komponenten)
-                if user_input.get(verbindung_feld(teil))
-            }
+            gewaehlt = _verbindungen_lesen(komponenten, speicher, user_input, bisher)
             if not im_kreis(komponenten, gewaehlt):
                 self._data[CONF_VERBINDUNGEN] = gewaehlt
                 return await self._nach("verbindungen")
             errors["base"] = "verbindung_im_kreis"
-            wege = {**verbindungen(komponenten), **gewaehlt}
+            wege = {
+                **verbindungen(komponenten, speicher=speicher),
+                **ziele(komponenten, gewaehlt, speicher),
+                **{teil: wahl for teil, wahl in gewaehlt.items() if teil not in ZIELE_MIT_WARMWASSER},
+            }
         return self.async_show_form(
             step_id="verbindungen",
-            data_schema=_verbindungen_schema(komponenten, wege),
+            data_schema=_verbindungen_schema(komponenten, wege, speicher),
             errors=errors,
         )
+
+    def _warmwasserspeicher(self) -> list[str]:
+        """Welche Warmwasser der Anlage Speicher sind - nur die kann Solar laden.
+
+        Das weiß nur die laufende Integration, siehe
+        ETADataUpdateCoordinator.frischwassermodul. Bei der Ersteinrichtung
+        gibt es sie noch nicht: Dort lädt Solar wie bisher in einen Puffer,
+        geändert wird das unter Konfigurieren.
+        """
+        return []
 
     async def async_step_zeitplaene(
         self, user_input: dict[str, Any] | None = None
@@ -1388,7 +1468,7 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
 
     async def _nach_zeitplaene(self) -> ConfigFlowResult:
         """Fragt nach den Verbindungen, wenn es etwas zu wählen gibt."""
-        if braucht_auswahl(self._data[CONF_COMPONENTS]):
+        if braucht_auswahl(self._data[CONF_COMPONENTS], self._warmwasserspeicher()):
             return await self.async_step_verbindungen()
         return await self._abschluss()
 
@@ -1854,7 +1934,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         auswahl = list(ABSCHNITTE)
         if "fremderzeuger" in komponenten:
             auswahl.append("fremderzeuger")
-        if braucht_auswahl(komponenten):
+        if braucht_auswahl(komponenten, self._warmwasserspeicher()):
             auswahl.append("verbindungen")
         return self.async_show_menu(
             step_id="init", menu_options=[*auswahl, "weitere_werte", "fehlende_werte"]
@@ -1931,7 +2011,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             )
             return self._abschnitt == "fremderzeuger" or ohne_quelle or neu_schreiben
         if schritt == "verbindungen":
-            if not braucht_auswahl(komponenten):
+            if not braucht_auswahl(komponenten, self._warmwasserspeicher()):
                 return False
             return self._abschnitt == "verbindungen" or set(komponenten) != set(
                 components_from_config(bisher)
@@ -2042,6 +2122,24 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         if self._abschnitt is None:
             self._beginnen("verbindungen")
         return await super().async_step_verbindungen(user_input)
+
+    def _warmwasserspeicher(self) -> list[str]:
+        """Welche Warmwasser Speicher sind, laut laufender Integration.
+
+        Ein Frischwassermodul hat keinen Speicher, den Solar laden könnte.
+        Läuft die Integration gerade nicht, steht keins zur Wahl.
+        """
+        if self.hass is None:
+            return []
+        koordinator = getattr(self.config_entry, "runtime_data", None)
+        if koordinator is None:
+            return []
+        return [
+            komponente
+            for komponente in WARMWASSER_SPEICHER
+            if komponente in koordinator.components
+            and not koordinator.frischwassermodul(komponente)
+        ]
 
     async def async_step_weitere_werte(
         self, user_input: dict[str, Any] | None = None

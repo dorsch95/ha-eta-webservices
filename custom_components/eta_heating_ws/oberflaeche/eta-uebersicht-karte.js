@@ -1295,7 +1295,7 @@ function pfad(punkte, r = 12) {
 
 /** Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von Breite und Höhe. */
 const AUS = { lager: [0.96, 0.935], kessel: [0.985, 0.3], solar: [0.885, 0.69], pvm: [0.885, 0.69], brenner: [0.82, 0.5], fremdwaerme: [0.82, 0.55], puffer: [1, 0.14], fernleitung: [0.975, 0.31] };
-const EIN = { kessel: [0.015, 0.82], puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55] };
+const EIN = { kessel: [0.015, 0.82], puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55], solarspeicher: [0.02, 0.84], solarpuffer: [1, 0.86] };
 
 /**
  * Wie ein Teil in der Karte heißt. Gibt es mehrere Puffer oder mehrere
@@ -2270,27 +2270,39 @@ class EtaUebersichtKarte extends HTMLElement {
    * etwas gezogen: Dann gilt dort überall dieselbe Reihenfolge. Jede
    * Verbindung ist genau eine Linie; Vor- und Rücklauf zeigt die Karte
    * nicht getrennt.
+   *
+   * Lädt Solar einen Warmwasserspeicher (ziele, gewählt unter
+   * Konfigurieren), steht sie unter dem Teil, an dem der Speicher hängt,
+   * und ihre Leitung geht unten in ihn hinein - so kreuzt sie keine
+   * andere. Mit Umschaltventil lädt sie mehrere: Die Leitung teilt sich
+   * dann vor dem Speicher und führt auch von rechts unten in den Puffer.
+   * Welchen sie gerade lädt, meldet die Anlage nicht; bewegt sind alle,
+   * solange die Kollektorpumpe läuft.
    */
   _bild(anlage) {
     const t = this._t;
     const nachId = Object.fromEntries(anlage.teile.map((teil) => [teil.id, teil]));
     const erzeugt = (teil) => ["solar", "pvm", "brenner", "fremdwaerme", "fremderzeuger"].includes(teil.art);
+    const ladbar = (teil, ziel) => Boolean(ziel) && ziel !== teil && (ziel.art === "puffer" || (teil.art === "solar" && ziel.art === "warmwasser"));
+    const ladeziele = (teil) => (Array.isArray(teil.ziele) ? teil.ziele : [teil.von]).filter((id) => ladbar(teil, id ? nachId[id] : null));
+    const speicherZiel = (teil) => (teil.art === "solar" ? ladeziele(teil).find((id) => nachId[id].art === "warmwasser") : undefined);
     const quelle = (teil) => {
+      if (erzeugt(teil)) return ladeziele(teil)[0] || null;
       const von = teil.von ? nachId[teil.von] : null;
       if (!von || von === teil) return null;
-      return (erzeugt(teil) ? von.art === "puffer" : Boolean(AUS[von.art]) && !erzeugt(von) && von.art !== "lager") ? teil.von : null;
+      return Boolean(AUS[von.art]) && !erzeugt(von) && von.art !== "lager" ? teil.von : null;
     };
     const tiefe = (teil, schutz = 0) => {
       if (teil.art === "kessel" || teil.art === "partikelabscheider" || schutz > 20) return 0;
       if (teil.art === "lager") return -1;
-      const von = quelle(teil);
+      const von = speicherZiel(teil) || quelle(teil);
       if (erzeugt(teil)) return von ? tiefe(nachId[von], schutz + 1) - 1 : 0;
       return von ? tiefe(nachId[von], schutz + 1) + 1 : 1;
     };
     const anschluss = (teil) => {
-      const von = quelle(teil);
+      const ziele = erzeugt(teil) ? ladeziele(teil) : [quelle(teil)].filter(Boolean);
       const mehrere = anlage.teile.filter((x) => x.art === "puffer" || x.art === "fernleitung").length > 1;
-      return mehrere && von && nachId[von].art !== "kessel" ? `<span class="eta-anschluss"> · ${e(t.an_teil)} ${e(nachId[von].name)}</span>` : "";
+      return mehrere && ziele.length && nachId[ziele[0]].art !== "kessel" ? `<span class="eta-anschluss"> · ${e(t.an_teil)} ${e(ziele.map((id) => nachId[id].name).join(", "))}</span>` : "";
     };
     const immer = this._konfig.eigene_im_bild === "immer";
     const fest = (teil) => (immer ? teil.eigene.filter(([, , spaeter]) => !spaeter) : []);
@@ -2310,7 +2322,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
       kessel: (k) => station(k, "", `data-zustand="${k.bild}" ${k.bild === "flamme" ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, [k.gesperrt ? t.gesperrt : "", k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · "))),
-      solar: (s, frei) => station(s, `quer links ${frei ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
+      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
       pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
       partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(abscheiderBild(a.netzteile, a.bauform), 66), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
       brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.temperatur || b.anforderung), this._figur(b.erzeuger.bild(), 72), schild(b, b.temperatur, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "")),
@@ -2336,7 +2348,7 @@ class EtaUebersichtKarte extends HTMLElement {
     };
 
     const kanten = [];
-    const kante = (von, nach, art, aktiv, aus, ein) => kanten.push({ von, nach, art, aktiv, aus, ein });
+    const kante = (von, nach, art, aktiv, aus, ein, weg = null) => kanten.push({ von, nach, art, aktiv, aus, ein, weg });
     const mittlere = (teil) => ["brenner", "fremdwaerme", "fremderzeuger"].includes(teil.art);
     const einMitte = (teil, von) => {
       const reihe = anlage.teile.map((x, platz) => ({ x, platz })).filter(({ x }) => mittlere(x) && quelle(x) === von).sort((a, b) => anlage.gewaehlt(a.x) - anlage.gewaehlt(b.x) || a.platz - b.platz).map(({ x }) => x.id);
@@ -2348,7 +2360,11 @@ class EtaUebersichtKarte extends HTMLElement {
       const von = quelle(teil);
       if (teil.art === "lager" && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS.lager, EIN.kessel);
       if (!von || teil.art === "lager" || teil.art === "kessel") continue;
-      if (erzeugt(teil)) {
+      const speicher = speicherZiel(teil);
+      if (speicher) {
+        const weg = { ueber: [teil.id, quelle(nachId[speicher])].filter(Boolean), bis: speicher };
+        for (const ziel of ladeziele(teil)) kante(teil.id, ziel, "heiss", teil.aktiv, AUS.solar, nachId[ziel].art === "warmwasser" ? EIN.solarspeicher : EIN.solarpuffer, weg);
+      } else if (erzeugt(teil)) {
         kante(teil.id, von, teil.art === "pvm" ? "strom" : "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von));
       } else if (nachId[von].art === "kessel" && teil.art === "puffer") {
         kante(von, teil.id, "heiss", nachId[von].bild === "flamme", AUS.kessel, [0, 0.27]);
@@ -2364,7 +2380,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const spalten = [...new Set(verteilt.map((x) => x.spalte))].sort((a, b) => a - b).map((nr) => {
       const inSpalte = verteilt.filter((x) => x.spalte === nr);
       const frei = inSpalte.every((x) => anlage.gewaehlt(x.teil) === Infinity);
-      const stufe = (x) => (!frei && x.teil.art === "solar" ? -1 : rang[x.teil.art]);
+      const stufe = (x) => (speicherZiel(x.teil) ? 9 : !frei && x.teil.art === "solar" ? -1 : rang[x.teil.art]);
       const drin = inSpalte.sort((a, b) => anlage.gewaehlt(a.teil) - anlage.gewaehlt(b.teil) || vorher(a) - vorher(b) || stufe(a) - stufe(b) || a.platz - b.platz);
       drin.forEach((x, i) => {
         stelle[x.teil.id] = i;
@@ -2436,11 +2452,21 @@ class EtaUebersichtKarte extends HTMLElement {
       const r = figur.getBoundingClientRect();
       return [r.left - rahmen.left + r.width * fx, r.top - rahmen.top + r.height * fy];
     };
+    const rand = (id) => {
+      const station = bild.querySelector(`.eta-station[data-id="${id}"]`);
+      return station ? station.getBoundingClientRect().right - rahmen.left : -Infinity;
+    };
+    const knick = (p, q, weg) => {
+      const ziel = weg && anker(weg.bis, EIN.solarspeicher);
+      if (!ziel) return (p[0] + q[0]) / 2;
+      const links = Math.max(p[0], ...weg.ueber.map(rand));
+      return ziel[0] > links ? links + (ziel[0] - links) * 0.2 : (p[0] + q[0]) / 2;
+    };
     const wege = [];
     for (const kante of bild.hasAttribute("data-schmal") ? [] : this._kanten) {
       const p = kante.aus && anker(kante.von, kante.aus), q = kante.ein && anker(kante.nach, kante.ein);
       if (!p || !q) continue;
-      const mitte = (p[0] + q[0]) / 2;
+      const mitte = knick(p, q, kante.weg);
       wege.push({ ...kante, d: pfad([p, [mitte, p[1]], [mitte, q[1]], q]) });
     }
     wege.sort((a, b) => a.aktiv - b.aktiv);
