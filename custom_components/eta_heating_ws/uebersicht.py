@@ -238,6 +238,9 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     vorrat_schreibbar: ob "Lieferung eintragen" den Vorrat an der Anlage
     erhöht - danach richtet sich der Hinweis vor dem OK.
 
+    version: die Version der Integration - "Anlage melden" trägt sie ins
+    Formular auf GitHub ein.
+
     Ein Teil, das die Anlage nicht führt, fehlt - und mit ihm die Leitung
     zu allem, was laut Auswahl an ihm hängt.
     """
@@ -270,6 +273,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "schreiben": bool(coordinator.enable_switches),
         "zeitprogramme_bereit": coordinator.zeitprogramme_geprueft,
         "vorrat_schreibbar": coordinator.vorrat_an_der_anlage,
+        "version": VERSION,
         "teile": [
             _teil_mit_wegen(coordinator, komponente, wege, lade, gezeigt) for komponente in gezeigt
         ],

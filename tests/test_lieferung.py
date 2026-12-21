@@ -293,6 +293,17 @@ async def test_karte_erfaehrt_ob_die_lieferung_den_vorrat_aendert(hass, entry, v
     assert anlage(hass, entry)["vorrat_schreibbar"] is vorrat_schreibbar
 
 
+async def test_karte_kennt_die_version_fuer_anlage_melden(hass, entry):
+    """Anlage melden trägt sie ins Formular auf GitHub ein."""
+    from eta_heating_ws.karte import VERSION
+    from eta_heating_ws.uebersicht import anlage
+
+    coordinator, _ = await lager_von(hass, entry)
+    entry.runtime_data = coordinator
+
+    assert anlage(hass, entry)["version"] == VERSION
+
+
 async def test_pelletpreis_bleibt_stellbar_wenn_die_anlage_fehlt(hass, entry):
     coordinator, zahlen = await lager_von(hass, entry, preis=310.0)
     coordinator.last_update_success = False

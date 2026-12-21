@@ -24,6 +24,8 @@ const SOLL_WARTEN = 8000;
 const DOPPELTIPP = 500;
 /** Ab dieser Menge in kg fragt das Fenster "Lieferung eintragen" noch einmal nach - gegen Tippfehler wie 60000 statt 6000. */
 const UNGEWOEHNLICH_VIEL = 30000;
+/** Das Formular "Wert fehlt / meine Anlage ist anders" auf GitHub, siehe _melden. */
+const MELDEN_FORMULAR = "https://github.com/dorsch95/ha-eta-webservices/issues/new";
 
 const TEXTE = {
   de: {
@@ -46,6 +48,10 @@ const TEXTE = {
     eigene_keine_treffer: "Nichts gefunden.",
     eigene_mehr: "Es gibt weitere Treffer. Tippe mehr vom Namen ein.",
     eigene_hinweis: "Bis zu drei Werte je Teil, zusätzlich zu den festen. Sie gelten für jede Karte dieser Heizung.",
+    melden: "Anlage melden",
+    melden_text: "Fehlt ein Wert oder ist deine Anlage anders? Der Knopf lädt die Diagnose-Datei herunter - die Adresse der Heizung ist darin geschwärzt - und öffnet GitHub mit einem ausgefüllten Formular. Dort ziehst du die Datei hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.",
+    melden_titel: "Meine Anlage: ",
+    melden_fehler: "Die Diagnose-Datei ließ sich nicht herunterladen",
     eigene_hinweis_wann: "„Beim Antippen“ hält einen Wert zurück, bis du das Teil antippst - dort, wo der Pfeil steht.",
     eigene_wann: "Anzeigen",
     eigene_wann_immer: "Immer",
@@ -212,6 +218,10 @@ const TEXTE = {
     eigene_keine_treffer: "Nothing found.",
     eigene_mehr: "There are more matches. Type more of the name.",
     eigene_hinweis: "Up to three values per part, in addition to the fixed ones. They apply to every card of this heating system.",
+    melden: "Report your system",
+    melden_text: "Is a value missing or is your system different? The button downloads the diagnostics file - the heater's address is blanked out - and opens GitHub with a prefilled form. Drag the file in there. The issue is public, you need a GitHub account.",
+    melden_titel: "My system: ",
+    melden_fehler: "The diagnostics file could not be downloaded",
     eigene_hinweis_wann: "“On tap” holds a value back until you tap the part - where the arrow is.",
     eigene_wann: "Show",
     eigene_wann_immer: "Always",
@@ -531,6 +541,10 @@ const STIL = `
   .eta-formular-knoepfe button[type="submit"] { background: var(--akzent); color: var(--auf-akzent); }
   .eta-formular-knoepfe button:disabled { opacity: .5; cursor: default; }
   .eta-letzte { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .eta-melden { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--rand); }
+  .eta-melden span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .eta-melden small { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+  .eta-melden .eta-textknopf { flex: none; }
   .eta-textknopf { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .eta-messung { display: flex; flex-direction: column; gap: 6px; }
   .eta-messung-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -2793,7 +2807,9 @@ class EtaUebersichtKarte extends HTMLElement {
       `<label data-suche><span>${e(t.eigene_dazu)}</span><span class="eta-eingabe"><input type="search" name="suche" placeholder="${e(t.eigene_suchen)}" autocomplete="off" enterkeyhint="search"></span></label>` +
       `<div class="eta-wahlliste" data-treffer></div>` +
       `<p class="eta-hinweis">${e(kennt ? `${t.eigene_hinweis} ${t.eigene_hinweis_wann}` : t.eigene_hinweis)}</p>` +
+      `<div class="eta-melden"><span><b>${e(t.melden)}</b><small>${e(t.melden_text)}</small></span><button type="button" class="eta-textknopf" data-melden>${e(t.melden)}</button></div>` +
       this._formularKnoepfe(t.speichern);
+    formular.querySelector("[data-melden]").addEventListener("click", () => this._melden(formular));
     const suche = formular.elements.suche;
     const gewaehlt = formular.querySelector("[data-gewaehlt]"), treffer = formular.querySelector("[data-treffer]");
     const treffen = (teil, ids) => {
@@ -2959,6 +2975,38 @@ class EtaUebersichtKarte extends HTMLElement {
       ausfuehren(() => this._hass.callService("eta_heating_ws", "lieferung_eintragen", daten));
     });
     this._fensterOeffnen(t.lieferung, formular);
+  }
+
+  /**
+   * "Anlage melden" im Fenster hinter dem Zahnrad: öffnet das Formular
+   * "Wert fehlt / meine Anlage ist anders" auf GitHub mit Titel und
+   * Version der Integration und lädt die Diagnose-Datei dieser Anlage
+   * herunter - über einen signierten Pfad, wie Home Assistant es auf
+   * der Geräteseite tut. Die Datei zieht der Nutzer selbst ins
+   * Formular: Ohne eigenen Server geht sie nirgends von allein hin.
+   * GitHub öffnet zuerst, noch im Tipp - sonst hielte der Browser das
+   * neue Fenster für ungebeten.
+   */
+  async _melden(formular) {
+    const t = this._t;
+    const fehler = formular.querySelector(".eta-fehler");
+    fehler.hidden = true;
+    const felder = new URLSearchParams({ template: "anlage.yml", title: t.melden_titel });
+    if (this._struktur.version) felder.set("version_integration", this._struktur.version);
+    window.open(`${MELDEN_FORMULAR}?${felder}`, "_blank", "noopener");
+    try {
+      const antwort = await this._hass.callWS({ type: "auth/sign_path", path: `/api/diagnostics/config_entry/${this._struktur.eintrag}` });
+      const verweis = document.createElement("a");
+      verweis.href = antwort.path;
+      verweis.download = "";
+      verweis.hidden = true;
+      this.shadowRoot.appendChild(verweis);
+      verweis.click();
+      verweis.remove();
+    } catch (grund) {
+      fehler.textContent = `${t.melden_fehler}: ${grund?.message || grund}`;
+      fehler.hidden = false;
+    }
   }
 
   /**

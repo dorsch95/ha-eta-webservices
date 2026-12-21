@@ -11,6 +11,7 @@ body:
 
         Die **Diagnose-Datei** enthält den vollständigen Menübaum, sonst ist nichts nötig:
         **Einstellungen → Geräte & Dienste → ETA Web-Services → Gerät "ETA Heizung" → Diagnose herunterladen**.
+        Kommst du über "Anlage melden" in der Karte, ist sie schon heruntergeladen - zieh sie unten hinein.
         Lässt sich die Integration gar nicht einrichten, erstellt `tools/eta_bericht.py` einen Bericht ohne Home Assistant.
   - type: textarea
     id: was_fehlt
