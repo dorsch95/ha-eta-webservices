@@ -52,6 +52,7 @@ ANLAGEN = {
             "heizkreis_zeitueberwachung",
             "kessel_druck",
             "kessel_entaschen",
+            "kessel_ertrag_heute",
             "kessel_schalter",
             "kessel_soll",
             "kessel_strom",

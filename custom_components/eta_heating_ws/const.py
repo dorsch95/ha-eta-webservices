@@ -1322,6 +1322,16 @@ SENSORS = {
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kWh",
     },
+    "kessel_ertrag_heute": {
+        "component": "kessel",
+        "name": "Kessel Ertrag heute",
+        "translation_key": "kessel_ertrag_heute",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:heat-wave",
+        "device_class": SensorDeviceClass.ENERGY,
+        "state_class": SensorStateClass.TOTAL_INCREASING,
+        "default_unit": "kWh",
+    },
     "kessel_strom": {
         "component": "kessel",
         "name": "Kessel Stromverbrauch",

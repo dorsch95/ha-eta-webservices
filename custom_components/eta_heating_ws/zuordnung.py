@@ -50,7 +50,9 @@ BESCHRIEBEN = frozenset(definition["quelle"] for definition in ZAHLEN.values())
 OHNE_ZUORDNUNG = frozenset({"partikelabscheider"})
 """Komponenten, deren Messwerte sich nie von Hand zuordnen lassen."""
 
-NUR_MIT_MESSUNG = frozenset({"kessel_waermeleistung", "kessel_waermemenge", "kessel_strom", "umfeld_strom"})
+NUR_MIT_MESSUNG = frozenset(
+    {"kessel_waermeleistung", "kessel_waermemenge", "kessel_ertrag_heute", "kessel_strom", "umfeld_strom"}
+)
 """Werte, die eine Anlage nur mit eingebauter Wärme- oder Strommessung führt.
 
 Fehlen sie, misst die Anlage das nicht - dann gibt es nichts

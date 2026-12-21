@@ -198,6 +198,8 @@ WAERME_UND_STROM = (
     '<object uri="/264/10891/14877/0/2287" name="Leistung"/>'
     '<object uri="/264/10891/14877/0/2273" name="Energie"/>'
     '<object uri="/264/10891/14877/0/2271" name="Vorlauf"/>'
+    '<object uri="/264/10891/14877/0/12350" name="Ertrag heute"/>'
+    '<object uri="/264/10891/14877/0/12769" name="Ertrag gestern"/>'
     "</object>"
     '<object uri="/264/10891/0/0/15133" name="elektrische Leistungsmessung">'
     '<object uri="/264/10891/0/0/14943" name="Gesamtenergie elektrisch Kessel"/>'
@@ -218,10 +220,11 @@ async def test_waerme_und_strom_am_kessel_werden_gefunden(hass, menu_xml):
 
     assert uris["kessel_waermeleistung"] == "/264/10891/14877/0/2287"
     assert uris["kessel_waermemenge"] == "/264/10891/14877/0/2273"
+    assert uris["kessel_ertrag_heute"] == "/264/10891/14877/0/12350"
     assert uris["kessel_strom"] == "/264/10891/0/0/14943"
     assert uris["umfeld_strom"] == "/264/10891/0/0/14945"
     defs = build_sensor_defs(uris, fuehler, ["kessel"])
-    for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_strom", "umfeld_strom"):
+    for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_ertrag_heute", "kessel_strom", "umfeld_strom"):
         assert key in defs, key
 
 
@@ -232,7 +235,7 @@ async def test_ohne_waerme_und_strommessung_keine_sensoren(hass):
     uris, fuehler = await discover(hass)
     defs = build_sensor_defs(uris, fuehler, ["kessel"])
 
-    for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_strom", "umfeld_strom"):
+    for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_ertrag_heute", "kessel_strom", "umfeld_strom"):
         assert key not in uris, key
         assert key not in defs, key
 

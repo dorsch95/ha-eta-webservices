@@ -60,6 +60,7 @@ ERWARTETE_IDS = {
     "kessel_volllaststunden": "sensor.eta_heizung_kessel_volllaststunden",
     "kessel_waermeleistung": "sensor.eta_heizung_kessel_warmeleistung",
     "kessel_waermemenge": "sensor.eta_heizung_kessel_warmemenge",
+    "kessel_ertrag_heute": "sensor.eta_heizung_kessel_ertrag_heute",
     "kessel_strom": "sensor.eta_heizung_kessel_stromverbrauch",
     "umfeld_strom": "sensor.eta_heizung_heizungsumfeld_stromverbrauch",
     "kessel_zustand": "sensor.eta_heizung_kessel_zustand",

@@ -965,6 +965,9 @@
       "kessel_waermemenge": {
         "name": "Kessel Wärmemenge"
       },
+      "kessel_ertrag_heute": {
+        "name": "Kessel Ertrag heute"
+      },
       "kessel_strom": {
         "name": "Kessel Stromverbrauch"
       },

@@ -61,6 +61,7 @@ DISCOVERY_PATHS = {
     "kessel_volllaststunden": ("kessel", ["Zählerstände", "Volllaststunden"]),
     "kessel_waermeleistung": ("kessel", ["Zählerstände", "Wärmemessung", "Leistung"]),
     "kessel_waermemenge": ("kessel", ["Zählerstände", "Wärmemessung", "Energie"]),
+    "kessel_ertrag_heute": ("kessel", ["Zählerstände", "Wärmemessung", "Ertrag heute"]),
     "kessel_strom": (
         "kessel",
         ["Zählerstände", "elektrische Leistungsmessung", "Gesamtenergie elektrisch Kessel"],
@@ -294,6 +295,7 @@ KENNUNGEN = {
     "kessel_volllaststunden": "0/0/12153",
     "kessel_waermeleistung": "14877/0/2287",
     "kessel_waermemenge": "14877/0/2273",
+    "kessel_ertrag_heute": "14877/0/12350",
     "kessel_strom": "0/0/14943",
     "umfeld_strom": "0/0/14945",
     "aschebox_verbrauch": "0/0/12013",

@@ -965,6 +965,9 @@
       "kessel_waermemenge": {
         "name": "Boiler heat energy"
       },
+      "kessel_ertrag_heute": {
+        "name": "Boiler yield today"
+      },
       "kessel_strom": {
         "name": "Boiler electricity"
       },
