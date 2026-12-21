@@ -50,6 +50,14 @@ BESCHRIEBEN = frozenset(definition["quelle"] for definition in ZAHLEN.values())
 OHNE_ZUORDNUNG = frozenset({"partikelabscheider"})
 """Komponenten, deren Messwerte sich nie von Hand zuordnen lassen."""
 
+NUR_MIT_MESSUNG = frozenset({"kessel_waermeleistung", "kessel_waermemenge", "kessel_strom", "umfeld_strom"})
+"""Werte, die eine Anlage nur mit eingebauter Wärme- oder Strommessung führt.
+
+Fehlen sie, misst die Anlage das nicht - dann gibt es nichts
+zuzuordnen, und sie stünden an jeder älteren Anlage als fehlend da.
+Wer sie anders findet, wählt sie unter "Weitere Werte".
+"""
+
 STEUERND = frozenset({"kessel_zustand", "aschebox_verbrauch"})
 """Messwerte, nach denen die Integration von selbst schaltet, siehe aschebox.py.
 
@@ -64,6 +72,7 @@ def zuordenbar(key: str) -> bool:
     return (
         info is not None
         and key not in BESCHRIEBEN
+        and key not in NUR_MIT_MESSUNG
         and info["component"] not in OHNE_ZUORDNUNG
     )
 

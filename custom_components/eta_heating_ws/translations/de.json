@@ -959,6 +959,18 @@
       "kessel_volllaststunden": {
         "name": "Kessel Volllaststunden"
       },
+      "kessel_waermeleistung": {
+        "name": "Kessel Wärmeleistung"
+      },
+      "kessel_waermemenge": {
+        "name": "Kessel Wärmemenge"
+      },
+      "kessel_strom": {
+        "name": "Kessel Stromverbrauch"
+      },
+      "umfeld_strom": {
+        "name": "Heizungsumfeld Stromverbrauch"
+      },
       "komponente_brenner": {
         "name": "Komponente Brenner"
       },

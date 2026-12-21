@@ -179,6 +179,10 @@ Gut zu wissen:
 | `sensor.eta_heizung_kesseltemperatur` | Kesseltemperatur | °C |
 | `sensor.eta_heizung_pellet_gesamtverbrauch` | Pellet Gesamtverbrauch | kg |
 | `sensor.eta_heizung_kessel_volllaststunden` | Kessel Volllaststunden | h |
+| `sensor.eta_heizung_kessel_warmeleistung` | Kessel Wärmeleistung, nur mit Wärmemengenmessung am Kessel | kW |
+| `sensor.eta_heizung_kessel_warmemenge` | Kessel Wärmemenge, abgegebene Wärme gesamt, nur mit Wärmemengenmessung | kWh |
+| `sensor.eta_heizung_kessel_stromverbrauch` | Kessel Stromverbrauch gesamt, nur mit eingebauter Strommessung | kWh |
+| `sensor.eta_heizung_heizungsumfeld_stromverbrauch` | Strom von Pumpen und Ventilen gesamt, nur mit eingebauter Strommessung | kWh |
 | `sensor.eta_heizung_pelletverbrauch_heute` | Pelletverbrauch seit Mitternacht | kg |
 | `sensor.eta_heizung_pelletverbrauch_diese_woche` | Pelletverbrauch seit Montag | kg |
 | `sensor.eta_heizung_pelletverbrauch_dieses_jahr` | Pelletverbrauch seit 1. Januar | kg |
@@ -465,6 +469,8 @@ Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN.
 **Energie-Dashboard:** `sensor.eta_heizung_pellet_energieverbrauch_gesamt` ist der Gesamtverbrauch mal dem Heizwert, in kWh. Du wählst ihn unter **Einstellungen → Dashboards → Energie → Gasverbrauch hinzufügen**.
 
 > ⚠️ Ändere den Heizwert möglichst nur beim Einrichten. Bei einer späteren Änderung springt der Wert, und der Gesamtverbrauch fällt einmalig zu hoch aus.
+
+**Strom und Wärme der Heizung:** Neuere Kessel messen ihren Stromverbrauch selbst, manche auch die abgegebene Wärme (Wärmemengenmessung). Dann gibt es `sensor.eta_heizung_kessel_stromverbrauch` und `sensor.eta_heizung_heizungsumfeld_stromverbrauch` (Pumpen und Ventile) - beide wählst du unter **Einstellungen → Dashboards → Energie → Einzelne Geräte** und siehst, was die Heizung an Strom kostet. `sensor.eta_heizung_kessel_warmemenge` ist die Wärme, die der Kessel abgegeben hat. Misst deine Anlage das nicht, gibt es diese Sensoren nicht.
 
 ---
 

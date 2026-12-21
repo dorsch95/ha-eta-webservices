@@ -192,6 +192,51 @@ async def test_volllaststunden_des_kessels(hass, menu_xml):
     assert "kessel_volllaststunden" in build_sensor_defs(uris, fuehler, ["kessel"])
 
 
+WAERME_UND_STROM = (
+    '<object uri="/264/10891/14877/0/0" name="Wärmemessung">'
+    '<object uri="/264/10891/14877/0/14131" name="Name des Wärmezählers"/>'
+    '<object uri="/264/10891/14877/0/2287" name="Leistung"/>'
+    '<object uri="/264/10891/14877/0/2273" name="Energie"/>'
+    '<object uri="/264/10891/14877/0/2271" name="Vorlauf"/>'
+    "</object>"
+    '<object uri="/264/10891/0/0/15133" name="elektrische Leistungsmessung">'
+    '<object uri="/264/10891/0/0/14943" name="Gesamtenergie elektrisch Kessel"/>'
+    '<object uri="/264/10891/0/0/14945" name="Gesamtenergie elektrisch Heizungsumfeld"/>'
+    "</object>"
+)
+"""So stehen Wärmemessung und Strommessung im Menübaum der Anlage des Nutzers (ePE, Kessel > Zählerstände)."""
+
+
+async def test_waerme_und_strom_am_kessel_werden_gefunden(hass, menu_xml):
+    from eta_heating_ws.coordinator import build_sensor_defs
+
+    hass.session.menu = menu_xml.replace(
+        '<object uri="/264/10891/0/0/12016" name="Gesamtverbrauch"/>',
+        '<object uri="/264/10891/0/0/12016" name="Gesamtverbrauch"/>' + WAERME_UND_STROM,
+    )
+    uris, fuehler = await discover(hass)
+
+    assert uris["kessel_waermeleistung"] == "/264/10891/14877/0/2287"
+    assert uris["kessel_waermemenge"] == "/264/10891/14877/0/2273"
+    assert uris["kessel_strom"] == "/264/10891/0/0/14943"
+    assert uris["umfeld_strom"] == "/264/10891/0/0/14945"
+    defs = build_sensor_defs(uris, fuehler, ["kessel"])
+    for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_strom", "umfeld_strom"):
+        assert key in defs, key
+
+
+async def test_ohne_waerme_und_strommessung_keine_sensoren(hass):
+    """Ältere Anlagen messen weder Strom noch Wärme - dann gibt es dafür nichts, auch keinen Platzhalter."""
+    from eta_heating_ws.coordinator import build_sensor_defs
+
+    uris, fuehler = await discover(hass)
+    defs = build_sensor_defs(uris, fuehler, ["kessel"])
+
+    for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_strom", "umfeld_strom"):
+        assert key not in uris, key
+        assert key not in defs, key
+
+
 async def test_kessel_ohne_volllaststunden_bekommt_keinen_sensor(hass):
     from eta_heating_ws.coordinator import build_sensor_defs
 

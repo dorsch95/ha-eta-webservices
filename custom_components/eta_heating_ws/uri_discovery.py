@@ -59,6 +59,20 @@ DISCOVERY_PATHS = {
     "abgas_temperatur": ("kessel", ["Eingänge", "Abgas"]),
     "pellet_gesamtverbrauch": ("kessel", ["Zählerstände", "Gesamtverbrauch"]),
     "kessel_volllaststunden": ("kessel", ["Zählerstände", "Volllaststunden"]),
+    "kessel_waermeleistung": ("kessel", ["Zählerstände", "Wärmemessung", "Leistung"]),
+    "kessel_waermemenge": ("kessel", ["Zählerstände", "Wärmemessung", "Energie"]),
+    "kessel_strom": (
+        "kessel",
+        ["Zählerstände", "elektrische Leistungsmessung", "Gesamtenergie elektrisch Kessel"],
+    ),
+    "umfeld_strom": (
+        "kessel",
+        [
+            "Zählerstände",
+            "elektrische Leistungsmessung",
+            "Gesamtenergie elektrisch Heizungsumfeld",
+        ],
+    ),
     "aschebox_verbrauch": (
         "kessel",
         ["Kessel", "Entaschung", "Verbrauch seit Aschebox leeren"],
@@ -278,6 +292,10 @@ KENNUNGEN = {
     "abgas_temperatur": "0/11693/0",
     "pellet_gesamtverbrauch": "0/0/12016",
     "kessel_volllaststunden": "0/0/12153",
+    "kessel_waermeleistung": "14877/0/2287",
+    "kessel_waermemenge": "14877/0/2273",
+    "kessel_strom": "0/0/14943",
+    "umfeld_strom": "0/0/14945",
     "aschebox_verbrauch": "0/0/12013",
     "entaschung_verbrauch": "0/0/12012",
     "aschebox_schwelle": "0/0/12120",

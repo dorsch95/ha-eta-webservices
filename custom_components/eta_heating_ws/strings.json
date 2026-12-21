@@ -959,6 +959,18 @@
       "kessel_volllaststunden": {
         "name": "Boiler full-load hours"
       },
+      "kessel_waermeleistung": {
+        "name": "Boiler heat output"
+      },
+      "kessel_waermemenge": {
+        "name": "Boiler heat energy"
+      },
+      "kessel_strom": {
+        "name": "Boiler electricity"
+      },
+      "umfeld_strom": {
+        "name": "Heating periphery electricity"
+      },
       "komponente_brenner": {
         "name": "Burner component"
       },
