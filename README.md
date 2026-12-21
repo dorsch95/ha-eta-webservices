@@ -459,6 +459,19 @@ Welche Werte ankommen, entscheidet die Anlage.
 
 Einzelne Werte, die fehlen, holst du dir selbst über [Weitere Werte](#weitere-werte). Fehlt mehr, hilft ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei.
 
+### Läuft schon mit
+
+Von diesen Anlagen liegt der Menübaum vor. Die Tests prüfen bei jeder Änderung, dass die Integration an ihnen dieselben Werte findet - ein Update bricht sie also nicht unbemerkt:
+
+| Anlage | Woher |
+|---|---|
+| Pelletkessel ePE mit Pelletlager, PufferFlex, Frischwassermodul, Solar mit Wärmemengenmessung, Partikelabscheider, Brennwert-Wärmetauscher, Wärme- und Strommessung | Anlage des Entwicklers |
+| Brenner an der ETA-Regelung, älterer Puffer, zwei PufferFlex, zwei Heizkreise, Warmwasser und Fernleitung | zweite Anlage des Entwicklers |
+| Pelletkessel mit Software von 2017, Pelletlager, älterer Puffer, Solar und Fremdwärme (Webservices 1.1) | Diagnose einer älteren Anlage |
+| Stückholzkessel SH30 von 2015 mit älterem Puffer (Webservices 1.1) | [Issue #11](https://github.com/dorsch95/ha-eta-webservices/issues/11) |
+
+**Noch gesucht:** Hackgut, SH TWIN, PE-K, Heizkreis 3 und 4, PV-Heizmodul und Solar, die den Warmwasserspeicher lädt. Hast du so eine Anlage? Ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei genügt, dann kommt sie in diese Liste und in die Tests.
+
 ---
 
 ## 📈 Verbrauch, Kosten und Energie-Dashboard

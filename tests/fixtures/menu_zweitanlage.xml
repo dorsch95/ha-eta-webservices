@@ -1,0 +1,1380 @@
+<eta xmlns="http://www.eta.co.at/rest/v1" version="1.0">
+  <menu uri="/user/menu">
+    <fub name="Puffer" uri="/121/10251">
+      <object name="Eingänge" uri="/121/10251/0/0/10990">
+        <object name="Puffer oben" uri="/121/10251/0/11153/0">
+          <object name="Zustand" uri="/121/10251/0/11153/2002" />
+          <object name="Sensor Typ" uri="/121/10251/0/11153/2011" />
+          <object name="Sensor Typ" uri="/121/10251/0/11153/2019" />
+          <object name="Kalibrierwert" uri="/121/10251/0/11153/2049" />
+          <object name="ADC-Offset" uri="/121/10251/0/11153/2015" />
+          <object name="Fixwert" uri="/121/10251/0/11153/2054" />
+        </object>
+        <object name="Puffer unten" uri="/121/10251/0/11155/0">
+          <object name="Zustand" uri="/121/10251/0/11155/2002" />
+          <object name="Sensor Typ" uri="/121/10251/0/11155/2011" />
+          <object name="Sensor Typ" uri="/121/10251/0/11155/2019" />
+          <object name="Kalibrierwert" uri="/121/10251/0/11155/2049" />
+          <object name="ADC-Offset" uri="/121/10251/0/11155/2015" />
+          <object name="Fixwert" uri="/121/10251/0/11155/2054" />
+        </object>
+      </object>
+      <object name="Puffer" uri="/121/10251/0/0/19403">
+        <object name="Puffer-Zustand detailliert" uri="/121/10251/0/0/12208" />
+        <object name="Puffer oben" uri="/121/10251/0/0/12242">
+          <object name="Ladezeiten" uri="/121/10251/12130/0/0">
+            <object name="Schaltzustand" uri="/121/10251/12130/0/1109" />
+            <object name="Temperatur" uri="/121/10251/12130/0/1110" />
+            <object name="Montag" uri="/121/10251/12130/0/1081">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1111" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1082" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1083" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1084" />
+            </object>
+            <object name="Dienstag" uri="/121/10251/12130/0/1085">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1112" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1086" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1087" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1088" />
+            </object>
+            <object name="Mittwoch" uri="/121/10251/12130/0/1089">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1113" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1090" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1091" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1092" />
+            </object>
+            <object name="Donnerstag" uri="/121/10251/12130/0/1093">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1114" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1094" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1095" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1096" />
+            </object>
+            <object name="Freitag" uri="/121/10251/12130/0/1097">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1115" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1098" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1099" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1100" />
+            </object>
+            <object name="Samstag" uri="/121/10251/12130/0/1101">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1116" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1102" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1103" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1104" />
+            </object>
+            <object name="Sonntag" uri="/121/10251/12130/0/1105">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10251/12130/0/1117" />
+              <object name="Zeitfenster 1" uri="/121/10251/12130/0/1106" />
+              <object name="Zeitfenster 2" uri="/121/10251/12130/0/1107" />
+              <object name="Zeitfenster 3" uri="/121/10251/12130/0/1108" />
+            </object>
+          </object>
+          <object name="Puffer oben Min" uri="/121/10251/0/0/12211" />
+          <object name="Kessel Soll" uri="/121/10251/0/0/12001" />
+          <object name="Puffer Soll" uri="/121/10251/0/0/12209" />
+          <object name="Temperaturwarnung 1" uri="/121/10251/0/0/13298">
+            <object name="Differenz Warnung" uri="/121/10251/0/0/13039" />
+            <object name="Dauer bis Warnung" uri="/121/10251/0/0/13166" />
+          </object>
+          <object name="Hysterese oben" uri="/121/10251/0/0/12229" />
+          <object name="Anforderungsdifferenz" uri="/121/10251/0/0/12109" />
+          <object name="Freigabe Temperatur" uri="/121/10251/0/0/12100" />
+          <object name="... bei Pelletsbetrieb" uri="/121/10251/0/0/12492" />
+          <object name="Laden mit anderen Verbrauchern" uri="/121/10251/0/0/12667">
+            <object name="Einschaltdifferenz" uri="/121/10251/0/0/13535" />
+          </object>
+          <object name="Laden mit Erzeuger" uri="/121/10251/0/0/12932">
+            <object name="Einschaltdifferenz" uri="/121/10251/0/0/13535" />
+          </object>
+        </object>
+        <object name="Puffer unten" uri="/121/10251/0/0/12244">
+          <object name="Puffer unten Aus" uri="/121/10251/0/0/12212" />
+          <object name="Freigabe Differenz" uri="/121/10251/0/0/12213" />
+        </object>
+        <object name="geforderte Leistung" uri="/121/10251/0/0/12533" />
+        <object name="Kaskade" uri="/121/10251/0/0/12317">
+          <object name="Umschalten ab" uri="/121/10251/0/0/12148" />
+          <object name="Regler Kaskade" uri="/121/10251/12360/0/0">
+            <object name="Sollwert" uri="/121/10251/12360/0/1001" />
+            <object name="Istwert" uri="/121/10251/12360/0/1002" />
+            <object name="Minimale Stellgröße" uri="/121/10251/12360/0/1010" />
+            <object name="Maximale Stellgröße" uri="/121/10251/12360/0/1011" />
+            <object name="Stellgröße" uri="/121/10251/12360/0/1007" />
+            <object name="Kp" uri="/121/10251/12360/0/1008" />
+            <object name="Tn" uri="/121/10251/12360/0/1009" />
+          </object>
+          <object name="Kessel 2 ein" uri="/121/10251/0/0/12123" />
+          <object name="Kessel 3 einschalten" uri="/121/10251/0/0/12364" />
+          <object name="Kessel 4 einschalten" uri="/121/10251/0/0/12441" />
+          <object name="Kessel 2 aus" uri="/121/10251/0/0/12124" />
+          <object name="Kessel 3 ausschalten" uri="/121/10251/0/0/12365" />
+          <object name="Kessel 4 ausschalten" uri="/121/10251/0/0/12442" />
+        </object>
+        <object name="Freigabe Brenner" uri="/121/10251/0/0/12270">
+          <object name="Brenner starten unter" uri="/121/10251/0/0/12524" />
+          <object name="Freigabekriterium" uri="/121/10251/0/0/12367" />
+        </object>
+        <object name="Solar abschöpfen" uri="/121/10251/0/0/12652">
+          <object name="Aktivieren ?" uri="/121/10251/0/0/12683" />
+          <object name="...bis Puffer Max" uri="/121/10251/0/0/12645" />
+        </object>
+        <object name="Referenz Kesselpumpe" uri="/121/10251/0/0/12666">
+          <object name="Referenz Kesselpumpe" uri="/121/10251/0/0/12684" />
+          <object name="Freigabe Restwärme" uri="/121/10251/0/0/12664" />
+          <object name="Freigabe Restwärme" uri="/121/10251/0/0/12665" />
+        </object>
+        <object name="Extra laden" uri="/121/10251/0/0/13026">
+          <object name="Zeitprogramm aktivieren?" uri="/121/10251/0/0/13010">
+            <object name="Startzeitpunkt" uri="/121/10251/0/0/13029" />
+          </object>
+          <object name="Sofort laden" uri="/121/10251/0/0/13025" />
+          <object name="Puffer oben Min" uri="/121/10251/0/0/13028" />
+          <object name="Puffer unten Aus" uri="/121/10251/0/0/13027" />
+          <object name="Leistung Min" uri="/121/10251/0/0/12833" />
+        </object>
+      </object>
+      <object name="Sonstiges" uri="/121/10251/0/0/12182">
+        <object name="Ergänzung" uri="/121/10251/0/0/19391" />
+        <object name="Puffer" uri="/121/10251/0/0/12207" />
+      </object>
+    </fub>
+    <fub name="HK 2" uri="/121/10102">
+      <object name="Heizkreistyp" uri="/121/10102/0/0/12476" />
+      <object name="Eingänge" uri="/121/10102/0/0/10990">
+        <object name="Vorlauf" uri="/121/10102/0/11060/0">
+          <object name="Zustand" uri="/121/10102/0/11060/2002" />
+          <object name="Sensor Typ" uri="/121/10102/0/11060/2011" />
+          <object name="Sensor Typ" uri="/121/10102/0/11060/2019" />
+          <object name="Kalibrierwert" uri="/121/10102/0/11060/2049" />
+          <object name="ADC-Offset" uri="/121/10102/0/11060/2015" />
+          <object name="Fixwert" uri="/121/10102/0/11060/2054" />
+        </object>
+        <object name="Außentemperatur" uri="/121/10102/0/0/12197" />
+      </object>
+      <object name="Ausgänge" uri="/121/10102/0/0/10991">
+        <object name="Heizkreismischer" uri="/121/10102/0/11125/0">
+          <object name="Anforderung" uri="/121/10102/0/11125/2001" />
+          <object name="Soll Temperatur" uri="/121/10102/0/11125/2120" />
+          <object name="Zustand" uri="/121/10102/0/11125/2002" />
+          <object name="Ist Temperatur" uri="/121/10102/0/11125/2121" />
+          <object name="Position" uri="/121/10102/0/11125/2127" />
+          <object name="Laufzeit Mischer" uri="/121/10102/0/11125/2124" />
+        </object>
+        <object name="Heizkreispumpe" uri="/121/10102/0/11124/0">
+          <object name="Anforderung" uri="/121/10102/0/11124/2001" />
+        </object>
+      </object>
+      <object name="Heizkreis" uri="/121/10102/0/0/19404">
+        <object name="Heizkreis-Zustand detailliert" uri="/121/10102/0/0/12090" />
+        <object name="Heizzeiten" uri="/121/10102/12113/0/0">
+          <object name="Schaltzustand" uri="/121/10102/12113/0/1109" />
+          <object name="Temperatur" uri="/121/10102/12113/0/1110" />
+          <object name="Montag" uri="/121/10102/12113/0/1081">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1111" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1082" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1083" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1084" />
+          </object>
+          <object name="Dienstag" uri="/121/10102/12113/0/1085">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1112" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1086" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1087" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1088" />
+          </object>
+          <object name="Mittwoch" uri="/121/10102/12113/0/1089">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1113" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1090" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1091" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1092" />
+          </object>
+          <object name="Donnerstag" uri="/121/10102/12113/0/1093">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1114" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1094" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1095" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1096" />
+          </object>
+          <object name="Freitag" uri="/121/10102/12113/0/1097">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1115" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1098" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1099" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1100" />
+          </object>
+          <object name="Samstag" uri="/121/10102/12113/0/1101">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1116" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1102" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1103" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1104" />
+          </object>
+          <object name="Sonntag" uri="/121/10102/12113/0/1105">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10102/12113/0/1117" />
+            <object name="Zeitfenster 1" uri="/121/10102/12113/0/1106" />
+            <object name="Zeitfenster 2" uri="/121/10102/12113/0/1107" />
+            <object name="Zeitfenster 3" uri="/121/10102/12113/0/1108" />
+          </object>
+        </object>
+        <object name="Rückstellzeit für [Kommen]-Taste" uri="/121/10102/0/0/13796" />
+        <object name="Vorlauf" uri="/121/10102/0/0/12241">
+          <object name="Vorlauf Max" uri="/121/10102/0/0/12108" />
+        </object>
+        <object name="Rücklauf" uri="/121/10102/0/0/12220" />
+        <object name="Heizkurve" uri="/121/10102/0/0/12111">
+          <object name="Schieber Position" uri="/121/10102/0/0/12240" />
+          <object name="Vorlauf bei -10°C" uri="/121/10102/0/0/12104" />
+          <object name="Vorlauf bei +10°C" uri="/121/10102/0/0/12103" />
+          <object name="Vorlauf Absenkung" uri="/121/10102/0/0/12107" />
+          <object name="bei niedriger Heizkurve" uri="/121/10102/0/0/14052" />
+          <object name="Aus bei Heizkurve unter" uri="/121/10102/0/0/12168" />
+          <object name="Aus bei Heizkurve unter" uri="/121/10102/0/0/14133" />
+          <object name="Vorlauf Min" uri="/121/10102/0/0/14051" />
+          <object name="Vorlauf Min" uri="/121/10102/0/0/14134" />
+        </object>
+        <object name="Heizlast" uri="/121/10102/0/0/13100">
+          <object name="spezifische Heizlast" uri="/121/10102/0/0/13098" />
+          <object name="Gesamtfläche" uri="/121/10102/0/0/13096" />
+          <object name="Nennheizlast" uri="/121/10102/0/0/13099" />
+          <object name="Heizlast während Estrichtrocknung" uri="/121/10102/0/0/13600" />
+        </object>
+        <object name="Außentemperatur verzögert" uri="/121/10102/12095/0/0">
+          <object name="Lag x" uri="/121/10102/12095/0/1071" />
+          <object name="Lag Tf" uri="/121/10102/12095/0/1072" />
+          <object name="Lag Tf" uri="/121/10102/12095/0/1074" />
+          <object name="Lag y" uri="/121/10102/12095/0/1073" />
+        </object>
+        <object name="Heizgrenze für [Heizen]" uri="/121/10102/0/0/12096" />
+        <object name="Heizgrenze für [Heizen]" uri="/121/10102/0/0/14116" />
+        <object name="Heizgrenze für [Absenken]" uri="/121/10102/0/0/12097" />
+        <object name="Freigabe Temperatur" uri="/121/10102/0/0/12100" />
+        <object name="Freigabe Temperatur" uri="/121/10102/0/0/12215" />
+        <object name="Freigabe Temperatur" uri="/121/10102/0/0/14788" />
+        <object name="Anforderungsdifferenz" uri="/121/10102/0/0/12109" />
+        <object name="Heizkreispumpe" uri="/121/10102/0/0/13922" />
+        <object name="Heizkreismischer" uri="/121/10102/0/0/13620" />
+        <object name="Vorrang Warmwasser" uri="/121/10102/0/0/12178" />
+        <object name="Solar abschöpfen" uri="/121/10102/0/0/12652" />
+        <object name="Estrich" uri="/121/10102/0/0/12302">
+          <object name="Start Estrich ausheizen" uri="/121/10102/0/0/12303" />
+          <object name="Vorlauf" uri="/121/10102/0/0/12241" />
+          <object name="Vorlauf Soll" uri="/121/10102/0/0/12304" />
+          <object name="Letzte Änderung" uri="/121/10102/0/0/12311" />
+          <object name="Anstieg um" uri="/121/10102/0/0/12305" />
+          <object name="Anstieg alle" uri="/121/10102/0/0/12306" />
+          <object name="Maximale Temperatur" uri="/121/10102/0/0/12307" />
+          <object name="Maximale Temperatur halten" uri="/121/10102/0/0/12308" />
+          <object name="Absenkung um" uri="/121/10102/0/0/12309" />
+          <object name="Absenkung alle" uri="/121/10102/0/0/12310" />
+          <object name="anschließende Heizpause" uri="/121/10102/0/0/14687" />
+          <object name="erneute Maximaltemperatur" uri="/121/10102/0/0/14688" />
+          <object name="erneute Maximaltemperatur halten" uri="/121/10102/0/0/14689" />
+          <object name="am Ende" uri="/121/10102/0/0/14686" />
+          <object name="Heizlast während Estrichtrocknung" uri="/121/10102/0/0/13600" />
+        </object>
+      </object>
+      <object name="Sonstiges" uri="/121/10102/0/0/12182">
+        <object name="Ergänzung" uri="/121/10102/0/0/19391" />
+        <object name="Heizen Taste" uri="/121/10102/0/0/12125" />
+        <object name="Auto Taste" uri="/121/10102/0/0/12126" />
+        <object name="Absenken Taste" uri="/121/10102/0/0/12230" />
+        <object name="Ein/Aus Taste" uri="/121/10102/0/0/12080" />
+        <object name="Kommen Taste" uri="/121/10102/0/0/12218" />
+        <object name="Gehen Taste" uri="/121/10102/0/0/12231" />
+        <object name="Urlaub Beginn" uri="/121/10102/0/0/12232" />
+        <object name="Urlaub Ende" uri="/121/10102/0/0/12239" />
+        <object name="Betrieb" uri="/121/10102/0/0/12092" />
+      </object>
+    </fub>
+    <fub name="HK 1" uri="/121/10101">
+      <object name="Heizkreistyp" uri="/121/10101/0/0/12476" />
+      <object name="Eingänge" uri="/121/10101/0/0/10990">
+        <object name="Vorlauf" uri="/121/10101/0/11060/0">
+          <object name="Zustand" uri="/121/10101/0/11060/2002" />
+          <object name="Sensor Typ" uri="/121/10101/0/11060/2011" />
+          <object name="Sensor Typ" uri="/121/10101/0/11060/2019" />
+          <object name="Kalibrierwert" uri="/121/10101/0/11060/2049" />
+          <object name="ADC-Offset" uri="/121/10101/0/11060/2015" />
+          <object name="Fixwert" uri="/121/10101/0/11060/2054" />
+        </object>
+        <object name="Raumtemperatur über externe Schnittstellen" uri="/121/10101/0/0/13046">
+          <object name="Raum" uri="/121/10101/0/0/12634" />
+          <object name="Zeitüberwachung" uri="/121/10101/0/0/13168" />
+        </object>
+        <object name="Solltemperaturänderung von externen Schnittstellen" uri="/121/10101/0/0/14109" />
+        <object name="Absenktemperaturänderung von externen Schnittstellen" uri="/121/10101/0/0/14110" />
+        <object name="Außentemperatur" uri="/121/10101/0/0/12197" />
+      </object>
+      <object name="Ausgänge" uri="/121/10101/0/0/10991">
+        <object name="Heizkreismischer" uri="/121/10101/0/11125/0">
+          <object name="Anforderung" uri="/121/10101/0/11125/2001" />
+          <object name="Soll Temperatur" uri="/121/10101/0/11125/2120" />
+          <object name="Zustand" uri="/121/10101/0/11125/2002" />
+          <object name="Ist Temperatur" uri="/121/10101/0/11125/2121" />
+          <object name="Position" uri="/121/10101/0/11125/2127" />
+          <object name="Laufzeit Mischer" uri="/121/10101/0/11125/2124" />
+        </object>
+        <object name="Heizkreispumpe" uri="/121/10101/0/11124/0">
+          <object name="Anforderung" uri="/121/10101/0/11124/2001" />
+        </object>
+      </object>
+      <object name="Heizkreis" uri="/121/10101/0/0/19404">
+        <object name="Heizkreis-Zustand detailliert" uri="/121/10101/0/0/12090" />
+        <object name="Heizzeiten" uri="/121/10101/12113/0/0">
+          <object name="Schaltzustand" uri="/121/10101/12113/0/1109" />
+          <object name="Temperatur" uri="/121/10101/12113/0/1110" />
+          <object name="Montag" uri="/121/10101/12113/0/1081">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1111" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1082" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1083" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1084" />
+          </object>
+          <object name="Dienstag" uri="/121/10101/12113/0/1085">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1112" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1086" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1087" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1088" />
+          </object>
+          <object name="Mittwoch" uri="/121/10101/12113/0/1089">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1113" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1090" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1091" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1092" />
+          </object>
+          <object name="Donnerstag" uri="/121/10101/12113/0/1093">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1114" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1094" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1095" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1096" />
+          </object>
+          <object name="Freitag" uri="/121/10101/12113/0/1097">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1115" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1098" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1099" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1100" />
+          </object>
+          <object name="Samstag" uri="/121/10101/12113/0/1101">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1116" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1102" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1103" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1104" />
+          </object>
+          <object name="Sonntag" uri="/121/10101/12113/0/1105">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10101/12113/0/1117" />
+            <object name="Zeitfenster 1" uri="/121/10101/12113/0/1106" />
+            <object name="Zeitfenster 2" uri="/121/10101/12113/0/1107" />
+            <object name="Zeitfenster 3" uri="/121/10101/12113/0/1108" />
+          </object>
+        </object>
+        <object name="Rückstellzeit für [Kommen]-Taste" uri="/121/10101/0/0/13796" />
+        <object name="Raum" uri="/121/10101/0/0/12634">
+          <object name="Raum Soll" uri="/121/10101/0/0/12127" />
+          <object name="Raumeinfluss" uri="/121/10101/0/0/12105" />
+          <object name="Einschaltdifferenz Raum" uri="/121/10101/0/0/12526" />
+          <object name="Ausschaltdifferenz Raum" uri="/121/10101/0/0/12106" />
+        </object>
+        <object name="Vorlauf" uri="/121/10101/0/0/12241">
+          <object name="Vorlauf Max" uri="/121/10101/0/0/12108" />
+        </object>
+        <object name="Rücklauf" uri="/121/10101/0/0/12220" />
+        <object name="Heizkurve" uri="/121/10101/0/0/12111">
+          <object name="Schieber Position" uri="/121/10101/0/0/12240" />
+          <object name="Vorlauf bei -10°C" uri="/121/10101/0/0/12104" />
+          <object name="Vorlauf bei +10°C" uri="/121/10101/0/0/12103" />
+          <object name="Vorlauf Absenkung" uri="/121/10101/0/0/12107" />
+          <object name="bei niedriger Heizkurve" uri="/121/10101/0/0/14052" />
+          <object name="Aus bei Heizkurve unter" uri="/121/10101/0/0/12168" />
+          <object name="Aus bei Heizkurve unter" uri="/121/10101/0/0/14133" />
+          <object name="Vorlauf Min" uri="/121/10101/0/0/14051" />
+          <object name="Vorlauf Min" uri="/121/10101/0/0/14134" />
+        </object>
+        <object name="Heizlast" uri="/121/10101/0/0/13100">
+          <object name="spezifische Heizlast" uri="/121/10101/0/0/13098" />
+          <object name="Gesamtfläche" uri="/121/10101/0/0/13096" />
+          <object name="Nennheizlast" uri="/121/10101/0/0/13099" />
+          <object name="Heizlast während Estrichtrocknung" uri="/121/10101/0/0/13600" />
+        </object>
+        <object name="Außentemperatur verzögert" uri="/121/10101/12095/0/0">
+          <object name="Lag x" uri="/121/10101/12095/0/1071" />
+          <object name="Lag Tf" uri="/121/10101/12095/0/1072" />
+          <object name="Lag Tf" uri="/121/10101/12095/0/1074" />
+          <object name="Lag y" uri="/121/10101/12095/0/1073" />
+        </object>
+        <object name="Heizgrenze für [Heizen]" uri="/121/10101/0/0/12096" />
+        <object name="Heizgrenze für [Heizen]" uri="/121/10101/0/0/14116" />
+        <object name="Heizgrenze für [Absenken]" uri="/121/10101/0/0/12097" />
+        <object name="Freigabe Temperatur" uri="/121/10101/0/0/12100" />
+        <object name="Freigabe Temperatur" uri="/121/10101/0/0/12215" />
+        <object name="Freigabe Temperatur" uri="/121/10101/0/0/14788" />
+        <object name="Anforderungsdifferenz" uri="/121/10101/0/0/12109" />
+        <object name="Heizkreispumpe" uri="/121/10101/0/0/13922" />
+        <object name="Heizkreismischer" uri="/121/10101/0/0/13620" />
+        <object name="Vorrang Warmwasser" uri="/121/10101/0/0/12178" />
+        <object name="Solar abschöpfen" uri="/121/10101/0/0/12652" />
+        <object name="Estrich" uri="/121/10101/0/0/12302">
+          <object name="Start Estrich ausheizen" uri="/121/10101/0/0/12303" />
+          <object name="Vorlauf" uri="/121/10101/0/0/12241" />
+          <object name="Vorlauf Soll" uri="/121/10101/0/0/12304" />
+          <object name="Letzte Änderung" uri="/121/10101/0/0/12311" />
+          <object name="Anstieg um" uri="/121/10101/0/0/12305" />
+          <object name="Anstieg alle" uri="/121/10101/0/0/12306" />
+          <object name="Maximale Temperatur" uri="/121/10101/0/0/12307" />
+          <object name="Maximale Temperatur halten" uri="/121/10101/0/0/12308" />
+          <object name="Absenkung um" uri="/121/10101/0/0/12309" />
+          <object name="Absenkung alle" uri="/121/10101/0/0/12310" />
+          <object name="anschließende Heizpause" uri="/121/10101/0/0/14687" />
+          <object name="erneute Maximaltemperatur" uri="/121/10101/0/0/14688" />
+          <object name="erneute Maximaltemperatur halten" uri="/121/10101/0/0/14689" />
+          <object name="am Ende" uri="/121/10101/0/0/14686" />
+          <object name="Heizlast während Estrichtrocknung" uri="/121/10101/0/0/13600" />
+        </object>
+      </object>
+      <object name="Sonstiges" uri="/121/10101/0/0/12182">
+        <object name="Ergänzung" uri="/121/10101/0/0/19391" />
+        <object name="Heizen Taste" uri="/121/10101/0/0/12125" />
+        <object name="Auto Taste" uri="/121/10101/0/0/12126" />
+        <object name="Absenken Taste" uri="/121/10101/0/0/12230" />
+        <object name="Ein/Aus Taste" uri="/121/10101/0/0/12080" />
+        <object name="Kommen Taste" uri="/121/10101/0/0/12218" />
+        <object name="Gehen Taste" uri="/121/10101/0/0/12231" />
+        <object name="Urlaub Beginn" uri="/121/10101/0/0/12232" />
+        <object name="Urlaub Ende" uri="/121/10101/0/0/12239" />
+        <object name="Betrieb" uri="/121/10101/0/0/12092" />
+      </object>
+    </fub>
+    <fub name="Brenner" uri="/121/10281">
+      <object name="Eingänge" uri="/121/10281/0/0/10990">
+        <object name="Fixwert" uri="/121/10281/0/0/2054" />
+        <object name="Kessel" uri="/121/10281/0/0/12161" />
+        <object name="Puffertemperatur" uri="/121/10281/0/0/15409" />
+      </object>
+      <object name="Ausgänge" uri="/121/10281/0/0/10991">
+        <object name="Anforderung Brenner" uri="/121/10281/0/0/12363">
+          <object name="Anforderung Brenner" uri="/121/10281/0/11185/0">
+            <object name="Anforderung" uri="/121/10281/0/11185/2001" />
+          </object>
+          <object name="Invertieren" uri="/121/10281/0/0/12960" />
+        </object>
+        <object name="Leistung Soll" uri="/121/10281/0/0/12008">
+          <object name="Lin Leistung" uri="/121/10281/12418/0/0">
+            <object name="Lin x" uri="/121/10281/12418/0/1050" />
+            <object name="Lin x1" uri="/121/10281/12418/0/1051" />
+            <object name="Lin y1" uri="/121/10281/12418/0/1052" />
+            <object name="Lin x2" uri="/121/10281/12418/0/1053" />
+            <object name="Lin y2" uri="/121/10281/12418/0/1054" />
+            <object name="Extrapol" uri="/121/10281/12418/0/1056" />
+            <object name="Lin y" uri="/121/10281/12418/0/1055" />
+          </object>
+        </object>
+        <object name="Soll Temperatur" uri="/121/10281/0/0/12578">
+          <object name="Lin Temperatur" uri="/121/10281/12417/0/0">
+            <object name="Lin x" uri="/121/10281/12417/0/1050" />
+            <object name="Lin x1" uri="/121/10281/12417/0/1051" />
+            <object name="Lin y1" uri="/121/10281/12417/0/1052" />
+            <object name="Lin x2" uri="/121/10281/12417/0/1053" />
+            <object name="Lin y2" uri="/121/10281/12417/0/1054" />
+            <object name="Extrapol" uri="/121/10281/12417/0/1056" />
+            <object name="Lin y" uri="/121/10281/12417/0/1055" />
+          </object>
+        </object>
+      </object>
+      <object name="Zählerstände" uri="/121/10281/0/0/12010">
+        <object name="Volllaststunden" uri="/121/10281/0/0/12153" />
+        <object name="Betriebsstunden Stufe 2" uri="/121/10281/0/0/15072" />
+      </object>
+      <object name="Brenner" uri="/121/10281/0/0/19413">
+        <object name="Brenner-Zustand detailliert" uri="/121/10281/0/0/12289" />
+        <object name="Einstellungen" uri="/121/10281/0/0/12421">
+          <object name="Nennleistung" uri="/121/10281/0/0/12019" />
+          <object name="Nennleistung Stufe 1" uri="/121/10281/0/0/14044" />
+          <object name="Nennleistung Stufe 2" uri="/121/10281/0/0/14045" />
+          <object name="Verriegelung" uri="/121/10281/0/0/12650" />
+          <object name="Mindest Laufzeit" uri="/121/10281/0/0/12226" />
+          <object name="Start Verzögerung" uri="/121/10281/0/0/12639" />
+          <object name="Start in" uri="/121/10281/0/0/12640" />
+          <object name="Gleichstellung mit ETA-Kessel" uri="/121/10281/0/0/14719" />
+          <object name="Kesselfolge" uri="/121/10281/0/0/12443" />
+          <object name="Brennerbild" uri="/121/10281/0/0/12924" />
+          <object name="Abschaltung wegen Außentemperatur" uri="/121/10281/0/0/14038">
+            <object name="Außentemperatur" uri="/121/10281/0/0/12197" />
+            <object name="Einschaltschwelle" uri="/121/10281/0/0/13362" />
+            <object name="Ausschaltschwelle" uri="/121/10281/0/0/13363" />
+          </object>
+        </object>
+        <object name="Anforderung Brenner" uri="/121/10281/0/0/12363">
+          <object name="Angeforderte Leistung" uri="/121/10281/0/0/12077" />
+          <object name="Angeforderte Temperatur" uri="/121/10281/0/0/12006" />
+        </object>
+        <object name="Stufe 2" uri="/121/10281/0/0/14039">
+          <object name="Einschaltschwelle" uri="/121/10281/0/0/13455" />
+          <object name="Ausschaltschwelle" uri="/121/10281/0/0/13005" />
+        </object>
+        <object name="Brennertemperatur" uri="/121/10281/0/0/12361">
+          <object name="Soll Temperatur" uri="/121/10281/0/0/12293">
+            <object name="Angeforderte Temperatur" uri="/121/10281/0/0/12006" />
+          </object>
+          <object name="Hysterese Solltemperatur" uri="/121/10281/0/0/12989" />
+          <object name="Brenner Max / Sicherheitspumpenlauf" uri="/121/10281/0/0/12703" />
+        </object>
+        <object name="Brennerladepumpe" uri="/121/10281/0/0/12362">
+          <object name="Brennertemperatur" uri="/121/10281/0/0/12361" />
+          <object name="Speichertemperatur" uri="/121/10281/0/0/12491" />
+          <object name="Freigabe Brennerladepumpe" uri="/121/10281/0/0/12290" />
+          <object name="Thermostat Differenz" uri="/121/10281/0/0/12327" />
+          <object name="Hysterese" uri="/121/10281/0/0/12325" />
+        </object>
+        <object name="Umschaltventil Brenner" uri="/121/10281/0/0/12445">
+          <object name="Brennertemperatur" uri="/121/10281/0/0/12361" />
+          <object name="Kessel" uri="/121/10281/0/0/12161" />
+          <object name="Puffertemperatur" uri="/121/10281/0/0/15409" />
+          <object name="Freigabe Umschaltventil" uri="/121/10281/0/0/12387" />
+          <object name="Hysterese" uri="/121/10281/0/0/12326" />
+          <object name="Umschaltkriterium" uri="/121/10281/0/0/12366" />
+        </object>
+        <object name="Rücklauf" uri="/121/10281/0/0/12220">
+          <object name="Rücklauf Soll" uri="/121/10281/0/0/12221" />
+          <object name="Strategie Rücklaufanhebung" uri="/121/10281/0/0/13365" />
+        </object>
+        <object name="Leistung Soll" uri="/121/10281/0/0/12008" />
+        <object name="Soll Temperatur" uri="/121/10281/0/0/12578" />
+        <object name="Bereitschaftszeiten" uri="/121/10281/12419/0/0">
+          <object name="Schaltzustand" uri="/121/10281/12419/0/1109" />
+          <object name="Temperatur" uri="/121/10281/12419/0/1110" />
+          <object name="Montag" uri="/121/10281/12419/0/1081">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1111" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1082" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1083" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1084" />
+          </object>
+          <object name="Dienstag" uri="/121/10281/12419/0/1085">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1112" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1086" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1087" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1088" />
+          </object>
+          <object name="Mittwoch" uri="/121/10281/12419/0/1089">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1113" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1090" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1091" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1092" />
+          </object>
+          <object name="Donnerstag" uri="/121/10281/12419/0/1093">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1114" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1094" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1095" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1096" />
+          </object>
+          <object name="Freitag" uri="/121/10281/12419/0/1097">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1115" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1098" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1099" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1100" />
+          </object>
+          <object name="Samstag" uri="/121/10281/12419/0/1101">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1116" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1102" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1103" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1104" />
+          </object>
+          <object name="Sonntag" uri="/121/10281/12419/0/1105">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10281/12419/0/1117" />
+            <object name="Zeitfenster 1" uri="/121/10281/12419/0/1106" />
+            <object name="Zeitfenster 2" uri="/121/10281/12419/0/1107" />
+            <object name="Zeitfenster 3" uri="/121/10281/12419/0/1108" />
+          </object>
+        </object>
+      </object>
+      <object name="Sonstiges" uri="/121/10281/0/0/12182">
+        <object name="Ergänzung" uri="/121/10281/0/0/19391" />
+        <object name="Ein/Aus Taste" uri="/121/10281/0/0/12080" />
+        <object name="Emissionsmessung" uri="/121/10281/0/0/12115" />
+      </object>
+    </fub>
+    <fub name="Fernl" uri="/121/10331">
+      <object name="Ausgänge" uri="/121/10331/0/0/10991">
+        <object name="Fernpumpe" uri="/121/10331/0/11106/0">
+          <object name="Anforderung" uri="/121/10331/0/11106/2001" />
+        </object>
+      </object>
+      <object name="Zählerstände" uri="/121/10331/0/0/12010">
+        <object name="Laufzeit Kühlpumpe" uri="/121/10331/0/0/13635" />
+        <object name="Startanzahl Kühlpumpe" uri="/121/10331/0/0/13636" />
+      </object>
+      <object name="Fernleitung" uri="/121/10331/0/0/19418">
+        <object name="Fernleitung-Zustand detailliert" uri="/121/10331/0/0/12424" />
+        <object name="Nennleistung" uri="/121/10331/0/0/12019" />
+        <object name="Wärmeanforderung" uri="/121/10331/0/0/12151" />
+        <object name="Angeforderte Temperatur" uri="/121/10331/0/0/12006" />
+        <object name="Angeforderte Leistung" uri="/121/10331/0/0/12077" />
+        <object name="Fernpumpe" uri="/121/10331/0/11106/0">
+          <object name="Anforderung" uri="/121/10331/0/11106/2001" />
+        </object>
+        <object name="Kessel" uri="/121/10331/0/0/12161" />
+        <object name="Temperaturwarnung 1" uri="/121/10331/0/0/13298">
+          <object name="Differenz Warnung" uri="/121/10331/0/0/13039" />
+          <object name="Dauer bis Warnung" uri="/121/10331/0/0/13166" />
+        </object>
+        <object name="Anforderungsdifferenz" uri="/121/10331/0/0/12109" />
+        <object name="Vorlauf Max" uri="/121/10331/0/0/12108" />
+        <object name="Außentemperatur" uri="/121/10331/0/0/12197" />
+        <object name="Frostschutz" uri="/121/10331/0/0/12131">
+          <object name="Vorlauf Min Frostschutz" uri="/121/10331/0/0/13621" />
+        </object>
+        <object name="Starten wenn Brenner aktiv" uri="/121/10331/0/0/12193" />
+        <object name="Kaskadenregelung aktivieren" uri="/121/10331/0/0/13163" />
+      </object>
+      <object name="Kaskade" uri="/121/10331/0/0/12317" />
+      <object name="Sonstiges" uri="/121/10331/0/0/12182">
+        <object name="Ergänzung" uri="/121/10331/0/0/19391" />
+        <object name="Ein/Aus Taste anzeigen" uri="/121/10331/0/0/13987" />
+        <object name="Ein/Aus Taste" uri="/121/10331/0/0/12080" />
+      </object>
+    </fub>
+    <fub name="PufferFlex 2" uri="/121/10602">
+      <object name="Eingänge" uri="/121/10602/0/0/10990">
+        <object name="Fühler 1 (oben)" uri="/121/10602/0/11327/0">
+          <object name="Zustand" uri="/121/10602/0/11327/2002" />
+          <object name="Sensor Typ" uri="/121/10602/0/11327/2011" />
+          <object name="Sensor Typ" uri="/121/10602/0/11327/2019" />
+          <object name="Kalibrierwert" uri="/121/10602/0/11327/2049" />
+          <object name="ADC-Offset" uri="/121/10602/0/11327/2015" />
+          <object name="Fixwert" uri="/121/10602/0/11327/2054" />
+        </object>
+        <object name="Fühler 2" uri="/121/10602/0/11328/0">
+          <object name="Zustand" uri="/121/10602/0/11328/2002" />
+          <object name="Sensor Typ" uri="/121/10602/0/11328/2011" />
+          <object name="Sensor Typ" uri="/121/10602/0/11328/2019" />
+          <object name="Kalibrierwert" uri="/121/10602/0/11328/2049" />
+          <object name="ADC-Offset" uri="/121/10602/0/11328/2015" />
+          <object name="Fixwert" uri="/121/10602/0/11328/2054" />
+        </object>
+        <object name="Fühler 3" uri="/121/10602/0/11329/0">
+          <object name="Zustand" uri="/121/10602/0/11329/2002" />
+          <object name="Sensor Typ" uri="/121/10602/0/11329/2011" />
+          <object name="Sensor Typ" uri="/121/10602/0/11329/2019" />
+          <object name="Kalibrierwert" uri="/121/10602/0/11329/2049" />
+          <object name="ADC-Offset" uri="/121/10602/0/11329/2015" />
+          <object name="Fixwert" uri="/121/10602/0/11329/2054" />
+        </object>
+        <object name="Außentemperatur" uri="/121/10602/0/0/12197" />
+      </object>
+      <object name="Ausgänge" uri="/121/10602/0/0/10991">
+        <object name="Pufferladeventil/-pumpe" uri="/121/10602/0/11157/0">
+          <object name="Anforderung" uri="/121/10602/0/11157/2001" />
+          <object name="Ausgang" uri="/121/10602/0/11157/2130" />
+          <object name="Zustand" uri="/121/10602/0/11157/2002" />
+          <object name="Drehzahlsteuerung" uri="/121/10602/0/11157/2133" />
+        </object>
+        <object name="Anfahrentlastung" uri="/121/10602/0/11159/0">
+          <object name="Anforderung" uri="/121/10602/0/11159/2001" />
+          <object name="Invertieren" uri="/121/10602/0/0/2084" />
+        </object>
+      </object>
+      <object name="Zählerstände" uri="/121/10602/0/0/12010">
+        <object name="Zähler Pufferladungen" uri="/121/10602/0/0/15044">
+          <object name="Startdatum Zähler Pufferladungen" uri="/121/10602/0/0/15045" />
+        </object>
+      </object>
+      <object name="Einstellungen" uri="/121/10602/0/0/12421">
+        <object name="Gesamtvolumen" uri="/121/10602/0/0/13520" />
+        <object name="Rücklauf der Verbraucher" uri="/121/10602/0/0/12520" />
+        <object name="Laden mit Erzeuger" uri="/121/10602/0/0/12932">
+          <object name="Einschaltdifferenz" uri="/121/10602/0/0/13535" />
+          <object name="Puffer aus" uri="/121/10602/0/0/14935" />
+        </object>
+        <object name="Laden mit anderen Verbrauchern" uri="/121/10602/0/0/12667">
+          <object name="Einschaltdifferenz" uri="/121/10602/0/0/13535" />
+          <object name="Puffer aus" uri="/121/10602/0/0/14935" />
+        </object>
+        <object name="Puffer min" uri="/121/10602/0/0/13195" />
+        <object name="Puffer aus" uri="/121/10602/0/0/13225">
+          <object name="Puffer immer fertig laden" uri="/121/10602/0/0/15194" />
+        </object>
+        <object name="Temperaturwarnung 1" uri="/121/10602/0/0/13298">
+          <object name="Warnung unter" uri="/121/10602/0/0/13296" />
+          <object name="Warnung über" uri="/121/10602/0/0/13548" />
+          <object name="Dauer bis Warnung" uri="/121/10602/0/0/13166" />
+        </object>
+        <object name="Temperaturwarnung 2" uri="/121/10602/0/0/13550">
+          <object name="Warnung unter" uri="/121/10602/0/0/13546" />
+          <object name="Warnung über" uri="/121/10602/0/0/13549" />
+          <object name="Dauer bis Warnung" uri="/121/10602/0/0/13551" />
+        </object>
+      </object>
+      <object name="Puffer" uri="/121/10602/0/0/19403">
+        <object name="Puffer-Zustand detailliert" uri="/121/10602/0/0/12208" />
+        <object name="Ladezustand" uri="/121/10602/0/0/12528" />
+        <object name="Erzeuger Kessel/Puffer" uri="/121/10602/0/0/12942">
+          <object name="Puffer oben" uri="/121/10602/0/0/13191" />
+          <object name="Puffer unten" uri="/121/10602/0/0/13192" />
+          <object name="Angeforderte Leistung" uri="/121/10602/0/0/12077" />
+          <object name="Puffer min" uri="/121/10602/0/0/13195" />
+          <object name="Puffer aus" uri="/121/10602/0/0/13225" />
+          <object name="Starten nach zusätzlichen Kriterien" uri="/121/10602/0/0/13446">
+            <object name="Starten nach Leistung" uri="/121/10602/0/0/13447">
+              <object name="Leistung über" uri="/121/10602/0/0/13448" />
+              <object name="Hysterese unter Aus-Temperaturen" uri="/121/10602/0/0/13961" />
+            </object>
+            <object name="Extra laden" uri="/121/10602/0/0/13026">
+              <object name="Zeitprogramm aktivieren?" uri="/121/10602/0/0/13010">
+                <object name="Startzeitpunkt" uri="/121/10602/0/0/13029" />
+                <object name="Laden unter Außentemperatur" uri="/121/10602/0/0/14230" />
+              </object>
+              <object name="Sofort laden" uri="/121/10602/0/0/13025" />
+              <object name="Puffer min Extra laden" uri="/121/10602/0/0/13537" />
+              <object name="Puffer aus Extra laden" uri="/121/10602/0/0/13538" />
+              <object name="Leistung Min" uri="/121/10602/0/0/13541" />
+            </object>
+          </object>
+          <object name="Restwärme Differenz" uri="/121/10602/0/0/12576">
+            <object name="Hysterese Restwärme" uri="/121/10602/0/0/14907" />
+          </object>
+          <object name="Puffer oben Soll" uri="/121/10602/0/0/13194">
+            <object name="Hysterese" uri="/121/10602/0/0/12325" />
+            <object name="Soll-Abweichung für maximale Leistung" uri="/121/10602/0/0/13482" />
+          </object>
+          <object name="Anforderungsdifferenz" uri="/121/10602/0/0/12109" />
+          <object name="Freigabe Temperatur" uri="/121/10602/0/0/12100" />
+          <object name="Freigabe Differenz" uri="/121/10602/0/0/12213" />
+          <object name="Pufferladeventil/-pumpe" uri="/121/10602/0/0/15417">
+            <object name="Stellgröße Pufferladeventil/-pumpe" uri="/121/10602/15416/0/0">
+              <object name="Lin x" uri="/121/10602/15416/0/1050" />
+              <object name="Lin x1" uri="/121/10602/15416/0/1051" />
+              <object name="Lin y1" uri="/121/10602/15416/0/1052" />
+              <object name="Lin x2" uri="/121/10602/15416/0/1053" />
+              <object name="Lin y2" uri="/121/10602/15416/0/1054" />
+              <object name="Extrapol" uri="/121/10602/15416/0/1056" />
+              <object name="Lin y" uri="/121/10602/15416/0/1055" />
+            </object>
+            <object name="Durchfluss Pufferpumpe" uri="/121/10602/0/0/13634" />
+          </object>
+          <object name="Ladezeiten" uri="/121/10602/12130/0/0">
+            <object name="Schaltzustand" uri="/121/10602/12130/0/1109" />
+            <object name="Temperatur" uri="/121/10602/12130/0/1110" />
+            <object name="Montag" uri="/121/10602/12130/0/1081">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1111" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1082" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1083" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1084" />
+            </object>
+            <object name="Dienstag" uri="/121/10602/12130/0/1085">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1112" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1086" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1087" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1088" />
+            </object>
+            <object name="Mittwoch" uri="/121/10602/12130/0/1089">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1113" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1090" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1091" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1092" />
+            </object>
+            <object name="Donnerstag" uri="/121/10602/12130/0/1093">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1114" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1094" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1095" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1096" />
+            </object>
+            <object name="Freitag" uri="/121/10602/12130/0/1097">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1115" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1098" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1099" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1100" />
+            </object>
+            <object name="Samstag" uri="/121/10602/12130/0/1101">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1116" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1102" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1103" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1104" />
+            </object>
+            <object name="Sonntag" uri="/121/10602/12130/0/1105">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12130/0/1117" />
+              <object name="Zeitfenster 1" uri="/121/10602/12130/0/1106" />
+              <object name="Zeitfenster 2" uri="/121/10602/12130/0/1107" />
+              <object name="Zeitfenster 3" uri="/121/10602/12130/0/1108" />
+            </object>
+          </object>
+          <object name="Kaskadeneinstellungen" uri="/121/10602/0/0/13524">
+            <object name="Umschalten ab" uri="/121/10602/0/0/12148" />
+            <object name="Einschaltschwelle" uri="/121/10602/0/0/13455" />
+            <object name="Ausschaltschwelle" uri="/121/10602/0/0/13005" />
+          </object>
+          <object name="Leistungsregelung" uri="/121/10602/0/0/13196">
+            <object name="Effektives Puffervolumen" uri="/121/10602/0/0/12499" />
+            <object name="Angestrebte Ladedauer" uri="/121/10602/0/0/12519" />
+            <object name="Rücklauf der Verbraucher" uri="/121/10602/0/0/12520" />
+            <object name="Ladezustand Soll" uri="/121/10602/12507/0/0">
+              <object name="Lin x" uri="/121/10602/12507/0/1050" />
+              <object name="Lin x1" uri="/121/10602/12507/0/1051" />
+              <object name="Lin y1" uri="/121/10602/12507/0/1052" />
+              <object name="Lin x2" uri="/121/10602/12507/0/1053" />
+              <object name="Lin y2" uri="/121/10602/12507/0/1054" />
+              <object name="Extrapol" uri="/121/10602/12507/0/1056" />
+              <object name="Lin y" uri="/121/10602/12507/0/1055" />
+            </object>
+          </object>
+        </object>
+        <object name="Anfahrentlastung" uri="/121/10602/0/0/12668">
+          <object name="Puffer durchladen im Pellets- oder Brennerbetrieb" uri="/121/10602/0/0/14561" />
+        </object>
+        <object name="Solar abschöpfen" uri="/121/10602/0/0/12652">
+          <object name="Aktivieren ?" uri="/121/10602/0/0/12683" />
+          <object name="...bis Puffer Max" uri="/121/10602/0/0/12645" />
+          <object name="Hysterese" uri="/121/10602/0/0/13545" />
+        </object>
+        <object name="Erzeuger Solar" uri="/121/10602/0/0/12949">
+          <object name="Ladestrategie Solar" uri="/121/10602/0/0/13012" />
+          <object name="Puffer oben" uri="/121/10602/0/0/13933" />
+          <object name="Puffer oben min Solar" uri="/121/10602/0/0/12407" />
+          <object name="Puffer Soll Solar" uri="/121/10602/0/0/12408" />
+          <object name="Priorität Oben" uri="/121/10602/0/0/13260" />
+          <object name="Puffer mitte" uri="/121/10602/0/0/13934" />
+          <object name="Puffer unten" uri="/121/10602/0/0/13935" />
+          <object name="Priorität Unten" uri="/121/10602/0/0/13261" />
+          <object name="Solar Vorlauf" uri="/121/10602/0/0/12101" />
+          <object name="Puffer max" uri="/121/10602/0/0/13014" />
+        </object>
+        <object name="Verbraucher" uri="/121/10602/0/0/13586">
+          <object name="Puffer oben" uri="/121/10602/0/0/13201" />
+          <object name="Puffer aus" uri="/121/10602/0/0/13251" />
+          <object name="Anforderung" uri="/121/10602/0/0/13202" />
+          <object name="angeforderte Temperatur" uri="/121/10602/0/0/13203" />
+          <object name="Aktive Frischwassermodule" uri="/121/10602/0/0/15235">
+            <object name="Modulwechsel nach" uri="/121/10602/0/0/15236" />
+            <object name="Timer" uri="/121/10602/0/0/15237" />
+          </object>
+        </object>
+        <object name="Warmwasserbereich" uri="/121/10602/0/0/12952">
+          <object name="Warmwasser" uri="/121/10602/0/0/13434" />
+          <object name="Warmwasser unten" uri="/121/10602/0/0/13932" />
+          <object name="Soll Temperatur" uri="/121/10602/0/0/12293" />
+          <object name="Solltemperatur für [Sofort laden]" uri="/121/10602/0/0/14257" />
+          <object name="Einschaltdifferenz" uri="/121/10602/0/0/12133" />
+          <object name="Leistung für Warmwasserbereitung" uri="/121/10602/0/0/13355" />
+          <object name="Warmwasser sofort laden" uri="/121/10602/0/0/12134" />
+          <object name="Ladezeiten" uri="/121/10602/12235/0/0">
+            <object name="Schaltzustand" uri="/121/10602/12235/0/1109" />
+            <object name="Temperatur" uri="/121/10602/12235/0/1110" />
+            <object name="Montag" uri="/121/10602/12235/0/1081">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1111" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1082" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1083" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1084" />
+            </object>
+            <object name="Dienstag" uri="/121/10602/12235/0/1085">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1112" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1086" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1087" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1088" />
+            </object>
+            <object name="Mittwoch" uri="/121/10602/12235/0/1089">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1113" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1090" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1091" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1092" />
+            </object>
+            <object name="Donnerstag" uri="/121/10602/12235/0/1093">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1114" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1094" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1095" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1096" />
+            </object>
+            <object name="Freitag" uri="/121/10602/12235/0/1097">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1115" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1098" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1099" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1100" />
+            </object>
+            <object name="Samstag" uri="/121/10602/12235/0/1101">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1116" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1102" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1103" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1104" />
+            </object>
+            <object name="Sonntag" uri="/121/10602/12235/0/1105">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10602/12235/0/1117" />
+              <object name="Zeitfenster 1" uri="/121/10602/12235/0/1106" />
+              <object name="Zeitfenster 2" uri="/121/10602/12235/0/1107" />
+              <object name="Zeitfenster 3" uri="/121/10602/12235/0/1108" />
+            </object>
+          </object>
+        </object>
+      </object>
+      <object name="Sonstiges" uri="/121/10602/0/0/12182">
+        <object name="Ergänzung" uri="/121/10602/0/0/19391" />
+      </object>
+    </fub>
+    <fub name="PufferFlex" uri="/121/10601">
+      <object name="Eingänge" uri="/121/10601/0/0/10990">
+        <object name="Fühler 1 (oben)" uri="/121/10601/0/11327/0">
+          <object name="Zustand" uri="/121/10601/0/11327/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11327/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11327/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11327/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11327/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11327/2054" />
+        </object>
+        <object name="Fühler 2" uri="/121/10601/0/11328/0">
+          <object name="Zustand" uri="/121/10601/0/11328/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11328/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11328/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11328/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11328/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11328/2054" />
+        </object>
+        <object name="Fühler 3" uri="/121/10601/0/11329/0">
+          <object name="Zustand" uri="/121/10601/0/11329/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11329/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11329/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11329/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11329/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11329/2054" />
+        </object>
+        <object name="Fühler 4" uri="/121/10601/0/11330/0">
+          <object name="Zustand" uri="/121/10601/0/11330/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11330/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11330/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11330/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11330/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11330/2054" />
+        </object>
+        <object name="Fühler 5" uri="/121/10601/0/11331/0">
+          <object name="Zustand" uri="/121/10601/0/11331/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11331/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11331/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11331/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11331/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11331/2054" />
+        </object>
+        <object name="Fühler 6" uri="/121/10601/0/11332/0">
+          <object name="Zustand" uri="/121/10601/0/11332/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11332/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11332/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11332/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11332/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11332/2054" />
+        </object>
+        <object name="Fühler 7" uri="/121/10601/0/11333/0">
+          <object name="Zustand" uri="/121/10601/0/11333/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11333/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11333/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11333/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11333/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11333/2054" />
+        </object>
+        <object name="Fühler 8" uri="/121/10601/0/11334/0">
+          <object name="Zustand" uri="/121/10601/0/11334/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11334/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11334/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11334/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11334/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11334/2054" />
+        </object>
+        <object name="Fühler 9" uri="/121/10601/0/11335/0">
+          <object name="Zustand" uri="/121/10601/0/11335/2002" />
+          <object name="Sensor Typ" uri="/121/10601/0/11335/2011" />
+          <object name="Sensor Typ" uri="/121/10601/0/11335/2019" />
+          <object name="Kalibrierwert" uri="/121/10601/0/11335/2049" />
+          <object name="ADC-Offset" uri="/121/10601/0/11335/2015" />
+          <object name="Fixwert" uri="/121/10601/0/11335/2054" />
+        </object>
+        <object name="Außentemperatur" uri="/121/10601/0/0/12197" />
+      </object>
+      <object name="Ausgänge" uri="/121/10601/0/0/10991" />
+      <object name="Zählerstände" uri="/121/10601/0/0/12010">
+        <object name="Zähler Pufferladungen" uri="/121/10601/0/0/15044">
+          <object name="Startdatum Zähler Pufferladungen" uri="/121/10601/0/0/15045" />
+        </object>
+      </object>
+      <object name="Einstellungen" uri="/121/10601/0/0/12421">
+        <object name="Gesamtvolumen" uri="/121/10601/0/0/13520" />
+        <object name="Rücklauf der Verbraucher" uri="/121/10601/0/0/12520" />
+        <object name="Laden mit Erzeuger" uri="/121/10601/0/0/12932">
+          <object name="Einschaltdifferenz" uri="/121/10601/0/0/13535" />
+          <object name="Puffer aus" uri="/121/10601/0/0/14935" />
+        </object>
+        <object name="Laden mit anderen Verbrauchern" uri="/121/10601/0/0/12667">
+          <object name="Einschaltdifferenz" uri="/121/10601/0/0/13535" />
+          <object name="Puffer aus" uri="/121/10601/0/0/14935" />
+        </object>
+        <object name="Puffer min" uri="/121/10601/0/0/13195" />
+        <object name="Puffer aus" uri="/121/10601/0/0/13225">
+          <object name="Puffer immer fertig laden" uri="/121/10601/0/0/15194" />
+        </object>
+        <object name="Temperaturwarnung 1" uri="/121/10601/0/0/13298">
+          <object name="Warnung unter" uri="/121/10601/0/0/13296" />
+          <object name="Warnung über" uri="/121/10601/0/0/13548" />
+          <object name="Dauer bis Warnung" uri="/121/10601/0/0/13166" />
+        </object>
+        <object name="Temperaturwarnung 2" uri="/121/10601/0/0/13550">
+          <object name="Warnung unter" uri="/121/10601/0/0/13546" />
+          <object name="Warnung über" uri="/121/10601/0/0/13549" />
+          <object name="Dauer bis Warnung" uri="/121/10601/0/0/13551" />
+        </object>
+      </object>
+      <object name="Puffer" uri="/121/10601/0/0/19403">
+        <object name="Puffer-Zustand detailliert" uri="/121/10601/0/0/12208" />
+        <object name="Ladezustand" uri="/121/10601/0/0/12528" />
+        <object name="Erzeuger Kessel/Puffer" uri="/121/10601/0/0/12942">
+          <object name="Puffer oben" uri="/121/10601/0/0/13191" />
+          <object name="Puffer unten" uri="/121/10601/0/0/13192" />
+          <object name="Angeforderte Leistung" uri="/121/10601/0/0/12077" />
+          <object name="Puffer min" uri="/121/10601/0/0/13195" />
+          <object name="Puffer aus" uri="/121/10601/0/0/13225" />
+          <object name="Starten nach zusätzlichen Kriterien" uri="/121/10601/0/0/13446">
+            <object name="Starten nach Leistung" uri="/121/10601/0/0/13447">
+              <object name="Leistung über" uri="/121/10601/0/0/13448" />
+              <object name="Hysterese unter Aus-Temperaturen" uri="/121/10601/0/0/13961" />
+            </object>
+            <object name="Extra laden" uri="/121/10601/0/0/13026">
+              <object name="Zeitprogramm aktivieren?" uri="/121/10601/0/0/13010">
+                <object name="Startzeitpunkt" uri="/121/10601/0/0/13029" />
+                <object name="Laden unter Außentemperatur" uri="/121/10601/0/0/14230" />
+              </object>
+              <object name="Sofort laden" uri="/121/10601/0/0/13025" />
+              <object name="Puffer min Extra laden" uri="/121/10601/0/0/13537" />
+              <object name="Puffer aus Extra laden" uri="/121/10601/0/0/13538" />
+              <object name="Leistung Min" uri="/121/10601/0/0/13541" />
+            </object>
+          </object>
+          <object name="Restwärme Differenz" uri="/121/10601/0/0/12576">
+            <object name="Hysterese Restwärme" uri="/121/10601/0/0/14907" />
+          </object>
+          <object name="Puffer oben Soll" uri="/121/10601/0/0/13194">
+            <object name="Hysterese" uri="/121/10601/0/0/12325" />
+            <object name="Soll-Abweichung für maximale Leistung" uri="/121/10601/0/0/13482" />
+          </object>
+          <object name="Anforderungsdifferenz" uri="/121/10601/0/0/12109" />
+          <object name="Freigabe Temperatur" uri="/121/10601/0/0/12100" />
+          <object name="Freigabe Differenz" uri="/121/10601/0/0/12213" />
+          <object name="Pufferladeventil/-pumpe" uri="/121/10601/0/0/15417">
+            <object name="Stellgröße Pufferladeventil/-pumpe" uri="/121/10601/15416/0/0">
+              <object name="Lin x" uri="/121/10601/15416/0/1050" />
+              <object name="Lin x1" uri="/121/10601/15416/0/1051" />
+              <object name="Lin y1" uri="/121/10601/15416/0/1052" />
+              <object name="Lin x2" uri="/121/10601/15416/0/1053" />
+              <object name="Lin y2" uri="/121/10601/15416/0/1054" />
+              <object name="Extrapol" uri="/121/10601/15416/0/1056" />
+              <object name="Lin y" uri="/121/10601/15416/0/1055" />
+            </object>
+            <object name="Durchfluss Pufferpumpe" uri="/121/10601/0/0/13634" />
+          </object>
+          <object name="Ladezeiten" uri="/121/10601/12130/0/0">
+            <object name="Schaltzustand" uri="/121/10601/12130/0/1109" />
+            <object name="Temperatur" uri="/121/10601/12130/0/1110" />
+            <object name="Montag" uri="/121/10601/12130/0/1081">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1111" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1082" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1083" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1084" />
+            </object>
+            <object name="Dienstag" uri="/121/10601/12130/0/1085">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1112" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1086" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1087" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1088" />
+            </object>
+            <object name="Mittwoch" uri="/121/10601/12130/0/1089">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1113" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1090" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1091" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1092" />
+            </object>
+            <object name="Donnerstag" uri="/121/10601/12130/0/1093">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1114" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1094" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1095" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1096" />
+            </object>
+            <object name="Freitag" uri="/121/10601/12130/0/1097">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1115" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1098" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1099" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1100" />
+            </object>
+            <object name="Samstag" uri="/121/10601/12130/0/1101">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1116" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1102" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1103" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1104" />
+            </object>
+            <object name="Sonntag" uri="/121/10601/12130/0/1105">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12130/0/1117" />
+              <object name="Zeitfenster 1" uri="/121/10601/12130/0/1106" />
+              <object name="Zeitfenster 2" uri="/121/10601/12130/0/1107" />
+              <object name="Zeitfenster 3" uri="/121/10601/12130/0/1108" />
+            </object>
+          </object>
+          <object name="Kaskadeneinstellungen" uri="/121/10601/0/0/13524">
+            <object name="Umschalten ab" uri="/121/10601/0/0/12148" />
+            <object name="Einschaltschwelle" uri="/121/10601/0/0/13455" />
+            <object name="Ausschaltschwelle" uri="/121/10601/0/0/13005" />
+          </object>
+          <object name="Leistungsregelung" uri="/121/10601/0/0/13196">
+            <object name="Effektives Puffervolumen" uri="/121/10601/0/0/12499" />
+            <object name="Angestrebte Ladedauer" uri="/121/10601/0/0/12519" />
+            <object name="Rücklauf der Verbraucher" uri="/121/10601/0/0/12520" />
+            <object name="Ladezustand Soll" uri="/121/10601/12507/0/0">
+              <object name="Lin x" uri="/121/10601/12507/0/1050" />
+              <object name="Lin x1" uri="/121/10601/12507/0/1051" />
+              <object name="Lin y1" uri="/121/10601/12507/0/1052" />
+              <object name="Lin x2" uri="/121/10601/12507/0/1053" />
+              <object name="Lin y2" uri="/121/10601/12507/0/1054" />
+              <object name="Extrapol" uri="/121/10601/12507/0/1056" />
+              <object name="Lin y" uri="/121/10601/12507/0/1055" />
+            </object>
+          </object>
+        </object>
+        <object name="Anfahrentlastung" uri="/121/10601/0/0/12668">
+          <object name="Puffer durchladen im Pellets- oder Brennerbetrieb" uri="/121/10601/0/0/14561" />
+        </object>
+        <object name="Solar abschöpfen" uri="/121/10601/0/0/12652">
+          <object name="Aktivieren ?" uri="/121/10601/0/0/12683" />
+          <object name="...bis Puffer Max" uri="/121/10601/0/0/12645" />
+          <object name="Hysterese" uri="/121/10601/0/0/13545" />
+        </object>
+        <object name="Erzeuger Solar" uri="/121/10601/0/0/12949">
+          <object name="Ladestrategie Solar" uri="/121/10601/0/0/13012" />
+          <object name="Puffer oben" uri="/121/10601/0/0/13933" />
+          <object name="Puffer oben min Solar" uri="/121/10601/0/0/12407" />
+          <object name="Puffer Soll Solar" uri="/121/10601/0/0/12408" />
+          <object name="Priorität Oben" uri="/121/10601/0/0/13260" />
+          <object name="Puffer mitte" uri="/121/10601/0/0/13934" />
+          <object name="Puffer unten" uri="/121/10601/0/0/13935" />
+          <object name="Priorität Unten" uri="/121/10601/0/0/13261" />
+          <object name="Solar Vorlauf" uri="/121/10601/0/0/12101" />
+          <object name="Puffer max" uri="/121/10601/0/0/13014" />
+        </object>
+        <object name="Verbraucher" uri="/121/10601/0/0/13586">
+          <object name="Puffer oben" uri="/121/10601/0/0/13201" />
+          <object name="Puffer aus" uri="/121/10601/0/0/13251" />
+          <object name="Anforderung" uri="/121/10601/0/0/13202" />
+          <object name="angeforderte Temperatur" uri="/121/10601/0/0/13203" />
+          <object name="Aktive Frischwassermodule" uri="/121/10601/0/0/15235">
+            <object name="Modulwechsel nach" uri="/121/10601/0/0/15236" />
+            <object name="Timer" uri="/121/10601/0/0/15237" />
+          </object>
+        </object>
+        <object name="Warmwasserbereich" uri="/121/10601/0/0/12952">
+          <object name="Warmwasser" uri="/121/10601/0/0/13434" />
+          <object name="Warmwasser unten" uri="/121/10601/0/0/13932" />
+          <object name="Soll Temperatur" uri="/121/10601/0/0/12293" />
+          <object name="Solltemperatur für [Sofort laden]" uri="/121/10601/0/0/14257" />
+          <object name="Einschaltdifferenz" uri="/121/10601/0/0/12133" />
+          <object name="Leistung für Warmwasserbereitung" uri="/121/10601/0/0/13355" />
+          <object name="Warmwasser sofort laden" uri="/121/10601/0/0/12134" />
+          <object name="Ladezeiten" uri="/121/10601/12235/0/0">
+            <object name="Schaltzustand" uri="/121/10601/12235/0/1109" />
+            <object name="Temperatur" uri="/121/10601/12235/0/1110" />
+            <object name="Montag" uri="/121/10601/12235/0/1081">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1111" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1082" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1083" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1084" />
+            </object>
+            <object name="Dienstag" uri="/121/10601/12235/0/1085">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1112" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1086" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1087" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1088" />
+            </object>
+            <object name="Mittwoch" uri="/121/10601/12235/0/1089">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1113" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1090" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1091" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1092" />
+            </object>
+            <object name="Donnerstag" uri="/121/10601/12235/0/1093">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1114" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1094" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1095" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1096" />
+            </object>
+            <object name="Freitag" uri="/121/10601/12235/0/1097">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1115" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1098" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1099" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1100" />
+            </object>
+            <object name="Samstag" uri="/121/10601/12235/0/1101">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1116" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1102" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1103" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1104" />
+            </object>
+            <object name="Sonntag" uri="/121/10601/12235/0/1105">
+              <object name="Wert außerhalb der Zeitfenster" uri="/121/10601/12235/0/1117" />
+              <object name="Zeitfenster 1" uri="/121/10601/12235/0/1106" />
+              <object name="Zeitfenster 2" uri="/121/10601/12235/0/1107" />
+              <object name="Zeitfenster 3" uri="/121/10601/12235/0/1108" />
+            </object>
+          </object>
+        </object>
+        <object name="QM-Holz" uri="/121/10601/0/0/13006" />
+      </object>
+      <object name="Sonstiges" uri="/121/10601/0/0/12182">
+        <object name="Ergänzung" uri="/121/10601/0/0/19391" />
+      </object>
+    </fub>
+    <fub name="WW" uri="/121/10111">
+      <object name="Eingänge" uri="/121/10111/0/0/10990">
+        <object name="Warmwasserspeicher" uri="/121/10111/0/11129/0">
+          <object name="Zustand" uri="/121/10111/0/11129/2002" />
+          <object name="Sensor Typ" uri="/121/10111/0/11129/2011" />
+          <object name="Sensor Typ" uri="/121/10111/0/11129/2019" />
+          <object name="Kalibrierwert" uri="/121/10111/0/11129/2049" />
+          <object name="ADC-Offset" uri="/121/10111/0/11129/2015" />
+          <object name="Fixwert" uri="/121/10111/0/11129/2054" />
+        </object>
+      </object>
+      <object name="Ausgänge" uri="/121/10111/0/0/10991">
+        <object name="Warmwasser Ladepumpe" uri="/121/10111/0/11131/0">
+          <object name="Anforderung" uri="/121/10111/0/11131/2001" />
+        </object>
+        <object name="Zirkulation" uri="/121/10111/0/11137/0">
+          <object name="Anforderung" uri="/121/10111/0/11137/2001" />
+        </object>
+      </object>
+      <object name="Warmwasserspeicher" uri="/121/10111/0/0/19406">
+        <object name="Warmwasser-Zustand detailliert" uri="/121/10111/0/0/12129" />
+        <object name="Warmwasserspeicher" uri="/121/10111/0/0/12271" />
+        <object name="Warmwasserspeicher Soll" uri="/121/10111/0/0/12132" />
+        <object name="Solltemperatur für [Sofort laden]" uri="/121/10111/0/0/14257" />
+        <object name="Einschaltdifferenz" uri="/121/10111/0/0/12133" />
+        <object name="Warmwasserspeicher unten" uri="/121/10111/0/0/12272" />
+        <object name="Warmwasser unten Aus" uri="/121/10111/0/0/12135" />
+        <object name="Ladezeiten" uri="/121/10111/12130/0/0">
+          <object name="Schaltzustand" uri="/121/10111/12130/0/1109" />
+          <object name="Temperatur" uri="/121/10111/12130/0/1110" />
+          <object name="Montag" uri="/121/10111/12130/0/1081">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1111" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1082" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1083" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1084" />
+          </object>
+          <object name="Dienstag" uri="/121/10111/12130/0/1085">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1112" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1086" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1087" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1088" />
+          </object>
+          <object name="Mittwoch" uri="/121/10111/12130/0/1089">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1113" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1090" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1091" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1092" />
+          </object>
+          <object name="Donnerstag" uri="/121/10111/12130/0/1093">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1114" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1094" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1095" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1096" />
+          </object>
+          <object name="Freitag" uri="/121/10111/12130/0/1097">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1115" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1098" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1099" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1100" />
+          </object>
+          <object name="Samstag" uri="/121/10111/12130/0/1101">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1116" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1102" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1103" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1104" />
+          </object>
+          <object name="Sonntag" uri="/121/10111/12130/0/1105">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12130/0/1117" />
+            <object name="Zeitfenster 1" uri="/121/10111/12130/0/1106" />
+            <object name="Zeitfenster 2" uri="/121/10111/12130/0/1107" />
+            <object name="Zeitfenster 3" uri="/121/10111/12130/0/1108" />
+          </object>
+        </object>
+        <object name="Warmwasser Ladepumpe" uri="/121/10111/0/0/12274">
+          <object name="Rücklauf Soll" uri="/121/10111/0/0/12221" />
+          <object name="Soll Differenz" uri="/121/10111/0/0/13529" />
+          <object name="Mindest Drehzahl" uri="/121/10111/0/0/12227" />
+          <object name="Pumpendrehzahl" uri="/121/10111/0/0/12258" />
+        </object>
+        <object name="Vorlauf" uri="/121/10111/0/0/12241">
+          <object name="Vorlauf Soll" uri="/121/10111/0/0/12102" />
+          <object name="Differenz" uri="/121/10111/0/0/14446" />
+        </object>
+        <object name="Anforderungsdifferenz" uri="/121/10111/0/0/12109" />
+        <object name="Freigabe Temperatur" uri="/121/10111/0/0/12215" />
+        <object name="Anforderungsdifferenz" uri="/121/10111/0/0/12020" />
+        <object name="Freigabe Temperatur" uri="/121/10111/0/0/12100" />
+        <object name="Anforderungsdifferenz" uri="/121/10111/0/0/14789" />
+        <object name="Freigabe Temperatur" uri="/121/10111/0/0/14788" />
+        <object name="Registerleistung" uri="/121/10111/0/0/13150" />
+        <object name="Warmwasserspeicher max." uri="/121/10111/0/0/12169" />
+        <object name="Solarladung bis" uri="/121/10111/0/0/12426" />
+        <object name="Solar abschöpfen" uri="/121/10111/0/0/12652" />
+        <object name="Priorität" uri="/121/10111/0/0/12770" />
+        <object name="Laden mit anderen Verbrauchern" uri="/121/10111/0/0/12667">
+          <object name="Einschaltdifferenz" uri="/121/10111/0/0/13535" />
+        </object>
+        <object name="Laden mit Erzeuger" uri="/121/10111/0/0/12932">
+          <object name="Einschaltdifferenz" uri="/121/10111/0/0/13535" />
+        </object>
+        <object name="Temperaturwarnung 1" uri="/121/10111/0/0/13298">
+          <object name="Differenz Warnung" uri="/121/10111/0/0/13039" />
+          <object name="Dauer bis Warnung" uri="/121/10111/0/0/13166" />
+        </object>
+      </object>
+      <object name="Zirkulation" uri="/121/10111/0/0/12273">
+        <object name="Zirkulationszeiten" uri="/121/10111/12175/0/0">
+          <object name="Schaltzustand" uri="/121/10111/12175/0/1109" />
+          <object name="Temperatur" uri="/121/10111/12175/0/1110" />
+          <object name="Montag" uri="/121/10111/12175/0/1081">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1111" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1082" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1083" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1084" />
+          </object>
+          <object name="Dienstag" uri="/121/10111/12175/0/1085">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1112" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1086" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1087" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1088" />
+          </object>
+          <object name="Mittwoch" uri="/121/10111/12175/0/1089">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1113" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1090" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1091" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1092" />
+          </object>
+          <object name="Donnerstag" uri="/121/10111/12175/0/1093">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1114" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1094" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1095" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1096" />
+          </object>
+          <object name="Freitag" uri="/121/10111/12175/0/1097">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1115" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1098" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1099" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1100" />
+          </object>
+          <object name="Samstag" uri="/121/10111/12175/0/1101">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1116" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1102" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1103" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1104" />
+          </object>
+          <object name="Sonntag" uri="/121/10111/12175/0/1105">
+            <object name="Wert außerhalb der Zeitfenster" uri="/121/10111/12175/0/1117" />
+            <object name="Zeitfenster 1" uri="/121/10111/12175/0/1106" />
+            <object name="Zeitfenster 2" uri="/121/10111/12175/0/1107" />
+            <object name="Zeitfenster 3" uri="/121/10111/12175/0/1108" />
+          </object>
+        </object>
+        <object name="Zirkulation Laufzeit" uri="/121/10111/0/0/12174" />
+        <object name="Zirkulation Pause" uri="/121/10111/0/0/12173" />
+        <object name="Freigabe Zirkulation" uri="/121/10111/0/0/12176" />
+        <object name="Rücklauf" uri="/121/10111/0/0/12220" />
+        <object name="Stopp-Differenz" uri="/121/10111/0/0/12158" />
+      </object>
+      <object name="Sonstiges" uri="/121/10111/0/0/12182">
+        <object name="Ergänzung" uri="/121/10111/0/0/19391" />
+        <object name="Warmwasser sofort laden" uri="/121/10111/0/0/12134" />
+        <object name="Ein/Aus Taste anzeigen" uri="/121/10111/0/0/13987" />
+        <object name="Ein/Aus Taste" uri="/121/10111/0/0/12080" />
+      </object>
+    </fub>
+  </menu>
+</eta>
