@@ -19,6 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import logbuch
 from .api import ETAApiError
 from .const import BETRIEBSART_AUS, THERMOSTAT_SOLL_GRENZEN, raumfuehler_schluessel
 from .coordinator import AUS_BEGRIFFE, ETAConfigEntry, ETADataUpdateCoordinator
@@ -213,6 +214,7 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
                 f"Raum Soll nur zwischen {self.min_temp:g} und {self.max_temp:g} °C"
             )
         roh = str(round(temperatur * (self._soll["scale"] or 1.0)))
+        davor = self.target_temperature
         try:
             await self.coordinator.client.async_set_value(self._soll["uri"], roh)
         except ETAApiError as err:
@@ -221,6 +223,11 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0
         self.async_write_ha_state()
+        await logbuch.aenderung(
+            self,
+            logbuch.zahl_text(self.hass, davor, "°C"),
+            logbuch.zahl_text(self.hass, temperatur, "°C"),
+        )
         await self.coordinator.async_request_refresh()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
@@ -236,10 +243,16 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
         await self._betriebsart_setzen(BETRIEBSART_AUS)
 
     async def _betriebsart_setzen(self, betriebsart: str | None) -> None:
-        """Stellt über die Auswahl um - so zeigen beide dasselbe, auch vorweg."""
+        """Stellt über die Auswahl um - so zeigen beide dasselbe, auch vorweg.
+
+        Die Auswahl bekommt den Kontext des Befehls mit: So steht im
+        Logbuch, wer es war, siehe logbuch.aenderung.
+        """
         auswahl = self.coordinator.betriebsart_auswahl.get(self._betriebsart)
         if auswahl is None or betriebsart not in auswahl.options:
             raise HomeAssistantError("Diese Betriebsart gibt es an diesem Heizkreis nicht")
+        if self._context is not None:
+            auswahl.async_set_context(self._context)
         await auswahl.async_select_option(betriebsart)
         self.async_write_ha_state()
 

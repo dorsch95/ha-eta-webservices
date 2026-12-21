@@ -661,6 +661,8 @@ fehler:
 
 Für Automatisierungen genügt meist `binary_sensor.eta_heizung_storung`. Fertig verpackt gibt es das als Blueprint **Störung melden**.
 
+Beginn und Ende jeder Störung schreibt die Integration ins **Logbuch** von Home Assistant, denn die Heizung selbst nennt nur, was gerade ansteht. Ebenso steht dort jede Änderung, die Home Assistant an die Heizung schickt: was, vorher und nachher und wer es war - etwa „Heizkreis 1 Betriebsart von Automatik auf Heizen gestellt – Anna“. Ohne Person war es eine Automation oder ein Skript. Das Logbuch hält die Einträge so lange wie die übrige Geschichte, ab Werk 10 Tage. Die Raumtemperatur, die Home Assistant regelmäßig an einen Heizkreis schickt, steht nicht darin.
+
 Antwortet die Heizung gar nicht mehr - nach einem Stromausfall, mit gestörtem Netzwerk -, geht `binary_sensor.eta_heizung_verbindung` auf *Getrennt*. Die Karte wird dann grau und nennt, seit wann. Der Blueprint **Heizung nicht erreichbar** meldet sich nach einer Wartezeit und noch einmal, sobald sie wieder da ist - mit dem Zustand des Kessels und einer anstehenden Störung.
 
 ---

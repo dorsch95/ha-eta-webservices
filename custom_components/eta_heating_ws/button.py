@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import logbuch
 from .api import ETAApiError
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
@@ -50,6 +51,7 @@ class ETAEntaschenKnopf(CoordinatorEntity[ETADataUpdateCoordinator], ButtonEntit
             await self.coordinator.client.async_set_value(definition["uri"], definition["ein_roh"])
         except ETAApiError as err:
             raise HomeAssistantError(f"Die Anlage hat die Entaschentaste nicht angenommen: {err}") from err
+        await logbuch.aenderung(self, None, logbuch.texte(self.hass)["gedrueckt"])
         await self.coordinator.async_request_refresh()
 
 

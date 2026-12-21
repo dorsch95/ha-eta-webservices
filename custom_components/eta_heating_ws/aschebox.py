@@ -40,6 +40,7 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import logbuch
 from .api import ETAApiError
 from .const import ALTE_DOMAIN, ASCHEBOX_AUFSCHLAG, ASCHEBOX_DAUER_ANFANG, DOMAIN
 
@@ -525,6 +526,9 @@ class AscheboxPlan:
             if marke is not None:
                 sperre.befehl_verworfen(marke)
             raise
+        logbuch.kessel_geschaltet(
+            self.coordinator.hass, self.coordinator.config_entry.entry_id, ein, "plan"
+        )
         if sperre is not None and not ein:
             sperre.befohlen(False)
         await self.coordinator.async_request_refresh()
@@ -544,7 +548,10 @@ class AscheboxPlan:
         return True
 
     async def _taste(self, roh: str) -> None:
+        """Schreibt die Entaschentaste. Das Drücken kommt ins Logbuch, das Zurückstellen nicht."""
         await self._schreiben(self.coordinator.entaschen_def["uri"], roh)
+        if roh == self.coordinator.entaschen_def["ein_roh"]:
+            logbuch.entaschen_gedrueckt(self.coordinator.hass, self.coordinator.config_entry.entry_id)
 
     async def _taste_zuruecksetzen(self) -> bool:
         """Steht die Entaschentaste noch auf "Ein", zurück auf "Aus".

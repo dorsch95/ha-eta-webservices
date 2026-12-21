@@ -51,6 +51,7 @@ from .const import (
     absenkwert_schluessel,
     zeitfenster_schluessel,
 )
+from . import logbuch
 from . import weitere_werte as weitere
 from . import zuordnung
 from .entitaets_ids import Namen
@@ -375,6 +376,10 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self._schnell_fehlschlaege = 0
         self._schnell_beendet = False
         self._fehler_gelesen = float("-inf")
+        self._fehler_bekannt = False
+        """Ob die Fehlerliste schon einmal gelesen ist. Erst danach trägt
+        das Logbuch Beginn und Ende von Störungen ein - sonst stünde jede
+        anstehende Störung nach jedem Neustart als neu darin."""
 
         self._geraetedaten: dict[str, Any] = dict(
             identifiers={(DOMAIN, entry.entry_id)},
@@ -1952,6 +1957,11 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             return
         self._fehler_gelesen = jetzt
         try:
-            self.errors = await self.client.async_get_errors()
+            neu = await self.client.async_get_errors()
         except ETAApiError as err:
             _LOGGER.debug("ETA: Fehlerliste nicht lesbar: %s", err)
+            return
+        if self._fehler_bekannt:
+            logbuch.stoerungen_vergleichen(self.hass, self.config_entry.entry_id, self.errors, neu)
+        self._fehler_bekannt = True
+        self.errors = neu

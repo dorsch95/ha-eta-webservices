@@ -1,0 +1,310 @@
+"""Einträge im Logbuch von Home Assistant: Störungen und Änderungen an der Heizung.
+
+Die Webservices nennen nur die Störungen, die gerade anstehen - keinen
+Verlauf. Die Integration schreibt deshalb selbst mit: Beginn und Ende
+jeder Störung und jede Änderung, die Home Assistant an die Heizung
+schickt, mit Person, altem und neuem Wert. Das Logbuch hält die Einträge
+so lange wie die übrige Geschichte von Home Assistant, ab Werk 10 Tage.
+
+Nicht eingetragen wird die Raumtemperatur, die Home Assistant
+regelmäßig an einen Heizkreis schickt, siehe raumfuehler.py - sie würde
+das Logbuch füllen, ohne dass jemand etwas geändert hat.
+
+Die Einträge gehen als Ereignis "logbook_entry" auf den Bus, genau wie
+bei der Aktion "Logbuch: Eintrag erstellen". Läuft das Logbuch nicht,
+verfällt das Ereignis folgenlos.
+"""
+
+from __future__ import annotations
+
+import functools
+import inspect
+import logging
+from typing import Any
+
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
+
+from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+EREIGNIS = "logbook_entry"
+"""Das Ereignis, aus dem das Logbuch von Home Assistant seine Einträge liest."""
+
+TEXTE = {
+    "de": {
+        "stoerung": "Störung",
+        "beginnt": "beginnt",
+        "vorbei": "vorbei",
+        "gestellt": "von {alt} auf {neu} gestellt",
+        "gesetzt": "auf {neu} gestellt",
+        "gedrueckt": "gedrückt",
+        "von": " – {wer}",
+        "automation": "Automation oder Skript",
+        "ein": "Ein",
+        "aus": "Aus",
+        "sperre": "Kessel sperren",
+        "plan": "Aschebox-Plan",
+        "kessel": "Kessel",
+        "entaschen": "Entaschen",
+        "zeitprogramm": "Zeitprogramm",
+        "tage_geaendert": "{tage} geändert",
+        "lager": "Pelletlager",
+        "geliefert": "Lieferung über {menge} eingetragen",
+        "zurueckgenommen": "Lieferung über {menge} zurückgenommen",
+    },
+    "en": {
+        "stoerung": "Fault",
+        "beginnt": "started",
+        "vorbei": "ended",
+        "gestellt": "changed from {alt} to {neu}",
+        "gesetzt": "set to {neu}",
+        "gedrueckt": "pressed",
+        "von": " – {wer}",
+        "automation": "automation or script",
+        "ein": "On",
+        "aus": "Off",
+        "sperre": "Boiler lock",
+        "plan": "Ash box plan",
+        "kessel": "Boiler",
+        "entaschen": "De-ashing",
+        "zeitprogramm": "Time program",
+        "tage_geaendert": "{tage} changed",
+        "lager": "Pellet store",
+        "geliefert": "delivery of {menge} entered",
+        "zurueckgenommen": "delivery of {menge} taken back",
+    },
+}
+
+
+def texte(hass: HomeAssistant | None) -> dict[str, str]:
+    """Die Texte in der Sprache von Home Assistant, Deutsch oder sonst Englisch."""
+    sprache = (getattr(getattr(hass, "config", None), "language", None) or "de").split("-")[0]
+    return TEXTE.get(sprache, TEXTE["en"])
+
+
+def _nie_stoerend(funktion):
+    """Ein Logbuch-Eintrag darf nie einen Befehl an die Heizung scheitern lassen.
+
+    Geht beim Eintragen etwas schief, steht es nur im Debug-Protokoll.
+    """
+    if inspect.iscoroutinefunction(funktion):
+
+        @functools.wraps(funktion)
+        async def asynchron(*args, **kwargs):
+            try:
+                return await funktion(*args, **kwargs)
+            except Exception:
+                _LOGGER.debug("ETA: Logbuch-Eintrag nicht möglich", exc_info=True)
+                return None
+
+        return asynchron
+
+    @functools.wraps(funktion)
+    def synchron(*args, **kwargs):
+        try:
+            return funktion(*args, **kwargs)
+        except Exception:
+            _LOGGER.debug("ETA: Logbuch-Eintrag nicht möglich", exc_info=True)
+            return None
+
+    return synchron
+
+
+def eintragen(
+    hass: HomeAssistant,
+    name: str,
+    nachricht: str,
+    entity_id: str | None = None,
+    context: Context | None = None,
+) -> None:
+    """Schreibt einen Eintrag ins Logbuch, auf Wunsch bei einer Entität."""
+    daten: dict[str, Any] = {"name": name, "message": nachricht, "domain": DOMAIN}
+    if entity_id:
+        daten["entity_id"] = entity_id
+    hass.bus.async_fire(EREIGNIS, daten, context=context)
+
+
+def _schluessel(fehler) -> tuple[str, str, str]:
+    """Woran eine Störung wiedererkannt wird: Funktionsblock, Meldung und ihr Beginn laut Anlage."""
+    return (fehler.fub, fehler.msg, fehler.time)
+
+
+@_nie_stoerend
+def stoerungen_vergleichen(hass: HomeAssistant, entry_id: str, vorher: list, jetzt: list) -> None:
+    """Trägt ein, welche Störungen seit der letzten Abfrage begonnen haben und welche vorbei sind.
+
+    Die Einträge stehen beim Störungsmelder, damit man sie auch auf
+    dessen Seite findet.
+    """
+    t = texte(hass)
+    alt = {_schluessel(fehler): fehler for fehler in vorher}
+    neu = {_schluessel(fehler): fehler for fehler in jetzt}
+    melder = er.async_get(hass).async_get_entity_id(
+        "binary_sensor", DOMAIN, f"eta_static_{entry_id}_stoerung"
+    )
+
+    def text(fehler, wann: str) -> str:
+        teile = [f"{fehler.fub}: {fehler.msg}" if fehler.fub else fehler.msg, t[wann]]
+        return " – ".join(teil for teil in teile if teil)
+
+    for schluessel, fehler in neu.items():
+        if schluessel not in alt:
+            eintragen(hass, t["stoerung"], text(fehler, "beginnt"), melder)
+    for schluessel, fehler in alt.items():
+        if schluessel not in neu:
+            eintragen(hass, t["stoerung"], text(fehler, "vorbei"), melder)
+
+
+async def wer(hass: HomeAssistant, context: Context | None) -> str:
+    """Wer eine Änderung ausgelöst hat: der Name der Person oder "Automation oder Skript".
+
+    Eine Person steht im Kontext, wenn sie selbst getippt hat - in der
+    Karte, in einem Dashboard oder in der App. Ohne Person kam der
+    Befehl aus einer Automation oder einem Skript. Ganz ohne Kontext
+    bleibt es leer.
+    """
+    if context is None:
+        return ""
+    if context.user_id:
+        try:
+            person = await hass.auth.async_get_user(context.user_id)
+        except Exception:
+            _LOGGER.debug("ETA: Person zum Kontext nicht gefunden", exc_info=True)
+            person = None
+        if person is not None and person.name:
+            return person.name
+        return ""
+    return texte(hass)["automation"]
+
+
+def zahl_text(hass: HomeAssistant, wert: float | None, einheit: str | None = None) -> str:
+    """Eine Zahl, wie man sie liest: mit Tausenderpunkt, ohne überflüssige Nullen, im Deutschen mit Komma."""
+    if wert is None:
+        return "-"
+    text = format(float(wert), ",.2f").rstrip("0").rstrip(".")
+    if texte(hass) is TEXTE["de"]:
+        text = text.translate(str.maketrans({",": ".", ".": ","}))
+    return f"{text} {einheit}".strip() if einheit else text
+
+
+def ein_aus(hass: HomeAssistant, an: bool | None) -> str:
+    """Ein oder Aus in der Sprache von Home Assistant."""
+    if an is None:
+        return "-"
+    return texte(hass)["ein" if an else "aus"]
+
+
+async def option_text(hass: HomeAssistant, translation_key: str | None, option: str | None) -> str:
+    """Eine Auswahl, wie sie in Home Assistant heißt - etwa "Automatik" statt "automatik"."""
+    if not option:
+        return "-"
+    try:
+        uebersetzt = await async_get_translations(
+            hass, hass.config.language or "de", "entity", {DOMAIN}
+        )
+    except Exception:
+        _LOGGER.debug("ETA: Übersetzungen nicht lesbar", exc_info=True)
+        uebersetzt = {}
+    return uebersetzt.get(
+        f"component.{DOMAIN}.entity.select.{translation_key}.state.{option}", option
+    )
+
+
+def _bei(hass: HomeAssistant, plattform: str, unique_id: str, ersatz: str) -> tuple[str | None, str]:
+    """Entität und angezeigter Name zu einer unique_id - ohne Entität der Ersatzname."""
+    entity_id = er.async_get(hass).async_get_entity_id(plattform, DOMAIN, unique_id)
+    stand = hass.states.get(entity_id) if entity_id else None
+    return entity_id, (getattr(stand, "name", None) or ersatz)
+
+
+@_nie_stoerend
+def kessel_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool, durch: str) -> None:
+    """Trägt ein, dass Home Assistant selbst den Kessel geschaltet hat.
+
+    durch: "sperre" oder "plan" - die Kesselsperre oder der
+    Aschebox-Plan, siehe switch.Kesselsperre und aschebox.py.
+    """
+    t = texte(hass)
+    entity_id, name = _bei(hass, "switch", f"eta_switch_{entry_id}_kessel_schalter", t["kessel"])
+    nachricht = t["gestellt"].format(alt=ein_aus(hass, not ein), neu=ein_aus(hass, ein))
+    eintragen(hass, name, nachricht + t["von"].format(wer=t[durch]), entity_id)
+
+
+@_nie_stoerend
+def entaschen_gedrueckt(hass: HomeAssistant, entry_id: str) -> None:
+    """Trägt ein, dass der Aschebox-Plan die Entaschentaste gedrückt hat."""
+    t = texte(hass)
+    entity_id, name = _bei(hass, "button", f"eta_static_{entry_id}_kessel_entaschen", t["entaschen"])
+    eintragen(hass, name, t["gedrueckt"] + t["von"].format(wer=t["plan"]), entity_id)
+
+
+@_nie_stoerend
+async def lieferung(
+    hass: HomeAssistant, entry_id: str, menge: float, zurueck: bool, context: Context | None
+) -> None:
+    """Trägt eine Pelletlieferung ein - oder dass sie zurückgenommen wurde.
+
+    Der Eintrag steht beim Pelletpreis, der die Lieferungen führt.
+    """
+    t = texte(hass)
+    entity_id, _ = _bei(hass, "number", f"eta_static_{entry_id}_pellet_preis", t["lager"])
+    nachricht = t["zurueckgenommen" if zurueck else "geliefert"].format(
+        menge=zahl_text(hass, round(float(menge)), "kg")
+    )
+    person = await wer(hass, context)
+    if person:
+        nachricht += t["von"].format(wer=person)
+    eintragen(hass, t["lager"], nachricht, entity_id, context)
+
+
+@_nie_stoerend
+async def zeitprogramm_geaendert(
+    hass: HomeAssistant, name: str, tage: list[str], context: Context | None
+) -> None:
+    """Trägt ein, an welchen Tagen ein Zeitprogramm über die Karte geändert wurde."""
+    t = texte(hass)
+    nachricht = t["tage_geaendert"].format(tage=", ".join(tage))
+    person = await wer(hass, context)
+    if person:
+        nachricht += t["von"].format(wer=person)
+    eintragen(hass, f"{t['zeitprogramm']} {name}".strip(), nachricht, None, context)
+
+
+def _eigener_name(entitaet) -> str:
+    """Der Name einer Entität, die noch keinen Zustand hat - notfalls ihre ID."""
+    try:
+        return str(entitaet.name or entitaet.entity_id)
+    except Exception:
+        return str(entitaet.entity_id)
+
+
+@_nie_stoerend
+async def aenderung(entitaet, alt: str | None, neu: str, name: str | None = None) -> None:
+    """Trägt bei einer Entität ein, dass Home Assistant etwas an der Heizung geändert hat.
+
+    alt und neu sind fertige Texte. alt None heißt: Vorher ist nichts
+    bekannt oder es gibt nichts davor, wie bei einem Knopf. Wer es war,
+    kommt aus dem Kontext des Befehls, den Home Assistant der Entität
+    vor dem Aufruf mitgibt.
+    """
+    hass = entitaet.hass
+    if hass is None or getattr(hass, "bus", None) is None:
+        return
+    t = texte(hass)
+    kontext = getattr(entitaet, "_context", None)
+    stand = hass.states.get(entitaet.entity_id) if entitaet.entity_id else None
+    if name is None:
+        name = getattr(stand, "name", None) or _eigener_name(entitaet)
+    if neu == t["gedrueckt"]:
+        nachricht = neu
+    elif alt is None or alt == "-":
+        nachricht = t["gesetzt"].format(neu=neu)
+    else:
+        nachricht = t["gestellt"].format(alt=alt, neu=neu)
+    person = await wer(hass, kontext)
+    if person:
+        nachricht += t["von"].format(wer=person)
+    eintragen(hass, name, nachricht, entitaet.entity_id, kontext)

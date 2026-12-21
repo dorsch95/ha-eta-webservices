@@ -27,6 +27,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import logbuch
 from .api import ETAApiError
 from .const import (
     DOMAIN,
@@ -192,7 +193,8 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
         await self._setzen(self._aus_roh, False)
 
     async def _setzen(self, roh_wert: str, erwartet: bool) -> None:
-        """Schreibt den Rohwert und liest danach neu ein."""
+        """Schreibt den Rohwert, trägt es ins Logbuch ein und liest danach neu ein."""
+        davor = self.is_on
         try:
             await self.coordinator.client.async_set_value(self._uri, roh_wert)
         except ETAApiError as err:
@@ -205,6 +207,9 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
         if self._key == KESSEL_TASTE and self.coordinator.kesselsperre is not None:
             self.coordinator.kesselsperre.befohlen(erwartet)
         self.async_write_ha_state()
+        await logbuch.aenderung(
+            self, logbuch.ein_aus(self.hass, davor), logbuch.ein_aus(self.hass, erwartet)
+        )
         await self.coordinator.async_request_refresh()
 
 
@@ -432,13 +437,16 @@ class Kesselsperre:
             self._melden()
 
     async def _schalten(self, roh_wert: str, erwartet: bool) -> None:
-        """Schreibt die Ein/Aus-Taste des Kessels."""
+        """Schreibt die Ein/Aus-Taste des Kessels und trägt es ins Logbuch ein."""
         try:
             await self._coordinator.client.async_set_value(self._uri, roh_wert)
         except ETAApiError as err:
             raise HomeAssistantError(
                 f"Die Anlage hat den Schaltbefehl nicht angenommen: {err}"
             ) from err
+        logbuch.kessel_geschaltet(
+            self._coordinator.hass, self._coordinator.config_entry.entry_id, erwartet, "sperre"
+        )
         self._erwartet = erwartet
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0

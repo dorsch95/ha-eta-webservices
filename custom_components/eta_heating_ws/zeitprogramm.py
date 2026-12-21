@@ -38,8 +38,9 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Context, HomeAssistant, callback
 
+from . import logbuch
 from .api import ETAApiError, Zeitfenster
 from .const import (
     DOMAIN,
@@ -282,13 +283,15 @@ async def zeitprogramm_setzen(
     tage: list[str],
     fenster: list[dict],
     absenkung: float | None = None,
+    kontext: Context | None = None,
 ) -> dict:
     """Schreibt dieselben Fenster an jeden der Tage und gibt das neue Programm zurück.
 
     Eine Temperatur von None heißt: wie beim Zeitplan-Abgleich - ein
     belegtes Fenster behält seine, ein neu belegtes übernimmt die des
     ersten belegten Fensters der Woche. absenkung ist der Wert außerhalb
-    der Zeitfenster für diese Tage, None lässt ihn, wie er ist.
+    der Zeitfenster für diese Tage, None lässt ihn, wie er ist. kontext
+    sagt, wer es war - das steht dann im Logbuch, siehe logbuch.py.
     """
     coordinator = eintrag.runtime_data
     defs = coordinator.zeitprogramm_defs.get(programm)
@@ -364,6 +367,13 @@ async def zeitprogramm_setzen(
             )
         if not zu_schreiben and not absenk_neu:
             return programm_daten(eintrag, programm, bestand, absenk_bestand, obergrenze)
+        geaendert = sorted({tag for tag, _ in zu_schreiben} | set(absenk_neu), key=list(WOCHENTAGE).index)
+        await logbuch.zeitprogramm_geaendert(
+            coordinator.hass,
+            coordinator.zeitprogramm_name(programm) or programm,
+            [WOCHENTAGE[tag] for tag in geaendert],
+            kontext,
+        )
         try:
             bestand = await bestand_lesen(coordinator, programm)
         except ETAApiError as err:
@@ -520,7 +530,12 @@ async def _ws_zeitprogramm_setzen(
     await eintrag.runtime_data.zeitprogramme_bereit()
     try:
         ergebnis = await zeitprogramm_setzen(
-            eintrag, msg["programm"], msg["tage"], msg["fenster"], msg.get("absenkung")
+            eintrag,
+            msg["programm"],
+            msg["tage"],
+            msg["fenster"],
+            msg.get("absenkung"),
+            connection.context(msg),
         )
     except ZeitprogrammFehler as err:
         connection.send_error(msg["id"], "abgelehnt", str(err))

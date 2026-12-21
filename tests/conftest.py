@@ -713,9 +713,14 @@ class FakeHass:
         self.weitere_abbestellt: list = []
         self.is_stopping = False
         self.ereignisse: list[tuple[str, dict]] = []
-        self.bus = SimpleNamespace(
-            async_fire=lambda art, daten=None: self.ereignisse.append((art, daten or {}))
-        )
+        self.kontexte: list = []
+        """Der Kontext je Ereignis, in derselben Reihenfolge wie ereignisse."""
+
+        def feuern(art, daten=None, context=None, **_):
+            self.ereignisse.append((art, daten or {}))
+            self.kontexte.append(context)
+
+        self.bus = SimpleNamespace(async_fire=feuern)
 
     async def async_add_executor_job(self, func, *args):
         return func(*args)
@@ -762,6 +767,9 @@ def hass(menu_xml, tmp_path, monkeypatch) -> FakeHass:
     )
     monkeypatch.setattr(
         "eta_heating_ws.er.async_get", lambda _hass: _hass.entity_registry
+    )
+    monkeypatch.setattr(
+        "eta_heating_ws.logbuch.er.async_get", lambda _hass: _hass.entity_registry
     )
     monkeypatch.setattr(
         "eta_heating_ws.er.async_entries_for_config_entry",

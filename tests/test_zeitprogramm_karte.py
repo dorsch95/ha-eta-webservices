@@ -37,6 +37,12 @@ class Verbindung:
     def send_error(self, msg_id, code, message, *args, **kwargs) -> None:
         self.fehler.append((msg_id, code, message))
 
+    def context(self, msg):
+        """Wie bei Home Assistant: wer den Befehl geschickt hat."""
+        from homeassistant.core import Context
+
+        return Context(user_id="person")
+
 
 async def aufbauen(hass, entry, menu_xml, mit_wert=True):
     """Heizkreis 1 mit Zeitprogramm, täglich 5:30 bis 22:30, ohne Zeitplan-Helfer."""

@@ -29,6 +29,7 @@ from .const import (
     PELLET_PREIS_ZAHL,
     ZAHLEN,
 )
+from . import logbuch
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .switch import vorwegnahme_pruefen
@@ -131,10 +132,18 @@ class ETAZahl(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
         """Schreibt die Zahl auf die Anlage, siehe ETADataUpdateCoordinator.async_zahl_schreiben.
 
         Beim Puffervolumen meldet Home Assistant die Änderung eigens, siehe
-        ETADataUpdateCoordinator.puffer_volumen_geschrieben.
+        ETADataUpdateCoordinator.puffer_volumen_geschrieben. Ins Logbuch
+        kommt sie wie jede, siehe logbuch.py.
         """
         davor = self.coordinator.zahl(self._quelle)
+        angezeigt = self.native_value
         await self.coordinator.async_zahl_schreiben(self._key, value)
+        einheit = self.native_unit_of_measurement
+        await logbuch.aenderung(
+            self,
+            logbuch.zahl_text(self.hass, angezeigt, einheit),
+            logbuch.zahl_text(self.hass, value, einheit),
+        )
         self._erwartet = float(value)
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0

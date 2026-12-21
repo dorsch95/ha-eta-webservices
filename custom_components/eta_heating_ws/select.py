@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import logbuch
 from .api import ETAApiError
 from .const import BETRIEBSART_AUS, BILD_AUSWAHLEN
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
@@ -132,6 +133,7 @@ class ETABetriebsartSelect(
         if option not in self.options:
             raise HomeAssistantError(f"Unbekannte Betriebsart: {option}")
 
+        davor = self.current_option
         try:
             if option == BETRIEBSART_AUS:
                 await self._schalter_setzen(ein=False)
@@ -151,6 +153,11 @@ class ETABetriebsartSelect(
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0
         self.async_write_ha_state()
+        await logbuch.aenderung(
+            self,
+            await logbuch.option_text(self.hass, self.translation_key, davor),
+            await logbuch.option_text(self.hass, self.translation_key, option),
+        )
         await self.coordinator.async_request_refresh()
 
     async def _schalter_setzen(self, ein: bool) -> None:

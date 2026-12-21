@@ -33,6 +33,7 @@ from homeassistant.helpers import entity_registry as er
 
 from homeassistant.util import dt as dt_util
 
+from . import logbuch
 from .const import DOMAIN, MAX_LAGER_MAXIMUM, MAX_PELLET_PREIS, PUFFER_SPEICHER
 from .coordinator import puffer_fuehler_schluessel
 from .entitaets_ids import feste_entity_id
@@ -75,11 +76,17 @@ def async_aktionen_registrieren(hass: HomeAssistant) -> None:
         vorrat = await coordinator.async_lieferung_eintragen(
             datum, call.data[CONF_MENGE], call.data.get(CONF_PREIS)
         )
+        await logbuch.lieferung(
+            hass, eintrag.entry_id, call.data[CONF_MENGE], False, getattr(call, "context", None)
+        )
         return {"vorrat_geschrieben": vorrat is not None, "vorrat": vorrat}
 
     async def lieferung_zuruecknehmen(call: ServiceCall) -> ServiceResponse:
         eintrag = _eintrag_waehlen(hass, call.data.get(CONF_EINTRAG))
         lieferung, vorrat = await eintrag.runtime_data.async_lieferung_zuruecknehmen()
+        await logbuch.lieferung(
+            hass, eintrag.entry_id, lieferung["menge"], True, getattr(call, "context", None)
+        )
         return {
             "lieferung": lieferung,
             "vorrat_geschrieben": vorrat is not None,
