@@ -6,6 +6,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -20,9 +21,9 @@ async def async_setup_entry(
     entry: ETAConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Legt Störungsmelder und Wartungserinnerung an."""
+    """Legt Verbindung, Störungsmelder und Wartungserinnerung an."""
     coordinator = entry.runtime_data
-    entities: list[BinarySensorEntity] = []
+    entities: list[BinarySensorEntity] = [ETAVerbindungBinarySensor(coordinator)]
     if coordinator.enable_errors:
         entities.append(ETAProblemBinarySensor(coordinator))
     if "aschebox_verbrauch" in coordinator.sensor_defs:
@@ -54,6 +55,31 @@ class ETABaseBinarySensor(
         if reading is None or reading.is_text or reading.value is None:
             return None
         return reading.value
+
+
+class ETAVerbindungBinarySensor(ETABaseBinarySensor):
+    """Meldet, ob die Heizung auf die Abfragen antwortet.
+
+    Er selbst bleibt immer verfügbar - sonst stünde er genau dann auf
+    "Nicht verfügbar", wenn die Heizung fehlt. Seit wann sie fehlt, sagt
+    sein last_changed: Die Karte zeigt damit "Keine Verbindung seit …",
+    der Blueprint "Heizung nicht erreichbar" meldet sich danach.
+    """
+
+    _attr_translation_key = "verbindung"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: ETADataUpdateCoordinator) -> None:
+        super().__init__(coordinator, "verbindung")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.coordinator.last_update_success)
 
 
 class ETAProblemBinarySensor(ETABaseBinarySensor):

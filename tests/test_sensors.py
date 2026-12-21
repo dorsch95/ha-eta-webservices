@@ -962,6 +962,27 @@ async def test_stoerungsmelder_haengt_an_den_fehlern(hass, entry):
     assert melder.is_on is False
 
 
+async def test_verbindung_bleibt_verfuegbar_und_meldet_den_ausfall(hass, entry):
+    """Fehlt die Heizung, steht er auf aus - nicht auf "Nicht verfügbar" wie alle anderen."""
+    from homeassistant.components.binary_sensor import BinarySensorDeviceClass
+
+    from eta_heating_ws import binary_sensor as bs
+
+    coordinator, _ = await setup_integration(hass, entry)
+    entities: list = []
+    await bs.async_setup_entry(hass, entry, entities.extend)
+    melder = next(e for e in entities if e.translation_key == "verbindung")
+
+    assert melder.device_class == BinarySensorDeviceClass.CONNECTIVITY
+    assert melder.entity_id == "binary_sensor.eta_heizung_verbindung"
+    assert melder.unique_id == "eta_static_testeintrag_verbindung"
+    assert (melder.available, melder.is_on) == (True, True)
+
+    coordinator.last_update_success = False
+
+    assert (melder.available, melder.is_on) == (True, False)
+
+
 async def test_ohne_stoerungsmeldungen_kein_melder(hass, entry):
     from eta_heating_ws import binary_sensor as bs
 

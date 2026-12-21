@@ -64,6 +64,9 @@ const TEXTE = {
     aussen: "Außen",
     stoerung: "Störung",
     keine_stoerung: "Keine Störung",
+    keine_verbindung: "Keine Verbindung zur Heizung",
+    keine_verbindung_neben: "Die Werte kommen wieder, sobald sie antwortet.",
+    seit: "seit",
     kessel: "Kessel",
     kesseltemperatur: "Kesseltemperatur",
     soll: "Soll",
@@ -225,6 +228,9 @@ const TEXTE = {
     aussen: "Outside",
     stoerung: "Fault",
     keine_stoerung: "No fault",
+    keine_verbindung: "No connection to the heater",
+    keine_verbindung_neben: "The values come back as soon as it answers.",
+    seit: "since",
     kessel: "Boiler",
     kesseltemperatur: "Boiler temperature",
     soll: "Target",
@@ -449,6 +455,9 @@ const STIL = `
   .eta-banner b { font-weight: 500; }
   .eta-banner:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .eta-kompakt .eta-banner { margin: 0; }
+  .eta-banner[data-art="getrennt"] { background: var(--flaeche); color: var(--text); }
+  .eta[data-getrennt] .eta-kachel svg { filter: grayscale(1); opacity: .55; }
+  .eta[data-getrennt] .eta-banner svg { filter: none; opacity: 1; }
   .eta-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--metall-dunkel); flex: none; }
   .eta-punkt[data-an] { background: var(--akzent); animation: eta-puls 2s ease-in-out infinite; }
   .eta-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -878,6 +887,7 @@ const ICON = {
   pfeil: sym('<path d="M6 9l6 6 6-6"/>', "eta-pfeil"),
   haken: sym('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   warn: sym('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
+  getrennt: sym('<path d="M9 17H7a5 5 0 0 1-1.6-9.7"/><path d="M15 7h2a5 5 0 0 1 3.2 8.8"/><path d="M8 12h2.5M13.5 12H16"/><path d="M4 4l16 16"/>'),
   umlauf: sym(UMLAUF),
   umlaufAn: sym(UMLAUF, "eta-dreht"),
   blitz: sym('<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>'),
@@ -1688,6 +1698,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
   const teile = struktur.teile.filter((teil) => lesen[teil.art]).map((teil) => ({ ...teil, name: teilName(teil, struktur.teile, t), ...lesen[teil.art](teil) }));
   const stoerung = stand("stoerung");
   const animationen = stand("animationen");
+  const verbindung = stand("verbindung");
   return {
     teile,
     schreiben: struktur.schreiben,
@@ -1696,6 +1707,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
     meldungen: (Array.isArray(stoerung?.attributes?.fehler) ? stoerung.attributes.fehler : []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" })),
     fehler: struktur.entitaeten.aktive_fehler || struktur.entitaeten.stoerung || null,
     ruhe: animationen?.state === "off",
+    getrennt: verbindung?.state === "off" ? { id: verbindung.entity_id, seit: verbindung.last_changed } : null,
   };
 }
 
@@ -1975,7 +1987,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const anlage = this._geordnet(anlageLesen(this._hass, this._struktur, t, fussboden));
     for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil, this._eigeneAntippen(teil.id));
     const inhalt = this._ansicht === "anlagenbild" ? this._bild(anlage) : this._ansicht === "kompakt" ? this._kompakt(anlage) : this._kacheln(anlage);
-    return `<div class="eta" ${anlage.ruhe ? "data-ruhe" : ""}>${DEFS}${inhalt}</div>`;
+    return `<div class="eta" ${anlage.ruhe || anlage.getrennt ? "data-ruhe" : ""} ${anlage.getrennt ? "data-getrennt" : ""}>${DEFS}${inhalt}</div>`;
   }
 
   /**
@@ -2087,16 +2099,32 @@ class EtaUebersichtKarte extends HTMLElement {
     const chips = [];
     if (anlage.aussen) chips.push(`<button type="button" class="eta-chip" data-info="${e(anlage.aussen.id)}">${ICON.thermo}${e(t.aussen)} ${e(anlage.aussen.text)}</button>`);
     if (kessel?.zustand) chips.push(`<button type="button" class="eta-chip" data-info="${e(kessel.zustand.id)}"><i class="eta-punkt" ${kessel.bild !== "aus" && kessel.bild !== "stoerung" ? "data-an" : ""}></i>${e(t.kessel)}: ${e(kessel.zustand.text)}</button>`);
-    if (anlage.fehler) chips.push(`<button type="button" class="eta-chip" ${anlage.stoerung ? 'data-art="stoer"' : ""} data-info="${e(anlage.fehler)}">${anlage.stoerung ? ICON.warn : ICON.haken}${e(anlage.stoerung ? t.stoerung : t.keine_stoerung)}</button>`);
+    if (anlage.fehler && !anlage.getrennt) chips.push(`<button type="button" class="eta-chip" ${anlage.stoerung ? 'data-art="stoer"' : ""} data-info="${e(anlage.fehler)}">${anlage.stoerung ? ICON.warn : ICON.haken}${e(anlage.stoerung ? t.stoerung : t.keine_stoerung)}</button>`);
     return `<div class="eta-kopf">${titel ? `<h2 class="eta-titel">${e(titel)}</h2>` : "<span></span>"}<div class="eta-chips">${chips.join("")}${this._einstellKnopf()}</div></div>${this._banner(anlage)}`;
   }
 
-  /** Steht eine Störung an, nennt die Karte die Meldungen der Anlage - höchstens drei, dann die Zahl der übrigen. */
+  /**
+   * Steht eine Störung an, nennt die Karte die Meldungen der Anlage -
+   * höchstens drei, dann die Zahl der übrigen. Antwortet die Heizung
+   * nicht, steht davor, seit wann; die Zeichnungen sind dann grau und
+   * stehen still, siehe data-getrennt.
+   */
   _banner(anlage) {
-    if (!anlage.stoerung || !anlage.meldungen.length) return "";
+    const getrennt = anlage.getrennt ? `<button type="button" class="eta-banner" data-art="getrennt" data-info="${e(anlage.getrennt.id)}">${ICON.getrennt}<ul><li><b>${e(this._t.keine_verbindung)}</b> ${e(this._seit(anlage.getrennt.seit))}</li><li>${e(this._t.keine_verbindung_neben)}</li></ul></button>` : "";
+    if (!anlage.stoerung || !anlage.meldungen.length) return getrennt;
     const zeilen = anlage.meldungen.slice(0, 3).map((m) => `<li><b>${e(m.block)}</b>${m.block && m.text ? ": " : ""}${e(m.text)}</li>`);
     if (anlage.meldungen.length > 3) zeilen.push(`<li>+${anlage.meldungen.length - 3} ${e(this._t.weitere)}</li>`);
-    return `<button type="button" class="eta-banner" ${anlage.fehler ? `data-info="${e(anlage.fehler)}"` : ""}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>`;
+    return `${getrennt}<button type="button" class="eta-banner" ${anlage.fehler ? `data-info="${e(anlage.fehler)}"` : ""}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>`;
+  }
+
+  /** "seit 14:32" - an einem anderen Tag mit Datum davor. */
+  _seit(zeit) {
+    const d = new Date(zeit);
+    if (Number.isNaN(d.getTime())) return "";
+    const sprache = this._sprache || "de";
+    const uhr = d.toLocaleTimeString(sprache, { hour: "2-digit", minute: "2-digit" });
+    const heute = new Date().toDateString() === d.toDateString();
+    return `${this._t.seit} ${heute ? uhr : `${d.toLocaleDateString(sprache, { day: "numeric", month: "numeric" })}, ${uhr}`}`;
   }
 
   /**

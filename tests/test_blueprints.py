@@ -67,6 +67,9 @@ def test_eingaben_lassen_sich_einsetzen(pfad):
         "waermequelle": "input_boolean.kaminofen",
         "sperren_nach": {"minutes": 1},
         "freigeben_nach": {"minutes": 5},
+        "verbindung": "binary_sensor.eta_heizung_verbindung",
+        "weg": [{"action": "persistent_notification.create", "data": {"message": "weg"}}],
+        "zurueck": [{"action": "persistent_notification.create", "data": {"message": "da"}}],
     }
     eingaben = {name: beispiele[name] for name in bp.inputs}
     ergebnis = BlueprintInputs(
@@ -111,3 +114,23 @@ def test_kesselsperre_schreibt_nur_bei_bedarf_und_holt_nach():
     }
     assert "is_state(waermequelle, 'on') and is_state(sperre, 'off')" in bedingung["switch.turn_on"]
     assert "is_state(waermequelle, 'off') and is_state(sperre, 'on')" in bedingung["switch.turn_off"]
+
+
+def test_wieder_da_nur_nach_der_meldung_weg():
+    """Ein kurzer Aussetzer bleibt still - auch beim Zurückkommen.
+
+    Die Nachricht "wieder da" kommt nur, wenn die Heizung mindestens die
+    Wartezeit weg war, also vorher "fehlt" gemeldet wurde. Danach wartet
+    sie kurz, damit Kessel und Störung schon wieder Werte haben.
+    """
+    roh = ha_yaml.load_yaml(str(ORDNER / "heizung_erreichbar.yaml"))
+
+    ausloeser = {t["id"]: t for t in roh["triggers"]}
+    assert ausloeser["weg"]["to"] == "off"
+    assert "for" in ausloeser["weg"]
+    assert (ausloeser["zurueck"]["from"], ausloeser["zurueck"]["to"]) == ("off", "on")
+
+    faelle = roh["actions"][0]["choose"]
+    zurueck = next(f for f in faelle if "zurueck" in f["conditions"])
+    assert "weg_sekunden | int >= warte_sekunden | int" in zurueck["conditions"]
+    assert "delay" in zurueck["sequence"][0]

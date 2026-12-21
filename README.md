@@ -326,6 +326,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
 | `sensor.eta_heizung_aktive_fehler` | Anzahl der anstehenden Störungen | |
 | `sensor.eta_heizung_komponente_*` | Marker je Komponente für die Dashboard-Karte | |
+| `binary_sensor.eta_heizung_verbindung` | aus, solange die Heizung nicht antwortet. Seit wann, steht in der Karte | Verbunden/Getrennt |
 | `binary_sensor.eta_heizung_storung` | an, sobald eine Störung ansteht | |
 | `binary_sensor.eta_heizung_aschebox_leeren` | an, sobald die Schwelle erreicht ist | |
 | `binary_sensor.eta_heizung_pelletvorrat_niedrig` | an, sobald der Vorrat die Warngrenze erreicht | |
@@ -660,6 +661,8 @@ fehler:
 
 Für Automatisierungen genügt meist `binary_sensor.eta_heizung_storung`. Fertig verpackt gibt es das als Blueprint **Störung melden**.
 
+Antwortet die Heizung gar nicht mehr - nach einem Stromausfall, mit gestörtem Netzwerk -, geht `binary_sensor.eta_heizung_verbindung` auf *Getrennt*. Die Karte wird dann grau und nennt, seit wann. Der Blueprint **Heizung nicht erreichbar** meldet sich nach einer Wartezeit und noch einmal, sobald sie wieder da ist - mit dem Zustand des Kessels und einer anstehenden Störung.
+
 ---
 
 ## 🧩 Blueprints
@@ -669,6 +672,7 @@ Für Automatisierungen genügt meist `binary_sensor.eta_heizung_storung`. Fertig
 | Blueprint | Wofür | |
 |---|---|---|
 | **Störung melden** | Nachricht mit dem Klartext der Meldung, sobald eine Störung ansteht | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fstoerung_melden.yaml) |
+| **Heizung nicht erreichbar** | Nachricht, wenn die Heizung eine Weile nicht antwortet, und noch einmal, sobald sie wieder da ist - mit Kesselzustand und Störung | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizung_erreichbar.yaml) |
 | **Aschebox leeren** | Erinnerung, sobald die Schwelle der Anlage erreicht ist | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Faschebox_leeren.yaml) |
 | **Pelletvorrat niedrig** | Erinnerung zum Bestellen, sobald der Vorrat die Warngrenze der Anlage erreicht | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fpelletvorrat_melden.yaml) |
 | **Heizkreis auf ECO bei offenem Fenster** | Setzt den Heizkreis auf ECO, solange ein Fenster offen steht, und stellt danach die Betriebsart von vorher wieder her. Braucht den Schreibzugriff | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizkreis_absenken.yaml) |

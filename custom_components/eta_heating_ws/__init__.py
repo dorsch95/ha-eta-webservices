@@ -551,6 +551,8 @@ def entitaet_vorgesehen(
     aktiv = set(components)
     if key in _ENTFALLEN:
         return False
+    if key == "verbindung":
+        return True
     if weitere_werte.gewaehlt(key):
         return key in weitere
     if key in SENSORS:

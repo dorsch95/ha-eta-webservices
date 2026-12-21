@@ -567,6 +567,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "verbindung": {
+        "name": "Connection"
+      },
       "aschebox_faellig": {
         "name": "Empty ash box"
       },

@@ -1,0 +1,104 @@
+blueprint:
+  name: ETA Heizung - nicht erreichbar und wieder da
+  description: >-
+    Meldet sich, wenn die Heizung eine Weile nicht antwortet - etwa nach
+    einem Stromausfall oder bei gestörtem Netzwerk -, und noch einmal,
+    sobald sie wieder da ist. Die zweite Nachricht nennt, wie lange sie
+    weg war, den Zustand des Kessels und ob eine Störung ansteht. Dann
+    weißt du, ob du in den Heizraum musst.
+  domain: automation
+  source_url: https://github.com/dorsch95/ha-eta-webservices/blob/main/blueprints/automation/eta_webservices/heizung_erreichbar.yaml
+  input:
+    verbindung:
+      name: Verbindung
+      description: Die Entität "Verbindung" deiner ETA-Heizung.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              integration: eta_heating_ws
+              device_class: connectivity
+    wartezeit:
+      name: Wartezeit
+      description: >-
+        So lange muss die Heizung fehlen, bevor eine Nachricht kommt. Kurze
+        Aussetzer bleiben so still.
+      default:
+        minutes: 10
+      selector:
+        duration: {}
+    weg:
+      name: Nachricht, wenn sie fehlt
+      description: >-
+        Was geschehen soll, wenn die Heizung nicht mehr antwortet. Verfügbar
+        ist die Variable seit (die Uhrzeit, seit der sie fehlt).
+      selector:
+        action: {}
+    zurueck:
+      name: Nachricht, wenn sie wieder da ist
+      description: >-
+        Was geschehen soll, sobald sie wieder antwortet - nur, wenn vorher
+        die Nachricht "fehlt" kam. Verfügbar sind dauer (wie lange sie weg
+        war), kessel (Zustand des Kessels) und stoerung (die Meldung der
+        Anlage oder "Keine Störung").
+      selector:
+        action: {}
+
+mode: queued
+
+triggers:
+  - trigger: state
+    entity_id: !input verbindung
+    to: "off"
+    for: !input wartezeit
+    id: weg
+  - trigger: state
+    entity_id: !input verbindung
+    from: "off"
+    to: "on"
+    id: zurueck
+
+variables:
+  melder: !input verbindung
+  wartezeit: !input wartezeit
+  warte_sekunden: >-
+    {{ (wartezeit.days | default(0) | int) * 86400
+       + (wartezeit.hours | default(0) | int) * 3600
+       + (wartezeit.minutes | default(0) | int) * 60
+       + (wartezeit.seconds | default(0) | int) }}
+  seit: >-
+    {{ as_local(states[melder].last_changed).strftime('%H:%M') if states[melder] is not none else '' }}
+  weg_sekunden: >-
+    {% if trigger.id == 'zurueck' %}
+    {{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() | int }}
+    {% else %}
+    0
+    {% endif %}
+  dauer: >-
+    {% set minuten = (weg_sekunden | int / 60) | round(0, 'ceil') | int %}
+    {% if minuten < 60 %}
+    {{ minuten }} Minuten
+    {% else %}
+    {{ minuten // 60 }} Std. {{ minuten % 60 }} Min.
+    {% endif %}
+
+actions:
+  - choose:
+      - conditions: "{{ trigger.id == 'weg' }}"
+        sequence: !input weg
+      - conditions: "{{ trigger.id == 'zurueck' and weg_sekunden | int >= warte_sekunden | int }}"
+        sequence:
+          - delay:
+              seconds: 5
+          - variables:
+              geraet: "{{ device_id(melder) }}"
+              kessel: >-
+                {% set ids = device_entities(geraet) if geraet else [] %}
+                {% set k = ids | select('match', 'sensor\..*kessel_zustand$') | list %}
+                {{ states(k[0]) if k else 'unbekannt' }}
+              stoerung: >-
+                {% set ids = device_entities(geraet) if geraet else [] %}
+                {% set s = ids | select('match', 'binary_sensor\..*storung$') | list %}
+                {% set fehler = (state_attr(s[0], 'fehler') or []) if s else [] %}
+                {{ fehler | map(attribute='meldung') | join(', ') if fehler else 'Keine Störung' }}
+          - sequence: !input zurueck
