@@ -1388,8 +1388,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             eintrag = {"datum": datum.isoformat(), "menge": float(menge)}
             if preis:
                 eintrag["preis"] = float(preis)
-            if neu is None:
-                eintrag["vorrat_geschrieben"] = False
+                eintrag["preis_davor"] = float(self.pellet_preis)
+            eintrag["vorrat_geschrieben"] = neu is not None
             optionen = dict(self.config_entry.options)
             optionen[CONF_LIEFERUNGEN] = [*self.lieferungen, eintrag][-MAX_LIEFERUNGEN:]
             self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
@@ -1403,12 +1403,17 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """Nimmt die zuletzt eingetragene Pelletlieferung zurück, etwa nach einem Tippfehler.
 
         Gibt die zurückgenommene Lieferung und den neuen Vorrat zurück.
-        Hat die Lieferung den Vorrat an der Anlage erhöht und lässt er
-        sich noch schreiben, wird ihre Menge wieder abgezogen - nie unter
-        die untere Grenze der Anlage. Sonst kommt als Vorrat None zurück:
-        Dann stellt man ihn am Display richtig. Brachte die Lieferung den
-        Pelletpreis und gilt der noch, gilt wieder der Preis der letzten
-        verbliebenen Lieferung mit Preis; gibt es keine, bleibt er.
+        Hat die Lieferung den Vorrat an der Anlage nachweislich erhöht
+        (vorrat_geschrieben true) und lässt er sich noch schreiben, wird
+        ihre Menge wieder abgezogen - nie unter 0 und nie unter die
+        untere Grenze der Anlage. Lieferungen aus Versionen bis 0.31.2
+        tragen das Merkmal nicht: Ob sie den Vorrat erhöht haben, ist
+        unbekannt, also wird nichts abgezogen. Dann kommt als Vorrat None
+        zurück, und man stellt ihn am Display richtig. Brachte die
+        Lieferung den Pelletpreis und gilt der noch, gilt wieder der
+        Preis von davor (preis_davor) - bei älteren Einträgen der der
+        letzten verbliebenen Lieferung mit Preis; gibt es keinen, bleibt
+        er.
         """
         async with self._lieferung_schloss:
             lieferungen = self.lieferungen
@@ -1416,7 +1421,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 raise HomeAssistantError("Es ist keine Lieferung eingetragen.")
             letzte = lieferungen[-1]
             neu = None
-            if self.vorrat_an_der_anlage and letzte.get("vorrat_geschrieben", True):
+            if self.vorrat_an_der_anlage and letzte.get("vorrat_geschrieben") is True:
                 vorrat = self._vorrat_fuer_lieferung()
                 if vorrat is None:
                     raise HomeAssistantError(
@@ -1429,10 +1434,12 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             optionen[CONF_LIEFERUNGEN] = lieferungen[:-1]
             self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
             if letzte.get("preis") and float(letzte["preis"]) == self.pellet_preis:
-                frueher = next(
-                    (l["preis"] for l in reversed(lieferungen[:-1]) if l.get("preis")), None
-                )
-                if frueher:
+                frueher = letzte.get("preis_davor")
+                if frueher is None:
+                    frueher = next(
+                        (l["preis"] for l in reversed(lieferungen[:-1]) if l.get("preis")), None
+                    )
+                if frueher is not None:
                     self.pellet_preis_merken(frueher)
             self.async_update_listeners()
             await self.async_request_refresh()

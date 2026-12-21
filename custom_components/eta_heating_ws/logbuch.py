@@ -20,6 +20,7 @@ from __future__ import annotations
 import functools
 import inspect
 import logging
+import re
 from typing import Any
 
 from homeassistant.core import Context, HomeAssistant
@@ -128,8 +129,14 @@ def eintragen(
 
 
 def _schluessel(fehler) -> tuple[str, str, str]:
-    """Woran eine Störung wiedererkannt wird: Funktionsblock, Meldung und ihr Beginn laut Anlage."""
-    return (fehler.fub, fehler.msg, fehler.time)
+    """Woran eine Störung wiedererkannt wird: Funktionsblock, Meldung und ihr Beginn laut Anlage.
+
+    Zahlen in der Meldung zählen nicht mit: Manche nennen einen Messwert
+    ("Wasserdruck zu niedrig 0,00 bar"). Ändert er sich, während die
+    Störung ansteht, ist es dieselbe Störung - kein "vorbei" und neues
+    "beginnt".
+    """
+    return (fehler.fub, re.sub(r"[0-9.,]+", "0", fehler.msg or ""), fehler.time)
 
 
 @_nie_stoerend
@@ -260,14 +267,30 @@ async def lieferung(
     eintragen(hass, t["lager"], nachricht, entity_id, context)
 
 
+def programm_name(coordinator, programm: str) -> str:
+    """Der Name eines Zeitprogramms wie in der Karte - notfalls sein Schlüssel, nie ein Fehler."""
+    try:
+        return coordinator.zeitprogramm_name(programm) or programm
+    except Exception:
+        return programm
+
+
 @_nie_stoerend
 async def zeitprogramm_geaendert(
-    hass: HomeAssistant, name: str, tage: list[str], context: Context | None
+    hass: HomeAssistant,
+    name: str,
+    tage: list[str],
+    context: Context | None,
+    durch: str | None = None,
 ) -> None:
-    """Trägt ein, an welchen Tagen ein Zeitprogramm über die Karte geändert wurde."""
+    """Trägt ein, an welchen Tagen ein Zeitprogramm geändert wurde.
+
+    Über die Karte steht die Person dabei, beim Abgleich mit einem
+    Zeitplan-Helfer dessen Entität (durch).
+    """
     t = texte(hass)
     nachricht = t["tage_geaendert"].format(tage=", ".join(tage))
-    person = await wer(hass, context)
+    person = durch or await wer(hass, context)
     if person:
         nachricht += t["von"].format(wer=person)
     eintragen(hass, f"{t['zeitprogramm']} {name}".strip(), nachricht, None, context)
@@ -282,19 +305,32 @@ def _eigener_name(entitaet) -> str:
 
 
 @_nie_stoerend
-async def aenderung(entitaet, alt: str | None, neu: str, name: str | None = None) -> None:
+async def aenderung(
+    entitaet,
+    alt: str | None,
+    neu: str,
+    name: str | None = None,
+    kontext: Context | None = None,
+) -> None:
     """Trägt bei einer Entität ein, dass Home Assistant etwas an der Heizung geändert hat.
 
     alt und neu sind fertige Texte. alt None heißt: Vorher ist nichts
-    bekannt oder es gibt nichts davor, wie bei einem Knopf. Wer es war,
-    kommt aus dem Kontext des Befehls, den Home Assistant der Entität
-    vor dem Aufruf mitgibt.
+    bekannt oder es gibt nichts davor, wie bei einem Knopf. Sind alt und
+    neu gleich, hat sich nichts geändert - dann kein Eintrag. Wer es war,
+    kommt aus dem Kontext des Befehls, den Home Assistant der Entität vor
+    dem Aufruf mitgibt. Den hält der Aufrufer am Anfang fest und reicht
+    ihn als kontext herein: Home Assistant vergisst ihn an der Entität
+    nach fünf Sekunden, und das Schreiben an die Heizung kann länger
+    dauern.
     """
     hass = entitaet.hass
     if hass is None or getattr(hass, "bus", None) is None:
         return
     t = texte(hass)
-    kontext = getattr(entitaet, "_context", None)
+    if alt is not None and alt == neu:
+        return
+    if kontext is None:
+        kontext = getattr(entitaet, "_context", None)
     stand = hass.states.get(entitaet.entity_id) if entitaet.entity_id else None
     if name is None:
         name = getattr(stand, "name", None) or _eigener_name(entitaet)

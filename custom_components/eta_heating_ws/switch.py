@@ -195,6 +195,7 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
     async def _setzen(self, roh_wert: str, erwartet: bool) -> None:
         """Schreibt den Rohwert, trägt es ins Logbuch ein und liest danach neu ein."""
         davor = self.is_on
+        kontext = self._context
         try:
             await self.coordinator.client.async_set_value(self._uri, roh_wert)
         except ETAApiError as err:
@@ -208,7 +209,10 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
             self.coordinator.kesselsperre.befohlen(erwartet)
         self.async_write_ha_state()
         await logbuch.aenderung(
-            self, logbuch.ein_aus(self.hass, davor), logbuch.ein_aus(self.hass, erwartet)
+            self,
+            logbuch.ein_aus(self.hass, davor),
+            logbuch.ein_aus(self.hass, erwartet),
+            kontext=kontext,
         )
         await self.coordinator.async_request_refresh()
 
@@ -522,6 +526,7 @@ async def verwaiste_sperre_aufloesen(
             "Bitte den Kessel selbst wieder einschalten."
         )
         return
+    logbuch.kessel_geschaltet(coordinator.hass, coordinator.config_entry.entry_id, True, "sperre")
     melden(
         "Home Assistant hatte den Kessel gesperrt und dafür ausgeschaltet. Die Sperre gibt "
         "es nicht mehr - der Kessel ist wieder eingeschaltet."

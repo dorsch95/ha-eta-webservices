@@ -46,12 +46,13 @@ class ETAEntaschenKnopf(CoordinatorEntity[ETADataUpdateCoordinator], ButtonEntit
         self._attr_device_info = coordinator.device_info
 
     async def async_press(self) -> None:
+        kontext = self._context
         definition = self.coordinator.entaschen_def
         try:
             await self.coordinator.client.async_set_value(definition["uri"], definition["ein_roh"])
         except ETAApiError as err:
             raise HomeAssistantError(f"Die Anlage hat die Entaschentaste nicht angenommen: {err}") from err
-        await logbuch.aenderung(self, None, logbuch.texte(self.hass)["gedrueckt"])
+        await logbuch.aenderung(self, None, logbuch.texte(self.hass)["gedrueckt"], kontext=kontext)
         await self.coordinator.async_request_refresh()
 
 

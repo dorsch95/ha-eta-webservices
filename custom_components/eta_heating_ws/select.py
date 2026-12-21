@@ -134,6 +134,7 @@ class ETABetriebsartSelect(
             raise HomeAssistantError(f"Unbekannte Betriebsart: {option}")
 
         davor = self.current_option
+        kontext = self._context
         try:
             if option == BETRIEBSART_AUS:
                 await self._schalter_setzen(ein=False)
@@ -157,6 +158,7 @@ class ETABetriebsartSelect(
             self,
             await logbuch.option_text(self.hass, self.translation_key, davor),
             await logbuch.option_text(self.hass, self.translation_key, option),
+            kontext=kontext,
         )
         await self.coordinator.async_request_refresh()
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from eta_heating_ws.api import ETAApiClient
-from eta_heating_ws.const import fub_role_default
+from eta_heating_ws.const import SENSORS, fub_role_default
 from eta_heating_ws.uri_discovery import async_discover_uris
 
 from .conftest import ohne_objekt
@@ -226,6 +228,21 @@ async def test_waerme_und_strom_am_kessel_werden_gefunden(hass, menu_xml):
     defs = build_sensor_defs(uris, fuehler, ["kessel"])
     for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_ertrag_heute", "kessel_strom", "umfeld_strom"):
         assert key in defs, key
+
+
+
+async def test_strom_und_waerme_nehmen_eine_passende_einheit_der_anlage(hass, entry):
+    """Meldet die Anlage Wh, gilt Wh - eine unpassende Einheit ersetzt die feste nicht."""
+    from eta_heating_ws.sensor import ETAMeasurementSensor
+
+    from .test_sensors import setup_integration
+
+    coordinator, _ = await setup_integration(hass, entry)
+    info = {**SENSORS["kessel_strom"]}
+    coordinator.data["kessel_strom"] = SimpleNamespace(is_text=False, unit="Wh", value=1.0, dec_places=0)
+    assert ETAMeasurementSensor(coordinator, "kessel_strom", info).native_unit_of_measurement == "Wh"
+    coordinator.data["kessel_strom"] = SimpleNamespace(is_text=False, unit="%", value=1.0, dec_places=0)
+    assert ETAMeasurementSensor(coordinator, "kessel_strom", info).native_unit_of_measurement == "kWh"
 
 
 async def test_ohne_waerme_und_strommessung_keine_sensoren(hass):

@@ -323,6 +323,23 @@ async def uebersicht(hass):
     return ergebnis["anlagen"]
 
 
+async def test_karte_erfaehrt_von_einer_anlage_die_auf_die_heizung_wartet(hass):
+    """Fehlt die Heizung beim Start, sagt die Karte "Keine Verbindung" statt "keine Anlage"."""
+    from types import SimpleNamespace
+
+    from homeassistant.config_entries import ConfigEntryState
+
+    hass.config_entries.wartend = [
+        SimpleNamespace(entry_id="wartet", title="ETA Heizung", state=ConfigEntryState.SETUP_RETRY),
+        SimpleNamespace(entry_id="aus", title="Alt", state=ConfigEntryState.NOT_LOADED),
+    ]
+    verbindung = Verbindung()
+    _ws_uebersicht(hass, verbindung, {"id": 4, "type": "eta_heating_ws/uebersicht"})
+    [(_, ergebnis)] = verbindung.ergebnisse
+
+    assert ergebnis == {"anlagen": [], "wartend": [{"eintrag": "wartet", "titel": "ETA Heizung"}]}
+
+
 async def test_karte_erfaehrt_teile_und_verbindungen(hass, entry):
     assert await eta_heating_ws.async_setup_entry(hass, entry)
     hass.config_entries.geladen.append(entry)

@@ -129,12 +129,15 @@ async def test_lieferung_erhoeht_den_vorrat_an_der_anlage(hass, entry):
     assert neu == 7200
     assert hass.session.gesetzte_werte == [(VORRAT, "72000")], "3200 kg + 4000 kg, roh mit Skalierung 10"
     assert coordinator.pellet_preis == 289.5
-    assert entry.options[CONF_LIEFERUNGEN] == [
-        {"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5}
-    ]
-    assert zahlen["pellet_preis"].extra_state_attributes == {
-        "lieferungen": [{"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5}]
+    gemerkt = {
+        "datum": "2026-11-15",
+        "menge": 4000.0,
+        "preis": 289.5,
+        "preis_davor": 310.0,
+        "vorrat_geschrieben": True,
     }
+    assert entry.options[CONF_LIEFERUNGEN] == [gemerkt]
+    assert zahlen["pellet_preis"].extra_state_attributes == {"lieferungen": [gemerkt]}
 
 
 async def test_lieferung_ohne_preis_laesst_den_preis_stehen(hass, entry):
@@ -143,7 +146,9 @@ async def test_lieferung_ohne_preis_laesst_den_preis_stehen(hass, entry):
     await coordinator.async_lieferung_eintragen(HEUTE, 2000)
 
     assert coordinator.pellet_preis == 310.0
-    assert entry.options[CONF_LIEFERUNGEN] == [{"datum": "2026-11-15", "menge": 2000.0}]
+    assert entry.options[CONF_LIEFERUNGEN] == [
+        {"datum": "2026-11-15", "menge": 2000.0, "vorrat_geschrieben": True}
+    ]
 
 
 @pytest.mark.parametrize(
@@ -160,7 +165,13 @@ async def test_ohne_beschreibbaren_vorrat_wird_nur_gemerkt(
     assert neu is None
     assert hass.session.gesetzte_werte == []
     assert entry.options[CONF_LIEFERUNGEN] == [
-        {"datum": "2026-11-15", "menge": 4000.0, "preis": 300.0, "vorrat_geschrieben": False}
+        {
+            "datum": "2026-11-15",
+            "menge": 4000.0,
+            "preis": 300.0,
+            "preis_davor": 0.0,
+            "vorrat_geschrieben": False,
+        }
     ], "gemerkt, dass der Vorrat nicht erhöht wurde - eine Rücknahme zieht dann nichts ab"
     assert coordinator.pellet_preis == 300.0
 
@@ -249,7 +260,13 @@ async def test_aktion_nimmt_datum_menge_und_preis(hass, entry):
     antwort = await funktion(SimpleNamespace(data=daten))
 
     assert antwort == {"vorrat_geschrieben": True, "vorrat": 7200}
-    assert entry.options[CONF_LIEFERUNGEN][-1] == {"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5}
+    assert entry.options[CONF_LIEFERUNGEN][-1] == {
+        "datum": "2026-11-15",
+        "menge": 4000.0,
+        "preis": 289.5,
+        "preis_davor": 310.0,
+        "vorrat_geschrieben": True,
+    }
 
     import voluptuous as vol
 
@@ -364,12 +381,12 @@ async def test_ruecknahme_zieht_die_menge_wieder_ab(hass, entry):
 
     lieferung, vorrat = await coordinator.async_lieferung_zuruecknehmen()
 
-    assert lieferung == {"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5}
+    assert (lieferung["menge"], lieferung["preis"]) == (4000.0, 289.5)
     assert vorrat == 3200
     assert hass.session.gesetzte_werte == [(VORRAT, "32000")]
     assert entry.options[CONF_LIEFERUNGEN] == []
     assert zahlen["pellet_preis"].extra_state_attributes == {"lieferungen": []}
-    assert coordinator.pellet_preis == 289.5, "ohne frühere Lieferung mit Preis bleibt er"
+    assert coordinator.pellet_preis == 310.0, "der Preis von vor der Lieferung gilt wieder"
 
 
 async def test_ruecknahme_holt_den_preis_der_vorigen_lieferung(hass, entry):
@@ -380,7 +397,7 @@ async def test_ruecknahme_holt_den_preis_der_vorigen_lieferung(hass, entry):
     await coordinator.async_lieferung_zuruecknehmen()
 
     assert coordinator.pellet_preis == 300.0
-    assert entry.options[CONF_LIEFERUNGEN] == [{"datum": "2026-03-02", "menge": 3000.0, "preis": 300.0}]
+    assert [(l["datum"], l["preis"]) for l in entry.options[CONF_LIEFERUNGEN]] == [("2026-03-02", 300.0)]
 
 
 async def test_ruecknahme_laesst_einen_neueren_preis_stehen(hass, entry):
@@ -398,7 +415,9 @@ async def test_ruecknahme_laesst_einen_neueren_preis_stehen(hass, entry):
 async def test_ruecknahme_nie_unter_null(hass, entry):
     """Verbraucht ist inzwischen mehr, als die Lieferung brachte - das Lager ist dann leer."""
     coordinator, _ = await lager_von(hass, entry)
-    entry.options[CONF_LIEFERUNGEN] = [{"datum": "2026-11-15", "menge": 4000.0}]
+    entry.options[CONF_LIEFERUNGEN] = [
+        {"datum": "2026-11-15", "menge": 4000.0, "vorrat_geschrieben": True}
+    ]
     hass.session.geschrieben[VORRAT] = "5000"
     await coordinator.async_refresh()
 
@@ -435,6 +454,28 @@ async def test_ruecknahme_zieht_nichts_ab_was_nie_aufgeschlagen_wurde(hass, entr
 
     assert vorrat is None
     assert hass.session.gesetzte_werte == []
+
+
+async def test_ruecknahme_alter_lieferung_zieht_nichts_ab(hass, entry):
+    """Lieferungen bis 0.31.2 sagen nicht, ob sie den Vorrat erhöht haben - dann lieber nichts schreiben."""
+    coordinator, _ = await lager_von(hass, entry)
+    entry.options[CONF_LIEFERUNGEN] = [{"datum": "2026-11-15", "menge": 4000.0}]
+
+    _, vorrat = await coordinator.async_lieferung_zuruecknehmen()
+
+    assert vorrat is None
+    assert hass.session.gesetzte_werte == []
+    assert entry.options[CONF_LIEFERUNGEN] == []
+
+
+async def test_ruecknahme_eines_vertippten_ersten_preises(hass, entry):
+    """2890 statt 289 €/t bei der ersten Lieferung - nach der Rücknahme gilt der alte Preis."""
+    coordinator, _ = await lager_von(hass, entry, preis=310.0)
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000, 2890)
+
+    await coordinator.async_lieferung_zuruecknehmen()
+
+    assert coordinator.pellet_preis == 310.0
 
 
 async def test_ruecknahme_ohne_lieferung(hass, entry):
@@ -476,7 +517,13 @@ async def test_aktion_nimmt_die_letzte_lieferung_zurueck(hass, entry):
     antwort = await funktion(SimpleNamespace(data=schema({})))
 
     assert antwort == {
-        "lieferung": {"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5},
+        "lieferung": {
+            "datum": "2026-11-15",
+            "menge": 4000.0,
+            "preis": 289.5,
+            "preis_davor": 310.0,
+            "vorrat_geschrieben": True,
+        },
         "vorrat_geschrieben": True,
         "vorrat": 3200,
     }

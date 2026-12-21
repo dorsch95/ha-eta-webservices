@@ -188,3 +188,47 @@ def test_zahlen_wie_man_sie_liest():
     assert logbuch.zahl_text(deutsch, 12345.6, "kg") == "12.345,6 kg"
     assert logbuch.zahl_text(englisch, 12345.6, "kg") == "12,345.6 kg"
     assert logbuch.ein_aus(englisch, True) == "On"
+
+
+async def test_gleicher_wert_ergibt_keinen_eintrag(hass, entry):
+    """Ein Tipp auf die schon gewählte Einstellung ändert nichts - also kein Eintrag."""
+    from eta_heating_ws import logbuch as lb
+
+    _, zahlen = await lager_von(hass, entry)
+    vorrat = zahlen["lager_vorrat_stellen"]
+    vorrat.hass = hass
+    hass.ereignisse.clear()
+
+    await lb.aenderung(vorrat, "Automatik", "Automatik")
+
+    assert eintraege(hass) == []
+
+
+async def test_kontext_vom_anfang_zaehlt(hass, entry):
+    """Home Assistant vergisst den Kontext an der Entität nach fünf Sekunden - der festgehaltene gilt."""
+    from eta_heating_ws import logbuch as lb
+
+    _, zahlen = await lager_von(hass, entry)
+    vorrat = zahlen["lager_vorrat_stellen"]
+    vorrat.hass = hass
+    kontext = person(hass)
+    vorrat._context = None
+    hass.ereignisse.clear()
+
+    await lb.aenderung(vorrat, "1 kg", "2 kg", kontext=kontext)
+
+    assert eintraege(hass)[-1]["message"].endswith("– Anna")
+
+
+async def test_neuer_messwert_in_der_meldung_ist_dieselbe_stoerung(hass, entry):
+    """Ändert die Anlage den Druck in der Meldung, beginnt keine neue Störung."""
+    coordinator, _ = await setup_integration(hass, entry)
+    await fehler_lesen(coordinator)
+    hass.session.errors_xml = FEHLER_XML
+    await fehler_lesen(coordinator)
+    hass.ereignisse.clear()
+
+    hass.session.errors_xml = FEHLER_XML.replace("0,00 bar", "0,40 bar")
+    await fehler_lesen(coordinator)
+
+    assert eintraege(hass) == []

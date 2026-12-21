@@ -126,9 +126,9 @@ def test_wieder_da_nur_nach_der_meldung_weg():
     roh = ha_yaml.load_yaml(str(ORDNER / "heizung_erreichbar.yaml"))
 
     ausloeser = {t["id"]: t for t in roh["triggers"]}
-    assert ausloeser["weg"]["to"] == "off"
+    assert ausloeser["weg"]["to"] == ["off", "unavailable"], "fehlt sie schon beim Start, ist sie nicht verfügbar"
     assert "for" in ausloeser["weg"]
-    assert (ausloeser["zurueck"]["from"], ausloeser["zurueck"]["to"]) == ("off", "on")
+    assert (ausloeser["zurueck"]["from"], ausloeser["zurueck"]["to"]) == (["off", "unavailable"], "on")
 
     faelle = roh["actions"][0]["choose"]
     zurueck = next(f for f in faelle if "zurueck" in f["conditions"])

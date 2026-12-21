@@ -5,7 +5,11 @@ blueprint:
     einem Stromausfall oder bei gestörtem Netzwerk -, und noch einmal,
     sobald sie wieder da ist. Die zweite Nachricht nennt, wie lange sie
     weg war, den Zustand des Kessels und ob eine Störung ansteht. Dann
-    weißt du, ob du in den Heizraum musst.
+    weißt du, ob du in den Heizraum musst. Steht die Entität länger auf
+    "nicht verfügbar" - etwa weil die Integration neu lädt, während die
+    Heizung fehlt -, zählt das ebenso als weg. Fehlt die Heizung schon
+    beim Start von Home Assistant, kommt keine Nachricht "fehlt"; die
+    Karte "ETA Übersicht" sagt es dann.
   domain: automation
   source_url: https://github.com/dorsch95/ha-eta-webservices/blob/main/blueprints/automation/eta_webservices/heizung_erreichbar.yaml
   input:
@@ -37,10 +41,10 @@ blueprint:
     zurueck:
       name: Nachricht, wenn sie wieder da ist
       description: >-
-        Was geschehen soll, sobald sie wieder antwortet - nur, wenn vorher
-        die Nachricht "fehlt" kam. Verfügbar sind dauer (wie lange sie weg
-        war), kessel (Zustand des Kessels) und stoerung (die Meldung der
-        Anlage oder "Keine Störung").
+        Was geschehen soll, sobald sie wieder antwortet - nur, wenn sie
+        mindestens die Wartezeit weg war. Verfügbar sind dauer (wie lange
+        sie weg war), kessel (Zustand des Kessels) und stoerung (die
+        Meldung der Anlage, "Keine Störung" oder "unbekannt").
       selector:
         action: {}
 
@@ -49,12 +53,16 @@ mode: queued
 triggers:
   - trigger: state
     entity_id: !input verbindung
-    to: "off"
+    to:
+      - "off"
+      - unavailable
     for: !input wartezeit
     id: weg
   - trigger: state
     entity_id: !input verbindung
-    from: "off"
+    from:
+      - "off"
+      - unavailable
     to: "on"
     id: zurueck
 
@@ -76,7 +84,9 @@ variables:
     {% endif %}
   dauer: >-
     {% set minuten = (weg_sekunden | int / 60) | round(0, 'ceil') | int %}
-    {% if minuten < 60 %}
+    {% if minuten == 1 %}
+    1 Minute
+    {% elif minuten < 60 %}
     {{ minuten }} Minuten
     {% else %}
     {{ minuten // 60 }} Std. {{ minuten % 60 }} Min.
@@ -100,5 +110,11 @@ actions:
                 {% set ids = device_entities(geraet) if geraet else [] %}
                 {% set s = ids | select('match', 'binary_sensor\..*storung$') | list %}
                 {% set fehler = (state_attr(s[0], 'fehler') or []) if s else [] %}
-                {{ fehler | map(attribute='meldung') | join(', ') if fehler else 'Keine Störung' }}
+                {% if not s or states(s[0]) in ['unavailable', 'unknown'] %}
+                unbekannt
+                {% elif fehler %}
+                {{ fehler | map(attribute='meldung') | join(', ') }}
+                {% else %}
+                Keine Störung
+                {% endif %}
           - sequence: !input zurueck

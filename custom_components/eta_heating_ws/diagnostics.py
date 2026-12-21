@@ -15,6 +15,7 @@ wird geschwärzt; im Menübaum steht sie nicht.
 from __future__ import annotations
 
 import asyncio
+import re
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -141,9 +142,42 @@ def _fremderzeuger(coordinator) -> dict[str, Any] | None:
     }
 
 
+SCHWARZ = "**REDACTED**"
+"""So steht die Adresse der Heizung in der Datei - wie bei Home Assistant selbst."""
+
+
+def ohne_adresse(daten: Any, host: str | None) -> Any:
+    """Schwärzt die Adresse der Heizung überall, auch mitten in Fehlertexten.
+
+    Kann die Diagnose etwas nicht lesen, steht der Grund darin - und der
+    nennt die volle Adresse, etwa "Verbindungsfehler bei
+    http://<adresse>:8080/user/menu". Über "Anlage melden" landet die
+    Datei in einem öffentlichen Issue; deshalb hier jede Stelle, nicht
+    nur das Feld host. Nur ganze Vorkommen: Ein Name wie "eta" schwärzt
+    nicht das "eta" in "Beta".
+    """
+    if not host:
+        return daten
+    muster = re.compile(rf"(?<![\w.-]){re.escape(str(host))}(?![\w-])")
+    if isinstance(daten, str):
+        return muster.sub(SCHWARZ, daten)
+    if isinstance(daten, dict):
+        return {schluessel: ohne_adresse(wert, host) for schluessel, wert in daten.items()}
+    if isinstance(daten, (list, tuple)):
+        return [ohne_adresse(wert, host) for wert in daten]
+    return daten
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ETAConfigEntry
 ) -> dict[str, Any]:
+    """Die Diagnose einer Anlage, mit überall geschwärzter Adresse, siehe ohne_adresse."""
+    return ohne_adresse(
+        await _diagnose(hass, entry), {**entry.data, **entry.options}.get(CONF_HOST)
+    )
+
+
+async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any]:
     """Stellt den Zustand einer eingerichteten Anlage zusammen.
 
     Läuft kurz nach dem Start noch die Prüfung der Zeitprogramme, wartet

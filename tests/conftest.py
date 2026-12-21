@@ -674,6 +674,10 @@ class FakeHass:
         def async_loaded_entries(self, domain):
             return list(self.geladen)
 
+        def async_entries(self, domain=None):
+            """Alle Einrichtungen, auch die noch nicht geladenen in wartend."""
+            return [*self.geladen, *getattr(self, "wartend", [])]
+
         async def async_forward_entry_setups(self, entry, platforms):
             self.forwarded.append((entry, platforms))
             return True

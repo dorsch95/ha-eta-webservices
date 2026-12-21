@@ -46,6 +46,7 @@ from homeassistant.helpers.event import (
 
 from homeassistant.helpers.storage import Store
 
+from . import logbuch
 from .api import ETAApiError, Zeitfenster, zeitfenster_aus_text
 from .const import (
     DOMAIN,
@@ -462,6 +463,13 @@ class ZeitplanAbgleich:
                         als_text(neu, self._defs[fenster]["skala"]),
                     )
                 if zu_schreiben:
+                    await logbuch.zeitprogramm_geaendert(
+                        self.hass,
+                        logbuch.programm_name(self.coordinator, self.heizkreis),
+                        [WOCHENTAGE[tag] for tag in WOCHENTAGE if any(f[0] == tag for f in zu_schreiben)],
+                        None,
+                        durch=self.entity_id,
+                    )
                     self.bestand = await self._bestand_lesen()
             except ETAApiError as err:
                 self._warnen("ETA: Zeitprogramm von %s nicht übertragen: %s", self.heizkreis, err)

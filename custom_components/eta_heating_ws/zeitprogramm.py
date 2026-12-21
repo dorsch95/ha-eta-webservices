@@ -346,34 +346,39 @@ async def zeitprogramm_setzen(
                 if not neues.gleich(bestand[(tag, nummer)]):
                     zu_schreiben[(tag, nummer)] = neues
 
-        for (tag, nummer), neues in zu_schreiben.items():
-            await coordinator.client.async_set_zeitfenster(defs[(tag, nummer)]["uri"], neues)
-            _LOGGER.info(
-                "ETA: %s %s Zeitfenster %d: %s -> %s (Dashboard-Karte)",
-                programm,
-                WOCHENTAGE[tag],
-                nummer,
-                als_text(bestand[(tag, nummer)], defs[(tag, nummer)]["skala"]),
-                als_text(neues, defs[(tag, nummer)]["skala"]),
-            )
-        for tag, roh in absenk_neu.items():
-            await coordinator.client.async_set_value(absenk_defs[tag]["uri"], str(roh))
-            _LOGGER.info(
-                "ETA: %s %s Wert außerhalb der Zeitfenster: %s -> %s (Dashboard-Karte)",
-                programm,
-                WOCHENTAGE[tag],
-                absenk_bestand[tag],
-                roh / absenk_defs[tag]["skala"],
-            )
+        geschrieben: set[str] = set()
+        try:
+            for (tag, nummer), neues in zu_schreiben.items():
+                await coordinator.client.async_set_zeitfenster(defs[(tag, nummer)]["uri"], neues)
+                geschrieben.add(tag)
+                _LOGGER.info(
+                    "ETA: %s %s Zeitfenster %d: %s -> %s (Dashboard-Karte)",
+                    programm,
+                    WOCHENTAGE[tag],
+                    nummer,
+                    als_text(bestand[(tag, nummer)], defs[(tag, nummer)]["skala"]),
+                    als_text(neues, defs[(tag, nummer)]["skala"]),
+                )
+            for tag, roh in absenk_neu.items():
+                await coordinator.client.async_set_value(absenk_defs[tag]["uri"], str(roh))
+                geschrieben.add(tag)
+                _LOGGER.info(
+                    "ETA: %s %s Wert außerhalb der Zeitfenster: %s -> %s (Dashboard-Karte)",
+                    programm,
+                    WOCHENTAGE[tag],
+                    absenk_bestand[tag],
+                    roh / absenk_defs[tag]["skala"],
+                )
+        finally:
+            if geschrieben:
+                await logbuch.zeitprogramm_geaendert(
+                    coordinator.hass,
+                    logbuch.programm_name(coordinator, programm),
+                    [WOCHENTAGE[tag] for tag in WOCHENTAGE if tag in geschrieben],
+                    kontext,
+                )
         if not zu_schreiben and not absenk_neu:
             return programm_daten(eintrag, programm, bestand, absenk_bestand, obergrenze)
-        geaendert = sorted({tag for tag, _ in zu_schreiben} | set(absenk_neu), key=list(WOCHENTAGE).index)
-        await logbuch.zeitprogramm_geaendert(
-            coordinator.hass,
-            coordinator.zeitprogramm_name(programm) or programm,
-            [WOCHENTAGE[tag] for tag in geaendert],
-            kontext,
-        )
         try:
             bestand = await bestand_lesen(coordinator, programm)
         except ETAApiError as err:

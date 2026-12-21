@@ -287,6 +287,24 @@ async def test_diagnose_zeigt_erkennung_und_messwerte(hass, entry):
     assert kessel["letzter_wert"] == pytest.approx(55.5)
 
 
+async def test_diagnose_schwaerzt_die_adresse_auch_in_fehlertexten(hass, entry):
+    """Kann die Diagnose etwas nicht lesen, nennt der Grund die Adresse - auch die wird geschwärzt."""
+    from eta_heating_ws.api import ETAApiError
+    from eta_heating_ws.diagnostics import async_get_config_entry_diagnostics, ohne_adresse
+
+    coordinator, _ = await setup_integration(hass, entry)
+
+    async def kaputt():
+        raise ETAApiError(f"Verbindungsfehler bei {coordinator.client.base_url}/user/menu")
+
+    coordinator.client.async_get_menu = kaputt
+    bericht = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert "192.0.2" not in str(bericht)
+    assert "**REDACTED**" in str(bericht["menuebaum"])
+    assert ohne_adresse({"name": "Beta"}, "eta") == {"name": "Beta"}, "nur ganze Vorkommen"
+
+
 async def test_diagnose_enthaelt_den_menuebaum(hass, entry):
     """Ein Klick auf "Diagnose herunterladen" ersetzt eta_bericht.py.
 

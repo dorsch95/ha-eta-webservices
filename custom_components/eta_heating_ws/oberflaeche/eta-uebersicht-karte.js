@@ -24,6 +24,8 @@ const SOLL_WARTEN = 8000;
 const DOPPELTIPP = 500;
 /** Ab dieser Menge in kg fragt das Fenster "Lieferung eintragen" noch einmal nach - gegen Tippfehler wie 60000 statt 6000. */
 const UNGEWOEHNLICH_VIEL = 30000;
+/** Bereiche, deren Fenster "Mehr Infos" nichts zum Stellen hat - nur diese öffnet die Karte mit "Nur ansehen", siehe _klick. */
+const NUR_LESEN = ["sensor", "binary_sensor", "weather", "sun"];
 /** Das Formular "Wert fehlt / meine Anlage ist anders" auf GitHub, siehe _melden. */
 const MELDEN_FORMULAR = "https://github.com/dorsch95/ha-eta-webservices/issues/new";
 
@@ -67,6 +69,7 @@ const TEXTE = {
     laedt: "Die Anlage wird gelesen …",
     keine_antwort: "Die Integration antwortet nicht. Die Karte versucht es gleich noch einmal.",
     keine_anlage: "Es ist keine ETA-Anlage eingerichtet.",
+    anlage_wartet: "Keine Verbindung zur Heizung. Home Assistant versucht es weiter - die Karte erscheint, sobald sie antwortet.",
     anlage_fehlt: "Die in dieser Karte gewählte Anlage ist nicht geladen. Bitte in den Einstellungen der Karte prüfen.",
     aussentemperatur: "Außentemperatur",
     aussen: "Außen",
@@ -191,7 +194,7 @@ const TEXTE = {
     zuruecknehmen: "Zurücknehmen",
     zuruecknehmen_titel: "Letzte Lieferung zurücknehmen",
     zuruecknehmen_frage: "Diese Lieferung wird entfernt:",
-    vorrat_sinkt: "Der Vorrat an der Heizung sinkt wieder",
+    vorrat_sinkt: "Der Vorrat an der Heizung sinkt wieder um {menge}, höchstens bis 0 kg.",
     vorrat_bleibt_zurueck: "Der Vorrat an der Heizung wird nicht geändert. Stelle ihn bei Bedarf am Display richtig.",
     ungewoehnlich_viel: "{menge} sind ungewöhnlich viel. Stimmt die Menge? Zum Eintragen noch einmal auf OK tippen.",
     nicht_gespeichert: "Das hat nicht geklappt",
@@ -237,6 +240,7 @@ const TEXTE = {
     laedt: "Reading the system …",
     keine_antwort: "The integration does not answer. The card will try again shortly.",
     keine_anlage: "No ETA system is set up.",
+    anlage_wartet: "No connection to the heater. Home Assistant keeps trying - the card appears as soon as it answers.",
     anlage_fehlt: "The system chosen for this card is not loaded. Please check the card settings.",
     aussentemperatur: "Outside temperature",
     aussen: "Outside",
@@ -361,7 +365,7 @@ const TEXTE = {
     zuruecknehmen: "Take back",
     zuruecknehmen_titel: "Take back last delivery",
     zuruecknehmen_frage: "This delivery will be removed:",
-    vorrat_sinkt: "The stock at the heater goes down again",
+    vorrat_sinkt: "The stock at the heater goes down again by {menge}, at most to 0 kg.",
     vorrat_bleibt_zurueck: "The stock at the heater is not changed. Correct it at the display if needed.",
     ungewoehnlich_viel: "{menge} is unusually much. Is the amount right? Tap OK again to enter it.",
     nicht_gespeichert: "That did not work",
@@ -1905,6 +1909,7 @@ class EtaUebersichtKarte extends HTMLElement {
     try {
       const antwort = await this._hass.callWS({ type: "eta_heating_ws/uebersicht" });
       this._anlagen = Array.isArray(antwort?.anlagen) ? antwort.anlagen : [];
+      this._wartend = Array.isArray(antwort?.wartend) ? antwort.wartend : [];
       this._fehler = false;
       this._waehlen();
     } catch (fehler) {
@@ -1920,16 +1925,18 @@ class EtaUebersichtKarte extends HTMLElement {
    * Anlage, die nicht geladen ist, zeigt sie keine andere - sonst stünden
    * die Tasten einer fremden Anlage da. Nur wenn es überhaupt bloß eine
    * gibt, ist sie gemeint: Dann wurde sie neu eingerichtet und hat eine
-   * neue Kennung.
+   * neue Kennung. Wartet die gemeinte Anlage noch auf die Heizung, sagt
+   * die Karte das, siehe uebersicht._ws_uebersicht.
    */
   _waehlen() {
     const anlagen = this._anlagen;
     if (!anlagen) return;
     const gewaehlt = this._konfig.anlage;
     const vorher = this._struktur?.eintrag;
+    const wartet = (this._wartend || []).some((a) => !gewaehlt || a.eintrag === gewaehlt);
     this._struktur = !anlagen.length
-      ? { leer: true }
-      : anlagen.find((a) => a.eintrag === gewaehlt) || (gewaehlt && anlagen.length > 1 ? { fehlt: true } : anlagen[0]);
+      ? { leer: true, wartet }
+      : anlagen.find((a) => a.eintrag === gewaehlt) || (gewaehlt && (anlagen.length > 1 || wartet) ? { fehlt: true, wartet } : anlagen[0]);
     if (this._struktur.eintrag !== vorher) {
       this._offen = null;
       this._frage = null;
@@ -2003,9 +2010,11 @@ class EtaUebersichtKarte extends HTMLElement {
   _html() {
     const t = this._t;
     if (!this._struktur) return `<div class="eta"><div class="eta-meldung">${e(this._fehler ? t.keine_antwort : t.laedt)}</div></div>`;
-    if (!this._struktur.entitaeten) return `<div class="eta"><div class="eta-meldung">${e(this._struktur.fehlt ? t.anlage_fehlt : t.keine_anlage)}</div></div>`;
+    if (!this._struktur.entitaeten) return `<div class="eta"><div class="eta-meldung">${e(this._struktur.wartet ? t.anlage_wartet : this._struktur.fehlt ? t.anlage_fehlt : t.keine_anlage)}</div></div>`;
     const fussboden = Array.isArray(this._konfig.fussboden) ? this._konfig.fussboden : [];
     const anlage = this._geordnet(anlageLesen(this._hass, this._struktur, t, fussboden));
+    this._getrennt = Boolean(anlage.getrennt);
+    if (anlage.getrennt) anlage.schreiben = false;
     if (this._nurAnsehen) {
       anlage.schreiben = false;
       for (const teil of anlage.teile) if (teil.art === "fremderzeuger") Object.assign(teil, { stellen: null, schalter: null });
@@ -2061,7 +2070,7 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /** Die Knöpfe am Namen eines Teils: die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
   _knoepfe(teil) {
-    if (this._nurAnsehen) return "";
+    if (this._nurAnsehen || this._getrennt) return "";
     return this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
   }
 
@@ -2070,7 +2079,9 @@ class EtaUebersichtKarte extends HTMLElement {
    * Stellen und Schalten, kein Zahnrad, keine Zeiten - für ein Tablet im
    * Flur, für Eltern oder Gäste. Gilt nur für diese Karte; ändern kann
    * es, wer Dashboards bearbeiten darf. Antippen zeigt weiter Verlauf
-   * und Werte, Aufklappen bleibt.
+   * und Werte, Aufklappen bleibt. Das Fenster "Mehr Infos" öffnet nur
+   * noch für Anzeigewerte, siehe NUR_LESEN - beim Heizkreis führt der
+   * Tipp zum Vorlauf statt zum Thermostat.
    */
   get _nurAnsehen() {
     return this._konfig?.nur_ansehen === true;
@@ -2154,14 +2165,21 @@ class EtaUebersichtKarte extends HTMLElement {
     return `${getrennt}<button type="button" class="eta-banner" ${anlage.fehler ? `data-info="${e(anlage.fehler)}"` : ""}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>`;
   }
 
-  /** "seit 14:32" - an einem anderen Tag mit Datum davor. */
+  /**
+   * "seit 14:32" - an einem anderen Tag mit Datum davor. Zeitzone und
+   * 12- oder 24-Stunden-Uhr wie im Profil von Home Assistant eingestellt.
+   */
   _seit(zeit) {
     const d = new Date(zeit);
     if (Number.isNaN(d.getTime())) return "";
     const sprache = this._sprache || "de";
-    const uhr = d.toLocaleTimeString(sprache, { hour: "2-digit", minute: "2-digit" });
-    const heute = new Date().toDateString() === d.toDateString();
-    return `${this._t.seit} ${heute ? uhr : `${d.toLocaleDateString(sprache, { day: "numeric", month: "numeric" })}, ${uhr}`}`;
+    const locale = this._hass?.locale || {};
+    const zone = locale.time_zone === "server" && this._hass?.config?.time_zone ? { timeZone: this._hass.config.time_zone } : {};
+    const format = locale.time_format === "12" ? { hour12: true } : locale.time_format === "24" ? { hour12: false } : {};
+    const uhr = d.toLocaleTimeString(sprache, { hour: "2-digit", minute: "2-digit", ...zone, ...format });
+    const tag = (x) => x.toLocaleDateString(sprache, { day: "numeric", month: "numeric", year: "numeric", ...zone });
+    const heute = tag(new Date()) === tag(d);
+    return `${this._t.seit} ${heute ? uhr : `${d.toLocaleDateString(sprache, { day: "numeric", month: "numeric", ...zone })}, ${uhr}`}`;
   }
 
   /**
@@ -2303,7 +2321,7 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(w.temperatur)}>${this._warmwasserBild(w, w.bauart === "fwm" ? 124 : 96, 108)}${this._haupt(w.bauart === "fwm" ? t.temperatur_modul : t.speichertemperatur, w.temperatur)}</div>
         ${this._zeilen([[t.ladepumpe, w.ladepumpe], [t.durchfluss, w.durchfluss], [t.zirkulation, this._umlauf(w.zirkulation, w.zirkuliert)]], w)}`),
       heizkreis: (h) => kachel(h, h.heizt ? "data-aktiv" : "", this._chip(this._heizkreisStatus(h), h.heizt), `
-        <div class="eta-buehne" ${h.thermostat ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf)}>${this._figur(h.boden ? fussbodenBild() : heizkreisBild(), 132)}${this._haupt(t.vorlauf, h.vorlauf)}</div>
+        <div class="eta-buehne" ${h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf)}>${this._figur(h.boden ? fussbodenBild() : heizkreisBild(), 132)}${this._haupt(t.vorlauf, h.vorlauf)}</div>
         ${this._zeilen([[t.raum, h.raum && h.raumSoll && !(anlage.schreiben && h.soll) ? { ...h.raum, text: `${h.raum.text} · ${t.soll} ${h.raumSoll}` } : h.raum], [t.zeitprogramm, h.programm], [t.anforderung, h.anforderung]], h)}
         ${this._raumSoll(h, anlage)}
         ${this._modi(h, anlage)}`),
@@ -2420,7 +2438,7 @@ class EtaUebersichtKarte extends HTMLElement {
         const stellen = klappe(h), offen = this._offen === h.id;
         const tipp = stellen
           ? `data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"`
-          : h.thermostat ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf);
+          : h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf);
         const bild = this._figur(h.boden ? fussbodenBild() : heizkreisBild(), 96);
         const text = schild(h, h.vorlauf, [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h)].filter(Boolean).join(" · "));
         return `${station(h, "quer", h.heizt ? "data-aktiv data-fluss" : "", tipp, bild, text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
@@ -2501,7 +2519,8 @@ class EtaUebersichtKarte extends HTMLElement {
    * 80 °C: vom Kessel seine Temperatur, von Solar der Kollektor, vom
    * Puffer der oberste Fühler, zum Heizkreis dessen Vorlauf. Auf 5 °C
    * gerundet, damit sie nicht bei jedem Messwert neu gezeichnet wird und
-   * der Fluss nicht ruckt. Ohne Temperatur bleibt sie rot.
+   * der Fluss nicht ruckt. Ohne Temperatur bleibt sie rot, ebenso die
+   * Schiene am Rand, wenn das Bild zur Liste wird.
    */
   _leitungen(neuMessen) {
     const bild = this._wurzel.querySelector(".eta-bild");
@@ -2652,6 +2671,7 @@ class EtaUebersichtKarte extends HTMLElement {
       return;
     }
     if (info) {
+      if (this._nurAnsehen && !NUR_LESEN.includes(info.dataset.info.split(".")[0])) return;
       this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: info.dataset.info }, bubbles: true, composed: true }));
     }
   }
@@ -2961,7 +2981,7 @@ class EtaUebersichtKarte extends HTMLElement {
       viel.hidden = true;
       hinweisen();
     });
-    formular.querySelector("[data-zuruecknehmen]")?.addEventListener("click", () => this._ruecknahmeFragen(letzte, letzteText, schreibtVorrat, zahl(stand("lager_vorrat")) ?? zahl(vorrat), kg));
+    formular.querySelector("[data-zuruecknehmen]")?.addEventListener("click", () => this._ruecknahmeFragen(letzte, letzteText, schreibtVorrat, kg));
     formular.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();
       const daten = { config_entry_id: this._struktur.eintrag, datum: formular.elements.datum.value, menge: Number(formular.elements.menge.value) };
@@ -2982,7 +3002,8 @@ class EtaUebersichtKarte extends HTMLElement {
    * "Wert fehlt / meine Anlage ist anders" auf GitHub mit Titel und
    * Version der Integration und lädt die Diagnose-Datei dieser Anlage
    * herunter - über einen signierten Pfad, wie Home Assistant es auf
-   * der Geräteseite tut. Die Datei zieht der Nutzer selbst ins
+   * der Geräteseite tut, mit demselben unsichtbaren Verweis wie dort -
+   * die Apps fangen genau den ab. Die Datei zieht der Nutzer selbst ins
    * Formular: Ohne eigenen Server geht sie nirgends von allein hin.
    * GitHub öffnet zuerst, noch im Tipp - sonst hielte der Browser das
    * neue Fenster für ungebeten.
@@ -2997,12 +3018,13 @@ class EtaUebersichtKarte extends HTMLElement {
     try {
       const antwort = await this._hass.callWS({ type: "auth/sign_path", path: `/api/diagnostics/config_entry/${this._struktur.eintrag}` });
       const verweis = document.createElement("a");
+      verweis.target = "_blank";
       verweis.href = antwort.path;
       verweis.download = "";
-      verweis.hidden = true;
-      this.shadowRoot.appendChild(verweis);
-      verweis.click();
-      verweis.remove();
+      verweis.style.display = "none";
+      document.body.appendChild(verweis);
+      verweis.dispatchEvent(new MouseEvent("click"));
+      document.body.removeChild(verweis);
     } catch (grund) {
       fehler.textContent = `${t.melden_fehler}: ${grund?.message || grund}`;
       fehler.hidden = false;
@@ -3015,14 +3037,14 @@ class EtaUebersichtKarte extends HTMLElement {
    * geschieht - wie die Integration es entscheidet, siehe
    * async_lieferung_zuruecknehmen. Abbrechen schließt das Fenster.
    */
-  _ruecknahmeFragen(letzte, letzteText, schreibtVorrat, jetzt, kg) {
+  _ruecknahmeFragen(letzte, letzteText, schreibtVorrat, kg) {
     const t = this._t;
     const frage = document.createElement("form");
     frage.className = "eta-formular";
-    const sinkt = schreibtVorrat && letzte.vorrat_geschrieben !== false;
+    const sinkt = schreibtVorrat && letzte.vorrat_geschrieben === true;
     frage.innerHTML =
       `<p>${e(t.zuruecknehmen_frage)}<br><b>${e(letzteText)}</b></p>` +
-      `<p class="eta-hinweis">${sinkt ? `<b>${e(t.vorrat_sinkt)}</b>${jetzt !== null ? `: ${e(kg(jetzt))} → ${e(kg(Math.max(Math.max(jetzt, 0) - Number(letzte.menge), 0)))}` : "."}` : e(t.vorrat_bleibt_zurueck)}</p>` +
+      `<p class="eta-hinweis">${sinkt ? `<b>${e(t.vorrat_sinkt.replace("{menge}", kg(Number(letzte.menge))))}</b>` : e(t.vorrat_bleibt_zurueck)}</p>` +
       this._formularKnoepfe(t.zuruecknehmen);
     frage.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();

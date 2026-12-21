@@ -174,6 +174,11 @@ class ETAMeasurementSensor(ETABaseSensor):
     Die Ausnahme sind Werte mit einheit_der_anlage: Ihre Einheit ist an
     keinem Bericht belegt, sie kommt deshalb beim Einrichten von der
     Anlage. Solche Werte führen keine Langzeitstatistik.
+
+    Werte mit einheiten (Strom und Wärme am Kessel) nehmen beim
+    Einrichten die Einheit der Anlage, wenn sie eine davon ist - meldet
+    die Anlage Wh statt kWh, rechnet Home Assistant richtig um. Sonst
+    gilt die feste.
     """
 
     _missing_value = None
@@ -198,6 +203,10 @@ class ETAMeasurementSensor(ETABaseSensor):
                 self._attr_suggested_display_precision = _nachkommastellen(coordinator, key)
         elif not info.get("is_string"):
             self._attr_native_unit_of_measurement = info.get("default_unit")
+            if info.get("einheiten"):
+                anlage = _einheit_der_anlage(coordinator, key)
+                if anlage in info["einheiten"]:
+                    self._attr_native_unit_of_measurement = anlage
             if info.get("suggested_unit"):
                 self._attr_suggested_unit_of_measurement = info["suggested_unit"]
             self._attr_suggested_display_precision = _nachkommastellen(

@@ -19,6 +19,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_RESTORED
 from homeassistant.core import HomeAssistant, callback, valid_entity_id
 from homeassistant.helpers import entity_registry as er
@@ -288,14 +289,26 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
 def _ws_uebersicht(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
-    """Alle geladenen Anlagen für die Karte "ETA Übersicht"."""
+    """Alle geladenen Anlagen für die Karte "ETA Übersicht".
+
+    wartend: Anlagen, die eingerichtet sind, aber beim Laden nicht
+    geantwortet haben - etwa nach einem Stromausfall, wenn Home Assistant
+    vor der Heizung wieder läuft. Home Assistant versucht es dann von
+    selbst weiter; die Karte sagt so lange, dass die Heizung nicht
+    antwortet, statt "keine Anlage eingerichtet".
+    """
     connection.send_result(
         msg["id"],
         {
             "anlagen": [
                 anlage(hass, eintrag)
                 for eintrag in hass.config_entries.async_loaded_entries(DOMAIN)
-            ]
+            ],
+            "wartend": [
+                {"eintrag": eintrag.entry_id, "titel": eintrag.title}
+                for eintrag in hass.config_entries.async_entries(DOMAIN)
+                if eintrag.state is ConfigEntryState.SETUP_RETRY
+            ],
         },
     )
 

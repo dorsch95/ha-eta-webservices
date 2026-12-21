@@ -1311,6 +1311,7 @@ SENSORS = {
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
         "default_unit": "kW",
+        "einheiten": ("W", "kW"),
     },
     "kessel_waermemenge": {
         "component": "kessel",
@@ -1321,6 +1322,7 @@ SENSORS = {
         "device_class": SensorDeviceClass.ENERGY,
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kWh",
+        "einheiten": ("Wh", "kWh", "MWh"),
     },
     "kessel_ertrag_heute": {
         "component": "kessel",
@@ -1331,6 +1333,7 @@ SENSORS = {
         "device_class": SensorDeviceClass.ENERGY,
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kWh",
+        "einheiten": ("Wh", "kWh", "MWh"),
     },
     "kessel_strom": {
         "component": "kessel",
@@ -1341,6 +1344,7 @@ SENSORS = {
         "device_class": SensorDeviceClass.ENERGY,
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kWh",
+        "einheiten": ("Wh", "kWh", "MWh"),
     },
     "umfeld_strom": {
         "component": "kessel",
@@ -1351,6 +1355,7 @@ SENSORS = {
         "device_class": SensorDeviceClass.ENERGY,
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kWh",
+        "einheiten": ("Wh", "kWh", "MWh"),
     },
     "aschebox_verbrauch": {
         "component": "kessel",

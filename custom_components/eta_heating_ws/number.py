@@ -135,6 +135,7 @@ class ETAZahl(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
         ETADataUpdateCoordinator.puffer_volumen_geschrieben. Ins Logbuch
         kommt sie wie jede, siehe logbuch.py.
         """
+        kontext = self._context
         davor = self.coordinator.zahl(self._quelle)
         angezeigt = self.native_value
         await self.coordinator.async_zahl_schreiben(self._key, value)
@@ -143,6 +144,7 @@ class ETAZahl(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
             self,
             logbuch.zahl_text(self.hass, angezeigt, einheit),
             logbuch.zahl_text(self.hass, value, einheit),
+            kontext=kontext,
         )
         self._erwartet = float(value)
         self._erwartet_seit = time.monotonic()

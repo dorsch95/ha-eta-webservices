@@ -215,6 +215,7 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
             )
         roh = str(round(temperatur * (self._soll["scale"] or 1.0)))
         davor = self.target_temperature
+        kontext = self._context
         try:
             await self.coordinator.client.async_set_value(self._soll["uri"], roh)
         except ETAApiError as err:
@@ -227,6 +228,7 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
             self,
             logbuch.zahl_text(self.hass, davor, "°C"),
             logbuch.zahl_text(self.hass, temperatur, "°C"),
+            kontext=kontext,
         )
         await self.coordinator.async_request_refresh()
 
