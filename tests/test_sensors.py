@@ -170,6 +170,7 @@ async def test_grafiken_werden_aus_der_integration_ausgeliefert():
     assert sorted(Hass.services.angemeldet) == [
         ("eta_heating_ws", "karte_erzeugen"),
         ("eta_heating_ws", "lieferung_eintragen"),
+        ("eta_heating_ws", "lieferung_zuruecknehmen"),
     ]
 
     from eta_heating_ws.const import ALTE_URL_GRAFIKEN

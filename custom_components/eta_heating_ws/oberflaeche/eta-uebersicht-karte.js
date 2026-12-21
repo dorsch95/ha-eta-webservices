@@ -22,6 +22,8 @@ const FLUSS_AB = 0.05;
 const SOLL_SENDEN_NACH = 700;
 const SOLL_WARTEN = 8000;
 const DOPPELTIPP = 500;
+/** Ab dieser Menge in kg fragt das Fenster "Lieferung eintragen" noch einmal nach - gegen Tippfehler wie 60000 statt 6000. */
+const UNGEWOEHNLICH_VIEL = 30000;
 
 const TEXTE = {
   de: {
@@ -175,6 +177,12 @@ const TEXTE = {
     an_der_heizung: "wird an der Heizung geändert",
     nur_in_ha: "nur in Home Assistant gespeichert",
     letzte_lieferung: "Letzte Lieferung",
+    zuruecknehmen: "Zurücknehmen",
+    zuruecknehmen_titel: "Letzte Lieferung zurücknehmen",
+    zuruecknehmen_frage: "Diese Lieferung wird entfernt:",
+    vorrat_sinkt: "Der Vorrat an der Heizung sinkt wieder",
+    vorrat_bleibt_zurueck: "Der Vorrat an der Heizung wird nicht geändert. Stelle ihn bei Bedarf am Display richtig.",
+    ungewoehnlich_viel: "{menge} sind ungewöhnlich viel. Stimmt die Menge? Zum Eintragen noch einmal auf OK tippen.",
     nicht_gespeichert: "Das hat nicht geklappt",
     zeitprogramm: "Zeitprogramm",
     weitere: "weitere",
@@ -330,6 +338,12 @@ const TEXTE = {
     an_der_heizung: "is changed at the heater",
     nur_in_ha: "stored in Home Assistant only",
     letzte_lieferung: "Last delivery",
+    zuruecknehmen: "Take back",
+    zuruecknehmen_titel: "Take back last delivery",
+    zuruecknehmen_frage: "This delivery will be removed:",
+    vorrat_sinkt: "The stock at the heater goes down again",
+    vorrat_bleibt_zurueck: "The stock at the heater is not changed. Correct it at the display if needed.",
+    ungewoehnlich_viel: "{menge} is unusually much. Is the amount right? Tap OK again to enter it.",
     nicht_gespeichert: "That did not work",
     zeitprogramm: "Time program",
     weitere: "more",
@@ -503,6 +517,8 @@ const STIL = `
   .eta-formular-knoepfe button { min-height: 44px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
   .eta-formular-knoepfe button[type="submit"] { background: var(--akzent); color: var(--auf-akzent); }
   .eta-formular-knoepfe button:disabled { opacity: .5; cursor: default; }
+  .eta-letzte { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .eta-textknopf { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .eta-messung { display: flex; flex-direction: column; gap: 6px; }
   .eta-messung-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .eta-messung-kopf span { color: var(--text-2); }
@@ -2792,7 +2808,9 @@ class EtaUebersichtKarte extends HTMLElement {
    * und Fassungsvermögen als Zahlenfelder und schreibt, was geändert
    * wurde. "lieferung" nimmt Datum, Menge und Preis und ruft die
    * Aktion "Pelletlieferung eintragen" auf - vor dem OK steht, ob dabei
-   * auch der Vorrat an der Heizung geändert wird. Was gerade nicht
+   * auch der Vorrat an der Heizung geändert wird. Ab UNGEWOEHNLICH_VIEL
+   * fragt es noch einmal nach. Unter der letzten Lieferung lässt sie
+   * sich zurücknehmen, siehe _ruecknahmeFragen. Was gerade nicht
    * verfügbar ist, bleibt gesperrt und wird nicht geschrieben.
    */
   _lagerFenster(aktion) {
@@ -2847,9 +2865,11 @@ class EtaUebersichtKarte extends HTMLElement {
       feld("menge", t.menge, null, null, "kg", "", 'min="1" max="100000" required autofocus') +
       feld("preis", t.preis_je_tonne, null, zahl(preis) || null, "€", "", 'min="0" max="2000"') +
       `<p class="eta-hinweis" data-vorrat></p>` +
-      (letzteText ? `<span class="eta-neben">${e(t.letzte_lieferung)}: ${e(letzteText)}</span>` : "") +
+      `<p class="eta-hinweis" data-viel role="alert" hidden></p>` +
+      (letzteText ? `<div class="eta-letzte"><span class="eta-neben">${e(t.letzte_lieferung)}: ${e(letzteText)}</span><button type="button" class="eta-textknopf" data-zuruecknehmen>${e(t.zuruecknehmen)}</button></div>` : "") +
       knoepfe(t.ok);
-    const hinweis = formular.querySelector("[data-vorrat]");
+    const hinweis = formular.querySelector("[data-vorrat]"), viel = formular.querySelector("[data-viel]");
+    let nachgefragt = false;
     const hinweisen = () => {
       const jetzt = zahl(stand("lager_vorrat")) ?? zahl(vorrat), menge = Number(formular.elements.menge.value);
       if (!schreibtVorrat) {
@@ -2859,14 +2879,49 @@ class EtaUebersichtKarte extends HTMLElement {
       }
     };
     hinweisen();
-    formular.elements.menge.addEventListener("input", hinweisen);
+    formular.elements.menge.addEventListener("input", () => {
+      nachgefragt = false;
+      viel.hidden = true;
+      hinweisen();
+    });
+    formular.querySelector("[data-zuruecknehmen]")?.addEventListener("click", () => this._ruecknahmeFragen(letzte, letzteText, schreibtVorrat, zahl(stand("lager_vorrat")) ?? zahl(vorrat), kg));
     formular.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();
       const daten = { config_entry_id: this._struktur.eintrag, datum: formular.elements.datum.value, menge: Number(formular.elements.menge.value) };
+      if (daten.menge >= UNGEWOEHNLICH_VIEL && !nachgefragt) {
+        nachgefragt = true;
+        viel.textContent = t.ungewoehnlich_viel.replace("{menge}", kg(daten.menge));
+        viel.hidden = false;
+        return;
+      }
       if (formular.elements.preis.value !== "") daten.preis = Number(formular.elements.preis.value);
       ausfuehren(() => this._hass.callService("eta_heating_ws", "lieferung_eintragen", daten));
     });
     this._fensterOeffnen(t.lieferung, formular);
+  }
+
+  /**
+   * Fragt im offenen Fenster, ob die letzte Lieferung zurückgenommen
+   * werden soll, und nennt, was dabei mit dem Vorrat an der Heizung
+   * geschieht - wie die Integration es entscheidet, siehe
+   * async_lieferung_zuruecknehmen. Abbrechen schließt das Fenster.
+   */
+  _ruecknahmeFragen(letzte, letzteText, schreibtVorrat, jetzt, kg) {
+    const t = this._t;
+    const frage = document.createElement("form");
+    frage.className = "eta-formular";
+    const sinkt = schreibtVorrat && letzte.vorrat_geschrieben !== false;
+    frage.innerHTML =
+      `<p>${e(t.zuruecknehmen_frage)}<br><b>${e(letzteText)}</b></p>` +
+      `<p class="eta-hinweis">${sinkt ? `<b>${e(t.vorrat_sinkt)}</b>${jetzt !== null ? `: ${e(kg(jetzt))} → ${e(kg(Math.max(Math.max(jetzt, 0) - Number(letzte.menge), 0)))}` : "."}` : e(t.vorrat_bleibt_zurueck)}</p>` +
+      this._formularKnoepfe(t.zuruecknehmen);
+    frage.addEventListener("submit", (ereignis) => {
+      ereignis.preventDefault();
+      this._formularAusfuehren(frage, () => this._hass.callService("eta_heating_ws", "lieferung_zuruecknehmen", { config_entry_id: this._struktur.eintrag }));
+    });
+    this._dialog.querySelector("b").textContent = t.zuruecknehmen_titel;
+    this._dialog.querySelector(".eta-dialog-inhalt").replaceChildren(frage);
+    frage.querySelector('button[type="submit"]').focus();
   }
 
   /**

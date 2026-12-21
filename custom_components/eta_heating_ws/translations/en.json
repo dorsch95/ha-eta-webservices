@@ -1742,6 +1742,16 @@
           "description": "Only needed when more than one ETA heating system is set up."
         }
       }
+    },
+    "lieferung_zuruecknehmen": {
+      "name": "Take back the last delivery",
+      "description": "Removes the most recently entered pellet delivery, for example after a typo in the amount. If the delivery raised the stock at the heater, the amount is subtracted again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "ETA heater",
+          "description": "Only needed if several ETA heaters are set up."
+        }
+      }
     }
   }
 }

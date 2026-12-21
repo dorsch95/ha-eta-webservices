@@ -1383,6 +1383,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             eintrag = {"datum": datum.isoformat(), "menge": float(menge)}
             if preis:
                 eintrag["preis"] = float(preis)
+            if neu is None:
+                eintrag["vorrat_geschrieben"] = False
             optionen = dict(self.config_entry.options)
             optionen[CONF_LIEFERUNGEN] = [*self.lieferungen, eintrag][-MAX_LIEFERUNGEN:]
             self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
@@ -1391,6 +1393,45 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             self.async_update_listeners()
             await self.async_request_refresh()
             return neu
+
+    async def async_lieferung_zuruecknehmen(self) -> tuple[dict, float | None]:
+        """Nimmt die zuletzt eingetragene Pelletlieferung zurück, etwa nach einem Tippfehler.
+
+        Gibt die zurückgenommene Lieferung und den neuen Vorrat zurück.
+        Hat die Lieferung den Vorrat an der Anlage erhöht und lässt er
+        sich noch schreiben, wird ihre Menge wieder abgezogen - nie unter
+        die untere Grenze der Anlage. Sonst kommt als Vorrat None zurück:
+        Dann stellt man ihn am Display richtig. Brachte die Lieferung den
+        Pelletpreis und gilt der noch, gilt wieder der Preis der letzten
+        verbliebenen Lieferung mit Preis; gibt es keine, bleibt er.
+        """
+        async with self._lieferung_schloss:
+            lieferungen = self.lieferungen
+            if not lieferungen:
+                raise HomeAssistantError("Es ist keine Lieferung eingetragen.")
+            letzte = lieferungen[-1]
+            neu = None
+            if self.vorrat_an_der_anlage and letzte.get("vorrat_geschrieben", True):
+                vorrat = self._vorrat_fuer_lieferung()
+                if vorrat is None:
+                    raise HomeAssistantError(
+                        "Die Anlage meldet gerade keinen Vorrat. Zurückgenommen wurde nichts."
+                    )
+                untere, _ = self.zahl_grenzen(LAGER_VORRAT_ZAHL)
+                neu = max(vorrat - float(letzte["menge"]), untere, 0.0)
+                await self.async_zahl_schreiben(LAGER_VORRAT_ZAHL, neu)
+            optionen = dict(self.config_entry.options)
+            optionen[CONF_LIEFERUNGEN] = lieferungen[:-1]
+            self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
+            if letzte.get("preis") and float(letzte["preis"]) == self.pellet_preis:
+                frueher = next(
+                    (l["preis"] for l in reversed(lieferungen[:-1]) if l.get("preis")), None
+                )
+                if frueher:
+                    self.pellet_preis_merken(frueher)
+            self.async_update_listeners()
+            await self.async_request_refresh()
+            return letzte, neu
 
     @callback
     def fremderzeuger_schwelle_merken(self, grad: float) -> None:

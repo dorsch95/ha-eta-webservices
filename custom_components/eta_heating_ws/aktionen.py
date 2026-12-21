@@ -1,6 +1,7 @@
-"""Die Aktionen "Dashboard-Karte erzeugen" und "Pelletlieferung eintragen".
+"""Die Aktionen "Dashboard-Karte erzeugen", "Pelletlieferung eintragen" und
+"Letzte Lieferung zurücknehmen".
 
-Die zweite steht am Ende, siehe async_aktionen_registrieren.
+Die beiden zum Pelletlager stehen in async_aktionen_registrieren.
 
 Zur ersten:
 
@@ -39,6 +40,7 @@ from .karte import responsive_karte
 
 AKTION_KARTE = "karte_erzeugen"
 AKTION_LIEFERUNG = "lieferung_eintragen"
+AKTION_RUECKNAHME = "lieferung_zuruecknehmen"
 CONF_EINTRAG = "config_entry_id"
 CONF_DATUM = "datum"
 CONF_MENGE = "menge"
@@ -59,6 +61,11 @@ def async_aktionen_registrieren(hass: HomeAssistant) -> None:
     erhöht den Vorrat an der Anlage um die Menge - das Letzte nur, wenn
     die Anlage ihn als beschreibbar meldet. Die Antwort nennt den neuen
     Vorrat oder sagt, dass er am Display einzustellen ist.
+
+    "Letzte Lieferung zurücknehmen" macht die zuletzt eingetragene
+    Lieferung rückgängig, etwa nach einem Tippfehler bei der Menge, siehe
+    ETADataUpdateCoordinator.async_lieferung_zuruecknehmen. Die Antwort
+    nennt die Lieferung und den neuen Vorrat.
     """
 
     async def lieferung_eintragen(call: ServiceCall) -> ServiceResponse:
@@ -69,6 +76,23 @@ def async_aktionen_registrieren(hass: HomeAssistant) -> None:
             datum, call.data[CONF_MENGE], call.data.get(CONF_PREIS)
         )
         return {"vorrat_geschrieben": vorrat is not None, "vorrat": vorrat}
+
+    async def lieferung_zuruecknehmen(call: ServiceCall) -> ServiceResponse:
+        eintrag = _eintrag_waehlen(hass, call.data.get(CONF_EINTRAG))
+        lieferung, vorrat = await eintrag.runtime_data.async_lieferung_zuruecknehmen()
+        return {
+            "lieferung": lieferung,
+            "vorrat_geschrieben": vorrat is not None,
+            "vorrat": vorrat,
+        }
+
+    hass.services.async_register(
+        DOMAIN,
+        AKTION_RUECKNAHME,
+        lieferung_zuruecknehmen,
+        schema=vol.Schema({vol.Optional(CONF_EINTRAG): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
 
     hass.services.async_register(
         DOMAIN,

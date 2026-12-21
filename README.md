@@ -552,7 +552,7 @@ Findet die Integration die **Entaschentaste** (am Display unter *Sonstiges*), gi
 
 ### Pelletlager: Vorrat, Fassungsvermögen, Preis und Lieferung
 
-In der Karte [ETA Übersicht](#neue-karte-eta-übersicht) hat das Pelletlager zwei Knöpfe: **Plus** trägt eine Lieferung ein (Datum, Menge, Preis je Tonne) und erhöht den Vorrat an der Heizung. **Stift** stellt Vorrat und Fassungsvermögen. Den Pelletpreis gibst du mit der Lieferung an, er gilt ab dann für die Kosten. Ohne Karte:
+In der Karte [ETA Übersicht](#neue-karte-eta-übersicht) hat das Pelletlager zwei Knöpfe: **Plus** trägt eine Lieferung ein (Datum, Menge, Preis je Tonne) und erhöht den Vorrat an der Heizung. Ab 30 t fragt sie noch einmal nach, falls du dich vertippt hast. Unter der letzten Lieferung steht **Zurücknehmen**: Das entfernt sie wieder und zieht die Menge vom Vorrat ab. **Stift** stellt Vorrat und Fassungsvermögen. Den Pelletpreis gibst du mit der Lieferung an, er gilt ab dann für die Kosten. Ohne Karte:
 
 | | Was | Wohin |
 |---|---|---|
@@ -560,6 +560,7 @@ In der Karte [ETA Übersicht](#neue-karte-eta-übersicht) hat das Pelletlager zw
 | `number.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen in kg | an die Anlage, sonst nur in Home Assistant |
 | `number.eta_heizung_pelletpreis` | Preis in Euro je Tonne, zum Berichtigen oder ohne Pelletlager | nur in Home Assistant. 0 schaltet die Kosten ab |
 | Aktion `eta_heating_ws.lieferung_eintragen` | `datum`, `menge` in kg, `preis` in Euro je Tonne | merkt sich die Lieferung, übernimmt den Preis, erhöht den Vorrat an der Anlage |
+| Aktion `eta_heating_ws.lieferung_zuruecknehmen` | - | entfernt die zuletzt eingetragene Lieferung und zieht ihre Menge wieder vom Vorrat ab, wenn sie ihn erhöht hat |
 
 Die letzten 20 Lieferungen stehen im Attribut `lieferungen` von `number.eta_heizung_pelletpreis`. Lässt sich der Vorrat nicht schreiben, wird die Lieferung gemerkt und der Preis übernommen. Den Vorrat stellst du dann am Display.
 

@@ -160,8 +160,8 @@ async def test_ohne_beschreibbaren_vorrat_wird_nur_gemerkt(
     assert neu is None
     assert hass.session.gesetzte_werte == []
     assert entry.options[CONF_LIEFERUNGEN] == [
-        {"datum": "2026-11-15", "menge": 4000.0, "preis": 300.0}
-    ]
+        {"datum": "2026-11-15", "menge": 4000.0, "preis": 300.0, "vorrat_geschrieben": False}
+    ], "gemerkt, dass der Vorrat nicht erhöht wurde - eine Rücknahme zieht dann nichts ab"
     assert coordinator.pellet_preis == 300.0
 
 
@@ -205,7 +205,7 @@ async def test_nur_die_letzten_lieferungen_bleiben(hass, entry):
 
     gemerkt = entry.options[CONF_LIEFERUNGEN]
     assert len(gemerkt) == MAX_LIEFERUNGEN
-    assert gemerkt[-1] == {"datum": "2026-01-23", "menge": 122.0}
+    assert gemerkt[-1] == {"datum": "2026-01-23", "menge": 122.0, "vorrat_geschrieben": False}
     assert zahlen["pellet_preis"].extra_state_attributes["lieferungen"][0]["datum"] == "2026-01-23", (
         "die neueste zuerst"
     )
@@ -343,3 +343,129 @@ async def test_negativer_vorrat_zaehlt_als_leeres_lager(hass, entry):
 
     assert await coordinator.async_lieferung_eintragen(HEUTE, 3000) == 3000
     assert hass.session.gesetzte_werte == [(VORRAT, "30000")]
+
+
+async def test_ruecknahme_zieht_die_menge_wieder_ab(hass, entry):
+    """Nach einem Tippfehler: Die Lieferung verschwindet, der Vorrat sinkt wieder."""
+    coordinator, zahlen = await lager_von(hass, entry, preis=310.0)
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000, 289.5)
+    hass.session.gesetzte_werte.clear()
+
+    lieferung, vorrat = await coordinator.async_lieferung_zuruecknehmen()
+
+    assert lieferung == {"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5}
+    assert vorrat == 3200
+    assert hass.session.gesetzte_werte == [(VORRAT, "32000")]
+    assert entry.options[CONF_LIEFERUNGEN] == []
+    assert zahlen["pellet_preis"].extra_state_attributes == {"lieferungen": []}
+    assert coordinator.pellet_preis == 289.5, "ohne frühere Lieferung mit Preis bleibt er"
+
+
+async def test_ruecknahme_holt_den_preis_der_vorigen_lieferung(hass, entry):
+    coordinator, _ = await lager_von(hass, entry, preis=310.0)
+    await coordinator.async_lieferung_eintragen(date(2026, 3, 2), 3000, 300)
+    await coordinator.async_lieferung_eintragen(HEUTE, 2000, 2890)
+
+    await coordinator.async_lieferung_zuruecknehmen()
+
+    assert coordinator.pellet_preis == 300.0
+    assert entry.options[CONF_LIEFERUNGEN] == [{"datum": "2026-03-02", "menge": 3000.0, "preis": 300.0}]
+
+
+async def test_ruecknahme_laesst_einen_neueren_preis_stehen(hass, entry):
+    """Wurde der Preis danach von Hand geändert, gilt der."""
+    coordinator, zahlen = await lager_von(hass, entry, preis=310.0)
+    await coordinator.async_lieferung_eintragen(date(2026, 3, 2), 3000, 300)
+    await coordinator.async_lieferung_eintragen(HEUTE, 2000, 320)
+    await zahlen["pellet_preis"].async_set_native_value(330)
+
+    await coordinator.async_lieferung_zuruecknehmen()
+
+    assert coordinator.pellet_preis == 330.0
+
+
+async def test_ruecknahme_nie_unter_null(hass, entry):
+    """Verbraucht ist inzwischen mehr, als die Lieferung brachte - das Lager ist dann leer."""
+    coordinator, _ = await lager_von(hass, entry)
+    entry.options[CONF_LIEFERUNGEN] = [{"datum": "2026-11-15", "menge": 4000.0}]
+    hass.session.geschrieben[VORRAT] = "5000"
+    await coordinator.async_refresh()
+
+    _, vorrat = await coordinator.async_lieferung_zuruecknehmen()
+
+    assert vorrat == 0
+    assert hass.session.gesetzte_werte == [(VORRAT, "0")]
+
+
+@pytest.mark.parametrize(
+    "vorrat_schreibbar, schreibzugriff", [(False, True), (True, False)]
+)
+async def test_ruecknahme_ohne_beschreibbaren_vorrat_entfernt_nur(
+    hass, entry, vorrat_schreibbar, schreibzugriff
+):
+    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar, schreibzugriff)
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000)
+
+    _, vorrat = await coordinator.async_lieferung_zuruecknehmen()
+
+    assert vorrat is None
+    assert hass.session.gesetzte_werte == []
+    assert entry.options[CONF_LIEFERUNGEN] == []
+
+
+async def test_ruecknahme_zieht_nichts_ab_was_nie_aufgeschlagen_wurde(hass, entry):
+    """Die Lieferung kam, als der Vorrat noch nicht beschreibbar war."""
+    coordinator, _ = await lager_von(hass, entry)
+    entry.options[CONF_LIEFERUNGEN] = [
+        {"datum": "2026-11-15", "menge": 4000.0, "vorrat_geschrieben": False}
+    ]
+
+    _, vorrat = await coordinator.async_lieferung_zuruecknehmen()
+
+    assert vorrat is None
+    assert hass.session.gesetzte_werte == []
+
+
+async def test_ruecknahme_ohne_lieferung(hass, entry):
+    coordinator, _ = await lager_von(hass, entry)
+
+    with pytest.raises(HomeAssistantError, match="keine Lieferung"):
+        await coordinator.async_lieferung_zuruecknehmen()
+
+
+async def test_ruecknahme_lehnt_die_anlage_ab_bleibt_die_lieferung(hass, entry):
+    coordinator, _ = await lager_von(hass, entry)
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000)
+    hass.session.fail_uris.add("0/0/12015")
+
+    with pytest.raises(HomeAssistantError):
+        await coordinator.async_lieferung_zuruecknehmen()
+
+    assert len(entry.options[CONF_LIEFERUNGEN]) == 1
+
+
+async def test_aktion_nimmt_die_letzte_lieferung_zurueck(hass, entry):
+    from types import SimpleNamespace
+
+    from eta_heating_ws import aktionen
+
+    coordinator, _ = await lager_von(hass, entry, preis=310.0)
+    entry.runtime_data = coordinator
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000, 289.5)
+    angemeldet: dict = {}
+
+    class Dienste:
+        def async_register(self, domain, name, funktion, schema=None, **kwargs):
+            angemeldet[name] = (funktion, schema)
+
+    geladen = SimpleNamespace(async_loaded_entries=lambda domain: [entry])
+    aktionen.async_aktionen_registrieren(SimpleNamespace(services=Dienste(), config_entries=geladen))
+    funktion, schema = angemeldet["lieferung_zuruecknehmen"]
+
+    antwort = await funktion(SimpleNamespace(data=schema({})))
+
+    assert antwort == {
+        "lieferung": {"datum": "2026-11-15", "menge": 4000.0, "preis": 289.5},
+        "vorrat_geschrieben": True,
+        "vorrat": 3200,
+    }
