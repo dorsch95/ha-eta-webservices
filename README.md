@@ -179,10 +179,10 @@ Gut zu wissen:
 | `sensor.eta_heizung_kesseltemperatur` | Kesseltemperatur | °C |
 | `sensor.eta_heizung_pellet_gesamtverbrauch` | Pellet Gesamtverbrauch | kg |
 | `sensor.eta_heizung_kessel_volllaststunden` | Kessel Volllaststunden | h |
-| `sensor.eta_heizung_kessel_warmeleistung` | Kessel Wärmeleistung, nur mit Wärmemengenmessung am Kessel | kW |
-| `sensor.eta_heizung_kessel_warmemenge` | Kessel Wärmemenge, abgegebene Wärme gesamt, nur mit Wärmemengenmessung | kWh |
-| `sensor.eta_heizung_kessel_stromverbrauch` | Kessel Stromverbrauch gesamt, nur mit eingebauter Strommessung | kWh |
-| `sensor.eta_heizung_heizungsumfeld_stromverbrauch` | Strom von Pumpen und Ventilen gesamt, nur mit eingebauter Strommessung | kWh |
+| `sensor.eta_heizung_kessel_warmeleistung` | Kessel Wärmeleistung | kW |
+| `sensor.eta_heizung_kessel_warmemenge` | Kessel Wärmemenge | kWh |
+| `sensor.eta_heizung_kessel_stromverbrauch` | Kessel Stromverbrauch | kWh |
+| `sensor.eta_heizung_heizungsumfeld_stromverbrauch` | Heizungsumfeld Stromverbrauch | kWh |
 | `sensor.eta_heizung_pelletverbrauch_heute` | Pelletverbrauch seit Mitternacht | kg |
 | `sensor.eta_heizung_pelletverbrauch_diese_woche` | Pelletverbrauch seit Montag | kg |
 | `sensor.eta_heizung_pelletverbrauch_dieses_jahr` | Pelletverbrauch seit 1. Januar | kg |
