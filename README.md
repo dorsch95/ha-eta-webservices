@@ -29,7 +29,7 @@ Die Karte [ETA Übersicht](#neue-karte-eta-übersicht) als Anlagenbild, als Kach
 
 **ETA Web-Services** reads ETA heating systems (pellet, wood chip and log boilers with buffer tanks, hot water, heating circuits, solar, PV heating module, pellet store and more) **entirely locally** via the ETAtouch webservices built into the boiler. Read-only by default; switching has to be enabled explicitly.
 
-- Install via HACS, restart, then **Settings → Devices & services → Add integration → ETA Web-Services**. Enter the boiler's IP address (port 8080) and what your system has.
+- Install via the Marketplace (Home Assistant 2026.11 and newer) or HACS (older versions), restart, then **Settings → Devices & services → Add integration → ETA Web-Services**. Enter the boiler's IP address (port 8080) and what your system has.
 - Values are found by their names in the boiler's menu tree, not by fixed addresses. The search uses the German menu names. With another display language, enter your function block names as the display shows them.
 - What your system does not have gets no sensor. A value the search misses on an older or unusual system can be assigned by hand under **Configure → Assign missing values**.
 - Entity IDs are the same in every language (e.g. `sensor.eta_heizung_kesseltemperatur`), display names are translated.
@@ -57,9 +57,11 @@ Geprüft ist die Integration mit **Webservices 1.2** und an einer älteren Regel
 
 ## 🚀 Installation
 
-[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dorsch95&repository=ha-eta-webservices&category=integration)
+Seit Home Assistant 2026.11 heißt HACS **Marketplace** und ist in Home Assistant eingebaut. Ältere Versionen (ab 2025.8) nutzen weiter HACS. Der Knopf öffnet jeweils das Richtige:
 
-Oder von Hand: **HACS** öffnen, nach **ETA Web-Services** suchen, **Herunterladen**, Home Assistant neu starten.
+[![Im Marketplace oder in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dorsch95&repository=ha-eta-webservices&category=integration)
+
+Oder von Hand: **Marketplace** (ab 2026.11) oder **HACS** (ältere Versionen) öffnen, nach **ETA Web-Services** suchen, **Herunterladen**, Home Assistant neu starten.
 
 ## 🧭 Einrichtung
 
