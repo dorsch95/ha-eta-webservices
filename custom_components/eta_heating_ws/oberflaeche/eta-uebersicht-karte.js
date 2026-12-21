@@ -2392,7 +2392,9 @@ class EtaUebersichtKarte extends HTMLElement {
     };
 
     const kanten = [];
-    const kante = (von, nach, art, aktiv, aus, ein, weg = null) => kanten.push({ von, nach, art, aktiv, aus, ein, weg });
+    const kante = (von, nach, art, aktiv, aus, ein, weg = null, grad = null) => kanten.push({ von, nach, art, aktiv, aus, ein, weg, grad });
+    const celsius = (w) => (w && w.n !== null ? (/°F/.test(w.einheit) ? ((w.n - 32) * 5) / 9 : /°C/.test(w.einheit) ? w.n : null) : null);
+    const waerme = (teil) => celsius({ kessel: teil.temperatur, solar: teil.kollektor, puffer: teil.fuehler?.[0], brenner: teil.temperatur, fremdwaerme: teil.temperatur, fremderzeuger: teil.temperatur }[teil.art]);
     const mittlere = (teil) => ["brenner", "fremdwaerme", "fremderzeuger"].includes(teil.art);
     const einMitte = (teil, von) => {
       const reihe = anlage.teile.map((x, platz) => ({ x, platz })).filter(({ x }) => mittlere(x) && quelle(x) === von).sort((a, b) => anlage.gewaehlt(a.x) - anlage.gewaehlt(b.x) || a.platz - b.platz).map(({ x }) => x.id);
@@ -2407,13 +2409,13 @@ class EtaUebersichtKarte extends HTMLElement {
       const speicher = speicherZiel(teil);
       if (speicher) {
         const weg = { ueber: [teil.id, quelle(nachId[speicher])].filter(Boolean), bis: speicher };
-        for (const ziel of ladeziele(teil)) kante(teil.id, ziel, "heiss", teil.aktiv, AUS.solar, nachId[ziel].art === "warmwasser" ? EIN.solarspeicher : EIN.solarpuffer, weg);
+        for (const ziel of ladeziele(teil)) kante(teil.id, ziel, "heiss", teil.aktiv, AUS.solar, nachId[ziel].art === "warmwasser" ? EIN.solarspeicher : EIN.solarpuffer, weg, waerme(teil));
       } else if (erzeugt(teil)) {
-        kante(teil.id, von, teil.art === "pvm" ? "strom" : "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von));
+        kante(teil.id, von, teil.art === "pvm" ? "strom" : "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von), null, waerme(teil));
       } else if (nachId[von].art === "kessel" && teil.art === "puffer") {
-        kante(von, teil.id, "heiss", nachId[von].bild === "flamme", AUS.kessel, [0, 0.27]);
+        kante(von, teil.id, "heiss", nachId[von].bild === "flamme", AUS.kessel, [0, 0.27], null, waerme(nachId[von]));
       } else {
-        kante(von, teil.id, "heiss", aktiv(teil), AUS[nachId[von].art], eingang(teil));
+        kante(von, teil.id, "heiss", aktiv(teil), AUS[nachId[von].art], eingang(teil), null, teil.art === "heizkreis" ? celsius(teil.vorlauf) : waerme(nachId[von]));
       }
     }
     this._kanten = kanten;
@@ -2456,6 +2458,13 @@ class EtaUebersichtKarte extends HTMLElement {
    * Leitung in der Liste bei jedem neuen Messwert. Die Leitungen selbst
    * werden jedes Mal nachgemessen und nur neu gezeichnet, wenn sie
    * anders verlaufen.
+   *
+   * Eine Leitung, durch die Wärme fließt, hat die Farbe ihrer
+   * Temperatur - dieselbe Skala wie im Speicher, blau bei 20 °C, rot ab
+   * 80 °C: vom Kessel seine Temperatur, von Solar der Kollektor, vom
+   * Puffer der oberste Fühler, zum Heizkreis dessen Vorlauf. Auf 5 °C
+   * gerundet, damit sie nicht bei jedem Messwert neu gezeichnet wird und
+   * der Fluss nicht ruckt. Ohne Temperatur bleibt sie rot.
    */
   _leitungen(neuMessen) {
     const bild = this._wurzel.querySelector(".eta-bild");
@@ -2514,7 +2523,8 @@ class EtaUebersichtKarte extends HTMLElement {
       wege.push({ ...kante, d: pfad([p, [mitte, p[1]], [mitte, q[1]], q]) });
     }
     wege.sort((a, b) => a.aktiv - b.aktiv);
-    const rohre = wege.map((w) => `<path class="eta-rohr" data-art="${w.art}" ${w.aktiv ? "data-aktiv" : ""} d="${w.d}"/>`).join("") + wege.filter((w) => w.aktiv).map((w) => `<path class="eta-rohr-fluss" d="${w.d}"/>`).join("");
+    const gefaerbt = (w) => (w.aktiv && w.art === "heiss" && typeof w.grad === "number" ? `style="stroke:${farbe(Math.round(w.grad / 5) * 5)}"` : "");
+    const rohre = wege.map((w) => `<path class="eta-rohr" data-art="${w.art}" ${w.aktiv ? "data-aktiv" : ""} ${gefaerbt(w)} d="${w.d}"/>`).join("") + wege.filter((w) => w.aktiv).map((w) => `<path class="eta-rohr-fluss" d="${w.d}"/>`).join("");
     const groesse = `0 0 ${rahmen.width.toFixed(1)} ${rahmen.height.toFixed(1)}`;
     if (svg.getAttribute("viewBox") !== groesse) svg.setAttribute("viewBox", groesse);
     if (rohre === this._rohre && Boolean(svg.childNodes.length) === Boolean(rohre)) return;

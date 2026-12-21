@@ -414,7 +414,7 @@ Die Karte zeigt je nach Breite 2 (Handy), 3 (Tablet) oder 4 Spalten (ab 1040 px)
 | Ansicht | Zeigt |
 |---|---|
 | Kacheln | je Teil der Anlage eine Kachel mit Zeichnung, Werten und Tasten |
-| Anlagenbild | die Anlage als Schema: links die Erzeuger, dann Puffer und Verbraucher, dazwischen Leitungen |
+| Anlagenbild | die Anlage als Schema: links die Erzeuger, dann Puffer und Verbraucher, dazwischen Leitungen. Fließt Wärme, hat die Leitung die Farbe ihrer Temperatur - blau bei 20 °C, rot ab 80 °C, wie im Speicher |
 | Kompakt | das Wichtigste als Liste, für das Handy oder neben anderen Karten |
 
 - **Reihenfolge der Teile:** Teile auswählen und in die gewünschte Reihenfolge ziehen.
