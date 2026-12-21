@@ -34,6 +34,8 @@ const TEXTE = {
     feld_reihenfolge: "Reihenfolge der Teile",
     feld_eigene_im_bild: "Eigene Werte im Anlagenbild",
     hilfe_eigene_im_bild: "Über das Zahnrad an der Karte wählst du die Werte und je Wert, ob er immer dasteht oder erst beim Antippen. Im Anlagenbild ist wenig Platz: Ohne Auswahl hier erscheinen dort alle erst beim Antippen des Teils.",
+    feld_nur_ansehen: "Nur ansehen",
+    hilfe_nur_ansehen: "Blendet alle Knöpfe zum Stellen und Schalten aus - etwa für ein Tablet im Flur oder für Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf.",
     eigene_werte: "Eigene Werte",
     eigene_teil: "Teil der Anlage",
     eigene_dazu: "Wert hinzufügen",
@@ -198,6 +200,8 @@ const TEXTE = {
     feld_reihenfolge: "Order of the parts",
     feld_eigene_im_bild: "Own values in the system diagram",
     hilfe_eigene_im_bild: "With the cog on the card you choose the values and, for each one, whether it is always shown or only on tap. The system diagram is tight: without a choice here, all of them appear there only when the part is tapped.",
+    feld_nur_ansehen: "View only",
+    hilfe_nur_ansehen: "Hides all buttons for setting and switching - for a tablet in the hallway or for guests. The values stay, a tap still opens the history.",
     eigene_werte: "Own values",
     eigene_teil: "Part of the system",
     eigene_dazu: "Add a value",
@@ -1773,6 +1777,8 @@ class EtaUebersichtKarte extends HTMLElement {
    * Karte, siehe _eigeneFenster - dort auch je Wert, ob er immer
    * dasteht oder erst beim Antippen. Hier steht nur, ob das Anlagenbild
    * sich daran hält oder alle erst zeigt, wenn man das Teil antippt.
+   * "Nur ansehen" gilt dagegen nur für diese eine Karte, siehe
+   * _nurAnsehen.
    */
   static async getConfigForm() {
     const t = TEXTE[sprache(document.documentElement.lang)];
@@ -1792,6 +1798,7 @@ class EtaUebersichtKarte extends HTMLElement {
         ...(anlagen.length > 1 ? [auswahl("anlage", anlagen.map((a) => ({ value: a.eintrag, label: a.titel })))] : []),
         ...(teile.length > 1 ? [{ name: "reihenfolge", selector: { select: { multiple: true, reorder: true, options: teile } } }] : []),
         auswahl("eigene_im_bild", ["antippen", "immer"].map((wert) => ({ value: wert, label: t[`eigene_${wert}`] }))),
+        { name: "nur_ansehen", selector: { boolean: {} } },
       ],
       computeLabel: (feld) => t[`feld_${feld.name}`],
       computeHelper: (feld) => t[`hilfe_${feld.name}`],
@@ -1985,6 +1992,10 @@ class EtaUebersichtKarte extends HTMLElement {
     if (!this._struktur.entitaeten) return `<div class="eta"><div class="eta-meldung">${e(this._struktur.fehlt ? t.anlage_fehlt : t.keine_anlage)}</div></div>`;
     const fussboden = Array.isArray(this._konfig.fussboden) ? this._konfig.fussboden : [];
     const anlage = this._geordnet(anlageLesen(this._hass, this._struktur, t, fussboden));
+    if (this._nurAnsehen) {
+      anlage.schreiben = false;
+      for (const teil of anlage.teile) if (teil.art === "fremderzeuger") Object.assign(teil, { stellen: null, schalter: null });
+    }
     for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil, this._eigeneAntippen(teil.id));
     const inhalt = this._ansicht === "anlagenbild" ? this._bild(anlage) : this._ansicht === "kompakt" ? this._kompakt(anlage) : this._kacheln(anlage);
     return `<div class="eta" ${anlage.ruhe || anlage.getrennt ? "data-ruhe" : ""} ${anlage.getrennt ? "data-getrennt" : ""}>${DEFS}${inhalt}</div>`;
@@ -2029,14 +2040,26 @@ class EtaUebersichtKarte extends HTMLElement {
    * jede Karte dieser Anlage.
    */
   _einstellKnopf() {
-    if (!this._hass?.user?.is_admin || !this._struktur?.teile?.length) return "";
+    if (this._nurAnsehen || !this._hass?.user?.is_admin || !this._struktur?.teile?.length) return "";
     const name = this._t.eigene_werte;
     return `<button type="button" class="eta-rund eta-zeit" data-aktion="eigene-werte" title="${e(name)}" aria-label="${e(name)}">${ICON.zahnrad}</button>`;
   }
 
   /** Die Knöpfe am Namen eines Teils: die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
   _knoepfe(teil) {
+    if (this._nurAnsehen) return "";
     return this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
+  }
+
+  /**
+   * "Nur ansehen" in den Einstellungen der Karte: keine Knöpfe zum
+   * Stellen und Schalten, kein Zahnrad, keine Zeiten - für ein Tablet im
+   * Flur, für Eltern oder Gäste. Gilt nur für diese Karte; ändern kann
+   * es, wer Dashboards bearbeiten darf. Antippen zeigt weiter Verlauf
+   * und Werte, Aufklappen bleibt.
+   */
+  get _nurAnsehen() {
+    return this._konfig?.nur_ansehen === true;
   }
 
   /**
@@ -2984,6 +3007,7 @@ class EtaUebersichtKarte extends HTMLElement {
    */
   _aktion(knopf) {
     const aktion = knopf.dataset.aktion;
+    if (this._nurAnsehen && !["aufklappen", "dialog-zu"].includes(aktion)) return;
     if (["aufklappen", "entaschen", "plan", "ja", "nein"].includes(aktion)) this._ruhigBis = Date.now() + DOPPELTIPP;
     if (aktion === "zeiten") {
       this._zeitenOeffnen(knopf.dataset.teil);
