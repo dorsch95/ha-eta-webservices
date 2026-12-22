@@ -10,6 +10,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
@@ -88,7 +89,7 @@ from .coordinator import (
     ETADataUpdateCoordinator,
     puffer_fuehler_schluessel,
 )
-from .entitaets_ids import deutsche_namen
+from .entitaets_ids import feste_ids
 from .prognose_koordinator import ETAPrognoseKoordinator
 from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
@@ -166,7 +167,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     )
     coordinator.mit_prognose = config.get(CONF_PROGNOSE, DEFAULT_PROGNOSE)
     coordinator.mit_zeitraeumen = config.get(CONF_ZEITRAEUME, DEFAULT_ZEITRAEUME)
-    coordinator.deutsche_namen = await hass.async_add_executor_job(deutsche_namen)
+    coordinator.feste_ids = await hass.async_add_executor_job(feste_ids)
     await coordinator.async_discover(fub_name_overrides)
     await coordinator.async_config_entry_first_refresh()
 
@@ -207,6 +208,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
         )
 
     entry.runtime_data = coordinator
+    coordinator.geraet_id = (
+        dr.async_get(hass)
+        .async_get_or_create(config_entry_id=entry.entry_id, **coordinator.geraetedaten())
+        .id
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if coordinator.fremderzeuger is not None:
         coordinator.fremderzeuger.starten()

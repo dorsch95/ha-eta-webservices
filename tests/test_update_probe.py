@@ -35,6 +35,8 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .conftest import FIXTURES, FakeSession
 
+DOMAIN = "eta_heating_ws"
+
 WURZEL = Path(__file__).resolve().parents[1]
 INTEGRATION = WURZEL / "custom_components" / "eta_heating_ws"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
@@ -127,6 +129,7 @@ async def starten(ordner: Path, code: Path) -> HomeAssistant:
     _module_vergessen()
     hass = HomeAssistant(str(ordner))
     hass.config.skip_pip = True
+    hass.config.language = "de"
     loader.async_setup(hass)
     hass.config_entries = config_entries.ConfigEntries(hass, {})
     await bootstrap.async_load_base_functionality(hass)
@@ -260,6 +263,28 @@ async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung):
         ]
         assert not doppelt, f"kamen doppelt: {doppelt}"
         assert nachher["geraete"] == vorher["geraete"], "das Gerät ist dasselbe"
+
+        geraete = dr.async_get(hass)
+        (haupt,) = [
+            g for g in dr.async_entries_for_config_entry(geraete, neu.entry_id)
+            if (DOMAIN, neu.entry_id) in g.identifiers
+        ]
+        teile = {g.name: g for g in dr.async_entries_for_parent_device(geraete, haupt.id)}
+        assert {
+            "Kessel",
+            "Pufferspeicher",
+            "Frischwassermodul",
+            "Heizkreis 1",
+            "Pelletlager",
+            "Solar",
+            "Partikelabscheider",
+        } <= set(teile), f"Untergeräte: {sorted(teile)}"
+        register = er.async_get(hass)
+        vorlauf = register.async_get("sensor.eta_heizung_heizkreis_vorlauftemperatur")
+        assert vorlauf.device_id == teile["Heizkreis 1"].id
+        assert hass.states.get(vorlauf.entity_id).name == "Heizkreis 1 Vorlauftemperatur"
+        assert register.async_get("binary_sensor.eta_heizung_verbindung").device_id == haupt.id
+        assert register.async_get("sensor.eta_heizung_aussentemperatur").device_id == haupt.id
 
         assert nachher["daten"] == vorher["daten"]
         for schluessel, wert in vorher["optionen"].items():

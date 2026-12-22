@@ -24,6 +24,7 @@ from .api import ETAApiError
 from .const import BETRIEBSART_AUS, THERMOSTAT_SOLL_GRENZEN, raumfuehler_schluessel
 from .coordinator import AUS_BEGRIFFE, ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 from .switch import vorwegnahme_pruefen
 
 MODUS_ZU_BETRIEBSART = {
@@ -50,7 +51,8 @@ async def async_setup_entry(
         ETAThermostat(coordinator, heizkreis, definition, config.get(raumfuehler_schluessel(heizkreis)))
         for heizkreis, definition in coordinator.thermostat_defs.items()
     ]
-    ids_vorschlagen(coordinator.deutsche_namen, "climate", entities)
+    ids_vorschlagen(coordinator.feste_ids, "climate", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

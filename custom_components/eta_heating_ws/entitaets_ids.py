@@ -5,8 +5,15 @@ Namen. Bei englischer Spracheinstellung hieße die Kesseltemperatur
 sensor.eta_heizung_boiler_temperature statt
 sensor.eta_heizung_kesseltemperatur - und das README, die Blueprints und
 jede geteilte Automatisierung zeigten ins Leere. Deshalb schlägt die
-Integration immer die ID vor, die eine deutschsprachige Installation
-bekäme. Der angezeigte Name bleibt übersetzt.
+Integration für jede Entität eine feste ID vor. Der angezeigte Name
+bleibt übersetzt.
+
+Die IDs stehen in entitaets_ids.json, je Plattform und
+Übersetzungsschlüssel. Sie sind so gebildet, wie eine deutschsprachige
+Installation sie bis 0.32 aus den Namen bekam: "ETA Heizung" und der
+Name samt Teil der Anlage, etwa "Heizkreis 2 Vorlauftemperatur". Seit
+jedes Teil ein eigenes Untergerät ist, trägt der Name das Teil nicht
+mehr - die ID behält es. Eine neue Entität bekommt dort eine neue Zeile.
 
 Bereits eingerichtete Entitäten behalten ihre ID; der Vorschlag gilt nur
 beim ersten Anlegen.
@@ -17,43 +24,25 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from homeassistant.util import slugify
+IDS = Path(__file__).with_name("entitaets_ids.json")
 
-GERAETENAME = "ETA Heizung"
-"""Der Name des Geräts - Home Assistant stellt ihn jeder ID voran."""
-
-DEUTSCH = Path(__file__).parent / "translations" / "de.json"
-
-type Namen = dict[str, dict[str, str]]
-"""Deutscher Name je Plattform und Übersetzungsschlüssel."""
+type Ids = dict[str, dict[str, str]]
+"""Feste Entitäts-ID je Plattform und Übersetzungsschlüssel."""
 
 
-def deutsche_namen() -> Namen:
-    """Liest die deutschen Entitätsnamen. Dateizugriff - im Executor aufrufen."""
-    daten = json.loads(DEUTSCH.read_text(encoding="utf-8"))
-    return {
-        plattform: {
-            schluessel: eintrag["name"]
-            for schluessel, eintrag in eintraege.items()
-            if "name" in eintrag
-        }
-        for plattform, eintraege in daten["entity"].items()
-    }
+def feste_ids() -> Ids:
+    """Liest die festen Entitäts-IDs. Dateizugriff - im Executor aufrufen."""
+    return json.loads(IDS.read_text(encoding="utf-8"))
 
 
-def feste_entity_id(
-    namen: Namen, plattform: str, translation_key: str | None
-) -> str | None:
-    """Die ID, die eine deutschsprachige Installation für diese Entität bekäme."""
-    name = namen.get(plattform, {}).get(translation_key or "")
-    if name is None:
-        return None
-    return f"{plattform}.{slugify(f'{GERAETENAME} {name}')}"
+def feste_entity_id(ids: Ids, plattform: str, translation_key: str | None) -> str | None:
+    """Die feste ID dieser Entität, oder None, wenn sie keine hat."""
+    return ids.get(plattform, {}).get(translation_key or "")
 
 
-def ids_vorschlagen(namen: Namen, plattform: str, entitaeten) -> None:
+def ids_vorschlagen(ids: Ids, plattform: str, entitaeten) -> None:
     """Setzt bei jeder Entität die sprachunabhängige ID als Vorschlag."""
     for entitaet in entitaeten:
-        vorschlag = feste_entity_id(namen, plattform, entitaet.translation_key)
+        vorschlag = feste_entity_id(ids, plattform, entitaet.translation_key)
         if vorschlag:
             entitaet.entity_id = vorschlag

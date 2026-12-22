@@ -606,16 +606,47 @@ async def test_anlage_speichern_behaelt_zuordnungen_und_geleerte_auswahl(monkeyp
 
 
 async def test_namen_der_messwerte_kommen_aus_der_sprache_von_home_assistant(monkeypatch):
+    """Vor dem Namen steht das Gerät des Teils - "Flow temperature" gibt es an jedem Heizkreis."""
     from types import SimpleNamespace
 
+    gefragt = []
+
     async def texte(hass, sprache, kategorie, integrationen):
-        assert (sprache, kategorie, list(integrationen)) == ("en", "entity", ["eta_heating_ws"])
-        return {"component.eta_heating_ws.entity.sensor.kessel_druck.name": "Boiler pressure"}
+        gefragt.append((sprache, kategorie, list(integrationen)))
+        if kategorie == "device":
+            return {
+                "component.eta_heating_ws.device.kessel.name": "Boiler",
+                "component.eta_heating_ws.device.heizkreis.name": "Heating circuit {nummer}",
+                "component.eta_heating_ws.device.warmwasser.name": "Hot water",
+            }
+        return {
+            "component.eta_heating_ws.entity.sensor.kessel_druck.name": "Pressure",
+            "component.eta_heating_ws.entity.sensor.heizkreis_vorlauf.name": "Flow temperature",
+            "component.eta_heating_ws.entity.sensor.heizkreis2_vorlauf.name": "Flow temperature",
+            "component.eta_heating_ws.entity.sensor.fwm_zustand.name": "State",
+            "component.eta_heating_ws.entity.sensor.aussentemperatur.name": "Outside temperature",
+        }
 
     monkeypatch.setattr(modul, "async_get_translations", texte)
     hass = SimpleNamespace(config=SimpleNamespace(language="en"))
 
-    assert await modul._sensor_namen(hass, ["kessel_druck", "ruecklauf_temperatur"]) == {
-        "kessel_druck": "Boiler pressure",
+    assert await modul._sensor_namen(
+        hass,
+        [
+            "kessel_druck",
+            "ruecklauf_temperatur",
+            "heizkreis_vorlauf",
+            "heizkreis2_vorlauf",
+            "fwm_zustand",
+            "aussentemperatur",
+        ],
+    ) == {
+        "kessel_druck": "Boiler Pressure",
         "ruecklauf_temperatur": "Rücklauftemperatur",
+        "heizkreis_vorlauf": "Heating circuit 1 Flow temperature",
+        "heizkreis2_vorlauf": "Heating circuit 2 Flow temperature",
+        "fwm_zustand": "Hot water State",
+        "aussentemperatur": "Outside temperature",
     }
+    assert {kategorie for _, kategorie, _ in gefragt} == {"entity", "device"}
+    assert all(sprache == "en" for sprache, _, _ in gefragt)

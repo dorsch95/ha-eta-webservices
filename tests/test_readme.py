@@ -49,21 +49,12 @@ def test_jede_genannte_entitaet_kann_entstehen():
     Betrifft Tabellen und Fließtext - ein Tippfehler in einer Anleitung
     kostet den Nutzer genauso viel Zeit wie einer im Code.
     """
-    import json
     import re
 
-    from homeassistant.util import slugify
+    from eta_heating_ws.entitaets_ids import feste_ids
 
-    from .conftest import UEBERSETZUNGEN
-
-    entitaeten = json.loads(
-        (UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8")
-    )["entity"]
-    moeglich = {
-        f"{bereich}.{slugify('ETA Heizung ' + eintrag['name'])}"
-        for bereich, namen in entitaeten.items()
-        for eintrag in namen.values()
-    }
+    ids = feste_ids()
+    moeglich = {entity_id for eintraege in ids.values() for entity_id in eintraege.values()}
     genannt = set(
         re.findall(
             r"\b(?:binary_sensor|sensor|switch|select)\.eta_heizung_[a-z0-9_]+",
@@ -73,7 +64,7 @@ def test_jede_genannte_entitaet_kann_entstehen():
 
     genannt = {name for name in genannt if not name.endswith("_")}
     unbekannt = sorted(
-        genannt - (moeglich - nur_intern(entitaeten)) - ABSICHTLICHE_BEISPIELE
+        genannt - (moeglich - nur_intern(ids)) - ABSICHTLICHE_BEISPIELE
     )
     assert not unbekannt, f"README nennt Entitäten, die nicht entstehen: {unbekannt}"
 
@@ -164,7 +155,7 @@ def test_fub_standardnamen_stehen_in_der_tabelle():
         assert any(f"`{name}`" in text for name in namen), rolle
 
 
-def nur_intern(entitaeten: dict) -> set[str]:
+def nur_intern(ids: dict) -> set[str]:
     """Entitäten, die zwar einen Namen haben, aber nie entstehen.
 
     Die Ein/Aus-Tasten der Heizkreise werden gesucht und geprüft, weil die
@@ -172,12 +163,10 @@ def nur_intern(entitaeten: dict) -> set[str]:
     Entität ergeben sie nicht - deshalb darf das README sie auch nicht
     nennen.
     """
-    from homeassistant.util import slugify
-
     from eta_heating_ws.const import SWITCHES
 
     return {
-        f"switch.{slugify('ETA Heizung ' + entitaeten['switch'][info['translation_key']]['name'])}"
+        ids["switch"][info["translation_key"]]
         for info in SWITCHES.values()
         if info.get("nur_fuer_auswahl")
     }
@@ -187,20 +176,19 @@ def entitaetstabelle() -> list[str]:
     """Die Zeilen, die die Entitätsübersicht im README enthalten muss."""
     import json
 
-    from homeassistant.util import slugify
-
     from eta_heating_ws.const import SELECTS, SENSORS, SWITCHES
+    from eta_heating_ws.entitaets_ids import feste_ids
 
     from .conftest import UEBERSETZUNGEN
 
     namen = json.loads(
         (UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8")
     )["entity"]
+    ids = feste_ids()
 
     def zeile(bereich, key, einheit):
         name = namen[bereich][key]["name"]
-        eid = f"{bereich}.{slugify('ETA Heizung ' + name)}"
-        return f"| `{eid}` | {name} | {einheit} |"
+        return f"| `{ids[bereich][key]}` | {name} | {einheit} |"
 
     zeilen = [
         zeile(

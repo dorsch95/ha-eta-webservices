@@ -32,23 +32,21 @@ UEBERSETZUNGEN = (
 )
 
 
-def entity_name(entity, sprache: str = "de") -> str:
-    """Löst den Anzeigenamen einer Entität aus den Übersetzungen auf.
+def entity_name(entity) -> str:
+    """Ein eindeutiger Name je Sensor, unter dem die Tests ihn nachschlagen.
 
-    Home Assistant setzt den Namen zur Laufzeit aus translation_key und der
-    Sprachdatei zusammen. Die Tests laufen ohne laufende Instanz, bilden das
-    hier also nach - sonst ließe sich nicht prüfen, welche Entity-IDs bei
-    einer Installation tatsächlich entstehen. Ein frei gewählter Wert trägt
-    seinen Namen selbst, siehe weitere_werte.py.
+    Es ist der volle deutsche Name, wie er bis 0.32 hieß, etwa "Heizkreis 2
+    Vorlauftemperatur". Seither steht jedes Teil als eigenes Gerät da, und
+    der Name trägt das Teil nicht mehr - "Vorlauftemperatur" gäbe es dann
+    an jedem Heizkreis. Siehe fixtures/namen_bis_0_32.json. Ein frei
+    gewählter Wert trägt seinen Namen selbst, siehe weitere_werte.py.
     """
     import json
 
     if entity.translation_key is None:
         return entity._attr_name
-    daten = json.loads(
-        (UEBERSETZUNGEN / f"{sprache}.json").read_text(encoding="utf-8")
-    )
-    return daten["entity"]["sensor"][entity.translation_key]["name"]
+    namen = json.loads((FIXTURES / "namen_bis_0_32.json").read_text(encoding="utf-8"))
+    return namen["sensor"][entity.translation_key]
 
 
 def ohne_version(adresse: str) -> str:
@@ -778,6 +776,12 @@ def hass(menu_xml, tmp_path, monkeypatch) -> FakeHass:
     )
     monkeypatch.setattr(
         "eta_heating_ws.logbuch.er.async_get", lambda _hass: _hass.entity_registry
+    )
+    monkeypatch.setattr(
+        "eta_heating_ws.dr.async_get",
+        lambda _hass: SimpleNamespace(
+            async_get_or_create=lambda **daten: SimpleNamespace(id="hauptgeraet", **daten)
+        ),
     )
     monkeypatch.setattr(
         "eta_heating_ws.er.async_entries_for_config_entry",

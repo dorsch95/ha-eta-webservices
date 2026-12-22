@@ -32,6 +32,7 @@ from .const import (
 from . import logbuch
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 from .switch import vorwegnahme_pruefen
 
 GERAETEKLASSEN = {
@@ -73,7 +74,8 @@ async def async_setup_entry(
         entities.append(ETAPelletPreis(coordinator))
     if coordinator.fremderzeuger is not None and coordinator.fremderzeuger.fuehler:
         entities.append(ETAFremderzeugerSchwelle(coordinator))
-    ids_vorschlagen(coordinator.deutsche_namen, "number", entities)
+    ids_vorschlagen(coordinator.feste_ids, "number", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

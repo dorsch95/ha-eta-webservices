@@ -565,6 +565,59 @@
       }
     }
   },
+  "device": {
+    "kessel": {
+      "name": "Kessel"
+    },
+    "puffer": {
+      "name": "Pufferspeicher"
+    },
+    "puffer_nummer": {
+      "name": "Pufferspeicher {nummer}"
+    },
+    "frischwassermodul": {
+      "name": "Frischwassermodul"
+    },
+    "frischwassermodul_nummer": {
+      "name": "Frischwassermodul {nummer}"
+    },
+    "warmwasserspeicher": {
+      "name": "Warmwasserspeicher"
+    },
+    "warmwasserspeicher_nummer": {
+      "name": "Warmwasserspeicher {nummer}"
+    },
+    "heizkreis": {
+      "name": "Heizkreis {nummer}"
+    },
+    "lager": {
+      "name": "Pelletlager"
+    },
+    "solar": {
+      "name": "Solar"
+    },
+    "pvm": {
+      "name": "PV-Heizmodul"
+    },
+    "brenner": {
+      "name": "Brenner"
+    },
+    "fremdwaerme": {
+      "name": "Fremdwärme"
+    },
+    "fernleitung": {
+      "name": "Fernleitung"
+    },
+    "partikelabscheider": {
+      "name": "Partikelabscheider"
+    },
+    "warmwasser": {
+      "name": "Warmwasser"
+    },
+    "warmwasser_nummer": {
+      "name": "Warmwasser {nummer}"
+    }
+  },
   "entity": {
     "binary_sensor": {
       "verbindung": {
@@ -574,13 +627,13 @@
         "name": "Aschebox leeren"
       },
       "lager_niedrig": {
-        "name": "Pelletvorrat niedrig"
+        "name": "Vorrat niedrig"
       },
       "stoerung": {
         "name": "Störung"
       },
       "fremderzeuger_heizt": {
-        "name": "Fremderzeuger heizt"
+        "name": "Heizt"
       }
     },
     "button": {
@@ -588,21 +641,21 @@
         "name": "Aschebox-Plan abbrechen"
       },
       "kessel_entaschen": {
-        "name": "Kessel entaschen"
+        "name": "Entaschen"
       }
     },
     "climate": {
       "heizkreis2_thermostat": {
-        "name": "Heizkreis 2 Thermostat"
+        "name": "Thermostat"
       },
       "heizkreis3_thermostat": {
-        "name": "Heizkreis 3 Thermostat"
+        "name": "Thermostat"
       },
       "heizkreis4_thermostat": {
-        "name": "Heizkreis 4 Thermostat"
+        "name": "Thermostat"
       },
       "heizkreis_thermostat": {
-        "name": "Heizkreis 1 Thermostat"
+        "name": "Thermostat"
       }
     },
     "datetime": {
@@ -612,105 +665,105 @@
     },
     "number": {
       "lager_maximum_stellen": {
-        "name": "Lager Fassungsvermögen"
+        "name": "Fassungsvermögen"
       },
       "lager_vorrat_stellen": {
-        "name": "Lager Vorrat"
+        "name": "Vorrat"
       },
       "pellet_preis": {
         "name": "Pelletpreis"
       },
       "fremderzeuger_schwelle": {
-        "name": "Fremderzeuger Sperrtemperatur"
+        "name": "Sperrtemperatur"
       },
       "puffer_volumen_stellen": {
-        "name": "Puffervolumen"
+        "name": "Volumen"
       },
       "puffer2_volumen_stellen": {
-        "name": "Puffer 2 Volumen"
+        "name": "Volumen"
       },
       "puffer3_volumen_stellen": {
-        "name": "Puffer 3 Volumen"
+        "name": "Volumen"
       },
       "puffer4_volumen_stellen": {
-        "name": "Puffer 4 Volumen"
+        "name": "Volumen"
       },
       "puffer5_volumen_stellen": {
-        "name": "Puffer 5 Volumen"
+        "name": "Volumen"
       },
       "puffer6_volumen_stellen": {
-        "name": "Puffer 6 Volumen"
+        "name": "Volumen"
       },
       "puffer7_volumen_stellen": {
-        "name": "Puffer 7 Volumen"
+        "name": "Volumen"
       },
       "puffer8_volumen_stellen": {
-        "name": "Puffer 8 Volumen"
+        "name": "Volumen"
       },
       "heizkreis_kurve_minus10_stellen": {
-        "name": "Heizkreis Vorlauf bei minus 10 Grad"
+        "name": "Vorlauf bei minus 10 Grad"
       },
       "heizkreis_kurve_plus10_stellen": {
-        "name": "Heizkreis Vorlauf bei plus 10 Grad"
+        "name": "Vorlauf bei plus 10 Grad"
       },
       "heizkreis_heizgrenze_heizen_stellen": {
-        "name": "Heizkreis Heizgrenze Heizen"
+        "name": "Heizgrenze Heizen"
       },
       "heizkreis_heizgrenze_absenken_stellen": {
-        "name": "Heizkreis Heizgrenze Absenken"
+        "name": "Heizgrenze Absenken"
       },
       "heizkreis2_kurve_minus10_stellen": {
-        "name": "Heizkreis 2 Vorlauf bei minus 10 Grad"
+        "name": "Vorlauf bei minus 10 Grad"
       },
       "heizkreis2_kurve_plus10_stellen": {
-        "name": "Heizkreis 2 Vorlauf bei plus 10 Grad"
+        "name": "Vorlauf bei plus 10 Grad"
       },
       "heizkreis2_heizgrenze_heizen_stellen": {
-        "name": "Heizkreis 2 Heizgrenze Heizen"
+        "name": "Heizgrenze Heizen"
       },
       "heizkreis2_heizgrenze_absenken_stellen": {
-        "name": "Heizkreis 2 Heizgrenze Absenken"
+        "name": "Heizgrenze Absenken"
       },
       "heizkreis3_kurve_minus10_stellen": {
-        "name": "Heizkreis 3 Vorlauf bei minus 10 Grad"
+        "name": "Vorlauf bei minus 10 Grad"
       },
       "heizkreis3_kurve_plus10_stellen": {
-        "name": "Heizkreis 3 Vorlauf bei plus 10 Grad"
+        "name": "Vorlauf bei plus 10 Grad"
       },
       "heizkreis3_heizgrenze_heizen_stellen": {
-        "name": "Heizkreis 3 Heizgrenze Heizen"
+        "name": "Heizgrenze Heizen"
       },
       "heizkreis3_heizgrenze_absenken_stellen": {
-        "name": "Heizkreis 3 Heizgrenze Absenken"
+        "name": "Heizgrenze Absenken"
       },
       "heizkreis4_kurve_minus10_stellen": {
-        "name": "Heizkreis 4 Vorlauf bei minus 10 Grad"
+        "name": "Vorlauf bei minus 10 Grad"
       },
       "heizkreis4_kurve_plus10_stellen": {
-        "name": "Heizkreis 4 Vorlauf bei plus 10 Grad"
+        "name": "Vorlauf bei plus 10 Grad"
       },
       "heizkreis4_heizgrenze_heizen_stellen": {
-        "name": "Heizkreis 4 Heizgrenze Heizen"
+        "name": "Heizgrenze Heizen"
       },
       "heizkreis4_heizgrenze_absenken_stellen": {
-        "name": "Heizkreis 4 Heizgrenze Absenken"
+        "name": "Heizgrenze Absenken"
       },
       "heizkreis_vorlauf_absenkung_stellen": {
-        "name": "Heizkreis Vorlauf Absenkung"
+        "name": "Vorlauf Absenkung"
       },
       "heizkreis2_vorlauf_absenkung_stellen": {
-        "name": "Heizkreis 2 Vorlauf Absenkung"
+        "name": "Vorlauf Absenkung"
       },
       "heizkreis3_vorlauf_absenkung_stellen": {
-        "name": "Heizkreis 3 Vorlauf Absenkung"
+        "name": "Vorlauf Absenkung"
       },
       "heizkreis4_vorlauf_absenkung_stellen": {
-        "name": "Heizkreis 4 Vorlauf Absenkung"
+        "name": "Vorlauf Absenkung"
       }
     },
     "select": {
       "heizkreis_betriebsart": {
-        "name": "Heizkreis 1 Betriebsart",
+        "name": "Betriebsart",
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
@@ -719,7 +772,7 @@
         }
       },
       "heizkreis2_betriebsart": {
-        "name": "Heizkreis 2 Betriebsart",
+        "name": "Betriebsart",
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
@@ -728,7 +781,7 @@
         }
       },
       "heizkreis3_betriebsart": {
-        "name": "Heizkreis 3 Betriebsart",
+        "name": "Betriebsart",
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
@@ -737,7 +790,7 @@
         }
       },
       "heizkreis4_betriebsart": {
-        "name": "Heizkreis 4 Betriebsart",
+        "name": "Betriebsart",
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
@@ -746,7 +799,7 @@
         }
       },
       "partikelabscheider_bild": {
-        "name": "Partikelabscheider Bild",
+        "name": "Bild",
         "state": {
           "automatisch": "Automatisch (Hackgut lang, sonst kurz)",
           "kurz": "Kurze Elektrode (Pellets, Stückholz)",
@@ -754,7 +807,7 @@
         }
       },
       "brenner_bild": {
-        "name": "Brenner Bild",
+        "name": "Bild",
         "state": {
           "gas": "Gastherme",
           "oel": "Ölkessel",
@@ -763,7 +816,7 @@
         }
       },
       "fremdwaerme_bild": {
-        "name": "Fremdwärme Bild",
+        "name": "Bild",
         "state": {
           "gas": "Gastherme",
           "oel": "Ölkessel",
@@ -772,7 +825,7 @@
         }
       },
       "fremderzeuger_bild": {
-        "name": "Fremderzeuger Bild",
+        "name": "Bild",
         "state": {
           "gas": "Gastherme",
           "oel": "Ölkessel",
@@ -781,28 +834,28 @@
         }
       },
       "heizkreis_bild": {
-        "name": "Heizkreis 1 Bild",
+        "name": "Bild",
         "state": {
           "heizkoerper": "Heizkörper",
           "fussboden": "Fußbodenheizung"
         }
       },
       "heizkreis2_bild": {
-        "name": "Heizkreis 2 Bild",
+        "name": "Bild",
         "state": {
           "heizkoerper": "Heizkörper",
           "fussboden": "Fußbodenheizung"
         }
       },
       "heizkreis3_bild": {
-        "name": "Heizkreis 3 Bild",
+        "name": "Bild",
         "state": {
           "heizkoerper": "Heizkörper",
           "fussboden": "Fußbodenheizung"
         }
       },
       "heizkreis4_bild": {
-        "name": "Heizkreis 4 Bild",
+        "name": "Bild",
         "state": {
           "heizkoerper": "Heizkörper",
           "fussboden": "Fußbodenheizung"
@@ -839,197 +892,197 @@
         "name": "Außentemperatur"
       },
       "brenner_anforderung": {
-        "name": "Brenner Anforderung"
+        "name": "Anforderung"
       },
       "brenner_leistung_soll": {
-        "name": "Brenner Leistung Soll"
+        "name": "Leistung Soll"
       },
       "brenner_temperatur": {
-        "name": "Brenner Temperatur"
+        "name": "Temperatur"
       },
       "brenner_volllaststunden": {
-        "name": "Brenner Volllaststunden"
+        "name": "Volllaststunden"
       },
       "fremdwaerme_ladepumpe": {
-        "name": "Fremdwärme Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fremdwaerme_speicher": {
-        "name": "Fremdwärme Speichertemperatur"
+        "name": "Speichertemperatur"
       },
       "fremdwaerme_temperatur": {
-        "name": "Fremdwärme Temperatur"
+        "name": "Temperatur"
       },
       "fremdwaerme_zustand": {
-        "name": "Fremdwärme Zustand"
+        "name": "Zustand"
       },
       "entaschung_verbrauch": {
         "name": "Verbrauch seit Entaschung"
       },
       "fernleitung_pumpe": {
-        "name": "Fernleitung Pumpe"
+        "name": "Pumpe"
       },
       "fwm_warmwasser": {
-        "name": "FWM Warmwassertemperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm_warmwasser_unten": {
-        "name": "FWM Warmwassertemperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm_zirkulationspumpe": {
-        "name": "FWM Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm2_warmwasser": {
-        "name": "Warmwasser 2 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm2_warmwasser_unten": {
-        "name": "Warmwasser 2 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm2_zirkulationspumpe": {
-        "name": "Warmwasser 2 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm3_warmwasser": {
-        "name": "Warmwasser 3 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm3_warmwasser_unten": {
-        "name": "Warmwasser 3 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm3_zirkulationspumpe": {
-        "name": "Warmwasser 3 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm4_warmwasser": {
-        "name": "Warmwasser 4 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm4_warmwasser_unten": {
-        "name": "Warmwasser 4 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm4_zirkulationspumpe": {
-        "name": "Warmwasser 4 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm5_warmwasser": {
-        "name": "Warmwasser 5 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm5_warmwasser_unten": {
-        "name": "Warmwasser 5 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm5_zirkulationspumpe": {
-        "name": "Warmwasser 5 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm6_warmwasser": {
-        "name": "Warmwasser 6 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm6_warmwasser_unten": {
-        "name": "Warmwasser 6 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm6_zirkulationspumpe": {
-        "name": "Warmwasser 6 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm7_warmwasser": {
-        "name": "Warmwasser 7 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm7_warmwasser_unten": {
-        "name": "Warmwasser 7 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm7_zirkulationspumpe": {
-        "name": "Warmwasser 7 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "fwm8_warmwasser": {
-        "name": "Warmwasser 8 Temperatur"
+        "name": "Warmwassertemperatur"
       },
       "fwm8_warmwasser_unten": {
-        "name": "Warmwasser 8 Temperatur unten"
+        "name": "Warmwassertemperatur unten"
       },
       "fwm8_zirkulationspumpe": {
-        "name": "Warmwasser 8 Zirkulationspumpe"
+        "name": "Zirkulationspumpe"
       },
       "heizkreis2_anforderung": {
-        "name": "Heizkreis 2 Anforderung"
+        "name": "Anforderung"
       },
       "heizkreis2_raum": {
-        "name": "Heizkreis 2 Raumtemperatur"
+        "name": "Raumtemperatur"
       },
       "heizkreis2_vorlauf": {
-        "name": "Heizkreis 2 Vorlauftemperatur"
+        "name": "Vorlauftemperatur"
       },
       "heizkreis2_zeitprogramm": {
-        "name": "Heizkreis 2 Zeitprogramm",
+        "name": "Zeitprogramm",
         "state": {
           "heizzeit": "Tag",
           "absenkzeit": "Absenk"
         }
       },
       "heizkreis3_anforderung": {
-        "name": "Heizkreis 3 Anforderung"
+        "name": "Anforderung"
       },
       "heizkreis3_raum": {
-        "name": "Heizkreis 3 Raumtemperatur"
+        "name": "Raumtemperatur"
       },
       "heizkreis3_vorlauf": {
-        "name": "Heizkreis 3 Vorlauftemperatur"
+        "name": "Vorlauftemperatur"
       },
       "heizkreis3_zeitprogramm": {
-        "name": "Heizkreis 3 Zeitprogramm",
+        "name": "Zeitprogramm",
         "state": {
           "heizzeit": "Tag",
           "absenkzeit": "Absenk"
         }
       },
       "heizkreis4_anforderung": {
-        "name": "Heizkreis 4 Anforderung"
+        "name": "Anforderung"
       },
       "heizkreis4_raum": {
-        "name": "Heizkreis 4 Raumtemperatur"
+        "name": "Raumtemperatur"
       },
       "heizkreis4_vorlauf": {
-        "name": "Heizkreis 4 Vorlauftemperatur"
+        "name": "Vorlauftemperatur"
       },
       "heizkreis4_zeitprogramm": {
-        "name": "Heizkreis 4 Zeitprogramm",
+        "name": "Zeitprogramm",
         "state": {
           "heizzeit": "Tag",
           "absenkzeit": "Absenk"
         }
       },
       "heizkreis_anforderung": {
-        "name": "Heizkreis Anforderung"
+        "name": "Anforderung"
       },
       "heizkreis_raum": {
-        "name": "Heizkreis Raumtemperatur"
+        "name": "Raumtemperatur"
       },
       "heizkreis_vorlauf": {
-        "name": "Heizkreis Vorlauftemperatur"
+        "name": "Vorlauftemperatur"
       },
       "heizkreis_zeitprogramm": {
-        "name": "Heizkreis Zeitprogramm",
+        "name": "Zeitprogramm",
         "state": {
           "heizzeit": "Tag",
           "absenkzeit": "Absenk"
         }
       },
       "kessel_druck": {
-        "name": "Kesseldruck"
+        "name": "Druck"
       },
       "kessel_soll": {
-        "name": "Kessel Solltemperatur"
+        "name": "Solltemperatur"
       },
       "kessel_temperatur": {
-        "name": "Kesseltemperatur"
+        "name": "Temperatur"
       },
       "kessel_zustand": {
-        "name": "Kessel Zustand"
+        "name": "Zustand"
       },
       "kessel_volllaststunden": {
-        "name": "Kessel Volllaststunden"
+        "name": "Volllaststunden"
       },
       "kessel_waermeleistung": {
-        "name": "Kessel Wärmeleistung"
+        "name": "Wärmeleistung"
       },
       "kessel_waermemenge": {
-        "name": "Kessel Wärmemenge"
+        "name": "Wärmemenge"
       },
       "kessel_ertrag_heute": {
-        "name": "Kessel Ertrag heute"
+        "name": "Ertrag heute"
       },
       "kessel_strom": {
-        "name": "Kessel Stromverbrauch"
+        "name": "Stromverbrauch"
       },
       "umfeld_strom": {
         "name": "Heizungsumfeld Stromverbrauch"
@@ -1128,28 +1181,28 @@
         "name": "Komponente TWIN"
       },
       "lager_bestellen_bis": {
-        "name": "Lager bestellen bis"
+        "name": "Bestellen bis"
       },
       "lager_fuellstand": {
-        "name": "Lager Füllstand"
+        "name": "Füllstand"
       },
       "lager_maximum": {
-        "name": "Lager Fassungsvermögen"
+        "name": "Fassungsvermögen"
       },
       "lager_reicht_bis": {
-        "name": "Lager reicht bis"
+        "name": "Reicht bis"
       },
       "lager_reichweite": {
-        "name": "Lager Reichweite"
+        "name": "Reichweite"
       },
       "lager_vorrat": {
-        "name": "Lager Vorrat"
+        "name": "Vorrat"
       },
       "lager_warngrenze": {
-        "name": "Lager Warngrenze"
+        "name": "Warngrenze"
       },
       "lager_zustand": {
-        "name": "Lager Austragung"
+        "name": "Austragung"
       },
       "pellet_energie_gesamt": {
         "name": "Pellet Energieverbrauch gesamt"
@@ -1188,382 +1241,382 @@
         "name": "Pelletverbrauch diese Woche"
       },
       "puffer2_fuehler_1": {
-        "name": "Puffer 2 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer2_fuehler_2": {
-        "name": "Puffer 2 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer2_fuehler_3": {
-        "name": "Puffer 2 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer2_fuehler_4": {
-        "name": "Puffer 2 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer2_fuehler_5": {
-        "name": "Puffer 2 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer2_fuehler_6": {
-        "name": "Puffer 2 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer2_fuehler_7": {
-        "name": "Puffer 2 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer2_fuehler_8": {
-        "name": "Puffer 2 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer2_fuehler_9": {
-        "name": "Puffer 2 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer2_ladepumpe": {
-        "name": "Puffer 2 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer2_ladezustand": {
-        "name": "Puffer 2 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer2_zustand": {
-        "name": "Puffer 2 Zustand"
+        "name": "Zustand"
       },
       "puffer3_fuehler_1": {
-        "name": "Puffer 3 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer3_fuehler_2": {
-        "name": "Puffer 3 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer3_fuehler_3": {
-        "name": "Puffer 3 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer3_fuehler_4": {
-        "name": "Puffer 3 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer3_fuehler_5": {
-        "name": "Puffer 3 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer3_fuehler_6": {
-        "name": "Puffer 3 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer3_fuehler_7": {
-        "name": "Puffer 3 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer3_fuehler_8": {
-        "name": "Puffer 3 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer3_fuehler_9": {
-        "name": "Puffer 3 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer3_ladepumpe": {
-        "name": "Puffer 3 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer3_ladezustand": {
-        "name": "Puffer 3 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer3_zustand": {
-        "name": "Puffer 3 Zustand"
+        "name": "Zustand"
       },
       "puffer4_zustand": {
-        "name": "Puffer 4 Zustand"
+        "name": "Zustand"
       },
       "puffer4_ladezustand": {
-        "name": "Puffer 4 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer4_ladepumpe": {
-        "name": "Puffer 4 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer4_fuehler_1": {
-        "name": "Puffer 4 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer4_fuehler_2": {
-        "name": "Puffer 4 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer4_fuehler_3": {
-        "name": "Puffer 4 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer4_fuehler_4": {
-        "name": "Puffer 4 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer4_fuehler_5": {
-        "name": "Puffer 4 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer4_fuehler_6": {
-        "name": "Puffer 4 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer4_fuehler_7": {
-        "name": "Puffer 4 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer4_fuehler_8": {
-        "name": "Puffer 4 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer4_fuehler_9": {
-        "name": "Puffer 4 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer5_zustand": {
-        "name": "Puffer 5 Zustand"
+        "name": "Zustand"
       },
       "puffer5_ladezustand": {
-        "name": "Puffer 5 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer5_ladepumpe": {
-        "name": "Puffer 5 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer5_fuehler_1": {
-        "name": "Puffer 5 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer5_fuehler_2": {
-        "name": "Puffer 5 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer5_fuehler_3": {
-        "name": "Puffer 5 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer5_fuehler_4": {
-        "name": "Puffer 5 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer5_fuehler_5": {
-        "name": "Puffer 5 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer5_fuehler_6": {
-        "name": "Puffer 5 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer5_fuehler_7": {
-        "name": "Puffer 5 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer5_fuehler_8": {
-        "name": "Puffer 5 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer5_fuehler_9": {
-        "name": "Puffer 5 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer6_zustand": {
-        "name": "Puffer 6 Zustand"
+        "name": "Zustand"
       },
       "puffer6_ladezustand": {
-        "name": "Puffer 6 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer6_ladepumpe": {
-        "name": "Puffer 6 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer6_fuehler_1": {
-        "name": "Puffer 6 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer6_fuehler_2": {
-        "name": "Puffer 6 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer6_fuehler_3": {
-        "name": "Puffer 6 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer6_fuehler_4": {
-        "name": "Puffer 6 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer6_fuehler_5": {
-        "name": "Puffer 6 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer6_fuehler_6": {
-        "name": "Puffer 6 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer6_fuehler_7": {
-        "name": "Puffer 6 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer6_fuehler_8": {
-        "name": "Puffer 6 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer6_fuehler_9": {
-        "name": "Puffer 6 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer7_zustand": {
-        "name": "Puffer 7 Zustand"
+        "name": "Zustand"
       },
       "puffer7_ladezustand": {
-        "name": "Puffer 7 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer7_ladepumpe": {
-        "name": "Puffer 7 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer7_fuehler_1": {
-        "name": "Puffer 7 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer7_fuehler_2": {
-        "name": "Puffer 7 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer7_fuehler_3": {
-        "name": "Puffer 7 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer7_fuehler_4": {
-        "name": "Puffer 7 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer7_fuehler_5": {
-        "name": "Puffer 7 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer7_fuehler_6": {
-        "name": "Puffer 7 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer7_fuehler_7": {
-        "name": "Puffer 7 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer7_fuehler_8": {
-        "name": "Puffer 7 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer7_fuehler_9": {
-        "name": "Puffer 7 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer8_zustand": {
-        "name": "Puffer 8 Zustand"
+        "name": "Zustand"
       },
       "puffer8_ladezustand": {
-        "name": "Puffer 8 Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer8_ladepumpe": {
-        "name": "Puffer 8 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer8_fuehler_1": {
-        "name": "Puffer 8 Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer8_fuehler_2": {
-        "name": "Puffer 8 Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer8_fuehler_3": {
-        "name": "Puffer 8 Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer8_fuehler_4": {
-        "name": "Puffer 8 Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer8_fuehler_5": {
-        "name": "Puffer 8 Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer8_fuehler_6": {
-        "name": "Puffer 8 Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer8_fuehler_7": {
-        "name": "Puffer 8 Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer8_fuehler_8": {
-        "name": "Puffer 8 Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer8_fuehler_9": {
-        "name": "Puffer 8 Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer_fuehler_1": {
-        "name": "Puffer Fühler 1"
+        "name": "Fühler 1"
       },
       "puffer_fuehler_2": {
-        "name": "Puffer Fühler 2"
+        "name": "Fühler 2"
       },
       "puffer_fuehler_3": {
-        "name": "Puffer Fühler 3"
+        "name": "Fühler 3"
       },
       "puffer_fuehler_4": {
-        "name": "Puffer Fühler 4"
+        "name": "Fühler 4"
       },
       "puffer_fuehler_5": {
-        "name": "Puffer Fühler 5"
+        "name": "Fühler 5"
       },
       "puffer_fuehler_6": {
-        "name": "Puffer Fühler 6"
+        "name": "Fühler 6"
       },
       "puffer_fuehler_7": {
-        "name": "Puffer Fühler 7"
+        "name": "Fühler 7"
       },
       "puffer_fuehler_8": {
-        "name": "Puffer Fühler 8"
+        "name": "Fühler 8"
       },
       "puffer_fuehler_9": {
-        "name": "Puffer Fühler 9"
+        "name": "Fühler 9"
       },
       "puffer_ladepumpe": {
-        "name": "Puffer Ladepumpe"
+        "name": "Ladepumpe"
       },
       "puffer_ladezustand": {
-        "name": "Puffer Ladezustand"
+        "name": "Ladezustand"
       },
       "puffer_zustand": {
-        "name": "Puffer Zustand"
+        "name": "Zustand"
       },
       "pvm_ertrag_gestern": {
-        "name": "PV-Heizmodul Ertrag gestern"
+        "name": "Ertrag gestern"
       },
       "partikelabscheider_spannung": {
-        "name": "Partikelabscheider Hochspannung"
+        "name": "Hochspannung"
       },
       "partikelabscheider_strom": {
-        "name": "Partikelabscheider Strom"
+        "name": "Strom"
       },
       "partikelabscheider_leistung": {
-        "name": "Partikelabscheider Leistung"
+        "name": "Leistung"
       },
       "partikelabscheider_2_spannung": {
-        "name": "Partikelabscheider Netzteil 2 Hochspannung"
+        "name": "Netzteil 2 Hochspannung"
       },
       "partikelabscheider_2_strom": {
-        "name": "Partikelabscheider Netzteil 2 Strom"
+        "name": "Netzteil 2 Strom"
       },
       "partikelabscheider_2_leistung": {
-        "name": "Partikelabscheider Netzteil 2 Leistung"
+        "name": "Netzteil 2 Leistung"
       },
       "partikelabscheider_3_spannung": {
-        "name": "Partikelabscheider Netzteil 3 Hochspannung"
+        "name": "Netzteil 3 Hochspannung"
       },
       "partikelabscheider_3_strom": {
-        "name": "Partikelabscheider Netzteil 3 Strom"
+        "name": "Netzteil 3 Strom"
       },
       "partikelabscheider_3_leistung": {
-        "name": "Partikelabscheider Netzteil 3 Leistung"
+        "name": "Netzteil 3 Leistung"
       },
       "partikelabscheider_4_spannung": {
-        "name": "Partikelabscheider Netzteil 4 Hochspannung"
+        "name": "Netzteil 4 Hochspannung"
       },
       "partikelabscheider_4_strom": {
-        "name": "Partikelabscheider Netzteil 4 Strom"
+        "name": "Netzteil 4 Strom"
       },
       "partikelabscheider_4_leistung": {
-        "name": "Partikelabscheider Netzteil 4 Leistung"
+        "name": "Netzteil 4 Leistung"
       },
       "partikelabscheider_5_spannung": {
-        "name": "Partikelabscheider Netzteil 5 Hochspannung"
+        "name": "Netzteil 5 Hochspannung"
       },
       "partikelabscheider_5_strom": {
-        "name": "Partikelabscheider Netzteil 5 Strom"
+        "name": "Netzteil 5 Strom"
       },
       "partikelabscheider_5_leistung": {
-        "name": "Partikelabscheider Netzteil 5 Leistung"
+        "name": "Netzteil 5 Leistung"
       },
       "partikelabscheider_6_spannung": {
-        "name": "Partikelabscheider Netzteil 6 Hochspannung"
+        "name": "Netzteil 6 Hochspannung"
       },
       "partikelabscheider_6_strom": {
-        "name": "Partikelabscheider Netzteil 6 Strom"
+        "name": "Netzteil 6 Strom"
       },
       "partikelabscheider_6_leistung": {
-        "name": "Partikelabscheider Netzteil 6 Leistung"
+        "name": "Netzteil 6 Leistung"
       },
       "partikelabscheider_rechts_spannung": {
-        "name": "Partikelabscheider Netzteil rechts Hochspannung"
+        "name": "Netzteil rechts Hochspannung"
       },
       "partikelabscheider_rechts_strom": {
-        "name": "Partikelabscheider Netzteil rechts Strom"
+        "name": "Netzteil rechts Strom"
       },
       "partikelabscheider_rechts_leistung": {
-        "name": "Partikelabscheider Netzteil rechts Leistung"
+        "name": "Netzteil rechts Leistung"
       },
       "brennwert_zustand": {
         "name": "Brennwert-Wärmetauscher Zustand"
       },
       "pvm_ertrag_heute": {
-        "name": "PV-Heizmodul Ertrag heute"
+        "name": "Ertrag heute"
       },
       "pvm_gesamtenergie": {
-        "name": "PV-Heizmodul Gesamtenergie"
+        "name": "Gesamtenergie"
       },
       "pvm_heizstab": {
-        "name": "PV-Heizmodul Heizstab"
+        "name": "Heizstab"
       },
       "pvm_temperatur_mitte": {
-        "name": "PV-Heizmodul Temperatur Mitte"
+        "name": "Temperatur Mitte"
       },
       "pvm_temperatur_oben": {
-        "name": "PV-Heizmodul Temperatur oben"
+        "name": "Temperatur oben"
       },
       "pvm_temperatur_unten": {
-        "name": "PV-Heizmodul Temperatur unten"
+        "name": "Temperatur unten"
       },
       "pvm_zustand": {
-        "name": "PV-Heizmodul Zustand"
+        "name": "Zustand"
       },
       "restsauerstoff": {
         "name": "Restsauerstoff"
@@ -1572,193 +1625,193 @@
         "name": "Rücklauftemperatur"
       },
       "solar_ertrag_gestern": {
-        "name": "Solar Ertrag gestern"
+        "name": "Ertrag gestern"
       },
       "solar_ertrag_heute": {
-        "name": "Solar Ertrag heute"
+        "name": "Ertrag heute"
       },
       "solar_kollektor": {
-        "name": "Solar Kollektortemperatur"
+        "name": "Kollektortemperatur"
       },
       "solar_leistung": {
-        "name": "Solar Leistung"
+        "name": "Leistung"
       },
       "solar_pumpe": {
-        "name": "Solar Kollektorpumpe"
+        "name": "Kollektorpumpe"
       },
       "solar_waermemenge": {
-        "name": "Solar Wärmemenge"
+        "name": "Wärmemenge"
       },
       "solar_zustand": {
-        "name": "Solar Zustand"
+        "name": "Zustand"
       },
       "puffer_warmwasser": {
-        "name": "Puffer Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer_warmwasser_zustand": {
-        "name": "Puffer Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm_zustand": {
-        "name": "FWM Zustand"
+        "name": "Zustand"
       },
       "fwm_ladepumpe": {
-        "name": "FWM Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm_pufferpumpe": {
-        "name": "FWM Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm_durchfluss": {
-        "name": "FWM Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm_pufferpumpe_drehzahl": {
-        "name": "FWM Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer2_warmwasser": {
-        "name": "Puffer 2 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer2_warmwasser_zustand": {
-        "name": "Puffer 2 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm2_zustand": {
-        "name": "Warmwasser 2 Zustand"
+        "name": "Zustand"
       },
       "fwm2_ladepumpe": {
-        "name": "Warmwasser 2 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm2_pufferpumpe": {
-        "name": "Warmwasser 2 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm2_durchfluss": {
-        "name": "Warmwasser 2 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm2_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 2 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer3_warmwasser": {
-        "name": "Puffer 3 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer3_warmwasser_zustand": {
-        "name": "Puffer 3 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm3_zustand": {
-        "name": "Warmwasser 3 Zustand"
+        "name": "Zustand"
       },
       "fwm3_ladepumpe": {
-        "name": "Warmwasser 3 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm3_pufferpumpe": {
-        "name": "Warmwasser 3 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm3_durchfluss": {
-        "name": "Warmwasser 3 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm3_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 3 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer4_warmwasser": {
-        "name": "Puffer 4 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer4_warmwasser_zustand": {
-        "name": "Puffer 4 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm4_zustand": {
-        "name": "Warmwasser 4 Zustand"
+        "name": "Zustand"
       },
       "fwm4_ladepumpe": {
-        "name": "Warmwasser 4 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm4_pufferpumpe": {
-        "name": "Warmwasser 4 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm4_durchfluss": {
-        "name": "Warmwasser 4 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm4_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 4 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer5_warmwasser": {
-        "name": "Puffer 5 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer5_warmwasser_zustand": {
-        "name": "Puffer 5 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm5_zustand": {
-        "name": "Warmwasser 5 Zustand"
+        "name": "Zustand"
       },
       "fwm5_ladepumpe": {
-        "name": "Warmwasser 5 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm5_pufferpumpe": {
-        "name": "Warmwasser 5 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm5_durchfluss": {
-        "name": "Warmwasser 5 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm5_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 5 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer6_warmwasser": {
-        "name": "Puffer 6 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer6_warmwasser_zustand": {
-        "name": "Puffer 6 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm6_zustand": {
-        "name": "Warmwasser 6 Zustand"
+        "name": "Zustand"
       },
       "fwm6_ladepumpe": {
-        "name": "Warmwasser 6 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm6_pufferpumpe": {
-        "name": "Warmwasser 6 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm6_durchfluss": {
-        "name": "Warmwasser 6 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm6_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 6 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer7_warmwasser": {
-        "name": "Puffer 7 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer7_warmwasser_zustand": {
-        "name": "Puffer 7 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm7_zustand": {
-        "name": "Warmwasser 7 Zustand"
+        "name": "Zustand"
       },
       "fwm7_ladepumpe": {
-        "name": "Warmwasser 7 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm7_pufferpumpe": {
-        "name": "Warmwasser 7 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm7_durchfluss": {
-        "name": "Warmwasser 7 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm7_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 7 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       },
       "puffer8_warmwasser": {
-        "name": "Puffer 8 Warmwasser"
+        "name": "Warmwasser"
       },
       "puffer8_warmwasser_zustand": {
-        "name": "Puffer 8 Warmwasser Zustand"
+        "name": "Warmwasser Zustand"
       },
       "fwm8_zustand": {
-        "name": "Warmwasser 8 Zustand"
+        "name": "Zustand"
       },
       "fwm8_ladepumpe": {
-        "name": "Warmwasser 8 Ladepumpe"
+        "name": "Ladepumpe"
       },
       "fwm8_pufferpumpe": {
-        "name": "Warmwasser 8 Pufferpumpe"
+        "name": "Pufferpumpe"
       },
       "fwm8_durchfluss": {
-        "name": "Warmwasser 8 Durchfluss"
+        "name": "Durchfluss"
       },
       "fwm8_pufferpumpe_drehzahl": {
-        "name": "Warmwasser 8 Pufferpumpe Drehzahl"
+        "name": "Pufferpumpe Drehzahl"
       }
     },
     "switch": {
@@ -1766,25 +1819,25 @@
         "name": "Animationen"
       },
       "heizkreis2_schalter": {
-        "name": "Heizkreis 2"
+        "name": "Ein/Aus"
       },
       "heizkreis3_schalter": {
-        "name": "Heizkreis 3"
+        "name": "Ein/Aus"
       },
       "heizkreis4_schalter": {
-        "name": "Heizkreis 4"
+        "name": "Ein/Aus"
       },
       "heizkreis_schalter": {
-        "name": "Heizkreis 1"
+        "name": "Ein/Aus"
       },
       "kessel_schalter": {
-        "name": "Kessel"
+        "name": "Ein/Aus"
       },
       "kessel_sperre": {
-        "name": "Kessel sperren"
+        "name": "Sperren"
       },
       "fremderzeuger_schalter": {
-        "name": "Fremderzeuger"
+        "name": "Ein/Aus"
       }
     }
   },

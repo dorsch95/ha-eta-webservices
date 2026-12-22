@@ -528,7 +528,8 @@ async def test_prognose_mit_lager(hass, entry, monkeypatch):
     assert reicht.device_class == "date"
     assert reichweite.native_unit_of_measurement == "d"
     assert reicht.unique_id == f"eta_static_{entry.entry_id}_lager_reicht_bis"
-    assert reicht.device_info == coordinator.device_info
+    assert reicht.device_info == coordinator.geraet("lager"), "am Gerät des Pelletlagers"
+    assert by_name["Pelletprognose Status"].device_info == coordinator.device_info
 
     ergebnis = p.Ergebnis(
         status="bereit",

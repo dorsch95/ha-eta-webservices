@@ -17,6 +17,7 @@ from .api import ETAApiError
 from .const import BETRIEBSART_AUS, BILD_AUSWAHLEN, ERZEUGER_BILDER
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 from .switch import vorwegnahme_pruefen
 
 
@@ -37,7 +38,8 @@ async def async_setup_entry(
         for key, definition in BILD_AUSWAHLEN.items()
         if definition["component"] in coordinator.components
     )
-    ids_vorschlagen(coordinator.deutsche_namen, "select", entities)
+    ids_vorschlagen(coordinator.feste_ids, "select", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

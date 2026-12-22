@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .const import ASCHEBOX_PHASEN, PARTIKEL_BEIWERTE
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator, puffer_fuehler_schluessel
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 from . import prognose
 from . import weitere_werte as weitere
 from .prognose_koordinator import ETAPrognoseKoordinator
@@ -77,7 +78,8 @@ async def async_setup_entry(
         ETAComponentMarkerSensor(coordinator, key) for key in coordinator.components
     )
 
-    ids_vorschlagen(coordinator.deutsche_namen, "sensor", entities)
+    ids_vorschlagen(coordinator.feste_ids, "sensor", entities)
+    geraete_zuordnen(coordinator, entities)
     entities.extend(
         ETAWeitererWert(coordinator, key, eintrag)
         for key, eintrag in coordinator.weitere_werte.items()

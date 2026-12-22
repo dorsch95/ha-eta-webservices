@@ -565,6 +565,59 @@
       }
     }
   },
+  "device": {
+    "kessel": {
+      "name": "Boiler"
+    },
+    "puffer": {
+      "name": "Buffer tank"
+    },
+    "puffer_nummer": {
+      "name": "Buffer tank {nummer}"
+    },
+    "frischwassermodul": {
+      "name": "Fresh water module"
+    },
+    "frischwassermodul_nummer": {
+      "name": "Fresh water module {nummer}"
+    },
+    "warmwasserspeicher": {
+      "name": "Hot water tank"
+    },
+    "warmwasserspeicher_nummer": {
+      "name": "Hot water tank {nummer}"
+    },
+    "heizkreis": {
+      "name": "Heating circuit {nummer}"
+    },
+    "lager": {
+      "name": "Pellet store"
+    },
+    "solar": {
+      "name": "Solar"
+    },
+    "pvm": {
+      "name": "PV heating module"
+    },
+    "brenner": {
+      "name": "Burner"
+    },
+    "fremdwaerme": {
+      "name": "External heat"
+    },
+    "fernleitung": {
+      "name": "Transfer line"
+    },
+    "partikelabscheider": {
+      "name": "Particle separator"
+    },
+    "warmwasser": {
+      "name": "Hot water"
+    },
+    "warmwasser_nummer": {
+      "name": "Hot water {nummer}"
+    }
+  },
   "entity": {
     "binary_sensor": {
       "verbindung": {
@@ -574,13 +627,13 @@
         "name": "Empty ash box"
       },
       "lager_niedrig": {
-        "name": "Pellet level low"
+        "name": "Level low"
       },
       "stoerung": {
         "name": "Fault"
       },
       "fremderzeuger_heizt": {
-        "name": "Stand-alone heat source heating"
+        "name": "Heating"
       }
     },
     "button": {
@@ -588,21 +641,21 @@
         "name": "Cancel ash box plan"
       },
       "kessel_entaschen": {
-        "name": "Boiler de-ashing"
+        "name": "De-ashing"
       }
     },
     "climate": {
       "heizkreis2_thermostat": {
-        "name": "Heating circuit 2 thermostat"
+        "name": "Thermostat"
       },
       "heizkreis3_thermostat": {
-        "name": "Heating circuit 3 thermostat"
+        "name": "Thermostat"
       },
       "heizkreis4_thermostat": {
-        "name": "Heating circuit 4 thermostat"
+        "name": "Thermostat"
       },
       "heizkreis_thermostat": {
-        "name": "Heating circuit 1 thermostat"
+        "name": "Thermostat"
       }
     },
     "datetime": {
@@ -612,105 +665,105 @@
     },
     "number": {
       "lager_maximum_stellen": {
-        "name": "Store capacity"
+        "name": "Capacity"
       },
       "lager_vorrat_stellen": {
-        "name": "Store level"
+        "name": "Level"
       },
       "pellet_preis": {
         "name": "Pellet price"
       },
       "fremderzeuger_schwelle": {
-        "name": "Stand-alone heat source lock temperature"
+        "name": "Lock temperature"
       },
       "puffer_volumen_stellen": {
-        "name": "Buffer tank volume"
+        "name": "Volume"
       },
       "puffer2_volumen_stellen": {
-        "name": "Buffer tank 2 volume"
+        "name": "Volume"
       },
       "puffer3_volumen_stellen": {
-        "name": "Buffer tank 3 volume"
+        "name": "Volume"
       },
       "puffer4_volumen_stellen": {
-        "name": "Buffer tank 4 volume"
+        "name": "Volume"
       },
       "puffer5_volumen_stellen": {
-        "name": "Buffer tank 5 volume"
+        "name": "Volume"
       },
       "puffer6_volumen_stellen": {
-        "name": "Buffer tank 6 volume"
+        "name": "Volume"
       },
       "puffer7_volumen_stellen": {
-        "name": "Buffer tank 7 volume"
+        "name": "Volume"
       },
       "puffer8_volumen_stellen": {
-        "name": "Buffer tank 8 volume"
+        "name": "Volume"
       },
       "heizkreis_kurve_minus10_stellen": {
-        "name": "Heating circuit flow at minus 10 degrees"
+        "name": "Flow at minus 10 degrees"
       },
       "heizkreis_kurve_plus10_stellen": {
-        "name": "Heating circuit flow at plus 10 degrees"
+        "name": "Flow at plus 10 degrees"
       },
       "heizkreis_heizgrenze_heizen_stellen": {
-        "name": "Heating circuit heating limit comfort"
+        "name": "Heating limit comfort"
       },
       "heizkreis_heizgrenze_absenken_stellen": {
-        "name": "Heating circuit heating limit setback"
+        "name": "Heating limit setback"
       },
       "heizkreis2_kurve_minus10_stellen": {
-        "name": "Heating circuit 2 flow at minus 10 degrees"
+        "name": "Flow at minus 10 degrees"
       },
       "heizkreis2_kurve_plus10_stellen": {
-        "name": "Heating circuit 2 flow at plus 10 degrees"
+        "name": "Flow at plus 10 degrees"
       },
       "heizkreis2_heizgrenze_heizen_stellen": {
-        "name": "Heating circuit 2 heating limit comfort"
+        "name": "Heating limit comfort"
       },
       "heizkreis2_heizgrenze_absenken_stellen": {
-        "name": "Heating circuit 2 heating limit setback"
+        "name": "Heating limit setback"
       },
       "heizkreis3_kurve_minus10_stellen": {
-        "name": "Heating circuit 3 flow at minus 10 degrees"
+        "name": "Flow at minus 10 degrees"
       },
       "heizkreis3_kurve_plus10_stellen": {
-        "name": "Heating circuit 3 flow at plus 10 degrees"
+        "name": "Flow at plus 10 degrees"
       },
       "heizkreis3_heizgrenze_heizen_stellen": {
-        "name": "Heating circuit 3 heating limit comfort"
+        "name": "Heating limit comfort"
       },
       "heizkreis3_heizgrenze_absenken_stellen": {
-        "name": "Heating circuit 3 heating limit setback"
+        "name": "Heating limit setback"
       },
       "heizkreis4_kurve_minus10_stellen": {
-        "name": "Heating circuit 4 flow at minus 10 degrees"
+        "name": "Flow at minus 10 degrees"
       },
       "heizkreis4_kurve_plus10_stellen": {
-        "name": "Heating circuit 4 flow at plus 10 degrees"
+        "name": "Flow at plus 10 degrees"
       },
       "heizkreis4_heizgrenze_heizen_stellen": {
-        "name": "Heating circuit 4 heating limit comfort"
+        "name": "Heating limit comfort"
       },
       "heizkreis4_heizgrenze_absenken_stellen": {
-        "name": "Heating circuit 4 heating limit setback"
+        "name": "Heating limit setback"
       },
       "heizkreis_vorlauf_absenkung_stellen": {
-        "name": "Heating circuit flow setback"
+        "name": "Flow setback"
       },
       "heizkreis2_vorlauf_absenkung_stellen": {
-        "name": "Heating circuit 2 flow setback"
+        "name": "Flow setback"
       },
       "heizkreis3_vorlauf_absenkung_stellen": {
-        "name": "Heating circuit 3 flow setback"
+        "name": "Flow setback"
       },
       "heizkreis4_vorlauf_absenkung_stellen": {
-        "name": "Heating circuit 4 flow setback"
+        "name": "Flow setback"
       }
     },
     "select": {
       "heizkreis_betriebsart": {
-        "name": "Heating circuit 1 mode",
+        "name": "Mode",
         "state": {
           "aus": "Off",
           "automatik": "Auto",
@@ -719,7 +772,7 @@
         }
       },
       "heizkreis2_betriebsart": {
-        "name": "Heating circuit 2 mode",
+        "name": "Mode",
         "state": {
           "aus": "Off",
           "automatik": "Auto",
@@ -728,7 +781,7 @@
         }
       },
       "heizkreis3_betriebsart": {
-        "name": "Heating circuit 3 mode",
+        "name": "Mode",
         "state": {
           "aus": "Off",
           "automatik": "Auto",
@@ -737,7 +790,7 @@
         }
       },
       "heizkreis4_betriebsart": {
-        "name": "Heating circuit 4 mode",
+        "name": "Mode",
         "state": {
           "aus": "Off",
           "automatik": "Auto",
@@ -746,7 +799,7 @@
         }
       },
       "partikelabscheider_bild": {
-        "name": "Particle separator picture",
+        "name": "Picture",
         "state": {
           "automatisch": "Automatic (wood chips long, otherwise short)",
           "kurz": "Short electrode (pellets, logs)",
@@ -754,7 +807,7 @@
         }
       },
       "brenner_bild": {
-        "name": "Burner picture",
+        "name": "Picture",
         "state": {
           "gas": "Gas boiler",
           "oel": "Oil boiler",
@@ -763,7 +816,7 @@
         }
       },
       "fremdwaerme_bild": {
-        "name": "External heat picture",
+        "name": "Picture",
         "state": {
           "gas": "Gas boiler",
           "oel": "Oil boiler",
@@ -772,7 +825,7 @@
         }
       },
       "fremderzeuger_bild": {
-        "name": "Stand-alone heat source picture",
+        "name": "Picture",
         "state": {
           "gas": "Gas boiler",
           "oel": "Oil boiler",
@@ -781,28 +834,28 @@
         }
       },
       "heizkreis_bild": {
-        "name": "Heating circuit 1 picture",
+        "name": "Picture",
         "state": {
           "heizkoerper": "Radiator",
           "fussboden": "Underfloor heating"
         }
       },
       "heizkreis2_bild": {
-        "name": "Heating circuit 2 picture",
+        "name": "Picture",
         "state": {
           "heizkoerper": "Radiator",
           "fussboden": "Underfloor heating"
         }
       },
       "heizkreis3_bild": {
-        "name": "Heating circuit 3 picture",
+        "name": "Picture",
         "state": {
           "heizkoerper": "Radiator",
           "fussboden": "Underfloor heating"
         }
       },
       "heizkreis4_bild": {
-        "name": "Heating circuit 4 picture",
+        "name": "Picture",
         "state": {
           "heizkoerper": "Radiator",
           "fussboden": "Underfloor heating"
@@ -839,34 +892,34 @@
         "name": "Outside temperature"
       },
       "brenner_anforderung": {
-        "name": "Burner demand"
+        "name": "Demand"
       },
       "brenner_leistung_soll": {
-        "name": "Burner target output"
+        "name": "Target output"
       },
       "brenner_temperatur": {
-        "name": "Burner temperature"
+        "name": "Temperature"
       },
       "brenner_volllaststunden": {
-        "name": "Burner full-load hours"
+        "name": "Full-load hours"
       },
       "fremdwaerme_ladepumpe": {
-        "name": "External heat charging pump"
+        "name": "Charging pump"
       },
       "fremdwaerme_speicher": {
-        "name": "External heat storage temperature"
+        "name": "Storage temperature"
       },
       "fremdwaerme_temperatur": {
-        "name": "External heat temperature"
+        "name": "Temperature"
       },
       "fremdwaerme_zustand": {
-        "name": "External heat state"
+        "name": "State"
       },
       "entaschung_verbrauch": {
         "name": "Consumption since de-ashing"
       },
       "fernleitung_pumpe": {
-        "name": "Transfer line pump"
+        "name": "Pump"
       },
       "fwm_warmwasser": {
         "name": "Hot water temperature"
@@ -878,158 +931,158 @@
         "name": "Hot water circulation pump"
       },
       "fwm2_warmwasser": {
-        "name": "Hot water 2 temperature"
+        "name": "Hot water temperature"
       },
       "fwm2_warmwasser_unten": {
-        "name": "Hot water 2 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm2_zirkulationspumpe": {
-        "name": "Hot water 2 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "fwm3_warmwasser": {
-        "name": "Hot water 3 temperature"
+        "name": "Hot water temperature"
       },
       "fwm3_warmwasser_unten": {
-        "name": "Hot water 3 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm3_zirkulationspumpe": {
-        "name": "Hot water 3 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "fwm4_warmwasser": {
-        "name": "Hot water 4 temperature"
+        "name": "Hot water temperature"
       },
       "fwm4_warmwasser_unten": {
-        "name": "Hot water 4 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm4_zirkulationspumpe": {
-        "name": "Hot water 4 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "fwm5_warmwasser": {
-        "name": "Hot water 5 temperature"
+        "name": "Hot water temperature"
       },
       "fwm5_warmwasser_unten": {
-        "name": "Hot water 5 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm5_zirkulationspumpe": {
-        "name": "Hot water 5 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "fwm6_warmwasser": {
-        "name": "Hot water 6 temperature"
+        "name": "Hot water temperature"
       },
       "fwm6_warmwasser_unten": {
-        "name": "Hot water 6 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm6_zirkulationspumpe": {
-        "name": "Hot water 6 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "fwm7_warmwasser": {
-        "name": "Hot water 7 temperature"
+        "name": "Hot water temperature"
       },
       "fwm7_warmwasser_unten": {
-        "name": "Hot water 7 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm7_zirkulationspumpe": {
-        "name": "Hot water 7 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "fwm8_warmwasser": {
-        "name": "Hot water 8 temperature"
+        "name": "Hot water temperature"
       },
       "fwm8_warmwasser_unten": {
-        "name": "Hot water 8 temperature bottom"
+        "name": "Hot water temperature bottom"
       },
       "fwm8_zirkulationspumpe": {
-        "name": "Hot water 8 circulation pump"
+        "name": "Hot water circulation pump"
       },
       "heizkreis2_anforderung": {
-        "name": "Heating circuit 2 demand"
+        "name": "Demand"
       },
       "heizkreis2_raum": {
-        "name": "Heating circuit 2 room temperature"
+        "name": "Room temperature"
       },
       "heizkreis2_vorlauf": {
-        "name": "Heating circuit 2 flow temperature"
+        "name": "Flow temperature"
       },
       "heizkreis2_zeitprogramm": {
-        "name": "Heating circuit 2 schedule",
+        "name": "Schedule",
         "state": {
           "heizzeit": "Day",
           "absenkzeit": "Setback"
         }
       },
       "heizkreis3_anforderung": {
-        "name": "Heating circuit 3 demand"
+        "name": "Demand"
       },
       "heizkreis3_raum": {
-        "name": "Heating circuit 3 room temperature"
+        "name": "Room temperature"
       },
       "heizkreis3_vorlauf": {
-        "name": "Heating circuit 3 flow temperature"
+        "name": "Flow temperature"
       },
       "heizkreis3_zeitprogramm": {
-        "name": "Heating circuit 3 schedule",
+        "name": "Schedule",
         "state": {
           "heizzeit": "Day",
           "absenkzeit": "Setback"
         }
       },
       "heizkreis4_anforderung": {
-        "name": "Heating circuit 4 demand"
+        "name": "Demand"
       },
       "heizkreis4_raum": {
-        "name": "Heating circuit 4 room temperature"
+        "name": "Room temperature"
       },
       "heizkreis4_vorlauf": {
-        "name": "Heating circuit 4 flow temperature"
+        "name": "Flow temperature"
       },
       "heizkreis4_zeitprogramm": {
-        "name": "Heating circuit 4 schedule",
+        "name": "Schedule",
         "state": {
           "heizzeit": "Day",
           "absenkzeit": "Setback"
         }
       },
       "heizkreis_anforderung": {
-        "name": "Heating circuit demand"
+        "name": "Demand"
       },
       "heizkreis_raum": {
-        "name": "Heating circuit room temperature"
+        "name": "Room temperature"
       },
       "heizkreis_vorlauf": {
-        "name": "Heating circuit flow temperature"
+        "name": "Flow temperature"
       },
       "heizkreis_zeitprogramm": {
-        "name": "Heating circuit schedule",
+        "name": "Schedule",
         "state": {
           "heizzeit": "Day",
           "absenkzeit": "Setback"
         }
       },
       "kessel_druck": {
-        "name": "Boiler pressure"
+        "name": "Pressure"
       },
       "kessel_soll": {
-        "name": "Boiler target temperature"
+        "name": "Target temperature"
       },
       "kessel_temperatur": {
-        "name": "Boiler temperature"
+        "name": "Temperature"
       },
       "kessel_zustand": {
-        "name": "Boiler state"
+        "name": "State"
       },
       "kessel_volllaststunden": {
-        "name": "Boiler full-load hours"
+        "name": "Full-load hours"
       },
       "kessel_waermeleistung": {
-        "name": "Boiler heat output"
+        "name": "Heat output"
       },
       "kessel_waermemenge": {
-        "name": "Boiler heat energy"
+        "name": "Heat energy"
       },
       "kessel_ertrag_heute": {
-        "name": "Boiler yield today"
+        "name": "Yield today"
       },
       "kessel_strom": {
-        "name": "Boiler electricity"
+        "name": "Electricity"
       },
       "umfeld_strom": {
         "name": "Heating periphery electricity"
@@ -1128,28 +1181,28 @@
         "name": "Component TWIN"
       },
       "lager_bestellen_bis": {
-        "name": "Store order by"
+        "name": "Order by"
       },
       "lager_fuellstand": {
-        "name": "Store fill level"
+        "name": "Fill level"
       },
       "lager_maximum": {
-        "name": "Store capacity"
+        "name": "Capacity"
       },
       "lager_reicht_bis": {
-        "name": "Store lasts until"
+        "name": "Lasts until"
       },
       "lager_reichweite": {
-        "name": "Store range"
+        "name": "Range"
       },
       "lager_vorrat": {
-        "name": "Store level"
+        "name": "Level"
       },
       "lager_warngrenze": {
-        "name": "Store warning level"
+        "name": "Warning level"
       },
       "lager_zustand": {
-        "name": "Store discharge"
+        "name": "Discharge"
       },
       "pellet_energie_gesamt": {
         "name": "Pellet total energy consumption"
@@ -1188,382 +1241,382 @@
         "name": "Pellet consumption this week"
       },
       "puffer2_fuehler_1": {
-        "name": "Buffer 2 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer2_fuehler_2": {
-        "name": "Buffer 2 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer2_fuehler_3": {
-        "name": "Buffer 2 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer2_fuehler_4": {
-        "name": "Buffer 2 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer2_fuehler_5": {
-        "name": "Buffer 2 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer2_fuehler_6": {
-        "name": "Buffer 2 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer2_fuehler_7": {
-        "name": "Buffer 2 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer2_fuehler_8": {
-        "name": "Buffer 2 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer2_fuehler_9": {
-        "name": "Buffer 2 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer2_ladepumpe": {
-        "name": "Buffer 2 charging pump"
+        "name": "Charging pump"
       },
       "puffer2_ladezustand": {
-        "name": "Buffer 2 charge level"
+        "name": "Charge level"
       },
       "puffer2_zustand": {
-        "name": "Buffer 2 state"
+        "name": "State"
       },
       "puffer3_fuehler_1": {
-        "name": "Buffer 3 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer3_fuehler_2": {
-        "name": "Buffer 3 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer3_fuehler_3": {
-        "name": "Buffer 3 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer3_fuehler_4": {
-        "name": "Buffer 3 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer3_fuehler_5": {
-        "name": "Buffer 3 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer3_fuehler_6": {
-        "name": "Buffer 3 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer3_fuehler_7": {
-        "name": "Buffer 3 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer3_fuehler_8": {
-        "name": "Buffer 3 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer3_fuehler_9": {
-        "name": "Buffer 3 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer3_ladepumpe": {
-        "name": "Buffer 3 charging pump"
+        "name": "Charging pump"
       },
       "puffer3_ladezustand": {
-        "name": "Buffer 3 charge level"
+        "name": "Charge level"
       },
       "puffer3_zustand": {
-        "name": "Buffer 3 state"
+        "name": "State"
       },
       "puffer4_zustand": {
-        "name": "Buffer 4 state"
+        "name": "State"
       },
       "puffer4_ladezustand": {
-        "name": "Buffer 4 charge level"
+        "name": "Charge level"
       },
       "puffer4_ladepumpe": {
-        "name": "Buffer 4 charging pump"
+        "name": "Charging pump"
       },
       "puffer4_fuehler_1": {
-        "name": "Buffer 4 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer4_fuehler_2": {
-        "name": "Buffer 4 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer4_fuehler_3": {
-        "name": "Buffer 4 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer4_fuehler_4": {
-        "name": "Buffer 4 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer4_fuehler_5": {
-        "name": "Buffer 4 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer4_fuehler_6": {
-        "name": "Buffer 4 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer4_fuehler_7": {
-        "name": "Buffer 4 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer4_fuehler_8": {
-        "name": "Buffer 4 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer4_fuehler_9": {
-        "name": "Buffer 4 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer5_zustand": {
-        "name": "Buffer 5 state"
+        "name": "State"
       },
       "puffer5_ladezustand": {
-        "name": "Buffer 5 charge level"
+        "name": "Charge level"
       },
       "puffer5_ladepumpe": {
-        "name": "Buffer 5 charging pump"
+        "name": "Charging pump"
       },
       "puffer5_fuehler_1": {
-        "name": "Buffer 5 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer5_fuehler_2": {
-        "name": "Buffer 5 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer5_fuehler_3": {
-        "name": "Buffer 5 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer5_fuehler_4": {
-        "name": "Buffer 5 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer5_fuehler_5": {
-        "name": "Buffer 5 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer5_fuehler_6": {
-        "name": "Buffer 5 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer5_fuehler_7": {
-        "name": "Buffer 5 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer5_fuehler_8": {
-        "name": "Buffer 5 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer5_fuehler_9": {
-        "name": "Buffer 5 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer6_zustand": {
-        "name": "Buffer 6 state"
+        "name": "State"
       },
       "puffer6_ladezustand": {
-        "name": "Buffer 6 charge level"
+        "name": "Charge level"
       },
       "puffer6_ladepumpe": {
-        "name": "Buffer 6 charging pump"
+        "name": "Charging pump"
       },
       "puffer6_fuehler_1": {
-        "name": "Buffer 6 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer6_fuehler_2": {
-        "name": "Buffer 6 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer6_fuehler_3": {
-        "name": "Buffer 6 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer6_fuehler_4": {
-        "name": "Buffer 6 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer6_fuehler_5": {
-        "name": "Buffer 6 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer6_fuehler_6": {
-        "name": "Buffer 6 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer6_fuehler_7": {
-        "name": "Buffer 6 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer6_fuehler_8": {
-        "name": "Buffer 6 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer6_fuehler_9": {
-        "name": "Buffer 6 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer7_zustand": {
-        "name": "Buffer 7 state"
+        "name": "State"
       },
       "puffer7_ladezustand": {
-        "name": "Buffer 7 charge level"
+        "name": "Charge level"
       },
       "puffer7_ladepumpe": {
-        "name": "Buffer 7 charging pump"
+        "name": "Charging pump"
       },
       "puffer7_fuehler_1": {
-        "name": "Buffer 7 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer7_fuehler_2": {
-        "name": "Buffer 7 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer7_fuehler_3": {
-        "name": "Buffer 7 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer7_fuehler_4": {
-        "name": "Buffer 7 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer7_fuehler_5": {
-        "name": "Buffer 7 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer7_fuehler_6": {
-        "name": "Buffer 7 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer7_fuehler_7": {
-        "name": "Buffer 7 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer7_fuehler_8": {
-        "name": "Buffer 7 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer7_fuehler_9": {
-        "name": "Buffer 7 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer8_zustand": {
-        "name": "Buffer 8 state"
+        "name": "State"
       },
       "puffer8_ladezustand": {
-        "name": "Buffer 8 charge level"
+        "name": "Charge level"
       },
       "puffer8_ladepumpe": {
-        "name": "Buffer 8 charging pump"
+        "name": "Charging pump"
       },
       "puffer8_fuehler_1": {
-        "name": "Buffer 8 sensor 1"
+        "name": "Sensor 1"
       },
       "puffer8_fuehler_2": {
-        "name": "Buffer 8 sensor 2"
+        "name": "Sensor 2"
       },
       "puffer8_fuehler_3": {
-        "name": "Buffer 8 sensor 3"
+        "name": "Sensor 3"
       },
       "puffer8_fuehler_4": {
-        "name": "Buffer 8 sensor 4"
+        "name": "Sensor 4"
       },
       "puffer8_fuehler_5": {
-        "name": "Buffer 8 sensor 5"
+        "name": "Sensor 5"
       },
       "puffer8_fuehler_6": {
-        "name": "Buffer 8 sensor 6"
+        "name": "Sensor 6"
       },
       "puffer8_fuehler_7": {
-        "name": "Buffer 8 sensor 7"
+        "name": "Sensor 7"
       },
       "puffer8_fuehler_8": {
-        "name": "Buffer 8 sensor 8"
+        "name": "Sensor 8"
       },
       "puffer8_fuehler_9": {
-        "name": "Buffer 8 sensor 9"
+        "name": "Sensor 9"
       },
       "puffer_fuehler_1": {
-        "name": "Buffer sensor 1"
+        "name": "Sensor 1"
       },
       "puffer_fuehler_2": {
-        "name": "Buffer sensor 2"
+        "name": "Sensor 2"
       },
       "puffer_fuehler_3": {
-        "name": "Buffer sensor 3"
+        "name": "Sensor 3"
       },
       "puffer_fuehler_4": {
-        "name": "Buffer sensor 4"
+        "name": "Sensor 4"
       },
       "puffer_fuehler_5": {
-        "name": "Buffer sensor 5"
+        "name": "Sensor 5"
       },
       "puffer_fuehler_6": {
-        "name": "Buffer sensor 6"
+        "name": "Sensor 6"
       },
       "puffer_fuehler_7": {
-        "name": "Buffer sensor 7"
+        "name": "Sensor 7"
       },
       "puffer_fuehler_8": {
-        "name": "Buffer sensor 8"
+        "name": "Sensor 8"
       },
       "puffer_fuehler_9": {
-        "name": "Buffer sensor 9"
+        "name": "Sensor 9"
       },
       "puffer_ladepumpe": {
-        "name": "Buffer charging pump"
+        "name": "Charging pump"
       },
       "puffer_ladezustand": {
-        "name": "Buffer charge level"
+        "name": "Charge level"
       },
       "puffer_zustand": {
-        "name": "Buffer state"
+        "name": "State"
       },
       "pvm_ertrag_gestern": {
-        "name": "PV heating module yield yesterday"
+        "name": "Yield yesterday"
       },
       "partikelabscheider_spannung": {
-        "name": "Particle separator high voltage"
+        "name": "High voltage"
       },
       "partikelabscheider_strom": {
-        "name": "Particle separator current"
+        "name": "Current"
       },
       "partikelabscheider_leistung": {
-        "name": "Particle separator power"
+        "name": "Power"
       },
       "partikelabscheider_2_spannung": {
-        "name": "Particle separator power supply 2 high voltage"
+        "name": "Power supply 2 high voltage"
       },
       "partikelabscheider_2_strom": {
-        "name": "Particle separator power supply 2 current"
+        "name": "Power supply 2 current"
       },
       "partikelabscheider_2_leistung": {
-        "name": "Particle separator power supply 2 power"
+        "name": "Power supply 2 power"
       },
       "partikelabscheider_3_spannung": {
-        "name": "Particle separator power supply 3 high voltage"
+        "name": "Power supply 3 high voltage"
       },
       "partikelabscheider_3_strom": {
-        "name": "Particle separator power supply 3 current"
+        "name": "Power supply 3 current"
       },
       "partikelabscheider_3_leistung": {
-        "name": "Particle separator power supply 3 power"
+        "name": "Power supply 3 power"
       },
       "partikelabscheider_4_spannung": {
-        "name": "Particle separator power supply 4 high voltage"
+        "name": "Power supply 4 high voltage"
       },
       "partikelabscheider_4_strom": {
-        "name": "Particle separator power supply 4 current"
+        "name": "Power supply 4 current"
       },
       "partikelabscheider_4_leistung": {
-        "name": "Particle separator power supply 4 power"
+        "name": "Power supply 4 power"
       },
       "partikelabscheider_5_spannung": {
-        "name": "Particle separator power supply 5 high voltage"
+        "name": "Power supply 5 high voltage"
       },
       "partikelabscheider_5_strom": {
-        "name": "Particle separator power supply 5 current"
+        "name": "Power supply 5 current"
       },
       "partikelabscheider_5_leistung": {
-        "name": "Particle separator power supply 5 power"
+        "name": "Power supply 5 power"
       },
       "partikelabscheider_6_spannung": {
-        "name": "Particle separator power supply 6 high voltage"
+        "name": "Power supply 6 high voltage"
       },
       "partikelabscheider_6_strom": {
-        "name": "Particle separator power supply 6 current"
+        "name": "Power supply 6 current"
       },
       "partikelabscheider_6_leistung": {
-        "name": "Particle separator power supply 6 power"
+        "name": "Power supply 6 power"
       },
       "partikelabscheider_rechts_spannung": {
-        "name": "Particle separator power supply right high voltage"
+        "name": "Power supply right high voltage"
       },
       "partikelabscheider_rechts_strom": {
-        "name": "Particle separator power supply right current"
+        "name": "Power supply right current"
       },
       "partikelabscheider_rechts_leistung": {
-        "name": "Particle separator power supply right power"
+        "name": "Power supply right power"
       },
       "brennwert_zustand": {
         "name": "Condensing heat exchanger state"
       },
       "pvm_ertrag_heute": {
-        "name": "PV heating module yield today"
+        "name": "Yield today"
       },
       "pvm_gesamtenergie": {
-        "name": "PV heating module total energy"
+        "name": "Total energy"
       },
       "pvm_heizstab": {
-        "name": "PV heating module heating element"
+        "name": "Heating element"
       },
       "pvm_temperatur_mitte": {
-        "name": "PV heating module temperature middle"
+        "name": "Temperature middle"
       },
       "pvm_temperatur_oben": {
-        "name": "PV heating module temperature top"
+        "name": "Temperature top"
       },
       "pvm_temperatur_unten": {
-        "name": "PV heating module temperature bottom"
+        "name": "Temperature bottom"
       },
       "pvm_zustand": {
-        "name": "PV heating module status"
+        "name": "Status"
       },
       "restsauerstoff": {
         "name": "Residual oxygen"
@@ -1572,31 +1625,31 @@
         "name": "Return temperature"
       },
       "solar_ertrag_gestern": {
-        "name": "Solar yield yesterday"
+        "name": "Yield yesterday"
       },
       "solar_ertrag_heute": {
-        "name": "Solar yield today"
+        "name": "Yield today"
       },
       "solar_kollektor": {
-        "name": "Solar collector temperature"
+        "name": "Collector temperature"
       },
       "solar_leistung": {
-        "name": "Solar power"
+        "name": "Power"
       },
       "solar_pumpe": {
-        "name": "Solar collector pump"
+        "name": "Collector pump"
       },
       "solar_waermemenge": {
-        "name": "Solar heat quantity"
+        "name": "Heat quantity"
       },
       "solar_zustand": {
-        "name": "Solar state"
+        "name": "State"
       },
       "puffer_warmwasser": {
-        "name": "Buffer hot water"
+        "name": "Hot water"
       },
       "puffer_warmwasser_zustand": {
-        "name": "Buffer hot water state"
+        "name": "Hot water state"
       },
       "fwm_zustand": {
         "name": "Hot water state"
@@ -1614,151 +1667,151 @@
         "name": "Hot water buffer pump speed"
       },
       "puffer2_warmwasser": {
-        "name": "Buffer 2 hot water"
+        "name": "Hot water"
       },
       "puffer2_warmwasser_zustand": {
-        "name": "Buffer 2 hot water state"
+        "name": "Hot water state"
       },
       "fwm2_zustand": {
-        "name": "Hot water 2 state"
+        "name": "Hot water state"
       },
       "fwm2_ladepumpe": {
-        "name": "Hot water 2 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm2_pufferpumpe": {
-        "name": "Hot water 2 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm2_durchfluss": {
-        "name": "Hot water 2 flow"
+        "name": "Hot water flow"
       },
       "fwm2_pufferpumpe_drehzahl": {
-        "name": "Hot water 2 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       },
       "puffer3_warmwasser": {
-        "name": "Buffer 3 hot water"
+        "name": "Hot water"
       },
       "puffer3_warmwasser_zustand": {
-        "name": "Buffer 3 hot water state"
+        "name": "Hot water state"
       },
       "fwm3_zustand": {
-        "name": "Hot water 3 state"
+        "name": "Hot water state"
       },
       "fwm3_ladepumpe": {
-        "name": "Hot water 3 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm3_pufferpumpe": {
-        "name": "Hot water 3 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm3_durchfluss": {
-        "name": "Hot water 3 flow"
+        "name": "Hot water flow"
       },
       "fwm3_pufferpumpe_drehzahl": {
-        "name": "Hot water 3 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       },
       "puffer4_warmwasser": {
-        "name": "Buffer 4 hot water"
+        "name": "Hot water"
       },
       "puffer4_warmwasser_zustand": {
-        "name": "Buffer 4 hot water state"
+        "name": "Hot water state"
       },
       "fwm4_zustand": {
-        "name": "Hot water 4 state"
+        "name": "Hot water state"
       },
       "fwm4_ladepumpe": {
-        "name": "Hot water 4 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm4_pufferpumpe": {
-        "name": "Hot water 4 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm4_durchfluss": {
-        "name": "Hot water 4 flow"
+        "name": "Hot water flow"
       },
       "fwm4_pufferpumpe_drehzahl": {
-        "name": "Hot water 4 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       },
       "puffer5_warmwasser": {
-        "name": "Buffer 5 hot water"
+        "name": "Hot water"
       },
       "puffer5_warmwasser_zustand": {
-        "name": "Buffer 5 hot water state"
+        "name": "Hot water state"
       },
       "fwm5_zustand": {
-        "name": "Hot water 5 state"
+        "name": "Hot water state"
       },
       "fwm5_ladepumpe": {
-        "name": "Hot water 5 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm5_pufferpumpe": {
-        "name": "Hot water 5 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm5_durchfluss": {
-        "name": "Hot water 5 flow"
+        "name": "Hot water flow"
       },
       "fwm5_pufferpumpe_drehzahl": {
-        "name": "Hot water 5 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       },
       "puffer6_warmwasser": {
-        "name": "Buffer 6 hot water"
+        "name": "Hot water"
       },
       "puffer6_warmwasser_zustand": {
-        "name": "Buffer 6 hot water state"
+        "name": "Hot water state"
       },
       "fwm6_zustand": {
-        "name": "Hot water 6 state"
+        "name": "Hot water state"
       },
       "fwm6_ladepumpe": {
-        "name": "Hot water 6 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm6_pufferpumpe": {
-        "name": "Hot water 6 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm6_durchfluss": {
-        "name": "Hot water 6 flow"
+        "name": "Hot water flow"
       },
       "fwm6_pufferpumpe_drehzahl": {
-        "name": "Hot water 6 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       },
       "puffer7_warmwasser": {
-        "name": "Buffer 7 hot water"
+        "name": "Hot water"
       },
       "puffer7_warmwasser_zustand": {
-        "name": "Buffer 7 hot water state"
+        "name": "Hot water state"
       },
       "fwm7_zustand": {
-        "name": "Hot water 7 state"
+        "name": "Hot water state"
       },
       "fwm7_ladepumpe": {
-        "name": "Hot water 7 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm7_pufferpumpe": {
-        "name": "Hot water 7 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm7_durchfluss": {
-        "name": "Hot water 7 flow"
+        "name": "Hot water flow"
       },
       "fwm7_pufferpumpe_drehzahl": {
-        "name": "Hot water 7 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       },
       "puffer8_warmwasser": {
-        "name": "Buffer 8 hot water"
+        "name": "Hot water"
       },
       "puffer8_warmwasser_zustand": {
-        "name": "Buffer 8 hot water state"
+        "name": "Hot water state"
       },
       "fwm8_zustand": {
-        "name": "Hot water 8 state"
+        "name": "Hot water state"
       },
       "fwm8_ladepumpe": {
-        "name": "Hot water 8 charging pump"
+        "name": "Hot water charging pump"
       },
       "fwm8_pufferpumpe": {
-        "name": "Hot water 8 buffer pump"
+        "name": "Hot water buffer pump"
       },
       "fwm8_durchfluss": {
-        "name": "Hot water 8 flow"
+        "name": "Hot water flow"
       },
       "fwm8_pufferpumpe_drehzahl": {
-        "name": "Hot water 8 buffer pump speed"
+        "name": "Hot water buffer pump speed"
       }
     },
     "switch": {
@@ -1766,25 +1819,25 @@
         "name": "Animations"
       },
       "heizkreis2_schalter": {
-        "name": "Heating circuit 2"
+        "name": "On/off"
       },
       "heizkreis3_schalter": {
-        "name": "Heating circuit 3"
+        "name": "On/off"
       },
       "heizkreis4_schalter": {
-        "name": "Heating circuit 4"
+        "name": "On/off"
       },
       "heizkreis_schalter": {
-        "name": "Heating circuit 1"
+        "name": "On/off"
       },
       "kessel_schalter": {
-        "name": "Boiler"
+        "name": "On/off"
       },
       "kessel_sperre": {
-        "name": "Lock boiler"
+        "name": "Lock"
       },
       "fremderzeuger_schalter": {
-        "name": "Stand-alone heat source"
+        "name": "On/off"
       }
     }
   },

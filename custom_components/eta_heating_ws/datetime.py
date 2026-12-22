@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 
 
 async def async_setup_entry(
@@ -21,7 +22,8 @@ async def async_setup_entry(
     if coordinator.aschebox is None:
         return
     entities = [ETAAscheboxZeit(coordinator)]
-    ids_vorschlagen(coordinator.deutsche_namen, "datetime", entities)
+    ids_vorschlagen(coordinator.feste_ids, "datetime", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

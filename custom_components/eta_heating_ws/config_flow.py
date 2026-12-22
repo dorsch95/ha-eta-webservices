@@ -38,6 +38,7 @@ from . import weitere_werte as weitere
 from . import zuordnung
 from .api import ETAApiClient, ETAApiError, ETAValue
 from .coordinator import build_sensor_defs
+from .geraete import geraet_des_teils, geraetename, teil_der_entitaet
 from .prognose_koordinator import einzige_wetter_entitaet
 from .uri_discovery import (
     async_discover_uris,
@@ -185,19 +186,32 @@ async def _menue_der_anlage(hass: HomeAssistant, host: str | None, port: int) ->
 
 
 async def _sensor_namen(hass: HomeAssistant, schluessel) -> dict[str, str]:
-    """Je Messwert der Name, den sein Sensor in der Sprache von Home Assistant trägt.
+    """Je Messwert der Name, wie Home Assistant ihn zeigt: Gerät und Name, in seiner Sprache.
 
-    Zwei Messwerte heißen nie gleich. Fehlt die Übersetzung, gilt der
-    deutsche Name aus const.SENSORS.
+    Seit jedes Teil ein eigenes Gerät ist, trägt der Name des Sensors das
+    Teil nicht mehr - "Vorlauftemperatur" gibt es an jedem Heizkreis.
+    Davor steht deshalb das Gerät, beim Warmwasser allgemein "Warmwasser",
+    siehe geraete.geraetename. So heißen zwei Messwerte nie gleich. Fehlt
+    die Übersetzung, gilt der deutsche Name aus const.SENSORS.
     """
-    texte = await async_get_translations(hass, hass.config.language, "entity", [DOMAIN])
-    return {
-        key: texte.get(
-            f"component.{DOMAIN}.entity.sensor.{SENSORS[key]['translation_key']}.name"
-        )
-        or SENSORS[key]["name"]
-        for key in schluessel
-    }
+    sprache = hass.config.language
+    texte = await async_get_translations(hass, sprache, "entity", [DOMAIN])
+    geraete = await async_get_translations(hass, sprache, "device", [DOMAIN])
+    namen: dict[str, str] = {}
+    for key in schluessel:
+        uebersetzung = SENSORS[key]["translation_key"]
+        name = texte.get(f"component.{DOMAIN}.entity.sensor.{uebersetzung}.name")
+        if not name:
+            namen[key] = SENSORS[key]["name"]
+            continue
+        teil = teil_der_entitaet(uebersetzung)
+        if teil is not None:
+            geraet, platzhalter = geraetename(geraet_des_teils(teil), None)
+            davor = geraete.get(f"component.{DOMAIN}.device.{geraet}.name")
+            if davor:
+                name = f"{davor.format(**platzhalter)} {name}"
+        namen[key] = name
+    return namen
 
 
 async def _fub_namen_der_anlage(hass: HomeAssistant, host: str | None, port: int) -> list[str]:

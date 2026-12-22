@@ -12,7 +12,7 @@ Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home As
 - **Verbrauchsprognose:** lernt aus deinem Verlauf und sagt, wann das Pelletlager leer ist.
 - **Schalten nur auf Wunsch:** Ab Werk liest die Integration nur. Kesselschalter, Betriebsart, Thermostat, Zeitprogramm und Aschebox-Plan gibt es erst, wenn du den Schreibzugriff freigibst.
 
-> ℹ️ Benötigt Home Assistant **2025.8** oder neuer.
+> ℹ️ Benötigt Home Assistant **2026.9** oder neuer.
 
 **Inhalt:** [Vorbereitung](#-vorbereitung-an-der-heizung) · [Installation](#-installation) · [Einrichtung](#-einrichtung) · [Entitäten](#-entitäten) · [Dashboard-Karten](#-dashboard-karten) · [Was deine Anlage liefert](#-was-deine-anlage-liefert) · [Verbrauch und Energie-Dashboard](#-verbrauch-kosten-und-energie-dashboard) · [Prognose](#-verbrauchsprognose-und-reichweite-des-lagers) · [Schalten und Einstellen](#-schalten-und-einstellen) · [Störungen](#-störungen) · [Blueprints](#-blueprints) · [Fehlersuche](#-fehlersuche)
 
@@ -29,10 +29,10 @@ Die Karte [ETA Übersicht](#karte-eta-übersicht) als Anlagenbild, als Kacheln u
 
 **ETA Web-Services** reads ETA heating systems (pellet, wood chip and log boilers with buffer tanks, hot water, heating circuits, solar, PV heating module, pellet store and more) **entirely locally** via the ETAtouch webservices built into the boiler. Read-only by default; switching has to be enabled explicitly.
 
-- Install via the Marketplace (Home Assistant 2026.11 and newer) or HACS (older versions), restart, then **Settings → Devices & services → Add integration → ETA Web-Services**. Enter the boiler's IP address (port 8080) and what your system has.
+- Requires Home Assistant 2026.9 or newer. Install via the Marketplace (Home Assistant 2026.11 and newer) or HACS (older versions), restart, then **Settings → Devices & services → Add integration → ETA Web-Services**. Enter the boiler's IP address (port 8080) and what your system has.
 - Values are found by their names in the boiler's menu tree, not by fixed addresses. The search uses the German menu names. With another display language, enter your function block names as the display shows them.
 - What your system does not have gets no sensor. A value the search misses on an older or unusual system can be assigned by hand under **Configure → Assign missing values**.
-- Entity IDs are the same in every language (e.g. `sensor.eta_heizung_kesseltemperatur`), display names are translated.
+- Each part of the system (boiler, buffer tank, hot water, heating circuits, pellet store, ...) is its own sub-device of *ETA Heizung* and can have its own area. Entity IDs are the same in every language (e.g. `sensor.eta_heizung_kesseltemperatur`), display names are translated.
 - The card **ETA Overview** needs no YAML: add it like any other card and pick tiles, a system diagram or a compact list. The card **ETA Zeitprogramm** shows and edits time programs.
 - With switching enabled: boiler on/off, heating circuit modes, thermostat, time programs, ash box plan, pellet store and buffer tank volume, and locking the boiler while a wood stove heats.
 - A self-learning forecast predicts tomorrow's pellet consumption and the day the pellet store runs empty.
@@ -57,7 +57,7 @@ Geprüft ist die Integration mit **Webservices 1.2** und an einer älteren Regel
 
 ## 🚀 Installation
 
-Seit Home Assistant 2026.11 heißt HACS **Marketplace** und ist in Home Assistant eingebaut. Ältere Versionen (ab 2025.8) nutzen weiter HACS. Der Knopf öffnet jeweils das Richtige:
+Seit Home Assistant 2026.11 heißt HACS **Marketplace** und ist in Home Assistant eingebaut. Ältere Versionen (ab 2026.9) nutzen weiter HACS. Der Knopf öffnet jeweils das Richtige:
 
 [![Im Marketplace oder in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dorsch95&repository=ha-eta-webservices&category=integration)
 
@@ -147,7 +147,7 @@ Namen von Zusatzmodulen (etwa `HK 1.1`) und selbst vergebene trägst du hier ein
 
 ## 📊 Entitäten
 
-Alle Entitäten gehören zum Gerät **ETA Heizung**.
+Jedes Teil der Anlage ist ein eigenes Gerät unter **ETA Heizung**: Kessel, Pufferspeicher, Warmwasser, Heizkreise, Pelletlager und so weiter. Jedem kannst du einen eigenen Raum geben, etwa den Heizkreis 1 ins Wohnzimmer. Was die ganze Anlage betrifft, steht am Gerät *ETA Heizung* selbst: Verbindung, Störung, Außentemperatur, Prognose, Pelletpreis und Animationen. Die Namen der Entitäten tragen das Teil nicht noch einmal, Home Assistant setzt den Namen des Geräts davor. Die Entitäts-IDs sind davon unberührt und in jeder Sprache gleich.
 
 - **Nur gewählte Komponenten** bekommen Entitäten.
 - **Führt deine Anlage einen Wert nicht, gibt es keinen Sensor dafür**, siehe [Fehlende Werte](#fehlende-werte).
@@ -173,16 +173,16 @@ Gut zu wissen:
 | `sensor.eta_heizung_aschebox_leeren_nach` | Aschebox Leeren nach | kg |
 | `sensor.eta_heizung_aschebox_verbrauch_seit_leerung` | Aschebox Verbrauch seit Leerung | kg |
 | `sensor.eta_heizung_aussentemperatur` | Außentemperatur | °C |
-| `sensor.eta_heizung_kessel_solltemperatur` | Kessel Solltemperatur | °C |
-| `sensor.eta_heizung_kessel_zustand` | Kessel Zustand | Text |
-| `sensor.eta_heizung_kesseldruck` | Kesseldruck | bar |
-| `sensor.eta_heizung_kesseltemperatur` | Kesseltemperatur | °C |
+| `sensor.eta_heizung_kessel_solltemperatur` | Solltemperatur | °C |
+| `sensor.eta_heizung_kessel_zustand` | Zustand | Text |
+| `sensor.eta_heizung_kesseldruck` | Druck | bar |
+| `sensor.eta_heizung_kesseltemperatur` | Temperatur | °C |
 | `sensor.eta_heizung_pellet_gesamtverbrauch` | Pellet Gesamtverbrauch | kg |
-| `sensor.eta_heizung_kessel_volllaststunden` | Kessel Volllaststunden | h |
-| `sensor.eta_heizung_kessel_warmeleistung` | Kessel Wärmeleistung | kW |
-| `sensor.eta_heizung_kessel_warmemenge` | Kessel Wärmemenge | kWh |
-| `sensor.eta_heizung_kessel_ertrag_heute` | Kessel Ertrag heute | kWh |
-| `sensor.eta_heizung_kessel_stromverbrauch` | Kessel Stromverbrauch | kWh |
+| `sensor.eta_heizung_kessel_volllaststunden` | Volllaststunden | h |
+| `sensor.eta_heizung_kessel_warmeleistung` | Wärmeleistung | kW |
+| `sensor.eta_heizung_kessel_warmemenge` | Wärmemenge | kWh |
+| `sensor.eta_heizung_kessel_ertrag_heute` | Ertrag heute | kWh |
+| `sensor.eta_heizung_kessel_stromverbrauch` | Stromverbrauch | kWh |
 | `sensor.eta_heizung_heizungsumfeld_stromverbrauch` | Heizungsumfeld Stromverbrauch | kWh |
 | `sensor.eta_heizung_pelletverbrauch_heute` | Pelletverbrauch seit Mitternacht | kg |
 | `sensor.eta_heizung_pelletverbrauch_diese_woche` | Pelletverbrauch seit Montag | kg |
@@ -196,136 +196,136 @@ Gut zu wissen:
 | `sensor.eta_heizung_rucklauftemperatur` | Rücklauftemperatur | °C |
 | `sensor.eta_heizung_abgastemperatur` | Abgastemperatur | °C |
 | `sensor.eta_heizung_verbrauch_seit_entaschung` | Verbrauch seit Entaschung | kg |
-| `switch.eta_heizung_kessel` | Kessel | Schalter |
+| `switch.eta_heizung_kessel` | Ein/Aus | Schalter |
 | `switch.eta_heizung_kessel_sperren` | Kessel sperren, wenn in den Einstellungen angekreuzt oder wenn ein Fremderzeuger den Kessel sperrt | Schalter |
-| `button.eta_heizung_kessel_entaschen` | Kessel entaschen | Knopf |
+| `button.eta_heizung_kessel_entaschen` | Entaschen | Knopf |
 | `datetime.eta_heizung_aschebox_leeren_um` | Aschebox leeren um, startet den Aschebox-Plan | Datum/Uhrzeit |
 | `sensor.eta_heizung_aschebox_plan` | Schritt des Aschebox-Plans | Text |
 | `button.eta_heizung_aschebox_plan_abbrechen` | Aschebox-Plan abbrechen | Knopf |
 | **Pufferspeicher** | | |
-| `sensor.eta_heizung_puffer_ladezustand` | Puffer Ladezustand | % |
-| `sensor.eta_heizung_puffer_zustand` | Puffer Zustand | Text |
-| `number.eta_heizung_puffervolumen` | Puffervolumen zum Einstellen | L |
-| `sensor.eta_heizung_puffer_ladepumpe` | Puffer Ladepumpe | Text |
-| `sensor.eta_heizung_puffer_warmwasser` | Puffer Warmwasser | °C |
-| `sensor.eta_heizung_puffer_warmwasser_zustand` | Puffer Warmwasser Zustand | Text |
+| `sensor.eta_heizung_puffer_ladezustand` | Ladezustand | % |
+| `sensor.eta_heizung_puffer_zustand` | Zustand | Text |
+| `number.eta_heizung_puffervolumen` | Volumen zum Einstellen | L |
+| `sensor.eta_heizung_puffer_ladepumpe` | Ladepumpe | Text |
+| `sensor.eta_heizung_puffer_warmwasser` | Warmwasser | °C |
+| `sensor.eta_heizung_puffer_warmwasser_zustand` | Warmwasser Zustand | Text |
 | `sensor.eta_heizung_puffer_fuhler_1` … `_9` | je vorhandenem Pufferfühler einer | °C |
 | **Pufferspeicher 2 bis 8** (hier für Nummer 2, die weiteren heißen genauso mit ihrer Nummer) | | |
-| `sensor.eta_heizung_puffer_2_zustand` | Puffer 2 Zustand | Text |
-| `sensor.eta_heizung_puffer_2_ladezustand` | Puffer 2 Ladezustand | % |
-| `number.eta_heizung_puffer_2_volumen` | Puffer 2 Volumen zum Einstellen | L |
-| `sensor.eta_heizung_puffer_2_ladepumpe` | Puffer 2 Ladepumpe | Text |
-| `sensor.eta_heizung_puffer_2_warmwasser` | Puffer 2 Warmwasser | °C |
-| `sensor.eta_heizung_puffer_2_warmwasser_zustand` | Puffer 2 Warmwasser Zustand | Text |
+| `sensor.eta_heizung_puffer_2_zustand` | Zustand | Text |
+| `sensor.eta_heizung_puffer_2_ladezustand` | Ladezustand | % |
+| `number.eta_heizung_puffer_2_volumen` | Volumen zum Einstellen | L |
+| `sensor.eta_heizung_puffer_2_ladepumpe` | Ladepumpe | Text |
+| `sensor.eta_heizung_puffer_2_warmwasser` | Warmwasser | °C |
+| `sensor.eta_heizung_puffer_2_warmwasser_zustand` | Warmwasser Zustand | Text |
 | `sensor.eta_heizung_puffer_2_fuhler_1` … `_9` | je vorhandenem Pufferfühler einer | °C |
 | **FWM** (erstes Frischwassermodul oder erster Warmwasserspeicher) | | |
-| `sensor.eta_heizung_fwm_warmwassertemperatur` | FWM Warmwassertemperatur | °C |
-| `sensor.eta_heizung_fwm_warmwassertemperatur_unten` | FWM Warmwassertemperatur unten | °C |
-| `sensor.eta_heizung_fwm_zirkulationspumpe` | FWM Zirkulationspumpe | Text |
-| `sensor.eta_heizung_fwm_zustand` | FWM Zustand | Text |
-| `sensor.eta_heizung_fwm_ladepumpe` | FWM Ladepumpe | Text |
-| `sensor.eta_heizung_fwm_pufferpumpe` | FWM Pufferpumpe | Text |
-| `sensor.eta_heizung_fwm_durchfluss` | FWM Durchfluss | von der Anlage |
-| `sensor.eta_heizung_fwm_pufferpumpe_drehzahl` | FWM Pufferpumpe Drehzahl | von der Anlage |
+| `sensor.eta_heizung_fwm_warmwassertemperatur` | Warmwassertemperatur | °C |
+| `sensor.eta_heizung_fwm_warmwassertemperatur_unten` | Warmwassertemperatur unten | °C |
+| `sensor.eta_heizung_fwm_zirkulationspumpe` | Zirkulationspumpe | Text |
+| `sensor.eta_heizung_fwm_zustand` | Zustand | Text |
+| `sensor.eta_heizung_fwm_ladepumpe` | Ladepumpe | Text |
+| `sensor.eta_heizung_fwm_pufferpumpe` | Pufferpumpe | Text |
+| `sensor.eta_heizung_fwm_durchfluss` | Durchfluss | von der Anlage |
+| `sensor.eta_heizung_fwm_pufferpumpe_drehzahl` | Pufferpumpe Drehzahl | von der Anlage |
 | **Warmwasser 2 bis 8** (hier für Nummer 2, die weiteren heißen genauso mit ihrer Nummer) | | |
-| `sensor.eta_heizung_warmwasser_2_temperatur` | Warmwasser 2 Temperatur | °C |
-| `sensor.eta_heizung_warmwasser_2_temperatur_unten` | Warmwasser 2 Temperatur unten | °C |
-| `sensor.eta_heizung_warmwasser_2_zirkulationspumpe` | Warmwasser 2 Zirkulationspumpe | Text |
-| `sensor.eta_heizung_warmwasser_2_zustand` | Warmwasser 2 Zustand | Text |
-| `sensor.eta_heizung_warmwasser_2_ladepumpe` | Warmwasser 2 Ladepumpe | Text |
-| `sensor.eta_heizung_warmwasser_2_pufferpumpe` | Warmwasser 2 Pufferpumpe | Text |
-| `sensor.eta_heizung_warmwasser_2_durchfluss` | Warmwasser 2 Durchfluss | von der Anlage |
-| `sensor.eta_heizung_warmwasser_2_pufferpumpe_drehzahl` | Warmwasser 2 Pufferpumpe Drehzahl | von der Anlage |
+| `sensor.eta_heizung_warmwasser_2_temperatur` | Warmwassertemperatur | °C |
+| `sensor.eta_heizung_warmwasser_2_temperatur_unten` | Warmwassertemperatur unten | °C |
+| `sensor.eta_heizung_warmwasser_2_zirkulationspumpe` | Zirkulationspumpe | Text |
+| `sensor.eta_heizung_warmwasser_2_zustand` | Zustand | Text |
+| `sensor.eta_heizung_warmwasser_2_ladepumpe` | Ladepumpe | Text |
+| `sensor.eta_heizung_warmwasser_2_pufferpumpe` | Pufferpumpe | Text |
+| `sensor.eta_heizung_warmwasser_2_durchfluss` | Durchfluss | von der Anlage |
+| `sensor.eta_heizung_warmwasser_2_pufferpumpe_drehzahl` | Pufferpumpe Drehzahl | von der Anlage |
 | **Heizkreis 1** | | |
-| `select.eta_heizung_heizkreis_1_betriebsart` | Heizkreis 1 Betriebsart | Auswahl |
-| `sensor.eta_heizung_heizkreis_anforderung` | Heizkreis Anforderung | Text |
-| `sensor.eta_heizung_heizkreis_vorlauftemperatur` | Heizkreis Vorlauftemperatur | °C |
-| `sensor.eta_heizung_heizkreis_raumtemperatur` | Heizkreis Raumtemperatur | °C |
-| `sensor.eta_heizung_heizkreis_zeitprogramm` | Heizkreis Zeitprogramm | Text |
-| `climate.eta_heizung_heizkreis_1_thermostat` | Heizkreis 1 Thermostat | Thermostat |
-| `select.eta_heizung_heizkreis_1_bild` | Heizkreis 1 Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
+| `select.eta_heizung_heizkreis_1_betriebsart` | Betriebsart | Auswahl |
+| `sensor.eta_heizung_heizkreis_anforderung` | Anforderung | Text |
+| `sensor.eta_heizung_heizkreis_vorlauftemperatur` | Vorlauftemperatur | °C |
+| `sensor.eta_heizung_heizkreis_raumtemperatur` | Raumtemperatur | °C |
+| `sensor.eta_heizung_heizkreis_zeitprogramm` | Zeitprogramm | Text |
+| `climate.eta_heizung_heizkreis_1_thermostat` | Thermostat | Thermostat |
+| `select.eta_heizung_heizkreis_1_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
 | **Heizkreis 2** | | |
-| `select.eta_heizung_heizkreis_2_betriebsart` | Heizkreis 2 Betriebsart | Auswahl |
-| `sensor.eta_heizung_heizkreis_2_anforderung` | Heizkreis 2 Anforderung | Text |
-| `sensor.eta_heizung_heizkreis_2_vorlauftemperatur` | Heizkreis 2 Vorlauftemperatur | °C |
-| `sensor.eta_heizung_heizkreis_2_raumtemperatur` | Heizkreis 2 Raumtemperatur | °C |
-| `sensor.eta_heizung_heizkreis_2_zeitprogramm` | Heizkreis 2 Zeitprogramm | Text |
-| `climate.eta_heizung_heizkreis_2_thermostat` | Heizkreis 2 Thermostat | Thermostat |
-| `select.eta_heizung_heizkreis_2_bild` | Heizkreis 2 Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
+| `select.eta_heizung_heizkreis_2_betriebsart` | Betriebsart | Auswahl |
+| `sensor.eta_heizung_heizkreis_2_anforderung` | Anforderung | Text |
+| `sensor.eta_heizung_heizkreis_2_vorlauftemperatur` | Vorlauftemperatur | °C |
+| `sensor.eta_heizung_heizkreis_2_raumtemperatur` | Raumtemperatur | °C |
+| `sensor.eta_heizung_heizkreis_2_zeitprogramm` | Zeitprogramm | Text |
+| `climate.eta_heizung_heizkreis_2_thermostat` | Thermostat | Thermostat |
+| `select.eta_heizung_heizkreis_2_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
 | **Heizkreis 3** | | |
-| `select.eta_heizung_heizkreis_3_betriebsart` | Heizkreis 3 Betriebsart | Auswahl |
-| `sensor.eta_heizung_heizkreis_3_anforderung` | Heizkreis 3 Anforderung | Text |
-| `sensor.eta_heizung_heizkreis_3_vorlauftemperatur` | Heizkreis 3 Vorlauftemperatur | °C |
-| `sensor.eta_heizung_heizkreis_3_raumtemperatur` | Heizkreis 3 Raumtemperatur | °C |
-| `sensor.eta_heizung_heizkreis_3_zeitprogramm` | Heizkreis 3 Zeitprogramm | Text |
-| `climate.eta_heizung_heizkreis_3_thermostat` | Heizkreis 3 Thermostat | Thermostat |
-| `select.eta_heizung_heizkreis_3_bild` | Heizkreis 3 Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
+| `select.eta_heizung_heizkreis_3_betriebsart` | Betriebsart | Auswahl |
+| `sensor.eta_heizung_heizkreis_3_anforderung` | Anforderung | Text |
+| `sensor.eta_heizung_heizkreis_3_vorlauftemperatur` | Vorlauftemperatur | °C |
+| `sensor.eta_heizung_heizkreis_3_raumtemperatur` | Raumtemperatur | °C |
+| `sensor.eta_heizung_heizkreis_3_zeitprogramm` | Zeitprogramm | Text |
+| `climate.eta_heizung_heizkreis_3_thermostat` | Thermostat | Thermostat |
+| `select.eta_heizung_heizkreis_3_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
 | **Heizkreis 4** | | |
-| `select.eta_heizung_heizkreis_4_betriebsart` | Heizkreis 4 Betriebsart | Auswahl |
-| `sensor.eta_heizung_heizkreis_4_anforderung` | Heizkreis 4 Anforderung | Text |
-| `sensor.eta_heizung_heizkreis_4_vorlauftemperatur` | Heizkreis 4 Vorlauftemperatur | °C |
-| `sensor.eta_heizung_heizkreis_4_raumtemperatur` | Heizkreis 4 Raumtemperatur | °C |
-| `sensor.eta_heizung_heizkreis_4_zeitprogramm` | Heizkreis 4 Zeitprogramm | Text |
-| `climate.eta_heizung_heizkreis_4_thermostat` | Heizkreis 4 Thermostat | Thermostat |
-| `select.eta_heizung_heizkreis_4_bild` | Heizkreis 4 Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
+| `select.eta_heizung_heizkreis_4_betriebsart` | Betriebsart | Auswahl |
+| `sensor.eta_heizung_heizkreis_4_anforderung` | Anforderung | Text |
+| `sensor.eta_heizung_heizkreis_4_vorlauftemperatur` | Vorlauftemperatur | °C |
+| `sensor.eta_heizung_heizkreis_4_raumtemperatur` | Raumtemperatur | °C |
+| `sensor.eta_heizung_heizkreis_4_zeitprogramm` | Zeitprogramm | Text |
+| `climate.eta_heizung_heizkreis_4_thermostat` | Thermostat | Thermostat |
+| `select.eta_heizung_heizkreis_4_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
 | **Pelletlager** | | |
-| `sensor.eta_heizung_lager_austragung` | Lager Austragung | Text |
-| `sensor.eta_heizung_lager_fassungsvermogen` | Lager Fassungsvermögen | kg |
-| `number.eta_heizung_lager_fassungsvermogen` | Lager Fassungsvermögen zum Einstellen | kg |
-| `number.eta_heizung_lager_vorrat` | Lager Vorrat zum Einstellen, nur mit Schreibzugriff und wenn die Anlage ihn als beschreibbar meldet | kg |
+| `sensor.eta_heizung_lager_austragung` | Austragung | Text |
+| `sensor.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen | kg |
+| `number.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen zum Einstellen | kg |
+| `number.eta_heizung_lager_vorrat` | Vorrat zum Einstellen, nur mit Schreibzugriff und wenn die Anlage ihn als beschreibbar meldet | kg |
 | `number.eta_heizung_pelletpreis` | Pelletpreis zum Einstellen, auch ohne Pelletlager; die Attribute nennen die eingetragenen Lieferungen | EUR/t |
-| `sensor.eta_heizung_lager_fullstand` | Lager Füllstand (Vorrat geteilt durch Fassungsvermögen) | % |
+| `sensor.eta_heizung_lager_fullstand` | Füllstand (Vorrat geteilt durch Fassungsvermögen) | % |
 | `sensor.eta_heizung_lager_reicht_bis` | Tag, an dem das Lager voraussichtlich leer ist | Datum |
 | `sensor.eta_heizung_lager_bestellen_bis` | Tag, an dem voraussichtlich die Warngrenze erreicht ist | Datum |
 | `sensor.eta_heizung_lager_reichweite` | Tage, bis das Lager voraussichtlich leer ist | d |
-| `sensor.eta_heizung_lager_vorrat` | Lager Vorrat | kg |
-| `sensor.eta_heizung_lager_warngrenze` | Lager Warngrenze | kg |
+| `sensor.eta_heizung_lager_vorrat` | Vorrat | kg |
+| `sensor.eta_heizung_lager_warngrenze` | Warngrenze | kg |
 | **Solar** | | |
-| `sensor.eta_heizung_solar_ertrag_gestern` | Solar Ertrag gestern | kWh |
-| `sensor.eta_heizung_solar_ertrag_heute` | Solar Ertrag heute | kWh |
-| `sensor.eta_heizung_solar_kollektorpumpe` | Solar Kollektorpumpe | Text |
-| `sensor.eta_heizung_solar_kollektortemperatur` | Solar Kollektortemperatur | °C |
-| `sensor.eta_heizung_solar_leistung` | Solar Leistung | kW |
-| `sensor.eta_heizung_solar_warmemenge` | Solar Wärmemenge | kWh |
-| `sensor.eta_heizung_solar_zustand` | Solar Zustand | Text |
+| `sensor.eta_heizung_solar_ertrag_gestern` | Ertrag gestern | kWh |
+| `sensor.eta_heizung_solar_ertrag_heute` | Ertrag heute | kWh |
+| `sensor.eta_heizung_solar_kollektorpumpe` | Kollektorpumpe | Text |
+| `sensor.eta_heizung_solar_kollektortemperatur` | Kollektortemperatur | °C |
+| `sensor.eta_heizung_solar_leistung` | Leistung | kW |
+| `sensor.eta_heizung_solar_warmemenge` | Wärmemenge | kWh |
+| `sensor.eta_heizung_solar_zustand` | Zustand | Text |
 | **Partikelabscheider** | | |
-| `sensor.eta_heizung_partikelabscheider_hochspannung` | Partikelabscheider Hochspannung | von der Anlage |
-| `sensor.eta_heizung_partikelabscheider_strom` | Partikelabscheider Strom | von der Anlage |
-| `sensor.eta_heizung_partikelabscheider_leistung` | Partikelabscheider Leistung | von der Anlage |
-| `sensor.eta_heizung_partikelabscheider_netzteil_2_hochspannung` | Partikelabscheider Netzteil 2 Hochspannung | von der Anlage |
-| `sensor.eta_heizung_partikelabscheider_netzteil_2_strom` | Partikelabscheider Netzteil 2 Strom | von der Anlage |
-| `sensor.eta_heizung_partikelabscheider_netzteil_2_leistung` | Partikelabscheider Netzteil 2 Leistung | von der Anlage |
-| `select.eta_heizung_partikelabscheider_bild` | Partikelabscheider Bild in der Karte „ETA Übersicht“: automatisch, kurze oder lange Elektrode | Auswahl |
+| `sensor.eta_heizung_partikelabscheider_hochspannung` | Hochspannung | von der Anlage |
+| `sensor.eta_heizung_partikelabscheider_strom` | Strom | von der Anlage |
+| `sensor.eta_heizung_partikelabscheider_leistung` | Leistung | von der Anlage |
+| `sensor.eta_heizung_partikelabscheider_netzteil_2_hochspannung` | Netzteil 2 Hochspannung | von der Anlage |
+| `sensor.eta_heizung_partikelabscheider_netzteil_2_strom` | Netzteil 2 Strom | von der Anlage |
+| `sensor.eta_heizung_partikelabscheider_netzteil_2_leistung` | Netzteil 2 Leistung | von der Anlage |
+| `select.eta_heizung_partikelabscheider_bild` | Bild in der Karte „ETA Übersicht“: automatisch, kurze oder lange Elektrode | Auswahl |
 | **Brennwert-Wärmetauscher** | | |
 | `sensor.eta_heizung_brennwert_warmetauscher_zustand` | Brennwert-Wärmetauscher Zustand | Text |
 | **PV-Heizmodul** | | |
-| `sensor.eta_heizung_pv_heizmodul_ertrag_gestern` | PV-Heizmodul Ertrag gestern | kWh |
-| `sensor.eta_heizung_pv_heizmodul_ertrag_heute` | PV-Heizmodul Ertrag heute | kWh |
-| `sensor.eta_heizung_pv_heizmodul_gesamtenergie` | PV-Heizmodul Gesamtenergie | kWh |
-| `sensor.eta_heizung_pv_heizmodul_heizstab` | PV-Heizmodul Heizstab | kW |
-| `sensor.eta_heizung_pv_heizmodul_temperatur_mitte` | PV-Heizmodul Temperatur Mitte | °C |
-| `sensor.eta_heizung_pv_heizmodul_temperatur_oben` | PV-Heizmodul Temperatur oben | °C |
-| `sensor.eta_heizung_pv_heizmodul_temperatur_unten` | PV-Heizmodul Temperatur unten | °C |
-| `sensor.eta_heizung_pv_heizmodul_zustand` | PV-Heizmodul Zustand | Text |
+| `sensor.eta_heizung_pv_heizmodul_ertrag_gestern` | Ertrag gestern | kWh |
+| `sensor.eta_heizung_pv_heizmodul_ertrag_heute` | Ertrag heute | kWh |
+| `sensor.eta_heizung_pv_heizmodul_gesamtenergie` | Gesamtenergie | kWh |
+| `sensor.eta_heizung_pv_heizmodul_heizstab` | Heizstab | kW |
+| `sensor.eta_heizung_pv_heizmodul_temperatur_mitte` | Temperatur Mitte | °C |
+| `sensor.eta_heizung_pv_heizmodul_temperatur_oben` | Temperatur oben | °C |
+| `sensor.eta_heizung_pv_heizmodul_temperatur_unten` | Temperatur unten | °C |
+| `sensor.eta_heizung_pv_heizmodul_zustand` | Zustand | Text |
 | **Brenner** | | |
-| `sensor.eta_heizung_brenner_anforderung` | Brenner Anforderung | Text |
-| `sensor.eta_heizung_brenner_temperatur` | Brenner Temperatur | °C |
-| `sensor.eta_heizung_brenner_leistung_soll` | Brenner Leistung Soll | kW |
-| `sensor.eta_heizung_brenner_volllaststunden` | Brenner Volllaststunden | h |
-| `select.eta_heizung_brenner_bild` | Brenner Bild in der Karte „ETA Übersicht“: Gastherme, Ölkessel, Kaminofen oder Allgemein | Auswahl |
+| `sensor.eta_heizung_brenner_anforderung` | Anforderung | Text |
+| `sensor.eta_heizung_brenner_temperatur` | Temperatur | °C |
+| `sensor.eta_heizung_brenner_leistung_soll` | Leistung Soll | kW |
+| `sensor.eta_heizung_brenner_volllaststunden` | Volllaststunden | h |
+| `select.eta_heizung_brenner_bild` | Bild in der Karte „ETA Übersicht“: Gastherme, Ölkessel, Kaminofen oder Allgemein | Auswahl |
 | **Fremdwärme** | | |
-| `sensor.eta_heizung_fremdwarme_temperatur` | Fremdwärme Temperatur | °C |
-| `sensor.eta_heizung_fremdwarme_speichertemperatur` | Fremdwärme Speichertemperatur | °C |
-| `sensor.eta_heizung_fremdwarme_zustand` | Fremdwärme Zustand | Text |
-| `sensor.eta_heizung_fremdwarme_ladepumpe` | Fremdwärme Ladepumpe | Text |
-| `select.eta_heizung_fremdwarme_bild` | Fremdwärme Bild in der Karte „ETA Übersicht“, dieselbe Auswahl | Auswahl |
+| `sensor.eta_heizung_fremdwarme_temperatur` | Temperatur | °C |
+| `sensor.eta_heizung_fremdwarme_speichertemperatur` | Speichertemperatur | °C |
+| `sensor.eta_heizung_fremdwarme_zustand` | Zustand | Text |
+| `sensor.eta_heizung_fremdwarme_ladepumpe` | Ladepumpe | Text |
+| `select.eta_heizung_fremdwarme_bild` | Bild in der Karte „ETA Übersicht“, dieselbe Auswahl | Auswahl |
 | **Fremderzeuger** | | |
 | `binary_sensor.eta_heizung_fremderzeuger_heizt` | Fremderzeuger heizt, so wie die Integration es aus Entität und Fühler bewertet | an/aus |
 | `number.eta_heizung_fremderzeuger_sperrtemperatur` | Sperrtemperatur, nur mit Temperaturfühler | °C |
 | `switch.eta_heizung_fremderzeuger` | eigener Ein/Aus-Schalter, nur wenn allein ein Temperaturfühler gewählt ist | Schalter |
-| `select.eta_heizung_fremderzeuger_bild` | Fremderzeuger Bild in der Karte „ETA Übersicht“, dieselbe Auswahl | Auswahl |
+| `select.eta_heizung_fremderzeuger_bild` | Bild in der Karte „ETA Übersicht“, dieselbe Auswahl | Auswahl |
 | **Fernleitung** | | |
-| `sensor.eta_heizung_fernleitung_pumpe` | Fernleitung Pumpe | Text |
+| `sensor.eta_heizung_fernleitung_pumpe` | Pumpe | Text |
 | **Unabhängig von den Komponenten** | | |
 | `sensor.eta_heizung_aschebox_status` | „459/1000kg“ für die Dashboard-Anzeige | Text |
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
@@ -396,7 +396,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 - **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad und Uhr - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte.
 - **Hinweise:** Eine Störung steht oben mit ihrer Meldung. Antwortet die Heizung nicht, wird die Karte grau und nennt, seit wann. Niedriger Vorrat und fällige Aschebox sind farbig hervorgehoben.
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
-- **Am Gerät:** Am Gerät *ETA Heizung* unter *Konfiguration* schaltet `switch.eta_heizung_animationen` die Bewegung aus, etwa für ein Wandtablet. Dort wählst du auch das Bild von Brenner, Fremdwärme und Fremderzeuger (Gastherme, Ölkessel, Kaminofen oder Allgemein) und je Heizkreis Heizkörper oder Fußbodenheizung.
+- **An den Geräten:** Am Gerät *ETA Heizung* unter *Konfiguration* schaltet `switch.eta_heizung_animationen` die Bewegung aus, etwa für ein Wandtablet. An den Geräten von Brenner, Fremdwärme und Fremderzeuger wählst du das Bild (Gastherme, Ölkessel, Kaminofen oder Allgemein), an jedem Heizkreis Heizkörper oder Fußbodenheizung.
 - **Wer hängt woran:** Die Webservices verraten nicht, welches Teil welches versorgt. Die Karte nimmt an: Der Kessel lädt den ersten Pufferspeicher, weitere hängen hintereinander, Heizkreise und Warmwasser am letzten. Mit mehreren Pufferspeichern oder einer Fernleitung fragt die Einrichtung je Teil, woher es seine Wärme bekommt. Später änderst du das unter **Konfigurieren → Anlagenbild**. Dort wählst du auch, ob die Solaranlage den Pufferspeicher lädt, den Warmwasserspeicher oder - mit Umschaltventil - beide. Lädt sie den Warmwasserspeicher, steht sie im Anlagenbild unter dem Pufferspeicher, und ihre Leitung führt unten in den Warmwasserspeicher. Ein Frischwassermodul steht dort nicht zur Wahl, es hat keinen Speicher.
 
 ---
@@ -558,7 +558,7 @@ Das **Fassungsvermögen** geht an die Anlage (*Lager → Vorrat → Maximaler Vo
 
 ### Puffervolumen
 
-Jeder Pufferspeicher hat am Gerät *ETA Heizung* unter **Konfiguration** das Zahlenfeld **Puffervolumen** (`number.eta_heizung_puffervolumen`, weitere Puffer `number.eta_heizung_puffer_2_volumen` usw.). Mit diesen Litern rechnet die Prognose.
+Jeder Pufferspeicher hat an seinem Gerät unter **Konfiguration** das Zahlenfeld **Volumen** (`number.eta_heizung_puffervolumen`, weitere Puffer `number.eta_heizung_puffer_2_volumen` usw.). Mit diesen Litern rechnet die Prognose.
 
 | Puffer | Das Feld zeigt | Eine Änderung geht |
 |---|---|---|
@@ -585,7 +585,7 @@ Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor
 
 ### Heizkurve
 
-Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am Knopf mit der Kurve. Mit Schreibzugriff und wenn die Anlage die Werte als beschreibbar meldet, entstehen dazu am Gerät unter **Konfiguration**:
+Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am Knopf mit der Kurve. Mit Schreibzugriff und wenn die Anlage die Werte als beschreibbar meldet, entstehen dazu am Gerät des Heizkreises unter **Konfiguration**:
 
 | Entität | Was sie stellt |
 |---|---|

@@ -12,7 +12,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ETAApiClient, ETAApiError, ETAError, ETANotFoundError, ETAValue
@@ -22,9 +22,11 @@ from .const import (
     COMPONENTS,
     CONF_FREMDERZEUGER_SCHWELLE,
     CONF_KESSEL_GESPERRT,
+    CONF_FREMDERZEUGER_NAME,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
     CONF_PELLET_PREIS,
+    DEFAULT_FREMDERZEUGER_NAME,
     KESSEL_GESPERRT_AUSGESCHALTET,
     KESSEL_GESPERRT_WAR_AUS,
     LAGER_VORRAT_ZAHL,
@@ -55,7 +57,8 @@ from .const import (
 from . import logbuch
 from . import weitere_werte as weitere
 from . import zuordnung
-from .entitaets_ids import Namen
+from .entitaets_ids import Ids
+from .geraete import geraet_des_teils, geraetename
 from .repairs import async_check_components
 from .uri_discovery import HEIZKURVE_TEILE, async_discover_uris
 
@@ -356,7 +359,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.entaschen_def: dict | None = None
         self.aschebox = None
         self.fehlzyklen: dict[str, int] = {}
-        self.deutsche_namen: Namen = {}
+        self.feste_ids: Ids = {}
         self._varset_name = f"ha{entry.entry_id}"[:32]
         self._varset_bereit = False
         self._varset_bewaehrt = False
@@ -403,6 +406,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         das Logbuch Beginn und Ende von Störungen ein - sonst stünde jede
         anstehende Störung nach jedem Neustart als neu darin."""
 
+        self.geraet_id: str | None = None
+        """Die Kennung des Hauptgeräts im Geräteregister, siehe geraet."""
         self._geraetedaten: dict[str, Any] = dict(
             identifiers={(DOMAIN, entry.entry_id)},
             name="ETA Heizung",
@@ -411,20 +416,54 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             configuration_url=client.base_url,
         )
 
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Gerätedaten samt gemeldeter Webservice-Version.
+    def geraetedaten(self) -> dict[str, Any]:
+        """Die Daten des Hauptgeräts samt gemeldeter Webservice-Version, als Wörterbuch.
 
-        Die Grunddaten liegen als einfaches Wörterbuch bereit und werden
-        erst hier zu Gerätedaten. Fertige Gerätedaten wie ein Wörterbuch
-        zu lesen, kündigt Home Assistant 2026.12 ab und stellt es mit
-        2027.12 ein. Ihr Ersatz `as_dict()` hilft hier nicht: Home
-        Assistant 2025.8 kennt ihn noch nicht.
+        Fertige Gerätedaten wie ein Wörterbuch zu lesen, kündigt Home
+        Assistant 2026.12 ab und stellt es mit 2027.12 ein. Deshalb liegen
+        die Grunddaten als einfaches Wörterbuch bereit und werden erst in
+        device_info zu Gerätedaten.
         """
         daten = dict(self._geraetedaten)
         if self.api_version:
             daten["sw_version"] = f"Webservices {self.api_version}"
-        return DeviceInfo(**daten)
+        return daten
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Das Hauptgerät "ETA Heizung", siehe geraetedaten."""
+        return DeviceInfo(**self.geraetedaten())
+
+    def geraet(self, teil: str | None) -> DeviceInfo | ChildDeviceInfo:
+        """Das Gerät einer Entität: das Untergerät ihres Teils oder das Hauptgerät.
+
+        Siehe geraete.py. Ohne Teil, ohne angelegtes Hauptgerät (geraet_id)
+        oder wenn das Teil nicht gewählt ist, das Hauptgerät. Der
+        Fremderzeuger heißt, wie der Nutzer ihn genannt hat; die übrigen
+        Teile tragen übersetzte Namen.
+        """
+        if teil is None or self.geraet_id is None:
+            return self.device_info
+        teil = geraet_des_teils(teil)
+        if teil not in self.components:
+            return self.device_info
+        kennung = {(DOMAIN, f"{self.config_entry.entry_id}_{teil}")}
+        if teil == "fremderzeuger":
+            einstellungen = {**self.config_entry.data, **self.config_entry.options}
+            return ChildDeviceInfo(
+                identifiers=kennung,
+                name=einstellungen.get(CONF_FREMDERZEUGER_NAME) or DEFAULT_FREMDERZEUGER_NAME,
+                parent_device_id=self.geraet_id,
+            )
+        schluessel, platzhalter = geraetename(
+            teil, teil in WARMWASSER_SPEICHER and self.frischwassermodul(teil)
+        )
+        return ChildDeviceInfo(
+            identifiers=kennung,
+            parent_device_id=self.geraet_id,
+            translation_key=schluessel,
+            translation_placeholders=platzhalter,
+        )
 
     def sensor_status(self, key: str) -> str:
         """Sagt, warum ein Sensor gerade keinen frischen Wert hat.

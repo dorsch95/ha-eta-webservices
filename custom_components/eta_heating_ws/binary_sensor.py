@@ -14,6 +14,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import FREMDERZEUGER_HEIZT
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 
 
 async def async_setup_entry(
@@ -32,7 +33,8 @@ async def async_setup_entry(
         entities.append(ETALagerBinarySensor(coordinator))
     if coordinator.fremderzeuger is not None:
         entities.append(ETAFremderzeugerHeizt(coordinator))
-    ids_vorschlagen(coordinator.deutsche_namen, "binary_sensor", entities)
+    ids_vorschlagen(coordinator.feste_ids, "binary_sensor", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

@@ -16,12 +16,13 @@ from .test_sensors import setup_integration
 
 
 def entity_name_switch(entity) -> str:
+    """Der volle Name bis 0.32, eindeutig je Anlage - siehe conftest.entity_name."""
     import json
 
-    from .conftest import UEBERSETZUNGEN
+    from .conftest import FIXTURES
 
-    daten = json.loads((UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8"))
-    return daten["entity"]["switch"][entity.translation_key]["name"]
+    namen = json.loads((FIXTURES / "namen_bis_0_32.json").read_text(encoding="utf-8"))
+    return namen["switch"][entity.translation_key]
 
 
 async def schalter_von(hass, entry):

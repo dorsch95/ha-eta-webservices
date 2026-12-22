@@ -39,6 +39,7 @@ from .const import (
 )
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -118,7 +119,8 @@ async def async_setup_entry(
     if coordinator.fremderzeuger is not None and coordinator.fremderzeuger.eigener_schalter:
         entities.append(ETAFremderzeugerSchalter(coordinator))
     entities.append(ETAAnimationenSwitch(coordinator))
-    ids_vorschlagen(coordinator.deutsche_namen, "switch", entities)
+    ids_vorschlagen(coordinator.feste_ids, "switch", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

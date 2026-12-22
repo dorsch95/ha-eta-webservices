@@ -16,6 +16,7 @@ from . import logbuch
 from .api import ETAApiError
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
+from .geraete import geraete_zuordnen
 
 
 async def async_setup_entry(
@@ -29,7 +30,8 @@ async def async_setup_entry(
         entities.append(ETAEntaschenKnopf(coordinator))
     if coordinator.aschebox is not None:
         entities.append(ETAAscheboxAbbrechenKnopf(coordinator))
-    ids_vorschlagen(coordinator.deutsche_namen, "button", entities)
+    ids_vorschlagen(coordinator.feste_ids, "button", entities)
+    geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
 
 

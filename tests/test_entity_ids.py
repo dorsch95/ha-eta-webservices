@@ -1,10 +1,11 @@
 """Friert die Entity-IDs ein - sie sind in jeder Spracheinstellung dieselben.
 
-Jede Entität schlägt die ID vor, die eine deutschsprachige Installation
-bekäme (entitaets_ids.py) - unabhängig von der Spracheinstellung. Die ID
-hängt damit am deutschen Namen. Ändert den jemand, ändert sich die ID bei
-jeder neuen Installation, und Karte, README und geteilte
-Automatisierungen zeigen ins Leere. Dieser Test schlägt in dem Fall an.
+Jede Entität schlägt eine feste ID vor (entitaets_ids.py), unabhängig von
+Spracheinstellung und Namen. Die IDs stehen in entitaets_ids.json, so wie
+eine deutschsprachige Installation sie bis 0.32 aus den Namen bekam. Ändert
+jemand dort eine, ändert sich die ID bei jeder neuen Installation, und
+README, Blueprints und geteilte Automatisierungen zeigen ins Leere. Dieser
+Test schlägt in dem Fall an.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import json
 import pytest
 from homeassistant.util import slugify
 
-from .conftest import UEBERSETZUNGEN
+from .conftest import FIXTURES, UEBERSETZUNGEN
 
 GERAET = "ETA Heizung"
 
@@ -181,22 +182,43 @@ ERWARTETE_IDS = {
 }
 
 
-def deutsche_namen() -> dict[str, str]:
-    daten = json.loads((UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8"))
-    return {key: eintrag["name"] for key, eintrag in daten["entity"]["sensor"].items()}
+def feste_ids() -> dict[str, dict[str, str]]:
+    from eta_heating_ws.entitaets_ids import feste_ids as lesen
+
+    return lesen()
 
 
 @pytest.mark.parametrize("key, entity_id", sorted(ERWARTETE_IDS.items()))
 def test_entity_id_bleibt_unveraendert(key, entity_id):
-    name = deutsche_namen()[key]
-    assert f"sensor.{slugify(f'{GERAET} {name}')}" == entity_id
+    assert feste_ids()["sensor"][key] == entity_id
+
+
+def test_bis_0_32_kam_die_id_aus_dem_namen():
+    """Die festen IDs sind genau die, die die Namen bis 0.32 ergaben - keine bestehende ändert sich."""
+    namen = json.loads((FIXTURES / "namen_bis_0_32.json").read_text(encoding="utf-8"))
+    ids = feste_ids()
+    for plattform, eintraege in namen.items():
+        for key, name in eintraege.items():
+            assert ids[plattform][key] == f"{plattform}.{slugify(f'{GERAET} {name}')}", key
+
+
+def test_jede_entitaet_hat_eine_feste_id():
+    """Wer eine Entität mit Namen anlegt, trägt auch ihre ID ein - und jede ID gibt es nur einmal."""
+    daten = json.loads((UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8"))["entity"]
+    ids = feste_ids()
+    mit_namen = {(pl, key) for pl, eintraege in daten.items() for key, e in eintraege.items() if "name" in e}
+    mit_id = {(pl, key) for pl, eintraege in ids.items() for key in eintraege}
+    assert mit_namen == mit_id
+    alle = [entity_id for eintraege in ids.values() for entity_id in eintraege.values()]
+    assert len(alle) == len(set(alle)), "zwei Entitäten mit derselben ID"
+    for pl, eintraege in ids.items():
+        assert all(entity_id.startswith(f"{pl}.eta_heizung_") for entity_id in eintraege.values())
 
 
 def test_puffervolumen_hat_seine_feste_id():
     """Das Zahlenfeld je Puffer, siehe const.ZAHLEN."""
     daten = json.loads((UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8"))
-    namen = {key: eintrag["name"] for key, eintrag in daten["entity"]["number"].items()}
-    ids = {key: f"number.{slugify(f'{GERAET} {name}')}" for key, name in namen.items()}
+    ids = feste_ids()["number"]
     assert ids["puffer_volumen_stellen"] == "number.eta_heizung_puffervolumen"
     for nummer in range(2, 9):
         assert ids[f"puffer{nummer}_volumen_stellen"] == f"number.eta_heizung_puffer_{nummer}_volumen"
@@ -220,13 +242,13 @@ def test_neue_entitaeten_sind_hier_eingetragen():
     )
 
 
-async def test_jede_entitaet_schlaegt_ihre_deutsche_id_vor(hass, entry):
+async def test_jede_entitaet_schlaegt_ihre_feste_id_vor(hass, entry):
     """Die ID darf nicht an der Spracheinstellung hängen.
 
-    Home Assistant leitet sie beim ersten Anlegen aus dem übersetzten Namen
-    ab - bei englischer Einstellung wäre es sensor.eta_heizung_boiler_temperature,
-    und Karte und README zeigten ins Leere. Deshalb schlägt jede Entität die
-    ID einer deutschsprachigen Installation selbst vor.
+    Home Assistant leitet sie beim ersten Anlegen aus Gerät und übersetztem
+    Namen ab - bei englischer Einstellung wäre es etwa
+    sensor.boiler_temperature, und README und Blueprints zeigten ins Leere.
+    Deshalb schlägt jede Entität ihre feste ID selbst vor.
     """
     from eta_heating_ws import binary_sensor, select, sensor, switch
 
@@ -239,10 +261,7 @@ async def test_jede_entitaet_schlaegt_ihre_deutsche_id_vor(hass, entry):
         assert entitaeten, plattform.__name__
         for entitaet in entitaeten:
             domain = plattform.__name__.rsplit(".", 1)[1]
-            name = json.loads(
-                (UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8")
-            )["entity"][domain][entitaet.translation_key]["name"]
-            assert entitaet.entity_id == f"{domain}.{slugify(f'{GERAET} {name}')}"
+            assert entitaet.entity_id == feste_ids()[domain][entitaet.translation_key]
 
 
 async def test_vorschlag_passt_zu_den_eingefrorenen_ids(hass, entry):
