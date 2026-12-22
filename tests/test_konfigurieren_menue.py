@@ -18,6 +18,7 @@ from eta_heating_ws import config_flow as modul
 from eta_heating_ws.config_flow import ABSCHNITTE, FOLGESCHRITTE, _abschnitt_schema, _connection_schema
 from eta_heating_ws.const import (
     CONF_EIGENE_ANTIPPEN,
+    CONF_EIGENE_KURVE,
     CONF_EIGENE_WERTE,
     CONF_FEHLENDE_AUSBLENDEN,
     CONF_FREMDERZEUGER_ENTITAET,
@@ -94,6 +95,7 @@ ALLES = {
     CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET,
     CONF_EIGENE_WERTE: {"kessel": ["sensor.eta_heizung_kessel_volllaststunden"], "hk1": []},
     CONF_EIGENE_ANTIPPEN: {"kessel": ["sensor.eta_heizung_kessel_volllaststunden"]},
+    CONF_EIGENE_KURVE: {"kessel": ["sensor.eta_heizung_abgastemperatur"]},
 }
 """Eine Einrichtung, in der jeder Schritt von Konfigurieren etwas gespeichert hat.
 

@@ -148,6 +148,17 @@ immer da. Gewählt wird je Wert im Fenster hinter dem Zahnrad, siehe
 uebersicht.eigene_antippen.
 """
 
+CONF_EIGENE_KURVE = "eigene_kurve"
+"""Je Teil die eigenen Werte, die die Karte "ETA Übersicht" als Kurve zeigt.
+
+Eine Teilmenge von CONF_EIGENE_WERTE, getrennt von CONF_EIGENE_ANTIPPEN.
+Wie dort erscheint der Wert erst beim Antippen des Teils, dann aber mit
+seinem Verlauf der letzten 24 Stunden als Linie. So bleibt die Kachel
+ruhig, und wer will, sieht auf einen Tipp, wie sich der Wert entwickelt.
+Gewählt wird je Wert im Fenster hinter dem Zahnrad, siehe
+uebersicht.eigene_kurve.
+"""
+
 CONF_WEITERE_WERTE = "weitere_werte"
 """Die frei aus dem Menübaum gewählten Werte, siehe weitere_werte.py.
 

@@ -54,10 +54,12 @@ const TEXTE = {
     melden_text: "Fehlt ein Wert oder ist deine Anlage anders? Der Knopf lädt die Diagnose-Datei herunter - die Adresse der Heizung ist darin geschwärzt - und öffnet GitHub mit einem ausgefüllten Formular. Dort ziehst du die Datei hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.",
     melden_titel: "Meine Anlage: ",
     melden_fehler: "Die Diagnose-Datei ließ sich nicht herunterladen",
-    eigene_hinweis_wann: "„Beim Antippen“ hält einen Wert zurück, bis du das Teil antippst - dort, wo der Pfeil steht.",
+    eigene_hinweis_wann: "„Beim Antippen“ zeigt einen Wert erst, wenn das Teil angetippt wird - erkennbar am Pfeil. „Als Kurve“ zeigt ihn dann zusätzlich mit seinem Verlauf der letzten 24 Stunden.",
     eigene_wann: "Anzeigen",
     eigene_wann_immer: "Immer",
     eigene_wann_antippen: "Beim Antippen",
+    eigene_wann_kurve: "Als Kurve",
+    verlauf_24h: "Verlauf der letzten 24 Stunden",
     eigene_mehr_zeigen: "mehr",
     eigene_antippen: "Alle erst beim Antippen des Teils",
     eigene_immer: "Wie am Zahnrad gewählt",
@@ -239,10 +241,12 @@ const TEXTE = {
     melden_text: "Is a value missing or is your system different? The button downloads the diagnostics file - the heater's address is blanked out - and opens GitHub with a prefilled form. Drag the file in there. The issue is public, you need a GitHub account.",
     melden_titel: "My system: ",
     melden_fehler: "The diagnostics file could not be downloaded",
-    eigene_hinweis_wann: "“On tap” holds a value back until you tap the part - where the arrow is.",
+    eigene_hinweis_wann: "“On tap” shows a value only once the part is tapped - marked by the arrow. “As chart” then also shows its history of the last 24 hours.",
     eigene_wann: "Show",
     eigene_wann_immer: "Always",
     eigene_wann_antippen: "On tap",
+    eigene_wann_kurve: "As chart",
+    verlauf_24h: "History of the last 24 hours",
     eigene_mehr_zeigen: "more",
     eigene_antippen: "All only when the part is tapped",
     eigene_immer: "As chosen with the cog",
@@ -533,6 +537,11 @@ const STIL = `
   .eta-zeilen dt { color: var(--text-2); }
   .eta-zeilen dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
   .eta-zeilen dd .eta-icon { width: 16px; height: 16px; }
+  .eta-zeilen div[data-kurve], .eta-unter[data-kurve] { flex-wrap: wrap; }
+  .eta-kurve { flex: 1 0 100%; display: block; min-height: 34px; margin: 2px 0 0; }
+  .eta-zeilen dd.eta-kurve { text-align: left; }
+  .eta-verlauf { display: block; width: 100%; height: 34px; overflow: visible; }
+  .eta-verlauf path { fill: none; stroke: var(--akzent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .eta-dialog-inhalt > .eta-formular { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 8px 16px 16px; }
   .eta-formular label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13px; color: var(--text-2); }
   .eta-eingabe { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 12px; background: var(--flaeche); }
@@ -1515,18 +1524,48 @@ function eigenerName(hass, id, teil) {
 
 /**
  * Die Werte, die der Nutzer zu einem Teil gewählt hat - höchstens
- * EIGENE_HOECHSTENS. Je Wert der Name, der Wert und ob er erst
- * erscheint, wenn jemand das Teil antippt; zurueck nennt die Entitäten,
- * für die das gilt, siehe _eigeneAntippen. Eine Entität, die es nicht
- * gibt, fehlt.
+ * EIGENE_HOECHSTENS. Je Wert der Name, der Wert, ob er erst erscheint,
+ * wenn jemand das Teil antippt, und ob er dann als Kurve erscheint;
+ * zurueck und kurve nennen die Entitäten, für die das gilt, siehe
+ * _eigeneAntippen und _eigeneKurve. Eine Kurve gibt es nur zu einer
+ * Zahl. Eine Entität, die es nicht gibt, fehlt.
  */
-function eigeneWerte(hass, gewaehlt, teil, zurueck = []) {
+function eigeneWerte(hass, gewaehlt, teil, zurueck = [], kurve = []) {
   if (!Array.isArray(gewaehlt)) return [];
   return gewaehlt
     .slice(0, EIGENE_HOECHSTENS)
-    .map((id) => [eigenerName(hass, id, teil), wertVon(hass, hass.states[id]), zurueck.includes(id)])
+    .map((id) => {
+      const w = wertVon(hass, hass.states[id]);
+      const alsKurve = kurve.includes(id);
+      return [eigenerName(hass, id, teil), w, zurueck.includes(id) || alsKurve, alsKurve && w?.n !== null];
+    })
     .filter(([, w]) => w);
 }
+
+/**
+ * Der Verlauf eines Werts als dünne Linie, aus den Punkten [Zeit, Zahl]
+ * der letzten 24 Stunden. Klein unter dem Wert, ohne Achsen: Er zeigt,
+ * wohin sich der Wert bewegt, nicht jede Zahl - die zeigt ein Tipp auf
+ * den Wert im Verlauf von Home Assistant.
+ */
+function verlaufBild(punkte, t) {
+  if (!punkte || punkte.length < 2) return "";
+  const B = 240, H = 34, rand = 3;
+  const jetzt = Date.now(), anfang = jetzt - VERLAUF_DAUER;
+  const werte = punkte.map(([, n]) => n);
+  const unten = Math.min(...werte), oben = Math.max(...werte);
+  const spanne = oben - unten || 1;
+  const x = (zeit) => ((Math.max(anfang, zeit) - anfang) / VERLAUF_DAUER) * B;
+  const y = (n) => rand + (1 - (n - unten) / spanne) * (H - 2 * rand);
+  const linie = [...punkte, [jetzt, punkte[punkte.length - 1][1]]].map(([zeit, n], i, alle) => (i ? `L${x(zeit).toFixed(1)} ${y(alle[i - 1][1]).toFixed(1)} L${x(zeit).toFixed(1)} ${y(n).toFixed(1)}` : `M${x(zeit).toFixed(1)} ${y(n).toFixed(1)}`)).join(" ");
+  return `<svg class="eta-verlauf" viewBox="0 0 ${B} ${H}" preserveAspectRatio="none" role="img" aria-label="${e(t.verlauf_24h)}"><path d="${linie}"/></svg>`;
+}
+
+/** So weit reicht die Kurve eines eigenen Werts zurück. */
+const VERLAUF_DAUER = 24 * 3600 * 1000;
+
+/** So lange gilt ein geholter Verlauf, dann holt die Karte ihn beim nächsten Zeichnen neu. */
+const VERLAUF_NEU_NACH = 5 * 60 * 1000;
 
 /** Ob ein Teil eigene Werte führt, die erst beim Antippen erscheinen. */
 const haeltZurueck = (teil) => teil.eigene.some(([, , spaeter]) => spaeter);
@@ -2090,6 +2129,49 @@ class EtaUebersichtKarte extends HTMLElement {
     return Array.isArray(zurueck) ? zurueck : [];
   }
 
+  /** Die eigenen Werte eines Teils, die beim Antippen als Kurve erscheinen, siehe _verlauf. */
+  _eigeneKurve(teilId) {
+    const kurve = this._struktur?.eigene_kurve?.[teilId];
+    return Array.isArray(kurve) ? kurve : [];
+  }
+
+  /**
+   * Die Kurve eines eigenen Werts. Den Verlauf der letzten 24 Stunden
+   * holt die Karte bei Home Assistant, erst wenn sie ihn zeigt, und
+   * höchstens alle VERLAUF_NEU_NACH; bis er da ist, steht nur der Wert.
+   * Kommt er an, zeichnet sie neu.
+   */
+  _verlauf(id) {
+    this._verlaeufe ||= {};
+    const bekannt = this._verlaeufe[id];
+    if (!bekannt || (Date.now() - bekannt.geholt > VERLAUF_NEU_NACH && !bekannt.laeuft)) this._verlaufHolen(id);
+    return verlaufBild(bekannt?.punkte, this._t);
+  }
+
+  async _verlaufHolen(id) {
+    const alt = this._verlaeufe[id];
+    this._verlaeufe[id] = { punkte: alt?.punkte || null, geholt: Date.now(), laeuft: true };
+    let punkte = alt?.punkte || null;
+    try {
+      const antwort = await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(Date.now() - VERLAUF_DAUER).toISOString(),
+        entity_ids: [id],
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      });
+      punkte = (antwort?.[id] || [])
+        .map((eintrag) => [((eintrag.lu ?? eintrag.lc ?? 0) * 1000) || Date.parse(eintrag.last_updated || eintrag.last_changed || ""), Number(eintrag.s ?? eintrag.state)])
+        .filter(([zeit, n]) => Number.isFinite(zeit) && Number.isFinite(n));
+    } catch (fehler) {
+      punkte = alt?.punkte || null;
+    }
+    this._verlaeufe[id] = { punkte, geholt: Date.now(), laeuft: false };
+    this._neuZeichnen = true;
+    this._zeichnen();
+  }
+
   /** Die Merkmale eines Elements, das auf- und zuklappt, was ein Teil erst beim Antippen zeigt. */
   _aufklappen(teil) {
     return `data-aktion="aufklappen" data-teil="${e(teil.id)}" tabindex="0" role="button" aria-expanded="${this._offen === teil.id}"`;
@@ -2112,7 +2194,7 @@ class EtaUebersichtKarte extends HTMLElement {
       anlage.schreiben = false;
       for (const teil of anlage.teile) if (teil.art === "fremderzeuger") Object.assign(teil, { stellen: null, schalter: null });
     }
-    for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil, this._eigeneAntippen(teil.id));
+    for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil, this._eigeneAntippen(teil.id), this._eigeneKurve(teil.id));
     const inhalt = this._ansicht === "anlagenbild" ? this._bild(anlage) : this._ansicht === "kompakt" ? this._kompakt(anlage) : this._kacheln(anlage);
     return `<div class="eta" ${anlage.ruhe || anlage.getrennt ? "data-ruhe" : ""} ${anlage.getrennt ? "data-getrennt" : ""}>${DEFS}${inhalt}</div>`;
   }
@@ -2289,7 +2371,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const offen = teil && this._offen === teil.id;
     const zeilen = [...paare, ...(teil?.eigene || []).filter(([, , spaeter]) => !spaeter || offen)].filter(([, w]) => w);
     if (!zeilen.length) return "";
-    return `<dl class="eta-zeilen">${zeilen.map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${w.html || e(w.text)}</dd></div>`).join("")}</dl>`;
+    return `<dl class="eta-zeilen">${zeilen.map(([name, w, , kurve]) => `<div ${this._info(w)} ${kurve ? "data-kurve" : ""}><dt>${e(name)}</dt><dd>${w.html || e(w.text)}</dd>${kurve ? `<dd class="eta-kurve">${this._verlauf(w.id)}</dd>` : ""}</div>`).join("")}</dl>`;
   }
 
   /** Der große Wert einer Kachel. wort: Er ist ein Text der Anlage, der lang sein kann - dann kleiner und mit Umbruch. */
@@ -2812,7 +2894,7 @@ class EtaUebersichtKarte extends HTMLElement {
     };
     const ohneReihe = (teil) => teil.art === "kessel" || teil === erster;
     const mehr = (teil) => (ohneReihe(teil) && haeltZurueck(teil) ? `<div class="eta-unter" ${this._aufklappen(teil)}><span>${e(`${teil.name} · ${t.eigene_mehr_zeigen}`)}</span>${ICON.pfeil}</div>` : "");
-    const unter = (teil) => mehr(teil) + teil.eigene.filter(([, , spaeter]) => !spaeter || this._offen === teil.id).map(([name, w]) => `<div class="eta-unter" ${this._info(w)}><span>${e(ohneReihe(teil) ? `${teil.name} · ${name}` : name)}</span><span>${e(w.text)}</span></div>`).join("");
+    const unter = (teil) => mehr(teil) + teil.eigene.filter(([, , spaeter]) => !spaeter || this._offen === teil.id).map(([name, w, , kurve]) => `<div class="eta-unter" ${this._info(w)} ${kurve ? "data-kurve" : ""}><span>${e(ohneReihe(teil) ? `${teil.name} · ${name}` : name)}</span><span>${e(w.text)}</span>${kurve ? `<span class="eta-kurve">${this._verlauf(w.id)}</span>` : ""}</div>`).join("");
     const liste = (!kessel && anlage.aussen ? zeile("thermo", false, t.aussentemperatur, "", anlage.aussen) : "") + anlage.teile.map((teil) => reihen[teil.art](teil) + unter(teil)).join("") + (kessel?.asche ? zeile("box", false, t.aschebox, "", kessel.ascheStatus || kessel.asche, balken(kessel.ascheAnteil, kessel.ascheFaellig ? "warn" : "")) : "");
     const titel = this._konfig.titel ?? t.titel;
     const pufferTeil = erster
@@ -2976,7 +3058,9 @@ class EtaUebersichtKarte extends HTMLElement {
     const teile = this._struktur.teile.map((teil) => ({ id: teil.id, name: teilName(teil, this._struktur.teile, t), block: teil.block }));
     const auswahl = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneIds(teil.id)]));
     const kennt = this._struktur.eigene_antippen !== undefined;
+    const kenntKurve = this._struktur.eigene_kurve !== undefined;
     const antippen = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneAntippen(teil.id).filter((id) => auswahl[teil.id].includes(id))]));
+    const kurve = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneKurve(teil.id).filter((id) => auswahl[teil.id].includes(id))]));
     const name = (id) => hass.states[id]?.attributes.friendly_name || id;
     const wert = (id) => wertVon(hass, hass.states[id])?.text || "";
     const unsere = (id) => {
@@ -2988,9 +3072,12 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeile = (id, doppelt) => `<span><b>${e(name(id))}</b><small>${e([wert(id), doppelt.has(name(id)) ? id : ""].filter(Boolean).join(" · ") || id)}</small></span>`;
     const wann = (teil, id) => {
       if (!kennt) return "";
-      const zurueck = antippen[teil.id].includes(id);
+      const alsKurve = kurve[teil.id].includes(id);
+      const zurueck = antippen[teil.id].includes(id) && !alsKurve;
+      const gelesen = wertVon(hass, hass.states[id]);
+      const zahl = Boolean(gelesen) && gelesen.n !== null;
       const knopf = (wahl, gedrueckt) => `<button type="button" data-wann="${wahl}" data-id="${e(id)}" aria-pressed="${gedrueckt}">${e(t[`eigene_wann_${wahl}`])}</button>`;
-      return `<span class="eta-wann" role="group" aria-label="${e(t.eigene_wann)}: ${e(name(id))}">${knopf("immer", !zurueck)}${knopf("antippen", zurueck)}</span>`;
+      return `<span class="eta-wann" role="group" aria-label="${e(t.eigene_wann)}: ${e(name(id))}">${knopf("immer", !zurueck && !alsKurve)}${knopf("antippen", zurueck)}${kenntKurve && (zahl || alsKurve) ? knopf("kurve", alsKurve) : ""}</span>`;
     };
     const formular = document.createElement("form");
     formular.className = "eta-formular";
@@ -3047,10 +3134,13 @@ class EtaUebersichtKarte extends HTMLElement {
       const { wann: wahl, id: gestellt } = knopf.dataset;
       if (wahl) {
         antippen[teilId] = antippen[teilId].filter((id) => id !== gestellt);
+        kurve[teilId] = kurve[teilId].filter((id) => id !== gestellt);
         if (wahl === "antippen") antippen[teilId].push(gestellt);
+        if (wahl === "kurve") kurve[teilId].push(gestellt);
       } else if (knopf.dataset.weg) {
         ids.splice(ids.indexOf(knopf.dataset.weg), 1);
         antippen[teilId] = antippen[teilId].filter((id) => id !== knopf.dataset.weg);
+        kurve[teilId] = kurve[teilId].filter((id) => id !== knopf.dataset.weg);
       } else if (ids.length < EIGENE_HOECHSTENS && !ids.includes(knopf.dataset.dazu)) {
         ids.push(knopf.dataset.dazu);
         suche.value = "";
@@ -3061,9 +3151,10 @@ class EtaUebersichtKarte extends HTMLElement {
     formular.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();
       this._formularAusfuehren(formular, async () => {
-        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl, ...(kennt ? { antippen } : {}) });
+        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl, ...(kennt ? { antippen } : {}), ...(kenntKurve ? { kurve } : {}) });
         this._struktur.eigene = antwort?.eigene || auswahl;
         if (kennt) this._struktur.eigene_antippen = antwort?.antippen || antippen;
+        if (kenntKurve) this._struktur.eigene_kurve = antwort?.kurve || kurve;
         this._neuZeichnen = true;
         this._zeichnen();
         window.dispatchEvent(new CustomEvent(EIGENE_GEAENDERT, { detail: this }));

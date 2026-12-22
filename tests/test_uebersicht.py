@@ -15,7 +15,7 @@ import pytest
 from homeassistant.exceptions import Unauthorized
 
 import eta_heating_ws
-from eta_heating_ws.const import CONF_EIGENE_ANTIPPEN, CONF_EIGENE_WERTE
+from eta_heating_ws.const import CONF_EIGENE_ANTIPPEN, CONF_EIGENE_KURVE, CONF_EIGENE_WERTE
 from eta_heating_ws.uebersicht import (
     _ws_eigene_werte,
     _ws_uebersicht,
@@ -531,11 +531,12 @@ async def test_das_zahnrad_der_karte_speichert_die_eigenen_werte_in_der_einricht
     )
 
     erwartet = {"kessel": [VOLLLAST], "fwm": [UNTEN], "hk1": []}
-    assert verbindung.ergebnisse == [(5, {"eigene": erwartet, "antippen": {}})]
+    assert verbindung.ergebnisse == [(5, {"eigene": erwartet, "antippen": {}, "kurve": {}})]
     assert entry.options == {
         "scan_interval": 45,
         CONF_EIGENE_WERTE: erwartet,
         CONF_EIGENE_ANTIPPEN: {},
+        CONF_EIGENE_KURVE: {},
     }, "alles andere bleibt"
     assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
     [nachher] = await uebersicht(hass)
@@ -579,7 +580,9 @@ async def test_das_zahnrad_speichert_je_wert_ob_er_erst_beim_antippen_erscheint(
     )
 
     werte = {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]}
-    assert verbindung.ergebnisse == [(5, {"eigene": werte, "antippen": {"kessel": [UNTEN]}})]
+    assert verbindung.ergebnisse == [
+        (5, {"eigene": werte, "antippen": {"kessel": [UNTEN]}, "kurve": {}})
+    ]
     assert entry.options[CONF_EIGENE_ANTIPPEN] == {"kessel": [UNTEN]}
     assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
     [nachher] = await uebersicht(hass)
@@ -613,6 +616,67 @@ async def test_eine_aeltere_karte_loescht_die_wahl_beim_antippen_nicht(hass, ent
 
     assert entry.options[CONF_EIGENE_WERTE] == {"kessel": [UNTEN, "sensor.neu"]}
     assert entry.options[CONF_EIGENE_ANTIPPEN] == {"kessel": [UNTEN]}
+
+
+async def test_das_zahnrad_speichert_welche_werte_als_kurve_erscheinen(hass, entry):
+    """Ein Wert hat genau eine Wahl: steht er als Kurve, nicht zugleich unter "beim Antippen"."""
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    entry.options = {}
+
+    verbindung = als_admin()
+    _ws_eigene_werte(
+        hass,
+        verbindung,
+        {
+            "id": 7,
+            "type": "eta_heating_ws/eigene_werte",
+            "eintrag": "testeintrag",
+            "werte": {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]},
+            "antippen": {"kessel": [VOLLLAST, UNTEN]},
+            "kurve": {"kessel": [UNTEN, "sensor.nicht_gewaehlt"], "fwm": [UNTEN]},
+        },
+    )
+
+    assert verbindung.ergebnisse == [
+        (
+            7,
+            {
+                "eigene": {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]},
+                "antippen": {"kessel": [VOLLLAST]},
+                "kurve": {"kessel": [UNTEN], "fwm": [UNTEN]},
+            },
+        )
+    ]
+    assert entry.options[CONF_EIGENE_KURVE] == {"kessel": [UNTEN], "fwm": [UNTEN]}
+    [nachher] = await uebersicht(hass)
+    assert nachher["eigene_kurve"] == {"kessel": [UNTEN], "fwm": [UNTEN]}
+    assert nachher["eigene_antippen"] == {"kessel": [VOLLLAST]}
+
+
+async def test_eine_aeltere_karte_loescht_die_kurven_nicht(hass, entry):
+    """Ohne "kurve" bleibt die bisherige Wahl für alle Werte, die weiter gewählt sind."""
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    entry.options = {
+        CONF_EIGENE_WERTE: {"kessel": [VOLLLAST, UNTEN]},
+        CONF_EIGENE_KURVE: {"kessel": [VOLLLAST, UNTEN]},
+    }
+
+    _ws_eigene_werte(
+        hass,
+        als_admin(),
+        {
+            "id": 8,
+            "type": "eta_heating_ws/eigene_werte",
+            "eintrag": "testeintrag",
+            "werte": {"kessel": [UNTEN]},
+            "antippen": {"kessel": [UNTEN]},
+        },
+    )
+
+    assert entry.options[CONF_EIGENE_KURVE] == {"kessel": [UNTEN]}
+    assert entry.options[CONF_EIGENE_ANTIPPEN] == {}, "die Kurve geht vor"
 
 
 async def test_eigene_werte_aendert_nur_ein_administrator(hass, entry):

@@ -27,6 +27,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import (
     COMPONENTS,
     CONF_EIGENE_ANTIPPEN,
+    CONF_EIGENE_KURVE,
     CONF_EIGENE_WERTE,
     CONF_FREMDERZEUGER_ENTITAET,
     CONF_FREMDERZEUGER_FUEHLER,
@@ -245,11 +246,28 @@ def eigene_antippen(gespeichert: Any, werte: dict[str, list[str]]) -> dict[str, 
     return sauber
 
 
+def eigene_kurve(gespeichert: Any, werte: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Welche eigenen Werte je Teil als Kurve erscheinen, siehe CONF_EIGENE_KURVE.
+
+    Bereinigt wie eigene_antippen.
+    """
+    return eigene_antippen(gespeichert, werte)
+
+
+def ohne_kurve(antippen: dict[str, list[str]], kurve: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Beim Antippen ohne die Werte, die als Kurve erscheinen - jeder Wert hat genau eine Wahl."""
+    bleibt = {
+        teil: [id_ for id_ in ids if id_ not in kurve.get(teil, [])] for teil, ids in antippen.items()
+    }
+    return {teil: ids for teil, ids in bleibt.items() if ids}
+
+
 def anlage(hass: HomeAssistant, eintrag) -> dict:
     """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, Schreibzugriff, eigene Werte.
 
     eigene_antippen: welche der eigenen Werte erst beim Antippen des
-    Teils erscheinen, siehe CONF_EIGENE_ANTIPPEN.
+    Teils erscheinen, siehe CONF_EIGENE_ANTIPPEN. eigene_kurve: welche
+    beim Antippen als Kurve erscheinen, siehe CONF_EIGENE_KURVE.
 
     vorrat_schreibbar: ob "Lieferung eintragen" den Vorrat an der Anlage
     erhöht - danach richtet sich der Hinweis vor dem OK.
@@ -295,7 +313,11 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         ],
         "entitaeten": entitaeten(hass, eintrag.entry_id),
         "eigene": eigene,
-        "eigene_antippen": eigene_antippen(optionen.get(CONF_EIGENE_ANTIPPEN), eigene),
+        "eigene_antippen": ohne_kurve(
+            eigene_antippen(optionen.get(CONF_EIGENE_ANTIPPEN), eigene),
+            eigene_kurve(optionen.get(CONF_EIGENE_KURVE), eigene),
+        ),
+        "eigene_kurve": eigene_kurve(optionen.get(CONF_EIGENE_KURVE), eigene),
     }
 
 
@@ -334,6 +356,7 @@ def _ws_uebersicht(
         vol.Required("eintrag"): str,
         vol.Required("werte"): {str: [str]},
         vol.Optional("antippen"): {str: [str]},
+        vol.Optional("kurve"): {str: [str]},
     }
 )
 @websocket_api.require_admin
@@ -350,10 +373,11 @@ def _ws_eigene_werte(
     ändert nicht, was alle sehen.
 
     "antippen" nennt je Teil die Werte, die erst beim Antippen
-    erscheinen, siehe CONF_EIGENE_ANTIPPEN. Fehlt es, bleibt die
-    bisherige Wahl für alle Werte, die weiter gewählt sind: So löscht
-    eine Karte, die der Browser noch in einer älteren Fassung hält,
-    nichts davon.
+    erscheinen, siehe CONF_EIGENE_ANTIPPEN, "kurve" die, die dann als
+    Kurve erscheinen, siehe CONF_EIGENE_KURVE. Fehlt eines davon, bleibt
+    dort die bisherige Wahl für alle Werte, die weiter gewählt sind: So
+    löscht eine Karte, die der Browser noch in einer älteren Fassung
+    hält, nichts davon. Ein Wert steht nie in beiden, die Kurve geht vor.
     """
     eintrag = next(
         (
@@ -367,8 +391,10 @@ def _ws_eigene_werte(
         connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
         return
     sauber = eigene_werte(msg["werte"])
-    antippen = eigene_antippen(
-        msg.get("antippen", eintrag.options.get(CONF_EIGENE_ANTIPPEN)), sauber
+    kurve = eigene_kurve(msg.get("kurve", eintrag.options.get(CONF_EIGENE_KURVE)), sauber)
+    antippen = ohne_kurve(
+        eigene_antippen(msg.get("antippen", eintrag.options.get(CONF_EIGENE_ANTIPPEN)), sauber),
+        kurve,
     )
     hass.config_entries.async_update_entry(
         eintrag,
@@ -376,6 +402,9 @@ def _ws_eigene_werte(
             **eintrag.options,
             CONF_EIGENE_WERTE: sauber,
             CONF_EIGENE_ANTIPPEN: antippen,
+            CONF_EIGENE_KURVE: kurve,
         },
     )
-    connection.send_result(msg["id"], {"eigene": sauber, "antippen": antippen})
+    connection.send_result(
+        msg["id"], {"eigene": sauber, "antippen": antippen, "kurve": kurve}
+    )
