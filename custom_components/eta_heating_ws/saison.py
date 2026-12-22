@@ -89,6 +89,60 @@ class Rueckblick:
     vergleich: float | None = None
     daten_ab: date | None = None
     details: dict = field(default_factory=dict)
+    monate: list[dict] = field(default_factory=list)
+
+
+def monatswerte(
+    verbrauch: dict[date, float], temperatur: dict[date, float], heute: date
+) -> list[dict]:
+    """Die zwölf Monate der Saison ab Juli, daneben dieselben Monate der Vorsaison.
+
+    Je Monat der Pelletverbrauch in kg und das Mittel draußen in °C. None
+    heißt: Aus diesem Monat gibt es keinen einzigen Tag - er liegt vor der
+    Aufzeichnung oder noch in der Zukunft. Der laufende Monat ist erst zum
+    Teil vorbei; vorjahr_bis_heute und temperatur_vorjahr_bis_heute nennen
+    für ihn die Werte des Vorjahresmonats bis zum selben Tag, bei allen
+    anderen fehlen sie. vorjahr_unvollstaendig steht an dem Monat, in dem
+    die Aufzeichnung erst nach dem Ersten begann: Die Karte vergleicht ihn
+    nicht, ein ganzer Monat stünde sonst neben einem halben.
+    """
+
+    def monat(werte: dict[date, float], jahr: int, nummer: int, bis: date | None = None) -> list[float]:
+        return [
+            wert
+            for tag, wert in werte.items()
+            if (tag.year, tag.month) == (jahr, nummer) and (bis is None or tag <= bis)
+        ]
+
+    def summe(werte: list[float]) -> float | None:
+        return round(sum(werte), 1) if werte else None
+
+    def mittel(werte: list[float]) -> float | None:
+        return round(sum(werte) / len(werte), 1) if werte else None
+
+    beginn = saison_beginn(heute)
+    ab = min(verbrauch, default=None)
+    ergebnis = []
+    for versatz in range(12):
+        nummer = (SAISON_BEGINN_MONAT - 1 + versatz) % 12 + 1
+        jahr = beginn.year + (nummer < SAISON_BEGINN_MONAT)
+        eintrag = {
+            "monat": nummer,
+            "verbrauch": summe(monat(verbrauch, jahr, nummer, heute)),
+            "vorjahr": summe(monat(verbrauch, jahr - 1, nummer)),
+            "temperatur": mittel(monat(temperatur, jahr, nummer, heute)),
+            "temperatur_vorjahr": mittel(monat(temperatur, jahr - 1, nummer)),
+        }
+        if (jahr, nummer) == (heute.year, heute.month):
+            bis = _vorjahrestag(heute)
+            eintrag["vorjahr_bis_heute"] = summe(monat(verbrauch, jahr - 1, nummer, bis))
+            eintrag["temperatur_vorjahr_bis_heute"] = mittel(
+                monat(temperatur, jahr - 1, nummer, bis)
+            )
+        if ab is not None and ab.day > 1 and (ab.year, ab.month) == (jahr - 1, nummer):
+            eintrag["vorjahr_unvollstaendig"] = True
+        ergebnis.append(eintrag)
+    return ergebnis
 
 
 def rueckblick(
@@ -114,6 +168,7 @@ def rueckblick(
     if not verbrauch:
         return ergebnis
     ergebnis.daten_ab = min(verbrauch)
+    ergebnis.monate = monatswerte(verbrauch, temperatur, heute)
 
     def summe(werte: dict[date, float], von: date, bis: date) -> float:
         return sum(wert for tag, wert in werte.items() if von <= tag <= bis)

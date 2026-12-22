@@ -65,6 +65,7 @@ def async_uebersicht_anmelden(hass: HomeAssistant) -> None:
     """Meldet die Websocket-Befehle an und lässt jedes Dashboard die Karte laden."""
     websocket_api.async_register_command(hass, _ws_uebersicht)
     websocket_api.async_register_command(hass, _ws_eigene_werte)
+    websocket_api.async_register_command(hass, _ws_saison)
     if "frontend" in hass.config.components:
         add_extra_js_url(hass, karte_adresse())
 
@@ -101,7 +102,9 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     programme: die beschreibbaren Zeitprogramme dieses Teils - für sie
     zeigt die Karte einen Knopf, der die Zeiten zum Einstellen öffnet.
     bauform: nur beim Partikelabscheider - lang am Hackgutkessel, sonst
-    kurz, solange der Nutzer am Gerät nichts anderes wählt. heizkurve: nur
+    kurz, solange der Nutzer am Gerät nichts anderes wählt. saison: nur
+    beim Kessel und nur, wenn es den Heizsaison-Rückblick gibt - dann zeigt
+    die Karte den Knopf zum Diagramm, siehe _ws_saison. heizkurve: nur
     beim Heizkreis, soweit die Anlage sie führt - Vorlauf bei -10 °C und
     +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
     die Kurve auch ohne Schreibzugriff; mit ihm stellt sie sie über die
@@ -126,6 +129,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
         teil["bauart"] = "fwm" if coordinator.frischwassermodul(komponente) else "speicher"
     if komponente == "partikelabscheider":
         teil["bauform"] = "lang" if coordinator.hackgut else "kurz"
+    if komponente == "kessel" and coordinator.saison is not None:
+        teil["saison"] = True
     if komponente in HEIZKREIS_NAMEN:
         praefix = HEIZKREIS_NAMEN[komponente][0]
         kurve = {
@@ -350,6 +355,63 @@ def _ws_uebersicht(
     )
 
 
+def _geladen(hass: HomeAssistant, entry_id: str):
+    """Die geladene Anlage mit dieser Kennung oder None."""
+    return next(
+        (
+            eintrag
+            for eintrag in hass.config_entries.async_loaded_entries(DOMAIN)
+            if eintrag.entry_id == entry_id
+        ),
+        None,
+    )
+
+
+def saison(coordinator) -> dict:
+    """Der Heizsaison-Rückblick für das Diagramm der Karte, siehe saison.Rueckblick.
+
+    bereit ist False, solange nach dem Start noch nichts gerechnet ist.
+    monate ist leer, wenn die Langzeitstatistik nichts hergibt. preis: der
+    heutige Pelletpreis je Tonne, None ohne Preis - die Karte rechnet
+    damit die Kosten wie die Sensoren.
+    """
+    ergebnis = coordinator.saison.data if coordinator.saison is not None else None
+    if ergebnis is None:
+        return {"bereit": False, "monate": []}
+    return {
+        "bereit": True,
+        "saison": ergebnis.saison,
+        "vorsaison": ergebnis.vorsaison,
+        "verbrauch": ergebnis.verbrauch,
+        "verbrauch_vorsaison": ergebnis.verbrauch_vorsaison,
+        "vorsaison_vollstaendig": ergebnis.vorsaison_vollstaendig,
+        "vorjahr_bis_heute": ergebnis.verbrauch_vorjahr_bis_heute,
+        "vergleich": ergebnis.vergleich,
+        "daten_ab": ergebnis.daten_ab.isoformat() if ergebnis.daten_ab else None,
+        "preis": coordinator.pellet_preis if coordinator.pellet_preis > 0 else None,
+        "monate": ergebnis.monate,
+    }
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/saison", vol.Required("eintrag"): str}
+)
+@callback
+def _ws_saison(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Der Heizsaison-Rückblick einer Anlage, erst wenn jemand das Diagramm öffnet.
+
+    Über diesen Befehl statt über Attribute der Sensoren: Die Monatswerte
+    landeten sonst mit jeder Änderung in der Datenbank von Home Assistant.
+    """
+    eintrag = _geladen(hass, msg["eintrag"])
+    if eintrag is None:
+        connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
+        return
+    connection.send_result(msg["id"], saison(eintrag.runtime_data))
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/eigene_werte",
@@ -379,14 +441,7 @@ def _ws_eigene_werte(
     löscht eine Karte, die der Browser noch in einer älteren Fassung
     hält, nichts davon. Ein Wert steht nie in beiden, die Kurve geht vor.
     """
-    eintrag = next(
-        (
-            geladen
-            for geladen in hass.config_entries.async_loaded_entries(DOMAIN)
-            if geladen.entry_id == msg["eintrag"]
-        ),
-        None,
-    )
+    eintrag = _geladen(hass, msg["eintrag"])
     if eintrag is None:
         connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
         return

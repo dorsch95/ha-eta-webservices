@@ -196,6 +196,26 @@ const TEXTE = {
     kurve_ansehen: "Nur Anzeige. Die Heizkurve lässt sich am Display der Heizung oder mit freigegebenem Schreibzugriff einstellen.",
     kurve_aussen: "Außentemperatur in °C",
     kurve_vorlauf: "Vorlauftemperatur in °C",
+    saison: "Heizsaison",
+    saison_seit: "Pellets seit 1. Juli",
+    saison_weniger: "{prozent} % weniger als in der Vorsaison bis zum selben Tag",
+    saison_mehr: "{prozent} % mehr als in der Vorsaison bis zum selben Tag",
+    saison_gleich: "Gleich viel wie in der Vorsaison bis zum selben Tag",
+    saison_verbrauch: "Pellets in kg",
+    saison_aussen: "Außentemperatur, Mittel in °C",
+    saison_bis_heute: "bis heute",
+    saison_ganzer_monat: "ganzer Monat",
+    saison_unvollstaendig: "nur teilweise aufgezeichnet",
+    saison_vorjahr_heute: "Vorsaison bis zum selben Tag",
+    saison_vorjahr: "Vorsaison gesamt",
+    saison_bereinigt: "Witterungsbereinigt",
+    saison_bereinigt_neben: "Pellets je Heizgradtag gegenüber der Vorsaison",
+    saison_tabelle: "Als Tabelle anzeigen",
+    saison_monat: "Monat",
+    saison_rechnet: "Der Rückblick wird nach dem Start von Home Assistant berechnet. Bitte das Fenster in einigen Minuten erneut öffnen.",
+    saison_leer: "Es liegt noch kein aufgezeichneter Pelletverbrauch vor. Die ersten Werte erscheinen etwa eine Stunde nach der Einrichtung.",
+    saison_ab: "Aufzeichnungen liegen ab dem {datum} vor. Frühere Monate bleiben leer.",
+    saison_fehler: "Der Rückblick konnte nicht geladen werden",
     datum: "Datum",
     menge: "Menge",
     preis_je_tonne: "Preis je Tonne",
@@ -383,6 +403,26 @@ const TEXTE = {
     kurve_ansehen: "Display only. The heating curve can be set at the heater's display or with write access enabled.",
     kurve_aussen: "Outside temperature in °C",
     kurve_vorlauf: "Flow temperature in °C",
+    saison: "Heating season",
+    saison_seit: "Pellets since 1 July",
+    saison_weniger: "{prozent}% less than last season up to the same day",
+    saison_mehr: "{prozent}% more than last season up to the same day",
+    saison_gleich: "Same as last season up to the same day",
+    saison_verbrauch: "Pellets in kg",
+    saison_aussen: "Outside temperature, mean in °C",
+    saison_bis_heute: "to date",
+    saison_ganzer_monat: "whole month",
+    saison_unvollstaendig: "only partly recorded",
+    saison_vorjahr_heute: "Last season up to the same day",
+    saison_vorjahr: "Last season in total",
+    saison_bereinigt: "Weather-adjusted",
+    saison_bereinigt_neben: "Pellets per heating degree day compared with last season",
+    saison_tabelle: "Show as table",
+    saison_monat: "Month",
+    saison_rechnet: "The review is calculated after Home Assistant has started. Please open this window again in a few minutes.",
+    saison_leer: "No pellet consumption has been recorded yet. The first values appear about an hour after setup.",
+    saison_ab: "Records start on {datum}. Earlier months stay empty.",
+    saison_fehler: "The review could not be loaded",
     datum: "Date",
     menge: "Amount",
     preis_je_tonne: "Price per tonne",
@@ -567,6 +607,43 @@ const STIL = `
   .eta-heizkurve .maximum { stroke: var(--heiss); stroke-width: 1.2; stroke-opacity: .6; stroke-dasharray: 6 3; }
   .eta-heizkurve .ruhe { stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }
   .eta-heizkurve .punkt { stroke: var(--karte); stroke-width: 2; }
+  .eta-saison-kopf { display: grid; gap: 2px; }
+  .eta-saison-kopf .eta-zahl { font-size: 34px; }
+  .eta-saison-kopf .eta-neben { font-size: 13px; }
+  .eta-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text-2); }
+  .eta-legende span, .eta-saison-monat dt { display: inline-flex; align-items: center; gap: 7px; }
+  .eta-legende i, .eta-saison-monat i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--text-2); opacity: .5; }
+  .eta-legende i[data-jetzt], .eta-saison-monat i[data-jetzt] { background: var(--akzent); opacity: 1; }
+  .eta-saisonbild { display: block; width: 100%; height: auto; font-size: 10px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+  .eta-saisonbild .gitter { stroke: var(--rand); stroke-width: 1; }
+  .eta-saisonbild .monat { cursor: pointer; outline: none; }
+  .eta-saisonbild .band { fill: transparent; }
+  .eta-saisonbild .monat:hover .band { fill: rgba(127, 127, 127, .08); }
+  .eta-saisonbild .monat[aria-pressed="true"] .band { fill: var(--flaeche); }
+  .eta-saisonbild .monat:focus-visible .band { stroke: var(--akzent); stroke-width: 1.5; }
+  .eta-saisonbild .monat[aria-pressed="true"] text { fill: var(--text); font-weight: 600; }
+  .eta-saisonbild .balken { fill: var(--akzent); transform-box: fill-box; transform-origin: 50% 100%; animation: eta-wachsen .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 30ms); }
+  .eta-saisonbild .balken[data-vorjahr] { fill: color-mix(in srgb, var(--text-2) 50%, var(--card-background-color, #fff)); }
+  .eta-saisonbild .balken[data-offen] { fill: color-mix(in srgb, var(--text-2) 22%, var(--card-background-color, #fff)); }
+  .eta-saisonbild .linie { fill: none; stroke: var(--akzent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .eta-saisonbild .linie[data-vorjahr] { stroke: var(--text-2); stroke-opacity: .5; }
+  .eta-saisonbild .stelle { fill: var(--akzent); stroke: var(--card-background-color, #fff); stroke-width: 1.5; pointer-events: none; }
+  .eta-saison[data-ruhe] .balken { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .eta-saisonbild .balken { animation: none; } }
+  @keyframes eta-wachsen { from { transform: scaleY(0); } }
+  .eta-saison-monat { padding: 10px 12px; border-radius: 12px; background: var(--flaeche); font-size: 13px; }
+  .eta-saison-monat header { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .eta-saison-monat header b { font-weight: 600; }
+  .eta-saison-monat dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 6px 0 0; }
+  .eta-saison-monat dt { color: var(--text-2); }
+  .eta-saison-monat dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .eta-saison-tabelle summary { min-height: 32px; display: flex; align-items: center; font-size: 13px; color: var(--text-2); cursor: pointer; }
+  .eta-saison-tabelle summary:focus-visible { outline: 2px solid var(--akzent); }
+  .eta-saison-tabelle table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .eta-saison-tabelle th { font-weight: 500; color: var(--text-2); text-align: right; }
+  .eta-saison-tabelle td { text-align: right; }
+  .eta-saison-tabelle th, .eta-saison-tabelle td { padding: 5px 4px; border-bottom: 1px solid var(--rand); }
+  .eta-saison-tabelle th:first-child { text-align: left; }
   .eta-wertzeile { display: flex; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 14px; color: var(--text-2); }
   .eta-wertzeile b { color: var(--text); font-weight: 600; }
   .eta-fehler { margin: 0; color: var(--error-color, #c62828); font-size: 13px; }
@@ -912,7 +989,8 @@ const STIL = `
     .eta-kompakt .eta-buehne .eta-haupt { position: relative; }
     .eta-kompakt .eta-buehne .eta-label .eta-zeit { position: absolute; right: 0; bottom: -3px; width: 22px; height: 22px; margin: 0; }
     .eta-kompakt .eta-buehne .eta-label .eta-zeit::after { content: ""; position: absolute; inset: -9px; }
-    .eta-kompakt .eta-buehne .eta-haupt:has(.eta-zeit) > :not(.eta-label) { padding-right: 26px; }
+    .eta-kompakt .eta-buehne .eta-label .eta-zeit[data-aktion="saison"] { top: -5px; bottom: auto; }
+    .eta-kompakt .eta-buehne .eta-haupt:has(.eta-zeit:not([data-aktion="saison"])) > :not(.eta-label) { padding-right: 26px; }
     .eta-reihe { flex-wrap: wrap; gap: 2px 10px; }
     .eta-unter { padding-left: 46px; }
     .eta-reihe-text { display: contents; }
@@ -954,6 +1032,7 @@ const ICON = {
   minus: sym('<path d="M6 12h12"/>'),
   plus: sym('<path d="M12 6v12M6 12h12"/>'),
   kurve: sym('<path d="M4 4v16h16"/><path d="M7 8c4 1 6 4 7 6s2 3 4 3"/>'),
+  saison: sym('<path d="M4 20h16"/><path d="M7.5 16.5V13M12 16.5V5M16.5 16.5V9"/>'),
   zu: sym('<path d="M6 6l12 12M18 6 6 18"/>'),
   zahnrad: sym('<path d="M10.2 5.5L10.6 3.3L13.4 3.3L13.8 5.5L15.3 6.2L17.2 4.9L19.1 6.8L17.8 8.7L18.5 10.2L20.7 10.6L20.7 13.4L18.5 13.8L17.8 15.3L19.1 17.2L17.2 19.1L15.3 17.8L13.8 18.5L13.4 20.7L10.6 20.7L10.2 18.5L8.7 17.8L6.8 19.1L4.9 17.2L6.2 15.3L5.5 13.8L3.3 13.4L3.3 10.6L5.5 10.2L6.2 8.7L4.9 6.8L6.8 4.9L8.7 6.2z"/><circle cx="12" cy="12" r="2.8"/>'),
   pfeil: sym('<path d="M6 9l6 6 6-6"/>', "eta-pfeil"),
@@ -1354,6 +1433,75 @@ function heizkurveBild(k, aussen, t) {
   const ruhe = bis < 20 ? `<line x1="${x(bis)}" y1="${y(vorlauf(bis))}" x2="${x(20)}" y2="${y(vorlauf(20))}" class="ruhe"/>` : "";
   const punkt = typeof aussen === "number" ? `<circle cx="${x(aussen)}" cy="${y(vorlauf(aussen))}" r="5.5" class="punkt" fill="${farbe(vorlauf(aussen))}"/>` : "";
   return `<svg class="eta-heizkurve" viewBox="0 0 ${B} ${H}" role="img" aria-label="${e(t.heizkurve)}">${gitter.join("")}${deckel}${grenze(k.heizgrenze_absenken, t.grenze_absenken)}${grenze(k.heizgrenze_heizen, t.grenze_heizen)}${absenken}${stuecke.join("")}${ruhe}${punkt}<text x="${B - R}" y="${H - 2}" text-anchor="end">${e(t.kurve_aussen)}</text><text x="2" y="10">${e(t.kurve_vorlauf)}</text></svg>`;
+}
+
+/** Der Name eines Monats, 1 bis 12, in der Sprache der Karte. */
+const monatsname = (nummer, sprache) => new Date(2026, nummer - 1, 1).toLocaleDateString(sprache, { month: "long" });
+
+/** Runde Schritte für eine Achse von 0 bis hoechster, höchstens vier. */
+function achsenschritt(hoechster) {
+  const stufe = 10 ** Math.floor(Math.log10(Math.max(hoechster, 1) / 4));
+  return [1, 2, 2.5, 5, 10].map((n) => n * stufe).find((n) => hoechster / n <= 4);
+}
+
+/**
+ * Die Heizsaison als Bild: je Monat von Juli bis Juni zwei Balken, grau
+ * die Vorsaison, daneben in der Akzentfarbe diese. Im laufenden Monat ist
+ * der graue Balken nur bis zum heutigen Tag des Vorjahres kräftig,
+ * darüber blass - so steht Gleiches neben Gleichem. Fehlt die Vorsaison
+ * ganz, steht je Monat ein breiterer Balken. Darunter, mit eigener Achse,
+ * die mittlere Außentemperatur beider Saisons: Sie erklärt, warum ein
+ * Monat mehr Pellets brauchte. Ohne Temperaturen entfällt dieser Teil.
+ * Jeder Monat lässt sich antippen, siehe _saisonFenster.
+ */
+function saisonBild({ monate, vorsaison }, t, sprache) {
+  const B = 360, L = 32, R = 4, O = 20, HOCH = 132, FUSS = O + HOCH;
+  const feld = (B - L - R) / monate.length;
+  const da = (n) => typeof n === "number";
+  const vergleich = monate.some((m) => da(m.vorjahr));
+  const grade = monate.flatMap((m) => [m.temperatur, m.temperatur_vorjahr]).filter(da);
+  const TO = FUSS + 40, THOCH = 44;
+  const H = grade.length ? TO + THOCH + 6 : FUSS + 20;
+  const zahl = (n) => n.toLocaleString(sprache, { maximumFractionDigits: 1 }).replace("-", "−");
+  const hoechster = Math.max(1, ...monate.flatMap((m) => [m.verbrauch, m.vorjahr]).filter(da));
+  const schritt = achsenschritt(hoechster);
+  const oben = Math.ceil(hoechster / schritt) * schritt;
+  const hoehe = (kg) => (kg / oben) * HOCH;
+  const teile = [`<text x="0" y="9">${e(t.saison_verbrauch)}</text>`];
+  for (let g = 0; g <= oben + schritt / 2; g += schritt) teile.push(`<line x1="${L}" y1="${FUSS - hoehe(g)}" x2="${B - R}" y2="${FUSS - hoehe(g)}" class="gitter"/><text x="${L - 5}" y="${FUSS - hoehe(g) + 3.5}" text-anchor="end">${zahl(g)}</text>`);
+  const balken = (x, breite, kg, i, merkmal = "") => {
+    const h = da(kg) ? hoehe(kg) : 0;
+    if (h <= 0) return "";
+    const k = Math.min(3, h, breite / 2), y = FUSS - h;
+    return `<path class="balken" ${merkmal} style="--i:${i}" d="M${x} ${FUSS}V${y + k}Q${x} ${y} ${x + k} ${y}H${x + breite - k}Q${x + breite} ${y} ${x + breite} ${y + k}V${FUSS}Z"/>`;
+  };
+  monate.forEach((m, i) => {
+    const x = L + i * feld, mitte = x + feld / 2, breite = vergleich ? 9 : 15;
+    const name = monatsname(m.monat, sprache);
+    const kg = (n) => (da(n) ? `${Math.round(n).toLocaleString(sprache)} kg` : "–");
+    const alt = m.vorjahr_bis_heute;
+    const grau = !vergleich ? "" : da(alt) ? balken(mitte - 10, breite, m.vorjahr, i, "data-vorjahr data-offen") + balken(mitte - 10, breite, alt, i, "data-vorjahr") : balken(mitte - 10, breite, m.vorjahr, i, "data-vorjahr");
+    teile.push(`<g class="monat" data-monat="${i}" tabindex="0" role="button" aria-pressed="false" aria-label="${e(`${name}: ${kg(m.verbrauch)}${vergleich ? `, ${vorsaison} ${kg(m.vorjahr)}` : ""}`)}"><rect class="band" x="${x + 0.75}" y="${O - 4}" width="${feld - 1.5}" height="${H - O + 2}" rx="5"/>${grau}${balken(vergleich ? mitte + 1 : mitte - breite / 2, breite, m.verbrauch, i)}<text x="${mitte}" y="${FUSS + 14}" text-anchor="middle">${e(name.slice(0, 3))}</text></g>`);
+  });
+  if (grade.length) {
+    const mitte = (Math.min(...grade) + Math.max(...grade)) / 2, halb = Math.max(6, (Math.max(...grade) - Math.min(...grade)) / 2 + 2);
+    const unten = mitte - halb, hoch = mitte + halb;
+    const y = (n) => TO + (1 - (n - unten) / (hoch - unten)) * THOCH;
+    const x = (i) => L + (i + 0.5) * feld;
+    teile.push(`<text x="0" y="${TO - 9}">${e(t.saison_aussen)}</text>`);
+    for (let g = Math.ceil(unten / 10) * 10 || 0; g <= hoch; g += 10) teile.push(`<line x1="${L}" y1="${y(g)}" x2="${B - R}" y2="${y(g)}" class="gitter"/><text x="${L - 5}" y="${y(g) + 3.5}" text-anchor="end">${zahl(g)}</text>`);
+    const linie = (feldname, merkmal) => {
+      let weg = "", vorher = false;
+      monate.forEach((m, i) => {
+        if (da(m[feldname])) weg += `${vorher ? "L" : "M"}${x(i).toFixed(1)} ${y(m[feldname]).toFixed(1)}`;
+        vorher = da(m[feldname]);
+      });
+      return weg ? `<path class="linie" ${merkmal} d="${weg}"/>` : "";
+    };
+    teile.push(linie("temperatur_vorjahr", "data-vorjahr"), linie("temperatur", ""));
+    monate.forEach((m, i) => da(m.temperatur) && teile.push(`<circle class="stelle" cx="${x(i)}" cy="${y(m.temperatur)}" r="3.4"/>`));
+  }
+  return `<svg class="eta-saisonbild" viewBox="0 0 ${B} ${H}" role="group" aria-label="${e(t.saison)}">${teile.join("")}</svg>`;
 }
 
 function farbe(grad) {
@@ -2243,10 +2391,99 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<button type="button" class="eta-rund eta-zeit" data-aktion="eigene-werte" title="${e(name)}" aria-label="${e(name)}">${ICON.zahnrad}</button>`;
   }
 
-  /** Die Knöpfe am Namen eines Teils: die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
+  /** Die Knöpfe am Namen eines Teils: am Kessel die Heizsaison, am Heizkreis die Kurve, die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
   _knoepfe(teil) {
     if (this._nurAnsehen || this._getrennt) return "";
-    return this._kurvenKnopf(teil) + this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
+    return this._saisonKnopf(teil) + this._kurvenKnopf(teil) + this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
+  }
+
+  /** Am Kessel öffnen die Balken das Fenster "Heizsaison" - nur, wenn die Integration den Rückblick rechnet. */
+  _saisonKnopf(teil) {
+    if (teil.art !== "kessel" || !teil.saison) return "";
+    return `<button type="button" class="eta-rund eta-zeit" data-aktion="saison" title="${e(this._t.saison)}" aria-label="${e(this._t.saison)}">${ICON.saison}</button>`;
+  }
+
+  /**
+   * Das Fenster "Heizsaison": oben die Pellets seit dem 1. Juli und wie
+   * viel mehr oder weniger das ist als in der Vorsaison bis zum selben
+   * Tag, darunter das Bild je Monat, siehe saisonBild. Ein Tipp auf einen
+   * Monat nennt seine Zahlen; am Anfang ist der laufende gewählt. Geholt
+   * wird alles erst beim Öffnen. Die Kosten rechnen mit dem heutigen
+   * Pelletpreis, wie die Sensoren.
+   */
+  async _saisonFenster() {
+    if (this._fensterOffen || !this._struktur || !this._hass) return;
+    const t = this._t;
+    const inhalt = document.createElement("div");
+    inhalt.className = "eta-formular eta-saison";
+    const animationen = this._hass.states[this._struktur.entitaeten?.animationen];
+    inhalt.toggleAttribute("data-ruhe", animationen?.state === "off");
+    inhalt.innerHTML = `<p class="eta-neben">${e(t.laedt)}</p>`;
+    this._fensterOeffnen(t.saison, inhalt);
+    let daten;
+    try {
+      daten = await this._hass.callWS({ type: "eta_heating_ws/saison", eintrag: this._struktur.eintrag });
+    } catch (grund) {
+      inhalt.innerHTML = `<p class="eta-hinweis" role="alert">${e(`${t.saison_fehler}: ${grund?.message || grund}`)}</p>`;
+      return;
+    }
+    if (inhalt.isConnected) this._saisonZeigen(inhalt, daten);
+  }
+
+  _saisonZeigen(inhalt, daten) {
+    const t = this._t, sprache = this._sprache || "de";
+    const monate = daten?.monate || [];
+    if (!monate.length) {
+      inhalt.innerHTML = `<p class="eta-hinweis">${e(daten?.bereit ? t.saison_leer : t.saison_rechnet)}</p>`;
+      return;
+    }
+    const da = (n) => typeof n === "number";
+    const kg = (n) => `${Math.round(n).toLocaleString(sprache)} kg`;
+    const euro = (n) => (da(daten.preis) ? ((n * daten.preis) / 1000).toLocaleString(sprache, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : "");
+    const menge = (n) => (da(n) ? [kg(n), euro(n)].filter(Boolean).join(" · ") : "–");
+    const grad = (n) => `${(Math.round(n * 10) / 10 || 0).toLocaleString(sprache, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−")} °C`;
+    const prozent = (neu, alt) => (da(neu) && da(alt) && alt > 0 ? (neu / alt - 1) * 100 : null);
+    const vorzeichen = (n, stellen = 0) => {
+      const rund = Math.round(n * 10 ** stellen) / 10 ** stellen || 0;
+      return `${rund > 0 ? "+" : ""}${rund.toLocaleString(sprache).replace("-", "−")} %`;
+    };
+    const vergleich = monate.some((m) => da(m.vorjahr));
+    const mehr = prozent(daten.verbrauch, daten.vorjahr_bis_heute);
+    const gerundet = mehr === null ? null : Math.round(mehr);
+    const satz = gerundet === null ? "" : gerundet === 0 ? t.saison_gleich : (gerundet < 0 ? t.saison_weniger : t.saison_mehr).replace("{prozent}", Math.abs(gerundet).toLocaleString(sprache));
+    const wertzeile = (titel, wert, neben = "") => `<div class="eta-wertzeile"><span>${e(titel)}${neben ? `<br><small class="eta-neben">${e(neben)}</small>` : ""}</span><b>${e(wert)}</b></div>`;
+    const legende = (name, jetzt) => `<span><i ${jetzt ? "data-jetzt" : ""}></i>${e(name)}</span>`;
+    const spalten = [daten.saison, ...(vergleich ? [daten.vorsaison] : [])];
+    const zelle = (n) => `<td>${da(n) ? e(kg(n)) : "–"}</td>`;
+    inhalt.innerHTML = `
+      <div class="eta-saison-kopf"><span class="eta-label">${e(t.saison_seit)}</span><span class="eta-zahl">${e(Math.round(daten.verbrauch || 0).toLocaleString(sprache))}<small>kg${da(daten.preis) ? ` · ${e(euro(daten.verbrauch || 0))}` : ""}</small></span>${satz ? `<span class="eta-neben">${e(satz)}</span>` : ""}</div>
+      ${vergleich ? `<div class="eta-legende">${legende(daten.saison, true)}${legende(daten.vorsaison, false)}</div>` : ""}
+      ${saisonBild(daten, t, sprache)}
+      <div class="eta-saison-monat" aria-live="polite"></div>
+      ${da(daten.vorjahr_bis_heute) ? wertzeile(t.saison_vorjahr_heute, menge(daten.vorjahr_bis_heute)) : ""}
+      ${da(daten.verbrauch_vorsaison) && daten.vorsaison_vollstaendig ? wertzeile(t.saison_vorjahr, menge(daten.verbrauch_vorsaison)) : ""}
+      ${da(daten.vergleich) ? wertzeile(t.saison_bereinigt, vorzeichen(daten.vergleich, 1), t.saison_bereinigt_neben) : ""}
+      ${!daten.vorsaison_vollstaendig && daten.daten_ab ? `<p class="eta-hinweis">${e(t.saison_ab.replace("{datum}", new Date(`${daten.daten_ab}T12:00:00`).toLocaleDateString(sprache, { day: "numeric", month: "long", year: "numeric" })))}</p>` : ""}
+      <details class="eta-saison-tabelle"><summary>${e(t.saison_tabelle)}</summary><table><thead><tr><th scope="col">${e(t.saison_monat)}</th>${spalten.map((name) => `<th scope="col">${e(name)}</th>`).join("")}</tr></thead><tbody>${monate.map((m) => `<tr><th scope="row">${e(monatsname(m.monat, sprache))}</th>${zelle(m.verbrauch)}${vergleich ? zelle(m.vorjahr) : ""}</tr>`).join("")}</tbody></table></details>`;
+    const felder = [...inhalt.querySelectorAll("[data-monat]")];
+    const tafel = inhalt.querySelector(".eta-saison-monat");
+    const waehlen = (i) => {
+      const m = monate[i], laufend = "vorjahr_bis_heute" in m;
+      felder.forEach((f, n) => f.setAttribute("aria-pressed", String(n === i)));
+      const anders = m.vorjahr_unvollstaendig ? null : prozent(m.verbrauch, laufend ? m.vorjahr_bis_heute : m.vorjahr);
+      const zeile = (name, jetzt, wert, temperatur, neben = "") => `<dt><i ${jetzt ? "data-jetzt" : ""}></i>${e(name)}</dt><dd>${e([menge(wert), da(temperatur) ? grad(temperatur) : ""].filter(Boolean).join(" · "))}${neben ? `<br><span class="eta-neben">${e(neben)}</span>` : ""}</dd>`;
+      tafel.innerHTML = `<header><b>${e(monatsname(m.monat, sprache))}${laufend ? ` ${e(t.saison_bis_heute)}` : ""}</b>${anders === null ? "" : `<span>${e(vorzeichen(anders))}</span>`}</header><dl>${zeile(daten.saison, true, m.verbrauch, m.temperatur)}${vergleich ? laufend && da(m.vorjahr_bis_heute) && !m.vorjahr_unvollstaendig ? zeile(daten.vorsaison, false, m.vorjahr_bis_heute, m.temperatur_vorjahr_bis_heute, `${t.saison_ganzer_monat} ${menge(m.vorjahr)}`) : zeile(daten.vorsaison, false, m.vorjahr, m.temperatur_vorjahr, m.vorjahr_unvollstaendig ? t.saison_unvollstaendig : "") : ""}</dl>`;
+    };
+    felder.forEach((f, i) => {
+      f.addEventListener("click", () => waehlen(i));
+      f.addEventListener("focus", () => waehlen(i));
+      f.addEventListener("pointermove", (ereignis) => ereignis.pointerType === "mouse" && (ereignis.movementX || ereignis.movementY) && f.getAttribute("aria-pressed") !== "true" && waehlen(i));
+      f.addEventListener("keydown", (ereignis) => {
+        const ziel = { ArrowLeft: i - 1, ArrowRight: i + 1 }[ereignis.key];
+        if (felder[ziel]) felder[ziel].focus();
+      });
+    });
+    waehlen(Math.max(0, monate.findIndex((m) => "vorjahr_bis_heute" in m)));
   }
 
   /**
@@ -2374,9 +2611,9 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<dl class="eta-zeilen">${zeilen.map(([name, w, , kurve]) => `<div ${this._info(w)} ${kurve ? "data-kurve" : ""}><dt>${e(name)}</dt><dd>${w.html || e(w.text)}</dd>${kurve ? `<dd class="eta-kurve">${this._verlauf(w.id)}</dd>` : ""}</div>`).join("")}</dl>`;
   }
 
-  /** Der große Wert einer Kachel. wort: Er ist ein Text der Anlage, der lang sein kann - dann kleiner und mit Umbruch. */
-  _haupt(label, w, neben = "", wort = false) {
-    return `<div class="eta-haupt"><span class="eta-label">${e(label)}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(w ? w.zahl : "–")}<small>${e(w ? w.einheit : "")}</small></span>${neben ? `<span class="eta-neben">${e(neben)}</span>` : ""}</div>`;
+  /** Der große Wert einer Kachel. wort: Er ist ein Text der Anlage, der lang sein kann - dann kleiner und mit Umbruch. knoepfe: stehen hinter der Beschriftung, siehe _knoepfe. */
+  _haupt(label, w, neben = "", wort = false, knoepfe = "") {
+    return `<div class="eta-haupt"><span class="eta-label">${e(label)}${knoepfe}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(w ? w.zahl : "–")}<small>${e(w ? w.einheit : "")}</small></span>${neben ? `<span class="eta-neben">${e(neben)}</span>` : ""}</div>`;
   }
 
   _figur(inhalt, breite, stil = "") {
@@ -2903,7 +3140,7 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<section class="eta-kachel eta-kompakt" data-zustand="${kessel ? kessel.bild : "aus"}">
       ${this._banner(anlage)}
       <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}${this._einstellKnopf()}</header>
-      ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${this._info(kessel.temperatur)}>${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "))}</div>` : ""}${pufferTeil}</div>` : ""}
+      ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${this._info(kessel.temperatur)}>${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}
       <div class="eta-liste">${liste}</div>
       ${this._bedienung(kessel, anlage)}
     </section>`;
@@ -3361,6 +3598,10 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "heizkurve") {
       this._kurvenFenster(knopf.dataset.teil);
+      return;
+    }
+    if (aktion === "saison") {
+      this._saisonFenster();
       return;
     }
     const entitaeten = this._struktur?.entitaeten || {};

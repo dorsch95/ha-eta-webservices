@@ -204,6 +204,29 @@ if (q.get("kurve") !== "0") {
     }
   }
 }
+/* Heizsaison-Rückblick am Kessel, wie die Integration ihn schickt - Beispielwerte zum 22. Dezember. saison=0: ohne Knopf.
+   saison=erste: aufgezeichnet erst seit dem 14. Oktober. saison=zweite: ein Jahr später.
+   saison=leer|rechnet|fehler: nichts aufgezeichnet, noch nicht
+   gerechnet, Befehl scheitert. ohnepreis=1 und ohnegrad=1: ohne Pelletpreis, ohne Außentemperatur. */
+if (q.get("saison") !== "0") { const kessel = teile.find((x) => x.id === "kessel"); if (kessel) kessel.saison = true; }
+function saisonDaten() {
+  const art = q.get("saison"), grad = q.get("ohnegrad") !== "1";
+  if (art === "rechnet") return { bereit: false, monate: [] };
+  const jetzt = { 7: [62, 19.8], 8: [58, 19.1], 9: [131, 14.6], 10: [348, 9.7], 11: [592, 4.1], 12: [486, 1.3] };
+  const alt = { 7: [66, 19.2], 8: [61, 20.1], 9: [118, 15.4], 10: [321, 10.4], 11: [634, 3.2], 12: [782, 0.4], 1: [861, -1.2], 2: [702, 0.9], 3: [548, 5.1], 4: [336, 8.8], 5: [164, 13.9], 6: [71, 18.3] };
+  if (art === "erste") { for (const m of [7, 8, 9]) delete jetzt[m]; jetzt[10] = [204, 8.9]; }
+  const monate = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].map((monat) => {
+    const neu = jetzt[monat], vor = art === "erste" ? null : alt[monat];
+    return { monat, verbrauch: neu?.[0] ?? null, vorjahr: vor?.[0] ?? null, temperatur: grad ? neu?.[1] ?? null : null, temperatur_vorjahr: grad ? vor?.[1] ?? null : null, ...(monat === 12 ? { vorjahr_bis_heute: vor ? 541 : null, temperatur_vorjahr_bis_heute: vor && grad ? 1.1 : null } : {}) };
+  });
+  if (art === "zweite") { for (const m of monate.slice(0, 3)) Object.assign(m, { vorjahr: null, temperatur_vorjahr: null }); Object.assign(monate[3], { vorjahr: 171, vorjahr_unvollstaendig: true }); }
+  const summe = (werte) => Object.values(werte).reduce((n, [kg]) => n + kg, 0);
+  return {
+    bereit: true, saison: "2026/27", vorsaison: "2025/26", monate: art === "leer" ? [] : monate, preis: q.get("ohnepreis") === "1" ? null : 345,
+    verbrauch: summe(jetzt), daten_ab: art === "zweite" ? "2025-10-14" : art === "erste" ? "2026-10-14" : "2025-07-01",
+    ...(art === "erste" || art === "zweite" ? { verbrauch_vorsaison: null, vorsaison_vollstaendig: false, vorjahr_bis_heute: null, vergleich: null } : { verbrauch_vorsaison: summe(alt), vorsaison_vollstaendig: true, vorjahr_bis_heute: 1741, vergleich: grad ? -3.4 : null }),
+  };
+}
 const PROGRAMME = {};
 teile.forEach((teil) => { teil.programme = PROGRAMME[teil.id] || []; });
 for (const id of Object.values(ent)) registriert[id] = { device_id: "eta", platform: "eta_heating_ws", ...registriert[id] };
@@ -244,6 +267,11 @@ function hass() {
           const jetzt = Number(st[id]?.state) || 50;
           return [id, Array.from({ length: 97 }, (_, i) => ({ s: String((jetzt + Math.sin(i / 9) * jetzt * 0.12 + (i % 7) * 0.3).toFixed(1)), lu: anfang + i * 900 }))];
         }));
+      }
+      if (nachricht?.type === "eta_heating_ws/saison") {
+        window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);
+        if (q.get("saison") === "fehler") throw { message: "Diese Anlage ist gerade nicht geladen" };
+        return saisonDaten();
       }
       if (nachricht?.type === "eta_heating_ws/eigene_werte") {
         window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);

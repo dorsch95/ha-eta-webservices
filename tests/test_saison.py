@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 from types import SimpleNamespace
 
@@ -10,10 +11,14 @@ import pytest
 from eta_heating_ws.saison import (
     Rueckblick,
     heizgradtage,
+    monatswerte,
     rueckblick,
     saison_beginn,
     saison_name,
 )
+from eta_heating_ws.uebersicht import anlage as uebersicht_der_anlage
+
+from .test_zeitprogramm_karte import Verbindung
 
 
 @pytest.mark.parametrize(
@@ -149,6 +154,68 @@ def test_schaltjahr():
     assert ergebnis.saison == "2027/28"
 
 
+def test_das_diagramm_bekommt_zwoelf_monate_ab_juli():
+    verbrauch, temperatur = anlage(date(2025, 7, 1), date(2026, 12, 22), 2.0, 2.2)
+
+    monate = rueckblick(verbrauch, temperatur, date(2026, 12, 22)).monate
+
+    assert [m["monat"] for m in monate] == [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6]
+    november, dezember, januar = monate[4], monate[5], monate[6]
+    assert november["verbrauch"] == pytest.approx(
+        sum(wert for tag, wert in verbrauch.items() if (tag.year, tag.month) == (2026, 11)), abs=0.1
+    )
+    assert november["vorjahr"] == pytest.approx(
+        sum(wert for tag, wert in verbrauch.items() if (tag.year, tag.month) == (2025, 11)), abs=0.1
+    )
+    assert november["temperatur"] == pytest.approx(
+        sum(temperatur_am(date(2026, 11, tag)) for tag in range(1, 31)) / 30, abs=0.1
+    )
+    assert "vorjahr_bis_heute" not in november
+    assert dezember["vorjahr_bis_heute"] == pytest.approx(
+        sum(verbrauch[date(2025, 12, tag)] for tag in range(1, 23)), abs=0.1
+    ), "der laufende Monat steht neben denselben Tagen des Vorjahres"
+    assert dezember["vorjahr_bis_heute"] < dezember["vorjahr"]
+    assert dezember["temperatur_vorjahr_bis_heute"] > dezember["temperatur_vorjahr"]
+    assert januar["verbrauch"] is None and januar["temperatur"] is None, "liegt noch in der Zukunft"
+    assert januar["vorjahr"] == pytest.approx(
+        sum(wert for tag, wert in verbrauch.items() if (tag.year, tag.month) == (2026, 1)), abs=0.1
+    )
+
+
+def test_monate_vor_der_aufzeichnung_bleiben_leer():
+    """Leer, nicht null: Ohne Aufzeichnung ist der Verbrauch unbekannt."""
+    verbrauch, _ = anlage(date(2026, 10, 14), date(2026, 12, 22), 2.0, 2.0)
+
+    monate = monatswerte(verbrauch, {}, date(2026, 12, 22))
+
+    assert [m["monat"] for m in monate if m["verbrauch"] is not None] == [10, 11, 12]
+    assert all(m["vorjahr"] is None and m["temperatur"] is None for m in monate)
+    assert monate[5]["vorjahr_bis_heute"] is None
+
+
+def test_ein_angebrochener_monat_zu_beginn_der_aufzeichnung_wird_nicht_verglichen():
+    verbrauch, _ = anlage(date(2026, 10, 14), date(2027, 12, 22), 2.0, 2.0)
+
+    monate = monatswerte(verbrauch, {}, date(2027, 12, 22))
+
+    assert [m["monat"] for m in monate if m.get("vorjahr_unvollstaendig")] == [10]
+    assert monate[3]["vorjahr"] < monate[3]["verbrauch"]
+    ganz, _ = anlage(date(2026, 10, 1), date(2027, 12, 22), 2.0, 2.0)
+    assert not any("vorjahr_unvollstaendig" in m for m in monatswerte(ganz, {}, date(2027, 12, 22)))
+
+
+def test_die_zweite_haelfte_der_saison_liegt_im_naechsten_jahr():
+    verbrauch, temperatur = anlage(date(2025, 7, 1), date(2027, 2, 3), 2.0, 2.0)
+
+    monate = monatswerte(verbrauch, temperatur, date(2027, 2, 3))
+
+    assert [m["monat"] for m in monate if "vorjahr_bis_heute" in m] == [2]
+    assert monate[7]["verbrauch"] == pytest.approx(sum(verbrauch[date(2027, 2, tag)] for tag in (1, 2, 3)), abs=0.1)
+    assert monate[0]["vorjahr"] == pytest.approx(
+        sum(wert for tag, wert in verbrauch.items() if (tag.year, tag.month) == (2025, 7)), abs=0.1
+    )
+
+
 def sensor(key, rueckblick_, preis=350.0):
     from eta_heating_ws.sensor import ETASaisonSensor
 
@@ -230,3 +297,59 @@ async def test_ohne_recorder_kein_rueckblick(hass, entry):
     hass.config.components = set()
     assert await eta_heating_ws.async_setup_entry(hass, entry)
     assert entry.runtime_data.saison is None
+
+
+async def saison_der_karte(hass, eintrag="testeintrag"):
+    from eta_heating_ws.uebersicht import _ws_saison
+
+    verbindung = Verbindung()
+    _ws_saison(hass, verbindung, {"id": 7, "type": "eta_heating_ws/saison", "eintrag": eintrag})
+    return verbindung
+
+
+async def test_die_karte_holt_den_rueckblick_fuer_das_diagramm(hass, entry, monkeypatch):
+    import eta_heating_ws
+
+    monkeypatch.setattr(eta_heating_ws, "async_at_started", lambda _hass, ziel: lambda: None)
+    hass.config.components = {"recorder"}
+    entry.options = {"pellet_preis": 350}
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    coordinator = entry.runtime_data
+    kessel = next(teil for teil in uebersicht_der_anlage(hass, entry)["teile"] if teil["id"] == "kessel")
+    assert kessel["saison"] is True, "dann zeigt die Karte den Knopf"
+
+    [(_, ergebnis)] = (await saison_der_karte(hass)).ergebnisse
+    assert ergebnis == {"bereit": False, "monate": []}, "direkt nach dem Start"
+
+    verbrauch, temperatur = anlage(date(2025, 7, 1), date(2026, 12, 22), 2.0, 2.0)
+    coordinator.saison.data = rueckblick(verbrauch, temperatur, date(2026, 12, 22))
+    [(_, ergebnis)] = (await saison_der_karte(hass)).ergebnisse
+    json.dumps(ergebnis)
+    assert ergebnis["bereit"] is True
+    assert ergebnis["saison"] == "2026/27" and ergebnis["vorsaison"] == "2025/26"
+    assert ergebnis["preis"] == 350
+    assert ergebnis["daten_ab"] == "2025-07-01"
+    assert len(ergebnis["monate"]) == 12
+    assert sum(m["verbrauch"] or 0 for m in ergebnis["monate"]) == pytest.approx(ergebnis["verbrauch"], abs=1)
+
+    coordinator.pellet_preis = 0.0
+    [(_, ergebnis)] = (await saison_der_karte(hass)).ergebnisse
+    assert ergebnis["preis"] is None
+
+    fremd = await saison_der_karte(hass, "andere")
+    assert fremd.ergebnisse == []
+    assert [(nummer, grund) for nummer, grund, _ in fremd.fehler] == [(7, "nicht_gefunden")]
+
+
+async def test_ohne_rueckblick_kein_knopf_am_kessel(hass, entry):
+    import eta_heating_ws
+
+    hass.config.components = set()
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+
+    kessel = next(teil for teil in uebersicht_der_anlage(hass, entry)["teile"] if teil["id"] == "kessel")
+    assert "saison" not in kessel
+    [(_, ergebnis)] = (await saison_der_karte(hass)).ergebnisse
+    assert ergebnis == {"bereit": False, "monate": []}
