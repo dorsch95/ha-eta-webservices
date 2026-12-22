@@ -152,18 +152,37 @@ async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
         {"name": "HK › Heizkreis › Zeitprogramm › Montag › Zeitfenster 1", "adresse": "/2", "wert": "06:00"},
         {"name": "Kessel › Volllaststunden", "adresse": "/3", "wert": 812},
     ]
+    diagnose["schreibzugriff"]["zeitprogramme"] = {
+        "heizkreis": {
+            "zeitplan": "schedule.bad_von_oma",
+            "ausserhalb_der_zeitfenster": {"Montag": 16.0},
+            "zeitfenster": {"Montag 1": "06:00-22:00 21,0"},
+        }
+    }
     fertig = meldung_bauen(diagnose)
 
     assert set(fertig) == {"integration_version", "data"}
     assert set(fertig["data"]) == {
         "menuebaum", "messwerte", "zustandstexte", "konfiguration", "erkennung", "weitere_werte",
+        "schreibzugriff",
     }
     assert set(fertig["data"]["konfiguration"]) <= {"components", "fub_names", "puffer_volumen"}
     assert set(fertig["data"]["erkennung"]) <= {"webservice_version", "von_hand_zugeordnet"}
-    assert [w["name"] for w in fertig["data"]["weitere_werte"]["werte"]] == ["Kessel › Volllaststunden"]
+    assert [w["name"] for w in fertig["data"]["weitere_werte"]["werte"]] == [
+        "HK › Heizkreis › Zeitprogramm › Montag › Zeitfenster 1", "Kessel › Volllaststunden",
+    ], "Urlaub bleibt weg"
+    assert set(fertig["data"]["schreibzugriff"]) == {
+        "zeitprogramme", "zeitprogramm_nicht_beschreibbar", "ausserhalb_der_zeitfenster_nicht_beschreibbar",
+    }
+    assert fertig["data"]["schreibzugriff"]["zeitprogramme"] == {
+        "heizkreis": {
+            "ausserhalb_der_zeitfenster": {"Montag": 16.0},
+            "zeitfenster": {"Montag 1": "06:00-22:00 21,0"},
+        }
+    }, "ohne die Entität aus Home Assistant"
     text = json.dumps(fertig)
     assert "192.0.2.10" not in text
-    for wort in ("prognose", "schreibzugriff", "zeitprogramme", "home_assistant"):
+    for wort in ("prognose", "zeitplan", "kesselsperre", "aschebox_plan", "home_assistant"):
         assert f'"{wort}"' not in text
 
 

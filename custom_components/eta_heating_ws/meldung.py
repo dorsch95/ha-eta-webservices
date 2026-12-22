@@ -53,8 +53,8 @@ MENUE_MINDESTENS = 5
 FRIST = 30
 """So viele Sekunden darf das Senden dauern."""
 
-ZEITLICHES = re.compile(r"urlaub|ferien|abwesen|party|zeitfenster|holiday|vacation|time slot", re.IGNORECASE)
-"""Weitere Werte mit einem solchen Namen bleiben weg: Sie verraten, wann jemand zu Hause ist."""
+ABWESENHEIT = re.compile(r"urlaub|ferien|abwesen|party|holiday|vacation", re.IGNORECASE)
+"""Weitere Werte mit einem solchen Namen bleiben weg: Sie verraten, wann niemand zu Hause ist."""
 
 ANGABEN = vol.Schema(
     {
@@ -183,8 +183,9 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
     """Wählt aus der Diagnose aus, was gesendet wird - alles andere bleibt in Home Assistant.
 
     Die Adresse der Heizung ist dort schon geschwärzt. Weg bleiben die
-    Zeitprogramme, die Verbrauchsprognose, die Einstellungen zum
-    Schreibzugriff und alle Werte zu Urlaub und Zeitfenstern.
+    Verbrauchsprognose, die übrigen Angaben zum Schreibzugriff und alle
+    Werte zu Urlaub und Abwesenheit. Von den Zeitprogrammen fehlt nur, mit
+    welchem Zeitplan aus Home Assistant sie verknüpft sind.
     """
 
     def teil(name: str, *felder: str) -> dict[str, Any]:
@@ -194,8 +195,18 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
     weitere = [
         wert
         for wert in (diagnose.get("weitere_werte") or {}).get("werte") or []
-        if not ZEITLICHES.search(str(wert.get("name") or ""))
+        if not ABWESENHEIT.search(str(wert.get("name") or ""))
     ]
+    zeiten = teil(
+        "schreibzugriff",
+        "zeitprogramme",
+        "zeitprogramm_nicht_beschreibbar",
+        "ausserhalb_der_zeitfenster_nicht_beschreibbar",
+    )
+    zeiten["zeitprogramme"] = {
+        name: {feld: wert for feld, wert in programm.items() if feld != "zeitplan"}
+        for name, programm in (zeiten.get("zeitprogramme") or {}).items()
+    }
     return {
         "integration_version": VERSION,
         "data": {
@@ -205,6 +216,7 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
             "konfiguration": teil("konfiguration", "components", "fub_names", "puffer_volumen"),
             "erkennung": teil("erkennung", "webservice_version", "von_hand_zugeordnet"),
             "weitere_werte": {"werte": weitere},
+            "schreibzugriff": zeiten,
         },
     }
 
