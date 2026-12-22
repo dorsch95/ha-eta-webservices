@@ -7,7 +7,7 @@ wird; er dient dazu, die Sammelabfrage zu prüfen.
 
 Aufruf im eigenen Netz, ohne Zusatzpakete:
 
-    python3 eta_bericht.py 10.0.0.173
+    python3 eta_bericht.py 192.168.1.50
 
 Heraus kommt die Datei eta_bericht.txt. Sie enthält den Menübaum deiner
 Anlage, die Beschreibung der schaltbaren Objekte und die der Zeitprogramme,
