@@ -14,7 +14,7 @@ Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home As
 
 > ℹ️ Benötigt Home Assistant **2025.8** oder neuer.
 
-**Inhalt:** [Vorbereitung](#-vorbereitung-an-der-heizung) · [Installation](#-installation) · [Einrichtung](#-einrichtung) · [Entitäten](#-entitäten) · [Dashboard-Karte](#-dashboard-karte) · [Was deine Anlage liefert](#-was-deine-anlage-liefert) · [Verbrauch und Energie-Dashboard](#-verbrauch-kosten-und-energie-dashboard) · [Prognose](#-verbrauchsprognose-und-reichweite-des-lagers) · [Schalten und Einstellen](#-schalten-und-einstellen) · [Störungen](#-störungen) · [Blueprints](#-blueprints) · [Fehlersuche](#-fehlersuche)
+**Inhalt:** [Vorbereitung](#-vorbereitung-an-der-heizung) · [Installation](#-installation) · [Einrichtung](#-einrichtung) · [Entitäten](#-entitäten) · [Dashboard-Karten](#-dashboard-karten) · [Was deine Anlage liefert](#-was-deine-anlage-liefert) · [Verbrauch und Energie-Dashboard](#-verbrauch-kosten-und-energie-dashboard) · [Prognose](#-verbrauchsprognose-und-reichweite-des-lagers) · [Schalten und Einstellen](#-schalten-und-einstellen) · [Störungen](#-störungen) · [Blueprints](#-blueprints) · [Fehlersuche](#-fehlersuche)
 
 ## 👀 So sieht es aus
 
@@ -22,7 +22,7 @@ Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home As
 
 ![Dieselbe Karte im dunklen Design: am PC als Kacheln, daneben kompakt am Handy](https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/vorschau_dunkel.webp)
 
-Die Karte [ETA Übersicht](#neue-karte-eta-übersicht) als Anlagenbild, als Kacheln und kompakt am Handy, im hellen und im dunklen Design. Die Werte sind Beispiele.
+Die Karte [ETA Übersicht](#karte-eta-übersicht) als Anlagenbild, als Kacheln und kompakt am Handy, im hellen und im dunklen Design. Die Werte sind Beispiele.
 
 <details>
 <summary>🇬🇧 <b>English summary</b></summary>
@@ -99,7 +99,7 @@ Der Schritt erscheint nur beim älteren Funktionsblock „Puffer“: Trag die Li
 
 - **Fremderzeuger**, wenn angekreuzt, siehe [Fremderzeuger](#fremderzeuger).
 - **Raumfühler** und **Zeitprogramm aus Home Assistant**, nur mit Schreibzugriff, siehe [Thermostat und Raumfühler](#thermostat-und-raumfühler-aus-home-assistant) und [Zeitprogramm aus Home Assistant](#zeitprogramm-aus-home-assistant).
-- **Wer hängt woran**, nur mit mehreren Pufferspeichern oder einer Fernleitung, siehe [Neue Karte „ETA Übersicht“](#neue-karte-eta-übersicht). Ob die Solaranlage den Warmwasserspeicher lädt, stellst du danach unter Konfigurieren ein.
+- **Wer hängt woran**, nur mit mehreren Pufferspeichern oder einer Fernleitung, siehe [Karte „ETA Übersicht“](#karte-eta-übersicht). Ob die Solaranlage den Warmwasserspeicher lädt, stellst du danach unter Konfigurieren ein.
 
 **Zum Schluss**
 
@@ -312,13 +312,13 @@ Gut zu wissen:
 | `sensor.eta_heizung_brenner_temperatur` | Brenner Temperatur | °C |
 | `sensor.eta_heizung_brenner_leistung_soll` | Brenner Leistung Soll | kW |
 | `sensor.eta_heizung_brenner_volllaststunden` | Brenner Volllaststunden | h |
-| `select.eta_heizung_brenner_bild` | Brenner Bild auf den Dashboard-Karten: Gastherme, Ölkessel, Kaminofen oder Allgemein | Auswahl |
+| `select.eta_heizung_brenner_bild` | Brenner Bild in der Karte „ETA Übersicht“: Gastherme, Ölkessel, Kaminofen oder Allgemein | Auswahl |
 | **Fremdwärme** | | |
 | `sensor.eta_heizung_fremdwarme_temperatur` | Fremdwärme Temperatur | °C |
 | `sensor.eta_heizung_fremdwarme_speichertemperatur` | Fremdwärme Speichertemperatur | °C |
 | `sensor.eta_heizung_fremdwarme_zustand` | Fremdwärme Zustand | Text |
 | `sensor.eta_heizung_fremdwarme_ladepumpe` | Fremdwärme Ladepumpe | Text |
-| `select.eta_heizung_fremdwarme_bild` | Fremdwärme Bild auf den Dashboard-Karten, dieselbe Auswahl | Auswahl |
+| `select.eta_heizung_fremdwarme_bild` | Fremdwärme Bild in der Karte „ETA Übersicht“, dieselbe Auswahl | Auswahl |
 | **Fremderzeuger** | | |
 | `binary_sensor.eta_heizung_fremderzeuger_heizt` | Fremderzeuger heizt, so wie die Integration es aus Entität und Fühler bewertet | an/aus |
 | `number.eta_heizung_fremderzeuger_sperrtemperatur` | Sperrtemperatur, nur mit Temperaturfühler | °C |
@@ -330,12 +330,12 @@ Gut zu wissen:
 | `sensor.eta_heizung_aschebox_status` | „459/1000kg“ für die Dashboard-Anzeige | Text |
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
 | `sensor.eta_heizung_aktive_fehler` | Anzahl der anstehenden Störungen | |
-| `sensor.eta_heizung_komponente_*` | Marker je Komponente für die Dashboard-Karte | |
+| `sensor.eta_heizung_komponente_*` | Marker je eingerichteter Komponente | |
 | `binary_sensor.eta_heizung_verbindung` | aus, solange die Heizung nicht antwortet. Seit wann, steht in der Karte | Verbunden/Getrennt |
 | `binary_sensor.eta_heizung_storung` | an, sobald eine Störung ansteht | |
 | `binary_sensor.eta_heizung_aschebox_leeren` | an, sobald die Schwelle erreicht ist | |
 | `binary_sensor.eta_heizung_pelletvorrat_niedrig` | an, sobald der Vorrat die Warngrenze erreicht | |
-| `switch.eta_heizung_animationen` | bewegte oder stehende Bilder auf der Dashboard-Karte | Schalter |
+| `switch.eta_heizung_animationen` | bewegte oder stehende Bilder in der Karte „ETA Übersicht“ | Schalter |
 
 </details>
 
@@ -365,7 +365,7 @@ Der Menübaum einer Anlage führt weit mehr Werte als die festen Sensoren, an ei
 
 Nicht jede Heizung führt jeden Wert: Ein Stückholzkessel misst keinen Pelletverbrauch, ein älterer Kessel hat keinen Kesseldruck.
 
-- **Ausblenden:** Mit dem Haken **Fehlende Werte ausblenden** bekommt so ein Wert keinen Sensor. Eine neue Einrichtung schlägt den Haken vor. Wer die Integration schon länger nutzt, behält seine Sensoren mit `-`, bis er den Haken unter **Konfigurieren → Anlage** setzt. Sie verschwinden dann sofort. Nutzt du noch die ältere Dashboard-Karte aus der Aktion, erzeuge sie danach neu.
+- **Ausblenden:** Mit dem Haken **Fehlende Werte ausblenden** bekommt so ein Wert keinen Sensor. Eine neue Einrichtung schlägt den Haken vor. Wer die Integration schon länger nutzt, behält seine Sensoren mit `-`, bis er den Haken unter **Konfigurieren → Anlage** setzt. Sie verschwinden dann sofort.
 - **Von Hand zuordnen:** Zeigt deine Heizung am Display einen Wert, den die Integration nicht findet, steht er im Menü vermutlich an anderer Stelle. Unter **Konfigurieren → Fehlende Werte zuordnen** wählst du erst den Wert und dann den Eintrag aus dem Menü deiner Heizung. Zur Wahl stehen nur Einträge aus demselben Funktionsblock, die nach Art und Einheit passen, je mit dem Wert, den die Heizung gerade anzeigt.
 - **Nur lesen:** Zuordnen lässt sich nur, was gelesen wird. Schalter, Zeitprogramme, der Partikelabscheider und Vorrat und Fassungsvermögen des Pelletlagers stehen nicht zur Wahl.
 - **Aschebox-Plan:** Ordnest du **Kessel Zustand** oder **Aschebox Verbrauch seit Leerung** von Hand zu, gibt es den [Aschebox-Plan](#entaschen-und-aschebox-leeren) nicht. Er schaltet den Kessel nur nach Werten, die die Integration selbst gefunden hat.
@@ -373,46 +373,11 @@ Nicht jede Heizung führt jeden Wert: Ein Stückholzkessel misst keinen Pelletve
 
 ---
 
-## 📺 Dashboard-Karte
+## 📺 Dashboard-Karten
 
-Die Integration bringt zwei Karten mit: die fertige Karte aus YAML, um die es hier zuerst geht, und die [neue Karte „ETA Übersicht“](#neue-karte-eta-übersicht), die ohne YAML auskommt. Beide zeigen nur, was du gewählt hast, und passen sich an PC, Tablet und Handy an.
+Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage und [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard) für die Heiz- und Ladezeiten. Home Assistant lädt beide von selbst, YAML ist nicht nötig. Die frühere YAML-Karte (Aktion „Dashboard-Karte erzeugen“, `dashboard/eta-karte.yaml`) gibt es nicht mehr. An ihre Stelle tritt die Karte „ETA Übersicht“.
 
-<p>
-<img src="https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/dashboard.webp" alt="Die Dashboard-Karte am PC: Kessel, Puffer, Frischwassermodul, zwei Heizkreise, Pelletlager und Solar" width="520">
-<img src="https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/dashboard_handy.webp" alt="Dieselbe Karte am Handy, zweispaltig" width="170">
-</p>
-
-### Einrichten
-
-1. **Entwicklerwerkzeuge → Aktionen** öffnen, **ETA Web-Services: Dashboard-Karte erzeugen** ausführen und die Antwort kopieren.
-2. Im Dashboard eine neue Ansicht mit dem Layout **Panel (einzelne Karte)** anlegen.
-3. Eine Karte vom Typ **Manuell** einfügen und die Antwort hineinkopieren.
-
-Nach einem Umbau der Anlage die Aktion einfach noch einmal ausführen. Ohne Aktion gibt es die universelle Karte [dashboard/eta-karte.yaml](dashboard/eta-karte.yaml), sie zeigt bis zu drei Pufferspeicher und drei Warmwasser.
-
-### Was die Kacheln zeigen
-
-| Kachel | Anzeige |
-|---|---|
-| Kessel | Messwerte, im Sichtfenster Zünden, Heizen, Glutabbrand, Entaschen und Störung. Mit Schreibzugriff die Symbole für Ein/Aus, Entaschen und Aschebox-Plan |
-| Pufferspeicher | Ladezustand, die Fühler in ihrer Höhe, Ladepumpe |
-| Warmwasser | Temperatur und Zirkulationspumpe |
-| Heizkreis | Vorlauf, Anforderung und Betriebsart, mit Thermostat „Raum · Soll“ |
-| Pelletlager | Füllstand, Austragung, Warnung unter der Warngrenze, Datum, bis wann der Vorrat reicht |
-| Solar, PV-Heizmodul | leuchten, solange Leistung anliegt |
-| Brenner, Fremdwärme, Fernleitung | bewegen sich, solange sie arbeiten |
-
-Am Gerät *ETA Heizung* unter *Konfiguration* stellst du ein:
-
-- **Animationen:** `switch.eta_heizung_animationen` aus zeigt Standbilder, etwa für ein Wandtablet.
-- **Bild von Brenner, Fremdwärme und Fremderzeuger:** Gastherme, Ölkessel, Kaminofen oder Allgemein, mit `select.eta_heizung_brenner_bild`, `select.eta_heizung_fremdwarme_bild` und `select.eta_heizung_fremderzeuger_bild`.
-- **Heizkörper oder Fußbodenheizung** je Heizkreis, mit `select.eta_heizung_heizkreis_1_bild` (bis `_4_`), für die Karte „ETA Übersicht“.
-
-### Anpassen
-
-Die Karte zeigt je nach Breite 2 (Handy), 3 (Tablet) oder 4 Spalten (ab 1040 px). Beschriftungen stehen als `prefix` im YAML. Ändere sie in allen drei Breiten.
-
-### Neue Karte „ETA Übersicht“
+### Karte „ETA Übersicht“
 
 **Karte hinzufügen**, Reiter **Nach Karte**, nach „ETA“ suchen. Fehlt sie nach einem Update, Home Assistant neu starten und die Seite neu laden. In den Einstellungen der Karte wählst du die **Ansicht**:
 
@@ -431,6 +396,7 @@ Die Karte zeigt je nach Breite 2 (Handy), 3 (Tablet) oder 4 Spalten (ab 1040 px)
 - **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad und Uhr - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte.
 - **Hinweise:** Eine Störung steht oben mit ihrer Meldung. Antwortet die Heizung nicht, wird die Karte grau und nennt, seit wann. Niedriger Vorrat und fällige Aschebox sind farbig hervorgehoben.
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
+- **Am Gerät:** Am Gerät *ETA Heizung* unter *Konfiguration* schaltet `switch.eta_heizung_animationen` die Bewegung aus, etwa für ein Wandtablet. Dort wählst du auch das Bild von Brenner, Fremdwärme und Fremderzeuger (Gastherme, Ölkessel, Kaminofen oder Allgemein) und je Heizkreis Heizkörper oder Fußbodenheizung.
 - **Wer hängt woran:** Die Webservices verraten nicht, welches Teil welches versorgt. Die Karte nimmt an: Der Kessel lädt den ersten Pufferspeicher, weitere hängen hintereinander, Heizkreise und Warmwasser am letzten. Mit mehreren Pufferspeichern oder einer Fernleitung fragt die Einrichtung je Teil, woher es seine Wärme bekommt. Später änderst du das unter **Konfigurieren → Anlagenbild**. Dort wählst du auch, ob die Solaranlage den Pufferspeicher lädt, den Warmwasserspeicher oder - mit Umschaltventil - beide. Lädt sie den Warmwasserspeicher, steht sie im Anlagenbild unter dem Pufferspeicher, und ihre Leitung führt unten in den Warmwasserspeicher. Ein Frischwassermodul steht dort nicht zur Wahl, es hat keinen Speicher.
 
 ---
@@ -545,7 +511,7 @@ Mit Schreibzugriff kreuzt du im Feld **Sperren, solange er heizt** den Kessel an
 - Schaltest du den gesperrten Kessel von Hand ein, bleibt er an, bis der Fremderzeuger das nächste Mal anfängt zu heizen - oder bis Home Assistant neu startet, während er noch heizt.
 - Wählst du den Fremderzeuger ab, während der Kessel gesperrt ist, schaltet Home Assistant ihn wieder ein und meldet das.
 
-In der Karte [ETA Übersicht](#neue-karte-eta-übersicht) hat er eine eigene Kachel. Hast du nur einen Temperaturfühler angegeben, gibt es `switch.eta_heizung_fremderzeuger`: Aus heißt, Home Assistant beachtet den Ofen nicht. Für eigene Automationen sagt `binary_sensor.eta_heizung_fremderzeuger_heizt`, ob er heizt.
+In der Karte [ETA Übersicht](#karte-eta-übersicht) hat er eine eigene Kachel. Hast du nur einen Temperaturfühler angegeben, gibt es `switch.eta_heizung_fremderzeuger`: Aus heißt, Home Assistant beachtet den Ofen nicht. Für eigene Automationen sagt `binary_sensor.eta_heizung_fremderzeuger_heizt`, ob er heizt.
 
 > ⚠️ Fällt Home Assistant aus, während der Kessel gesperrt ist, bleibt er aus. Im Notfall schaltest du ihn am Display der Heizung wieder ein.
 
@@ -576,7 +542,7 @@ Findet die Integration die **Entaschentaste** (am Display unter *Sonstiges*), gi
 
 ### Pelletlager: Vorrat, Fassungsvermögen, Preis und Lieferung
 
-In der Karte [ETA Übersicht](#neue-karte-eta-übersicht) hat das Pelletlager zwei Knöpfe: **Plus** trägt eine Lieferung ein (Datum, Menge, Preis je Tonne) und erhöht den Vorrat an der Heizung. Ab 30 t fragt sie noch einmal nach, falls du dich vertippt hast. Unter der letzten Lieferung steht **Zurücknehmen**: Das entfernt sie wieder und zieht die Menge vom Vorrat ab - nur, wenn diese Lieferung den Vorrat an der Heizung erhöht hat, und nie unter 0. Bei Lieferungen aus älteren Versionen ist das nicht bekannt; dann bleibt der Vorrat, und du stellst ihn am Display. Der Pelletpreis von davor gilt wieder. **Stift** stellt Vorrat und Fassungsvermögen. Den Pelletpreis gibst du mit der Lieferung an, er gilt ab dann für die Kosten. Ohne Karte:
+In der Karte [ETA Übersicht](#karte-eta-übersicht) hat das Pelletlager zwei Knöpfe: **Plus** trägt eine Lieferung ein (Datum, Menge, Preis je Tonne) und erhöht den Vorrat an der Heizung. Ab 30 t fragt sie noch einmal nach, falls du dich vertippt hast. Unter der letzten Lieferung steht **Zurücknehmen**: Das entfernt sie wieder und zieht die Menge vom Vorrat ab - nur, wenn diese Lieferung den Vorrat an der Heizung erhöht hat, und nie unter 0. Bei Lieferungen aus älteren Versionen ist das nicht bekannt; dann bleibt der Vorrat, und du stellst ihn am Display. Der Pelletpreis von davor gilt wieder. **Stift** stellt Vorrat und Fassungsvermögen. Den Pelletpreis gibst du mit der Lieferung an, er gilt ab dann für die Kosten. Ohne Karte:
 
 | | Was | Wohin |
 |---|---|---|

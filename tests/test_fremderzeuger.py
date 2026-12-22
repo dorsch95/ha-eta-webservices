@@ -86,7 +86,6 @@ async def zeit_um(protokoll):
 def test_komponente_ohne_funktionsblock():
     assert COMPONENTS["fremderzeuger"]["roles"] == []
     assert COMPONENTS["fremderzeuger"]["discovery_prefixes"] == []
-    assert COMPONENTS["fremderzeuger"]["image"] is None, "eine Kachel nur in der Karte ETA Übersicht"
     assert BILD_AUSWAHLEN["fremderzeuger_bild"]["vorgabe"] == "ofen"
 
 

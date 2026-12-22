@@ -360,8 +360,7 @@ class ETAPlaceholderSensor(ETAMeasurementSensor):
 class ETAAscheboxStatusSensor(ETABaseSensor):
     """Kombinierte Anzeige "Verbrauch/Schwellwert", z.B. "459/1000kg".
 
-    picture-elements-Karten können keine zwei Werte zusammenführen. Die
-    Einheit steckt im Text selbst, weil ein Textwert keine
+    Die Einheit steckt im Text selbst, weil ein Textwert keine
     unit_of_measurement tragen darf.
 
     Führt die Anlage einen der beiden Werte gar nicht - ein Kessel ohne
@@ -734,9 +733,9 @@ class ETAPelletEnergySensor(ETABaseSensor):
 class ETAComponentMarkerSensor(ETABaseSensor):
     """Meldet, dass eine Anlagenkomponente eingerichtet ist.
 
-    Dashboard-Karten blenden ihre Kacheln darüber ein. Der Marker liefert
-    konstant den Komponentenschlüssel und bleibt auch bei gestörter
-    Abfrage verfügbar.
+    Der Marker liefert konstant den Komponentenschlüssel und bleibt auch
+    bei gestörter Abfrage verfügbar - Dashboards und Automatisierungen
+    können sich danach richten.
     """
 
     _attr_icon = "mdi:puzzle-outline"
@@ -757,7 +756,7 @@ class ETAComponentMarkerSensor(ETABaseSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Der Name des Funktionsblocks - die Karte schreibt ihn über die Puffer."""
+        """Der Name des Funktionsblocks an der Anlage."""
         return {"funktionsblock": self.coordinator.funktionsblock(self._component)}
 
 

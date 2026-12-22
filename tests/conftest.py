@@ -52,7 +52,7 @@ def entity_name(entity, sprache: str = "de") -> str:
 
 
 def ohne_version(adresse: str) -> str:
-    """Bildadresse ohne den Versionsanhang ?v=..., siehe karte.bildadresse."""
+    """Adresse einer Karte ohne den Versionsanhang ?v=..."""
     return adresse.split("?", 1)[0]
 
 

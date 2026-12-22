@@ -312,7 +312,7 @@ async def test_karte_erfaehrt_ob_die_lieferung_den_vorrat_aendert(hass, entry, v
 
 async def test_karte_kennt_die_version_fuer_anlage_melden(hass, entry):
     """Anlage melden trägt sie ins Formular auf GitHub ein."""
-    from eta_heating_ws.karte import VERSION
+    from eta_heating_ws.const import VERSION
     from eta_heating_ws.uebersicht import anlage
 
     coordinator, _ = await lager_von(hass, entry)

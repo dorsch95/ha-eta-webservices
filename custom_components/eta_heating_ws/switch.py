@@ -575,7 +575,7 @@ class ETAKesselSperre(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity)
 
 
 class ETAAnimationenSwitch(SwitchEntity, RestoreEntity):
-    """Bewegte oder stehende Bilder auf der Dashboard-Karte.
+    """Bewegte oder stehende Bilder in der Karte "ETA Übersicht".
 
     Die Karte fragt diesen Schalter ab: An zeigt sie Flamme, Funken,
     Schnecke und Fluss in Bewegung, aus je ein Standbild mit derselben

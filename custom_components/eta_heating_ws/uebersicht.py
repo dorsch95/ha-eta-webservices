@@ -40,10 +40,10 @@ from .const import (
     KARTE_UEBERSICHT,
     PUFFER_SPEICHER,
     URL_OBERFLAECHE,
+    VERSION,
     WARMWASSER_SPEICHER,
     fremderzeuger_sperrt,
 )
-from .karte import VERSION
 from .uri_discovery import HEIZKURVE_TEILE
 from .verbindungen import ZIELE_MIT_WARMWASSER, verbindungen, ziele
 
@@ -55,7 +55,7 @@ BEIM_KESSEL = ("partikelabscheider",)
 
 
 def karte_adresse() -> str:
-    """Die Adresse der Karte, mit der Version als Anhang - wie bei den Kachelgrafiken."""
+    """Die Adresse der Karte, mit der Version als Anhang - nach einem Update lädt der Browser sie neu."""
     return f"{URL_OBERFLAECHE}/{KARTE_UEBERSICHT}?v={VERSION}"
 
 

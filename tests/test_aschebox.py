@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 
-from eta_heating_ws import aschebox, karte
+from eta_heating_ws import aschebox
 from eta_heating_ws import button as button_platform
 from eta_heating_ws import datetime as datetime_platform
 from eta_heating_ws import sensor as sensor_platform
@@ -350,43 +350,6 @@ def test_aschebox_entitaeten_nur_mit_schreibzugriff():
         assert entitaet_vorgesehen(key, ["hk1"], True, False) is False
 
 
-def test_kessel_knoepfe_leuchten_wie_am_heizkreis():
-    knoepfe = karte.kessel_knoepfe()
-    ein_aus = [k for k in knoepfe if k["elements"][0]["entity"] == "switch.eta_heizung_kessel"]
-    assert len(ein_aus) == 4, "leuchtend und hell, je mit und ohne Entaschentaste"
-    leuchtend, hell = ein_aus[:2]
-    plan = "sensor.eta_heizung_aschebox_plan"
-    mit = {"condition": "state", "entity": plan, "state_not": "unknown"}
-    ohne = {"condition": "state", "entity": plan, "state": "unknown"}
-    for knopf in ein_aus[:2]:
-        assert mit in knopf["conditions"]
-        assert knopf["elements"][0]["style"]["left"] == "70%"
-    for knopf in ein_aus[2:]:
-        assert ohne in knopf["conditions"], "ohne Plan allein in der Mitte"
-        assert knopf["elements"][0]["style"]["left"] == "50%"
-    assert {"condition": "state", "entity": "switch.eta_heizung_kessel", "state": "on"} in leuchtend["conditions"]
-    assert {"condition": "state", "entity": "switch.eta_heizung_kessel", "state_not": "on"} in hell["conditions"]
-    assert leuchtend["elements"][0]["style"]["color"] == karte.AKTIV
-    assert "filter" in leuchtend["elements"][0]["style"]
-    assert "filter" not in hell["elements"][0]["style"]
-
-    entaschen = next(k for k in knoepfe if k["elements"][0]["icon"] == "mdi:delete-sweep")
-    aktion = entaschen["elements"][0]["tap_action"]
-    assert aktion["target"] == {"entity_id": "button.eta_heizung_kessel_entaschen"}
-    assert "confirmation" in aktion, "fragt vorher nach"
-    uhr = next(k for k in knoepfe if k["elements"][0]["icon"] == "mdi:delete-clock")
-    assert uhr["elements"][0]["tap_action"] == {
-        "action": "more-info",
-        "entity": "datetime.eta_heizung_aschebox_leeren_um",
-    }
-    for knopf in (entaschen, uhr):
-        assert {
-            "condition": "state",
-            "entity": "sensor.eta_heizung_aschebox_plan",
-            "state_not": "unknown",
-        } in knopf["conditions"], "Knopf und Uhrzeit melden sonst unknown"
-
-
 async def test_ohne_messwert_zeigt_die_karte_einen_strich(hass, entry):
     """Die Lambdasonde ist bei "Bereit" aus - dann "-" statt "Unbekannt"."""
     from eta_heating_ws.api import ETAValue
@@ -397,30 +360,6 @@ async def test_ohne_messwert_zeigt_die_karte_einen_strich(hass, entry):
     coordinator.data["restsauerstoff"] = ETAValue(None, "---", "%", False, 1)
     assert sensor.native_value is None
     assert sensor.extra_state_attributes["anzeige"] == "-"
-
-
-def test_kessel_zeilen_mit_strich():
-    gitter = karte.grid(spalten=4, schrift=100, kurz=False)
-    kessel = next(
-        k for k in gitter["cards"]
-        if k["conditions"][0]["entity"] == "sensor.eta_heizung_komponente_kessel"
-    )
-    zeilen = [
-        e for e in kessel["card"]["elements"]
-        if e.get("elements") and e["elements"][0].get("entity") == "sensor.eta_heizung_restsauerstoff"
-    ]
-    normal, strich = zeilen
-    assert "attribute" not in normal["elements"][0]
-    assert strich["elements"][0]["attribute"] == "anzeige"
-    assert strich["elements"][0]["prefix"] == normal["elements"][0]["prefix"]
-    assert strich["conditions"] == [
-        {
-            "condition": "state",
-            "entity": "sensor.eta_heizung_restsauerstoff",
-            "attribute": "anzeige",
-            "state_not": "unknown",
-        }
-    ]
 
 
 async def test_abbrechen_ohne_antwort_laesst_den_plan_bestehen(hass, entry, uhr, aschebox_ohne_hass):

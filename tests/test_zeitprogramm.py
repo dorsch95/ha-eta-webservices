@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass
 
-from eta_heating_ws import karte
 from eta_heating_ws.api import ETAApiClient
 from eta_heating_ws.uri_discovery import async_discover_uris
 
@@ -61,39 +60,3 @@ async def test_thermostat_nennt_das_zeitprogramm(hass, entry, menu_xml):
     assert thermostat.extra_state_attributes["zeitprogramm"] == "absenkzeit"
 
 
-def test_kachel_zeigt_das_zeitprogramm_nur_im_auto_modus():
-    element = karte.zeitprogramm(
-        "heizkreis_2_zeitprogramm", "heizkreis_2_betriebsart", 31, 95, kurz=False
-    )
-    assert element["conditions"] == [
-        {
-            "condition": "state",
-            "entity": "sensor.eta_heizung_heizkreis_2_zeitprogramm",
-            "state_not": "unknown",
-        },
-        {
-            "condition": "state",
-            "entity": "select.eta_heizung_heizkreis_2_betriebsart",
-            "state_not": ["heizen", "absenken", "aus"],
-        },
-    ]
-    (label,) = element["elements"]
-    assert label["prefix"] == "Zeitprogramm: "
-    kurz = karte.zeitprogramm("heizkreis_zeitprogramm", "heizkreis_1_betriebsart", 31, 95, True)
-    assert "prefix" not in kurz["elements"][0]
-
-
-def test_jede_heizkreis_kachel_hat_ihr_zeitprogramm():
-    gitter = karte.grid(spalten=4, schrift=100, kurz=False)
-    for nummer, praefix in (("1", "heizkreis"), ("2", "heizkreis_2"), ("3", "heizkreis_3"), ("4", "heizkreis_4")):
-        (kachel,) = [
-            k for k in gitter["cards"]
-            if k["conditions"][0]["entity"] == f"sensor.eta_heizung_komponente_heizkreis_{nummer}"
-        ]
-        entitaeten = [
-            innen["entity"]
-            for element in kachel["card"]["elements"]
-            for innen in element.get("elements", [element])
-            if "entity" in innen
-        ]
-        assert f"sensor.eta_heizung_{praefix}_zeitprogramm" in entitaeten

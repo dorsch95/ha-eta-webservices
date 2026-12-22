@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import re
 from datetime import timedelta
-from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -65,9 +64,7 @@ from .const import (
     SENSORS,
     SWITCHES,
     ZAHLEN,
-    URL_GRAFIKEN,
     URL_OBERFLAECHE,
-    ALTE_URL_GRAFIKEN,
     THERMOSTATE,
     components_from_config,
     fremderzeuger_eingerichtet,
@@ -104,27 +101,16 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-GRAFIKEN = Path(__file__).parent / "grafiken"
-
-
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Stellt Kachelgrafiken und Dashboard-Karten bereit und meldet die Aktionen an.
+    """Stellt die Dashboard-Karten bereit und meldet die Aktionen an.
 
-    Bis Version 0.20 wurden die Grafiken bei jedem Start in den www-Ordner
-    des Nutzers geschrieben. Jetzt liefert Home Assistant sie direkt aus dem
-    Ordner der Integration aus; ohne Zwischenspeicher im Browser, damit
-    geänderte Grafiken nach einem Update sofort ankommen (siehe
-    karte.bildadresse). Die alten Adressen bleiben für Karten von vor dem
-    Umbenennen. Ebenso die Karte "ETA Zeitprogramm", siehe zeitprogramm.py.
+    Home Assistant liefert die Karten "ETA Übersicht" und "ETA Zeitprogramm"
+    direkt aus dem Ordner der Integration aus, ohne Zwischenspeicher im
+    Browser, damit eine geänderte Karte nach einem Update sofort ankommt.
+    Siehe zeitprogramm.py und uebersicht.py.
     """
     await hass.http.async_register_static_paths(
-        [
-            *(
-                StaticPathConfig(pfad, str(GRAFIKEN), cache_headers=False)
-                for pfad in (URL_GRAFIKEN, *ALTE_URL_GRAFIKEN)
-            ),
-            StaticPathConfig(URL_OBERFLAECHE, str(OBERFLAECHE), cache_headers=False),
-        ]
+        [StaticPathConfig(URL_OBERFLAECHE, str(OBERFLAECHE), cache_headers=False)]
     )
     async_aktionen_registrieren(hass)
     async_karte_anmelden(hass)

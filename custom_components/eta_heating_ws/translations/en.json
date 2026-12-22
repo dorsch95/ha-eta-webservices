@@ -1811,16 +1811,6 @@
         }
       }
     },
-    "karte_erzeugen": {
-      "name": "Create dashboard card",
-      "description": "Returns the dashboard card tailored to your heating system - with exactly your components, buffer sensors and entities. Paste the response as a manual card.",
-      "fields": {
-        "config_entry_id": {
-          "name": "ETA heating system",
-          "description": "Only needed when more than one ETA heating system is set up."
-        }
-      }
-    },
     "lieferung_zuruecknehmen": {
       "name": "Take back the last delivery",
       "description": "Removes the most recently entered pellet delivery, for example after a typo in the amount. If the delivery raised the stock at the heater, the amount is subtracted again.",

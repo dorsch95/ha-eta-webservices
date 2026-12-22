@@ -48,11 +48,11 @@ from .const import (
     KARTE_ZEITPROGRAMM,
     THERMOSTAT_SOLL_GRENZEN,
     URL_OBERFLAECHE,
+    VERSION,
     WARMWASSER_VERBRUEHSCHUTZ,
     WOCHENTAGE,
     ZEITFENSTER_JE_TAG,
 )
-from .karte import VERSION
 from .uri_discovery import WARMWASSER_MAXIMUM
 from .zeitplan import Block, als_text, ersatztemperatur, tagesfenster
 
@@ -78,7 +78,7 @@ class ZeitprogrammFehler(Exception):
 
 
 def karte_adresse() -> str:
-    """Die Adresse der Karte, mit der Version als Anhang - wie bei den Kachelgrafiken."""
+    """Die Adresse der Karte, mit der Version als Anhang - nach einem Update lädt der Browser sie neu."""
     return f"{URL_OBERFLAECHE}/{KARTE_ZEITPROGRAMM}?v={VERSION}"
 
 

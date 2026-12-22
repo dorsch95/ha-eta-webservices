@@ -113,16 +113,6 @@ async def test_aeltere_regelung_fuehrt_die_werte_auf_der_funktionsebene(hass):
     assert set(ERWARTET) <= ueber_kennung
 
 
-def test_kachel_hat_ein_eigenes_bild_mit_feuer():
-    """Ofen statt Brenner: Grundbild, bewegtes Feuer und sein Standbild."""
-    from eta_heating_ws import GRAFIKEN
-    from eta_heating_ws.const import COMPONENTS
-
-    assert COMPONENTS["fremdwaerme"]["image"] == "fremdwaerme"
-    for datei in ("fremdwaerme.png", "fremdwaerme_aktiv.webp", "fremdwaerme_aktiv.png"):
-        assert (GRAFIKEN / datei).is_file(), datei
-
-
 def test_fremdwaerme_laedt_in_den_ersten_puffer():
     komponenten = ["kessel", "puffer", "puffer2", "hk1", "fremdwaerme"]
 

@@ -7,22 +7,22 @@ zugehörigen ETA-Objekt-URIs ermittelt uri_discovery zur Laufzeit aus dem
 Menübaum.
 """
 
+import json
+from pathlib import Path
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import Platform
-
-from .karte import ERZEUGER_VORGABE
 
 DOMAIN = "eta_heating_ws"
 DEFAULT_PORT = 8080
 
-URL_GRAFIKEN = f"/{DOMAIN}/grafiken"
-"""Unter dieser Adresse liefert Home Assistant die Kachelgrafiken aus.
+VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))[
+    "version"
+]
+"""Die Version der Integration, aus manifest.json.
 
-Die Dateien liegen im Ordner grafiken/ der Integration und kommen mit
-jedem Update mit. Je Komponente genau eine Kachel (255x501); die
-Beschriftungen stecken bewusst nicht im Bild, sondern kommen in der
-Dashboard-Karte aus state-label-Elementen - sonst bräuchte jede Sprache
-und jeder Heizkreis eine eigene Grafik.
+Die Karten hängen sie an ihre Adresse, damit der Browser nach einem
+Update die neue Fassung lädt.
 """
 
 URL_OBERFLAECHE = f"/{DOMAIN}/oberflaeche"
@@ -46,13 +46,6 @@ Denselben Namen benutzt seit 2022 eine andere ETA-Integration (nigl,
 Tidone, heute meinETA). Beide landeten im selben Ordner und überschrieben
 sich gegenseitig, deshalb seit 0.26 eta_heating_ws. Was alte
 Einrichtungen übernimmt, steht in uebernahme.py.
-"""
-
-ALTE_URL_GRAFIKEN = (f"/{ALTE_DOMAIN}/grafiken", f"/{ALTE_DOMAIN}/grafiken/0.25.0")
-"""Bildadressen von vor dem Umbenennen, für bereits eingefügte Karten.
-
-Karten bis 0.25 nennen die Adresse ohne Version, Karten aus der Zeit
-danach bis zum Umbenennen die mit 0.25.0 im Pfad.
 """
 
 PLATFORMS = [
@@ -413,7 +406,6 @@ def _puffer_komponente(komponente, zusatz):
     """Ein Pufferspeicher als Komponente - die Rolle seines Funktionsblocks heißt pufferflex…."""
     return {
         "name": f"Pufferspeicher{zusatz}",
-        "image": "puffer",
         "roles": [f"pufferflex{zusatz.strip()}"],
         "discovery_prefixes": [f"{komponente}_"],
     }
@@ -423,7 +415,6 @@ def _warmwasser_komponente(komponente, zusatz):
     """Ein Frischwassermodul oder Warmwasserspeicher als Komponente."""
     return {
         "name": f"Warmwasser{zusatz}" if zusatz else "FWM",
-        "image": "fwm",
         "roles": [f"fwm{zusatz.strip()}"],
         "discovery_prefixes": [f"{komponente}_warmwasser"],
     }
@@ -432,7 +423,6 @@ def _warmwasser_komponente(komponente, zusatz):
 COMPONENTS = {
     "kessel": {
         "name": "Kessel",
-        "image": "kessel",
         "roles": ["kessel", "sys"],
         "discovery_prefixes": ["kessel_", "aussentemperatur"],
         "required": True,
@@ -441,95 +431,81 @@ COMPONENTS = {
     **{k: _warmwasser_komponente(k, zusatz) for k, zusatz in WARMWASSER_SPEICHER.items()},
     "hk1": {
         "name": "Heizkreis 1",
-        "image": "heizkreis",
         "roles": ["hk"],
         "discovery_prefixes": ["heizkreis_"],
     },
     "hk2": {
         "name": "Heizkreis 2",
-        "image": "heizkreis",
         "roles": ["hk2"],
         "discovery_prefixes": ["heizkreis2_"],
     },
     "hk3": {
         "name": "Heizkreis 3",
-        "image": "heizkreis",
         "roles": ["hk3"],
         "discovery_prefixes": ["heizkreis3_"],
     },
     "hk4": {
         "name": "Heizkreis 4",
-        "image": "heizkreis",
         "roles": ["hk4"],
         "discovery_prefixes": ["heizkreis4_"],
     },
     "lager": {
         "name": "Pelletlager",
-        "image": "lager",
         "roles": ["lager"],
         "discovery_prefixes": ["lager_"],
     },
     "solar": {
         "name": "Solar",
-        "image": "solar",
         "roles": ["solar"],
         "discovery_prefixes": ["solar_"],
     },
     "pvm": {
         "name": "PV-Heizmodul",
-        "image": "pvm",
         "roles": ["pvm"],
         "discovery_prefixes": ["pvm_"],
     },
     "partikelabscheider": {
         "name": "Partikelabscheider",
-        "image": None,
         "roles": ["partikelabscheider"],
         "discovery_prefixes": ["partikelabscheider"],
     },
     "brennwert": {
         "name": "Brennwert-Wärmetauscher",
-        "image": None,
         "roles": ["brennwert"],
         "discovery_prefixes": ["brennwert_"],
     },
     "brenner": {
         "name": "Brenner",
-        "image": "brenner",
         "roles": ["brenner"],
         "discovery_prefixes": ["brenner_"],
     },
     "fremdwaerme": {
         "name": "Fremdwärme",
-        "image": "fremdwaerme",
         "roles": ["fremdwaerme"],
         "discovery_prefixes": ["fremdwaerme_"],
     },
     "fremderzeuger": {
         "name": "Fremderzeuger",
-        "image": None,
         "roles": [],
         "discovery_prefixes": [],
     },
     "fernleitung": {
         "name": "Fernleitung",
-        "image": "fernleitung",
         "roles": ["fernleitung"],
         "discovery_prefixes": ["fernleitung_"],
     },
     "twin": {
         "name": "TWIN",
-        "image": None,
         "roles": ["twin"],
         "discovery_prefixes": ["pellet_gesamtverbrauch"],
     },
 }
 """Die wählbaren Bausteine einer Anlage.
 
-Jede Komponente bringt Grafik, Funktionsblock-Rollen und Messwerte mit.
+Jede Komponente bringt Funktionsblock-Rollen und Messwerte mit.
 Sensoren ordnen sich über ihr Feld "component" hier zu.
 
-"twin" ist die Ausnahme ohne eigene Grafik: Beim Stückholzkessel mit
+"twin" ist die Ausnahme ohne eigenes Teil in der Karte: Beim Stückholzkessel mit
 angeflanschtem Pelletteil (SH TWIN) führt ein eigener Funktionsblock
 "Twin" die Pelletwerte - Gesamtverbrauch, Tagesbehälter, Entaschung.
 Sie erscheinen auf der Kessel-Kachel, als hätte die Anlage einen
@@ -554,9 +530,19 @@ Betreiber "Ofen" genannt. Nur lesend.
 ETA-Regelung hängt, etwa ein Kaminofen mit eigener Regelung. Die Anlage
 weiß nichts von ihm: Er hat keinen Funktionsblock und keine Messwerte.
 Ob er heizt, sagt eine Entität aus Home Assistant, siehe fremderzeuger.py
-und die Einstellungen CONF_FREMDERZEUGER_*. Eine Kachel hat er nur in der
-Karte "ETA Übersicht".
+und die Einstellungen CONF_FREMDERZEUGER_*.
 """
+
+ERZEUGER_BILDER = ("gas", "oel", "ofen", "allgemein")
+"""Die Bilder, zwischen denen der Nutzer für Brenner, Fremdwärme und Fremderzeuger wählt.
+
+Was hinter "Brenner" oder "Fremdwärme" wirklich steht - Gastherme,
+Ölkessel, Kaminofen -, verrät die Anlage nicht. "allgemein" passt auf
+alles. Die Karte "ETA Übersicht" zeichnet je Bild einen eigenen Erzeuger.
+"""
+
+ERZEUGER_VORGABE = {"brenner": "gas", "fremdwaerme": "ofen", "fremderzeuger": "ofen"}
+"""Das Bild je Komponente, solange der Nutzer nichts gewählt hat: die Therme beim Brenner, der Kaminofen sonst."""
 
 DEFAULT_COMPONENTS = ["kessel", "puffer"]
 
@@ -756,9 +742,8 @@ BILD_AUSWAHLEN = {
 }
 """Je Erzeuger und je Heizkreis eine Auswahl des Bildes am Gerät, unter "Konfiguration".
 
-Die Auswahl ändert nichts an der Anlage. Für die Erzeuger fragen beide
-Dashboard-Karten sie ab, siehe karte.ERZEUGER_BILDER; für die Heizkreise
-die Karte "ETA Übersicht", siehe HEIZKREIS_BILDER. vorgabe: das Bild,
+Die Auswahl ändert nichts an der Anlage. Die Karte "ETA Übersicht" fragt
+sie ab, siehe ERZEUGER_BILDER und HEIZKREIS_BILDER. vorgabe: das Bild,
 solange der Nutzer nichts gewählt hat - es ist das, was die Karten vor
 dieser Auswahl gezeigt haben. optionen: was zur Wahl steht; ohne Angabe
 die Bilder der Erzeuger.

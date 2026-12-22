@@ -285,7 +285,6 @@ def test_der_abscheider_haengt_an_keiner_leitung():
     """Er gehört zum Kessel und ist weder Erzeuger noch Verbraucher."""
     komponenten = ["kessel", "puffer", "hk1", "partikelabscheider"]
     assert "partikelabscheider" not in vorgabe(komponenten)
-    assert COMPONENTS["partikelabscheider"]["image"] is None
 
 
 async def test_die_karte_zeigt_ihn_gleich_hinter_dem_kessel(hass):

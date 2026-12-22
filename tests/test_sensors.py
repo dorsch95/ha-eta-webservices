@@ -132,15 +132,13 @@ async def test_kompletter_ausfall_meldet_update_failed(hass, entry):
         await coordinator._async_update_data()
 
 
-async def test_grafiken_werden_aus_der_integration_ausgeliefert():
-    """Nichts landet mehr im www-Ordner des Nutzers.
+async def test_karten_werden_aus_der_integration_ausgeliefert():
+    """Home Assistant liefert die Karten direkt aus dem Ordner der Integration aus.
 
-    Home Assistant liefert die Kacheln direkt aus dem Ordner der
-    Integration aus - ohne Browser-Zwischenspeicher, damit geänderte
-    Grafiken nach einem Update sofort ankommen.
+    Ohne Browser-Zwischenspeicher, damit eine geänderte Karte nach einem
+    Update sofort ankommt.
     """
     import eta_heating_ws
-    from eta_heating_ws.const import URL_GRAFIKEN
 
     class Http:
         def __init__(self) -> None:
@@ -168,26 +166,13 @@ async def test_grafiken_werden_aus_der_integration_ausgeliefert():
 
     assert await eta_heating_ws.async_setup(Hass(), {}) is True
     assert sorted(Hass.services.angemeldet) == [
-        ("eta_heating_ws", "karte_erzeugen"),
         ("eta_heating_ws", "lieferung_eintragen"),
         ("eta_heating_ws", "lieferung_zuruecknehmen"),
     ]
 
-    from eta_heating_ws.const import ALTE_URL_GRAFIKEN
-    from eta_heating_ws.karte import BILDPFAD, VERSION
+    from eta_heating_ws.const import VERSION
 
-    assert BILDPFAD == URL_GRAFIKEN
-    assert [p.url_path for p in Hass.http.pfade] == [
-        "/eta_heating_ws/grafiken",
-        "/eta_webservices/grafiken",
-        "/eta_webservices/grafiken/0.25.0",
-        "/eta_heating_ws/oberflaeche",
-    ] == [URL_GRAFIKEN, *ALTE_URL_GRAFIKEN, "/eta_heating_ws/oberflaeche"], (
-        "die alten Adressen für Karten von vor dem Umbenennen"
-    )
-    for pfad in Hass.http.pfade[:-1]:
-        assert pfad.path == str(eta_heating_ws.GRAFIKEN)
-        assert pfad.cache_headers is False
+    assert [p.url_path for p in Hass.http.pfade] == ["/eta_heating_ws/oberflaeche"]
     assert Hass.http.pfade[-1].path == str(eta_heating_ws.OBERFLAECHE)
     assert Hass.http.pfade[-1].cache_headers is False
 

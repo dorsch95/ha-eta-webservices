@@ -1811,16 +1811,6 @@
         }
       }
     },
-    "karte_erzeugen": {
-      "name": "Dashboard-Karte erzeugen",
-      "description": "Liefert die Dashboard-Karte zugeschnitten auf deine Anlage - mit genau deinen Komponenten, Pufferfühlern und Entitäten. Die Antwort als manuelle Karte einfügen.",
-      "fields": {
-        "config_entry_id": {
-          "name": "ETA-Heizung",
-          "description": "Nur nötig, wenn mehrere ETA-Heizungen eingerichtet sind."
-        }
-      }
-    },
     "lieferung_zuruecknehmen": {
       "name": "Letzte Lieferung zurücknehmen",
       "description": "Entfernt die zuletzt eingetragene Pelletlieferung, etwa nach einem Tippfehler bei der Menge. Hat die Lieferung den Vorrat an der Heizung erhöht, wird die Menge wieder abgezogen.",

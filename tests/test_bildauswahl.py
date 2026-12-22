@@ -3,11 +3,8 @@
 Was hinter den beiden Funktionsblöcken steht, verrät die Anlage nicht:
 Der Brenner kann eine Gastherme oder ein Ölkessel sein, die Fremdwärme
 ein Kaminofen oder etwas ganz anderes. Je Komponente gibt es deshalb
-eine Auswahl am Gerät - Gas, Öl, Ofen, allgemein -, die beide
-Dashboard-Karten abfragen. An der Anlage ändert sie nichts.
-
-Ein Bild für Photovoltaik gibt es nicht: Diese Art der Fremdwärme hat
-keinen Temperaturfühler, ihre Werte liest die Integration noch nicht.
+eine Auswahl am Gerät - Gas, Öl, Ofen, allgemein -, die die Karte
+"ETA Übersicht" abfragt. An der Anlage ändert sie nichts.
 """
 
 from __future__ import annotations
@@ -17,17 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from eta_heating_ws import GRAFIKEN, entitaet_vorgesehen
+from eta_heating_ws import entitaet_vorgesehen
 from eta_heating_ws import select as select_platform
-from eta_heating_ws.const import BILD_AUSWAHLEN, COMPONENTS
-from eta_heating_ws.karte import (
-    BRENNER_BILD,
-    ERZEUGER_BILDER,
-    ERZEUGER_BILDER_VORBEREITET,
-    ERZEUGER_VORGABE,
-    FREMDWAERME_BILD,
-    responsive_karte,
-)
+from eta_heating_ws.const import BILD_AUSWAHLEN, ERZEUGER_BILDER, ERZEUGER_VORGABE
 
 from .conftest import UEBERSETZUNGEN
 from .test_sensors import setup_integration
@@ -52,35 +41,6 @@ def test_vier_bilder_stehen_zur_wahl():
     assert ERZEUGER_VORGABE == {"brenner": "gas", "fremdwaerme": "ofen", "fremderzeuger": "ofen"}
 
 
-@pytest.mark.parametrize("art", ARTEN)
-def test_jedes_bild_hat_kachel_bewegung_und_standbild(art):
-    grundbild, bewegt = ERZEUGER_BILDER[art]
-    for datei in (f"{grundbild}.png", f"{bewegt}.webp", f"{bewegt}.png"):
-        assert (GRAFIKEN / datei).is_file(), datei
-
-
-def test_bild_der_pv_anlage_ist_fertig_aber_noch_nicht_waehlbar():
-    """Es wartet, bis die Integration Fremdwärme aus Photovoltaik liest."""
-    assert set(ERZEUGER_BILDER_VORBEREITET) == {"pv"}
-    assert not set(ERZEUGER_BILDER_VORBEREITET) & set(ERZEUGER_BILDER)
-    grundbild, bewegt = ERZEUGER_BILDER_VORBEREITET["pv"]
-    for datei in (f"{grundbild}.png", f"{bewegt}.webp", f"{bewegt}.png"):
-        assert (GRAFIKEN / datei).is_file(), datei
-
-
-def test_vorgabe_ist_das_bisherige_bild_der_komponente():
-    """Wer nichts wählt, sieht dasselbe wie vor der Auswahl.
-
-    Der Fremderzeuger hat keine Kachelgrafik - ihn zeigt nur die Karte
-    "ETA Übersicht", die selbst zeichnet.
-    """
-    for komponente, art in ERZEUGER_VORGABE.items():
-        if COMPONENTS[komponente]["image"] is None:
-            assert komponente == "fremderzeuger"
-            continue
-        assert ERZEUGER_BILDER[art][0] == COMPONENTS[komponente]["image"]
-
-
 async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_ohne_schreibzugriff(hass, entry):
     bilder = await auswahlen(hass, entry, ["brenner", "fremdwaerme"])
 
@@ -90,8 +50,8 @@ async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_ohne_schreibzugriff
     assert brenner.current_option == "gas"
     assert bilder["fremdwaerme_bild"].current_option == "ofen"
     assert brenner.entity_category == "config"
-    assert brenner.entity_id == BRENNER_BILD
-    assert bilder["fremdwaerme_bild"].entity_id == FREMDWAERME_BILD
+    assert brenner.entity_id == "select.eta_heizung_brenner_bild"
+    assert bilder["fremdwaerme_bild"].entity_id == "select.eta_heizung_fremdwarme_bild"
     assert brenner.unique_id == f"eta_static_{entry.entry_id}_brenner_bild"
 
 
@@ -140,80 +100,6 @@ def test_jede_wahl_hat_einen_namen_in_beiden_sprachen(sprache):
         eintrag = texte["entity"]["select"][key]
         assert eintrag["name"]
         assert set(eintrag["state"]) == set(definition.get("optionen") or ARTEN), key
-
-
-def kacheln_mit(bildname):
-    """Alle Kacheln der Bildkarte, deren Grundbild so heißt - eine je Bildschirmbreite."""
-    gefunden = []
-
-    def gehen(knoten):
-        if isinstance(knoten, dict):
-            if knoten.get("type") == "picture-elements" and f"/{bildname}.png" in knoten.get("image", ""):
-                gefunden.append(knoten)
-            for wert in knoten.values():
-                gehen(wert)
-        elif isinstance(knoten, list):
-            for wert in knoten:
-                gehen(wert)
-
-    gehen(responsive_karte())
-    return gefunden
-
-
-@pytest.mark.parametrize(
-    "grundbild, auswahl", [("brenner", BRENNER_BILD), ("fremdwaerme", FREMDWAERME_BILD)]
-)
-def test_bildkarte_wechselt_das_kachelbild_mit_der_auswahl(grundbild, auswahl):
-    kacheln = kacheln_mit(grundbild)
-
-    assert len(kacheln) == 3, "je Bildschirmbreite eine"
-    for kachel in kacheln:
-        assert kachel["entity"] == auswahl
-        assert set(kachel["state_image"]) == set(ARTEN)
-        for art, adresse in kachel["state_image"].items():
-            assert f"/{ERZEUGER_BILDER[art][0]}.png" in adresse
-
-
-def bewegte_auflagen(kachel):
-    """Je bewegtem Bild die Bedingungen, unter denen es über der Kachel liegt."""
-    auflagen = {}
-    for element in kachel["elements"]:
-        if element.get("type") != "conditional" or "image" not in element["elements"][0]:
-            continue
-        bild = element["elements"][0]["image"].rsplit("/", 1)[1].split("?")[0]
-        if bild.endswith(".webp"):
-            auflagen.setdefault(bild, []).append(element["conditions"])
-    return auflagen
-
-
-def test_bildkarte_bewegt_nur_das_gewaehlte_bild_des_brenners():
-    auflagen = bewegte_auflagen(kacheln_mit("brenner")[0])
-
-    assert set(auflagen) == {f"{bewegt}.webp" for _, bewegt in ERZEUGER_BILDER.values()}
-    [oel] = auflagen["erzeuger_oel_aktiv.webp"]
-    assert {"condition": "state", "entity": BRENNER_BILD, "state": "oel"} in oel
-    assert {
-        "condition": "state",
-        "entity": "sensor.eta_heizung_brenner_anforderung",
-        "state": "Ein",
-    } in oel
-    [gas] = auflagen["brenner_aktiv.webp"]
-    assert [b["state_not"] for b in gas if b["entity"] == BRENNER_BILD] == [
-        "oel", "ofen", "allgemein"
-    ], "die Vorgabe gilt auch, solange die Auswahl nichts Bekanntes meldet"
-
-
-def test_bildkarte_bewegt_die_fremdwaerme_bei_heizen_und_uebertemperatur():
-    auflagen = bewegte_auflagen(kacheln_mit("fremdwaerme")[0])
-
-    for bild, bedingungen in auflagen.items():
-        zustaende = sorted(
-            b["state"]
-            for einzeln in bedingungen
-            for b in einzeln
-            if b["entity"] == "sensor.eta_heizung_fremdwarme_zustand" and "state" in b
-        )
-        assert zustaende == ["Heizen", "Übertemperatur"], bild
 
 
 async def test_je_heizkreis_waehlt_man_heizkoerper_oder_fussbodenheizung(hass, entry):

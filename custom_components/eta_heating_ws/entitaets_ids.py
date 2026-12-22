@@ -3,8 +3,8 @@
 Home Assistant bildet die ID einer neuen Entität aus ihrem übersetzten
 Namen. Bei englischer Spracheinstellung hieße die Kesseltemperatur
 sensor.eta_heizung_boiler_temperature statt
-sensor.eta_heizung_kesseltemperatur - und die Dashboard-Karte, das README
-und jede geteilte Automatisierung zeigten ins Leere. Deshalb schlägt die
+sensor.eta_heizung_kesseltemperatur - und das README, die Blueprints und
+jede geteilte Automatisierung zeigten ins Leere. Deshalb schlägt die
 Integration immer die ID vor, die eine deutschsprachige Installation
 bekäme. Der angezeigte Name bleibt übersetzt.
 

@@ -14,10 +14,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import logbuch
 from .api import ETAApiError
-from .const import BETRIEBSART_AUS, BILD_AUSWAHLEN
+from .const import BETRIEBSART_AUS, BILD_AUSWAHLEN, ERZEUGER_BILDER
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
-from .karte import ERZEUGER_BILDER
 from .switch import vorwegnahme_pruefen
 
 
@@ -43,7 +42,7 @@ async def async_setup_entry(
 
 
 class ETABildAuswahl(SelectEntity, RestoreEntity):
-    """Welches Bild die Dashboard-Karten für einen Erzeuger oder einen Heizkreis zeigen.
+    """Welches Bild die Karte "ETA Übersicht" für einen Erzeuger oder einen Heizkreis zeigt.
 
     Die Anlage sagt nicht, was hinter dem Funktionsblock steht - ob der
     Brenner eine Gastherme ist oder der Heizkreis eine Fußbodenheizung. Der
