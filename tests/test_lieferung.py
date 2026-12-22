@@ -496,6 +496,101 @@ async def test_ruecknahme_lehnt_die_anlage_ab_bleibt_die_lieferung(hass, entry):
     assert len(entry.options[CONF_LIEFERUNGEN]) == 1
 
 
+async def test_nachtrag_kommt_nur_in_die_uebersicht(hass, entry):
+    """Die Pellets von damals sind verheizt, ihr Preis gilt nicht mehr."""
+    coordinator, zahlen = await lager_von(hass, entry, preis=310.0)
+
+    assert await coordinator.async_lieferung_eintragen(date(2024, 9, 3), 5000, 249, True) is None
+
+    assert hass.session.gesetzte_werte == []
+    assert coordinator.pellet_preis == 310.0
+    assert entry.options[CONF_LIEFERUNGEN] == [
+        {
+            "datum": "2024-09-03",
+            "menge": 5000.0,
+            "preis": 249.0,
+            "vorrat_geschrieben": False,
+            "nachtrag": True,
+        }
+    ]
+    assert zahlen["pellet_preis"].extra_state_attributes["lieferungen"][0]["menge"] == 5000.0
+
+
+async def test_nachtrag_geht_auch_ohne_gemeldeten_vorrat(hass, entry):
+    coordinator, _ = await lager_von(hass, entry)
+    coordinator.zahl = lambda key: None
+
+    await coordinator.async_lieferung_eintragen(date(2024, 9, 3), 5000, None, True)
+
+    assert len(entry.options[CONF_LIEFERUNGEN]) == 1
+
+
+async def test_nachtrag_zuruecknehmen_aendert_weder_vorrat_noch_preis(hass, entry):
+    """Auch nicht, wenn der Preis von damals zufällig der heutige ist."""
+    coordinator, _ = await lager_von(hass, entry, preis=310.0)
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000, 300)
+    await coordinator.async_lieferung_eintragen(date(2024, 9, 3), 5000, 300, True)
+    hass.session.gesetzte_werte.clear()
+
+    lieferung, vorrat = await coordinator.async_lieferung_zuruecknehmen()
+
+    assert (lieferung["datum"], vorrat) == ("2024-09-03", None)
+    assert hass.session.gesetzte_werte == []
+    assert coordinator.pellet_preis == 300.0
+    assert [l["datum"] for l in entry.options[CONF_LIEFERUNGEN]] == ["2026-11-15"]
+
+
+async def test_nach_einem_nachtrag_faellt_die_aelteste_lieferung_weg(hass, entry):
+    """Es zählt das Datum, nicht die Reihenfolge des Eintragens."""
+    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar=False)
+    await coordinator.async_lieferung_eintragen(HEUTE, 4000)
+    for jahr in range(MAX_LIEFERUNGEN - 1):
+        await coordinator.async_lieferung_eintragen(date(2024 - jahr, 9, 3), 5000, None, True)
+
+    await coordinator.async_lieferung_eintragen(date(2025, 9, 3), 6000, None, True)
+
+    daten = [l["datum"] for l in entry.options[CONF_LIEFERUNGEN]]
+    assert len(daten) == MAX_LIEFERUNGEN
+    assert "2026-11-15" in daten and "2025-09-03" in daten
+    assert min(daten) == "2007-09-03", "2006 ist weggefallen"
+
+
+async def test_nachtrag_der_gleich_wieder_wegfiele_wird_abgelehnt(hass, entry):
+    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar=False)
+    for tag in range(MAX_LIEFERUNGEN):
+        await coordinator.async_lieferung_eintragen(date(2026, 1, 1 + tag), 100)
+    vorher = entry.options[CONF_LIEFERUNGEN]
+
+    with pytest.raises(HomeAssistantError, match="neuere Lieferungen"):
+        await coordinator.async_lieferung_eintragen(date(2024, 9, 3), 5000, None, True)
+    assert entry.options[CONF_LIEFERUNGEN] == vorher
+
+
+async def test_aktion_traegt_eine_fruehere_lieferung_nach(hass, entry):
+    from types import SimpleNamespace
+
+    from eta_heating_ws import aktionen
+
+    coordinator, _ = await lager_von(hass, entry, preis=310.0)
+    entry.runtime_data = coordinator
+    angemeldet: dict = {}
+
+    class Dienste:
+        def async_register(self, domain, name, funktion, schema=None, **kwargs):
+            angemeldet[name] = (funktion, schema)
+
+    geladen = SimpleNamespace(async_loaded_entries=lambda domain: [entry])
+    aktionen.async_aktionen_registrieren(SimpleNamespace(services=Dienste(), config_entries=geladen))
+    funktion, schema = angemeldet["lieferung_eintragen"]
+
+    daten = schema({"datum": "2024-09-03", "menge": 5000, "preis": 249, "nachtragen": True})
+    antwort = await funktion(SimpleNamespace(data=daten))
+
+    assert antwort == {"vorrat_geschrieben": False, "vorrat": None}
+    assert entry.options[CONF_LIEFERUNGEN][-1]["nachtrag"] is True
+    assert coordinator.pellet_preis == 310.0
+
+
 async def test_aktion_nimmt_die_letzte_lieferung_zurueck(hass, entry):
     from types import SimpleNamespace
 

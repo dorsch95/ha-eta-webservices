@@ -551,7 +551,7 @@ async def test_konfigurieren_beginnt_mit_einer_wahl(monkeypatch, hass, entry):
     assert schritt == {
         "type": "menu",
         "step_id": "init",
-        "menu_options": ["anlage", "abfrage", "pellets", "schalten", "weitere_werte", "fehlende_werte"],
+        "menu_options": ["anlage", "abfrage", "pellets", "schalten", "seitenleiste", "weitere_werte", "fehlende_werte"],
     }
 
     from eta_heating_ws import config_flow as modul

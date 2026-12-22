@@ -284,7 +284,7 @@ class ETAPelletPreis(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
     Einstellungen zu öffnen: auf der Geräteseite, aus der Karte oder
     zusammen mit der Aktion "Lieferung eintragen". Mit 0 gibt es keine
     Kostensensoren. Die Attribute nennen die eingetragenen Lieferungen,
-    die neueste zuerst.
+    die zuletzt eingetragene zuerst.
     """
 
     _attr_has_entity_name = True

@@ -256,8 +256,19 @@
           "schalten": "Schalten: Freigabe, Raumfühler, Zeitplan",
           "fremderzeuger": "Fremderzeuger: Name, Erkennung, Sperren",
           "verbindungen": "Anlagenbild: Wer hängt woran",
+          "seitenleiste": "Seitenleiste: Eintrag „ETA“",
           "weitere_werte": "Weitere Werte auswählen",
           "fehlende_werte": "Fehlende Werte zuordnen"
+        }
+      },
+      "seitenleiste": {
+        "title": "Seitenleiste",
+        "description": "Der Eintrag „ETA“ in der Seitenleiste von Home Assistant öffnet die Karte „ETA Übersicht“ auf einer eigenen Seite. Deine Dashboards bleiben, wie sie sind.",
+        "data": {
+          "seitenleiste": "Wer sieht den Eintrag?"
+        },
+        "data_description": {
+          "seitenleiste": "Auf der Seite lässt sich bedienen, was unter „Schalten“ freigegeben ist. Jede Person kann den Eintrag für sich selbst ausblenden: die Kopfzeile der Seitenleiste gedrückt halten."
         }
       },
       "anlage": {
@@ -534,6 +545,13 @@
     "sperrbare_kessel": {
       "options": {
         "kessel": "Kessel"
+      }
+    },
+    "seitenleiste": {
+      "options": {
+        "alle": "Alle Personen",
+        "administratoren": "Nur Administratoren",
+        "aus": "Niemand, den Eintrag nicht anzeigen"
       }
     }
   },
@@ -1786,6 +1804,10 @@
         "preis": {
           "name": "Preis",
           "description": "Preis in Euro je Tonne. Ohne Angabe bleibt der bisherige Pelletpreis."
+        },
+        "nachtragen": {
+          "name": "Nur nachtragen",
+          "description": "Für frühere Lieferungen: Sie erscheinen in der Übersicht der Lieferungen, Vorrat und Pelletpreis bleiben unverändert."
         }
       }
     },

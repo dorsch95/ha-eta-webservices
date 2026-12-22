@@ -24,6 +24,10 @@ lieferung_eintragen:
           step: 0.01
           unit_of_measurement: EUR/t
           mode: box
+    nachtragen:
+      default: false
+      selector:
+        boolean:
 lieferung_zuruecknehmen:
   fields:
     config_entry_id:

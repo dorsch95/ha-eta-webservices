@@ -14,6 +14,8 @@
 
 const KARTE = "eta-uebersicht-karte";
 const ZEITKARTE = "eta-zeitprogramm-karte";
+const SEITE = "eta-seite";
+const SEITE_ANSICHT = "eta-seite-ansicht";
 const ANSICHTEN = ["kacheln", "anlagenbild", "kompakt"];
 const NEU_FRAGEN_NACH = 300000;
 const NOCHMAL_NACH = 15000;
@@ -24,6 +26,7 @@ const SOLL_WARTEN = 8000;
 const DOPPELTIPP = 500;
 /** Ab dieser Menge in kg fragt das Fenster "Lieferung eintragen" noch einmal nach - gegen Tippfehler wie 60000 statt 6000. */
 const UNGEWOEHNLICH_VIEL = 30000;
+const NACHTRAG_AB_TAGEN = 31;
 /** Bereiche, deren Fenster "Mehr Infos" nichts zum Stellen hat - nur diese öffnet die Karte mit "Nur ansehen", siehe _klick. */
 const NUR_LESEN = ["sensor", "binary_sensor", "weather", "sun"];
 /** Das Formular "Wert fehlt / meine Anlage ist anders" auf GitHub, siehe _melden. */
@@ -67,6 +70,9 @@ const TEXTE = {
     ansicht_kacheln: "Kacheln",
     ansicht_anlagenbild: "Anlagenbild",
     ansicht_kompakt: "Kompakt",
+    ansicht_kurz: "Bild",
+    ansicht_wahl: "Ansicht",
+    seitenleiste: "Seitenleiste öffnen",
     titel: "ETA Heizung",
     laedt: "Die Anlage wird gelesen …",
     keine_antwort: "Die Integration antwortet nicht. Die Karte versucht es gleich noch einmal.",
@@ -233,7 +239,10 @@ const TEXTE = {
     vorrat_bleibt: "Der Vorrat an der Heizung wird nicht geändert. Stelle ihn nach der Lieferung am Display ein.",
     an_der_heizung: "wird an der Heizung geändert",
     nur_in_ha: "nur in Home Assistant gespeichert",
-    letzte_lieferung: "Letzte Lieferung",
+    letzte_lieferung: "Zuletzt eingetragen",
+    nachtragen: "Frühere Lieferung nachtragen",
+    nachtrag_hinweis: "Die Lieferung erscheint nur in der Übersicht. Vorrat und Pelletpreis bleiben unverändert.",
+    nachtrag_zurueck: "Vorrat und Pelletpreis bleiben unverändert.",
     lieferungen: "Pelletlieferungen",
     lieferungen_mittel: "Durchschnittspreis",
     lieferungen_gesamt: "Geliefert seit {datum}",
@@ -245,10 +254,10 @@ const TEXTE = {
     lieferungen_tiefster: "Niedrigster Preis",
     lieferungen_kosten: "Kosten",
     lieferungen_zur_vorherigen: "{prozent} zur vorherigen",
-    lieferungen_erste: "Ab der zweiten Lieferung erscheint hier ein Diagramm mit Menge und Preisentwicklung.",
+    lieferungen_erste: "Ab der zweiten Lieferung erscheint hier ein Diagramm mit Menge und Preisentwicklung. Frühere Lieferungen lassen sich über das Plus am Pelletlager nachtragen.",
     lieferungen_ohne_preis: "Wird bei einer Lieferung der Preis je Tonne angegeben, erscheint hier auch die Preisentwicklung.",
     zuruecknehmen: "Zurücknehmen",
-    zuruecknehmen_titel: "Letzte Lieferung zurücknehmen",
+    zuruecknehmen_titel: "Lieferung zurücknehmen",
     zuruecknehmen_frage: "Diese Lieferung wird entfernt:",
     vorrat_sinkt: "Der Vorrat an der Heizung sinkt wieder um {menge}, höchstens bis 0 kg.",
     vorrat_bleibt_zurueck: "Der Vorrat an der Heizung wird nicht geändert. Stelle ihn bei Bedarf am Display richtig.",
@@ -294,6 +303,9 @@ const TEXTE = {
     ansicht_kacheln: "Tiles",
     ansicht_anlagenbild: "System diagram",
     ansicht_kompakt: "Compact",
+    ansicht_kurz: "Diagram",
+    ansicht_wahl: "View",
+    seitenleiste: "Open sidebar",
     titel: "ETA Heating",
     laedt: "Reading the system …",
     keine_antwort: "The integration does not answer. The card will try again shortly.",
@@ -460,7 +472,10 @@ const TEXTE = {
     vorrat_bleibt: "The stock at the heater is not changed. Set it at the display after the delivery.",
     an_der_heizung: "is changed at the heater",
     nur_in_ha: "stored in Home Assistant only",
-    letzte_lieferung: "Last delivery",
+    letzte_lieferung: "Last entered",
+    nachtragen: "Add an earlier delivery",
+    nachtrag_hinweis: "The delivery only appears in the overview. Stock and pellet price stay unchanged.",
+    nachtrag_zurueck: "Stock and pellet price stay unchanged.",
     lieferungen: "Pellet deliveries",
     lieferungen_mittel: "Average price",
     lieferungen_gesamt: "Delivered since {datum}",
@@ -472,10 +487,10 @@ const TEXTE = {
     lieferungen_tiefster: "Lowest price",
     lieferungen_kosten: "Cost",
     lieferungen_zur_vorherigen: "{prozent} vs. previous",
-    lieferungen_erste: "From the second delivery on, a chart with amounts and prices appears here.",
+    lieferungen_erste: "From the second delivery on, a chart with amounts and prices appears here. Earlier deliveries can be added with the plus at the pellet store.",
     lieferungen_ohne_preis: "If the price per tonne is entered with a delivery, the price development appears here as well.",
     zuruecknehmen: "Take back",
-    zuruecknehmen_titel: "Take back last delivery",
+    zuruecknehmen_titel: "Take back delivery",
     zuruecknehmen_frage: "This delivery will be removed:",
     vorrat_sinkt: "The stock at the heater goes down again by {menge}, at most to 0 kg.",
     vorrat_bleibt_zurueck: "The stock at the heater is not changed. Correct it at the display if needed.",
@@ -1093,6 +1108,7 @@ const STIL = `
 const sym = (d, klasse = "") => `<svg class="eta-icon ${klasse}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const UMLAUF = '<path d="M5 12a7 7 0 0 1 12-5l2 2"/><path d="M19 5v4h-4"/><path d="M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M5 19v-4h4"/>';
 const ICON = {
+  menue: sym('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   stift: sym('<path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8z"/><path d="M13.6 7.2l3.2 3.2"/>'),
   flamme: sym('<path d="M12 3c.6 3.2 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 .9-3.4 2-4.5.2 1.8 1 2.7 2 3-.3-3 .1-5.6.5-8z"/>'),
   uhr: sym('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
@@ -3724,13 +3740,20 @@ class EtaUebersichtKarte extends HTMLElement {
       `<label><span>${e(t.datum)}</span><span class="eta-eingabe"><input type="date" name="datum" value="${tag}" max="${tag}" required></span></label>` +
       feld("menge", t.menge, null, null, "kg", "", 'min="1" max="100000" required autofocus') +
       feld("preis", t.preis_je_tonne, null, zahl(preis) || null, "€", "", 'min="0" max="2000"') +
+      (this._struktur.nachtragen ? `<label class="eta-haken"><input type="checkbox" name="nachtragen"><span>${e(t.nachtragen)}</span></label>` : "") +
       `<p class="eta-hinweis" data-vorrat></p>` +
       `<p class="eta-hinweis" data-viel role="alert" hidden></p>` +
       (letzteText ? `<div class="eta-letzte"><span class="eta-neben">${e(t.letzte_lieferung)}: ${e(letzteText)}</span><button type="button" class="eta-textknopf" data-zuruecknehmen>${e(t.zuruecknehmen)}</button></div>` : "") +
       knoepfe(t.ok);
     const hinweis = formular.querySelector("[data-vorrat]"), viel = formular.querySelector("[data-viel]");
     let nachgefragt = false;
+    const felder = formular.elements;
+    const nachtrag = () => Boolean(felder.nachtragen?.checked);
     const hinweisen = () => {
+      if (nachtrag()) {
+        hinweis.textContent = t.nachtrag_hinweis;
+        return;
+      }
       const jetzt = zahl(stand("lager_vorrat")) ?? zahl(vorrat), menge = Number(formular.elements.menge.value);
       if (!schreibtVorrat) {
         hinweis.textContent = t.vorrat_bleibt;
@@ -3739,6 +3762,7 @@ class EtaUebersichtKarte extends HTMLElement {
       }
     };
     hinweisen();
+    if (felder.nachtragen) this._nachtragAnbieten(felder, preis?.attributes?.lieferungen || [], hinweisen);
     formular.elements.menge.addEventListener("input", () => {
       nachgefragt = false;
       viel.hidden = true;
@@ -3755,9 +3779,38 @@ class EtaUebersichtKarte extends HTMLElement {
         return;
       }
       if (formular.elements.preis.value !== "") daten.preis = Number(formular.elements.preis.value);
+      if (nachtrag()) daten.nachtragen = true;
       ausfuehren(() => this._hass.callService("eta_heating_ws", "lieferung_eintragen", daten));
     });
     this._fensterOeffnen(t.lieferung, formular);
+  }
+
+  /**
+   * Der Haken "Frühere Lieferung nachtragen" setzt sich von selbst, wenn
+   * das Datum vor der neuesten eingetragenen Lieferung liegt oder über
+   * einen Monat zurück - wer ihn selbst angetippt hat, entscheidet. Der
+   * Preis steht mit dem heutigen Pelletpreis vorausgefüllt da. Zu einer
+   * früheren Lieferung passt der nicht: Mit dem Haken wird das Feld leer,
+   * solange niemand etwas hineingeschrieben hat.
+   */
+  _nachtragAnbieten(felder, eingetragen, hinweisen) {
+    const neueste = eingetragen.reduce((tag, l) => (l.datum > tag ? l.datum : tag), "");
+    const vorgabe = felder.preis.value;
+    let selbst = false;
+    const uebernehmen = () => {
+      if (felder.preis.value === (felder.nachtragen.checked ? vorgabe : "")) felder.preis.value = felder.nachtragen.checked ? "" : vorgabe;
+      hinweisen();
+    };
+    felder.nachtragen.addEventListener("change", () => {
+      selbst = true;
+      uebernehmen();
+    });
+    felder.datum.addEventListener("change", () => {
+      const datum = felder.datum.value;
+      if (selbst || !datum) return;
+      felder.nachtragen.checked = datum < neueste || Date.now() - new Date(`${datum}T12:00:00`) > NACHTRAG_AB_TAGEN * 864e5;
+      uebernehmen();
+    });
   }
 
   /**
@@ -3807,7 +3860,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const sinkt = schreibtVorrat && letzte.vorrat_geschrieben === true;
     frage.innerHTML =
       `<p>${e(t.zuruecknehmen_frage)}<br><b>${e(letzteText)}</b></p>` +
-      `<p class="eta-hinweis">${sinkt ? `<b>${e(t.vorrat_sinkt.replace("{menge}", kg(Number(letzte.menge))))}</b>` : e(t.vorrat_bleibt_zurueck)}</p>` +
+      `<p class="eta-hinweis">${sinkt ? `<b>${e(t.vorrat_sinkt.replace("{menge}", kg(Number(letzte.menge))))}</b>` : e(letzte.nachtrag ? t.nachtrag_zurueck : t.vorrat_bleibt_zurueck)}</p>` +
       this._formularKnoepfe(t.zuruecknehmen);
     frage.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();
@@ -3896,12 +3949,175 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 }
 
+const SEITENSTIL = `
+  :host { display: block; min-height: 100%; color: var(--primary-text-color); background: var(--primary-background-color); }
+  * { box-sizing: border-box; }
+  header { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 4px 12px; min-height: calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px)); padding: var(--safe-area-inset-top, 0px) calc(12px + var(--safe-area-inset-right, 0px)) 0 calc(12px + var(--safe-area-content-inset-left, var(--safe-area-inset-left, 0px))); background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, var(--text-primary-color, #fff)); border-bottom: var(--app-header-border-bottom, none); }
+  h1 { margin: 0 auto 0 4px; font: inherit; font-size: 20px; font-weight: 400; }
+  button { min-height: 40px; padding: 0 14px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  .menue { flex: none; width: 48px; height: 48px; padding: 12px; margin-left: -8px; border-radius: 50%; }
+  .menue[hidden] { display: none; }
+  .menue svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .wahl { display: flex; border-radius: 20px; background: color-mix(in srgb, currentColor 8%, transparent); }
+  .wahl button { border-radius: 20px; }
+  .wahl button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 16%, transparent); }
+  .kurz { display: none; }
+  main { max-width: 1500px; margin: 0 auto; padding: 0 var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px) var(--safe-area-content-inset-left, var(--safe-area-inset-left, 0px)); }
+  main[data-ansicht="kompakt"] { max-width: 560px; }
+  @media (max-width: 480px) {
+    .lang { display: none; }
+    .kurz { display: inline; }
+    .wahl button { padding: 0 11px; }
+  }
+`;
+
+/**
+ * Die Seite hinter dem Eintrag "ETA" in der Seitenleiste von Home
+ * Assistant, siehe seitenleiste.py. Sie zeigt je Heizung eine Karte "ETA
+ * Übersicht" und darüber die Wahl der Ansicht. Die Wahl merkt sich der
+ * Browser, sie gilt also je Gerät: am Wandtablet das Anlagenbild, am
+ * Handy die Kacheln. So beginnt die Seite auch ohne Wahl.
+ *
+ * Welche Heizungen dazugehören, nennt Home Assistant in panel.config.
+ * Eine, die nur Administratoren sehen sollen, fehlt für alle anderen.
+ */
+class EtaSeite extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<style>${SEITENSTIL}</style><header><button type="button" class="menue" hidden>${ICON.menue}</button><h1>ETA</h1><div class="wahl" role="group">${["anlagenbild", "kacheln", "kompakt"].map((wert) => `<button type="button" data-ansicht="${wert}"></button>`).join("")}</div></header><main></main>`;
+    this._menue = this.shadowRoot.querySelector(".menue");
+    this._inhalt = this.shadowRoot.querySelector("main");
+    this._karten = [];
+    this._anlagen = "";
+    this._beschriftet = "";
+    this._gewaehlt = null;
+    try {
+      this._gewaehlt = localStorage.getItem(SEITE_ANSICHT);
+    } catch (fehler) {
+      this._gewaehlt = null;
+    }
+    this._menue.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })));
+    this.shadowRoot.querySelector(".wahl").addEventListener("click", (ereignis) => {
+      const knopf = ereignis.target.closest("[data-ansicht]");
+      if (knopf) this._ansichtWaehlen(knopf.dataset.ansicht);
+    });
+  }
+
+  /**
+   * Home Assistant legt die Seite an, sobald die Datei geladen ist - das
+   * kann vor der Anmeldung des Elements sein. Was es bis dahin gesetzt
+   * hat, liegt dann neben den Settern und wird hier nachgereicht.
+   */
+  connectedCallback() {
+    for (const name of ["panel", "narrow", "hass"]) {
+      if (!Object.prototype.hasOwnProperty.call(this, name)) continue;
+      const wert = this[name];
+      delete this[name];
+      this[name] = wert;
+    }
+  }
+
+  set panel(panel) {
+    this._panel = panel;
+    this._aufbauen();
+  }
+
+  set narrow(schmal) {
+    this._schmal = Boolean(schmal);
+    this._kopf();
+    this._einstellen();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._kopf();
+    this._aufbauen();
+    this._karten.forEach((karte) => {
+      karte.hass = hass;
+    });
+  }
+
+  get _ansicht() {
+    if (ANSICHTEN.includes(this._gewaehlt)) return this._gewaehlt;
+    return this._schmal ? "kacheln" : "anlagenbild";
+  }
+
+  _ansichtWaehlen(ansicht) {
+    this._gewaehlt = ansicht;
+    try {
+      localStorage.setItem(SEITE_ANSICHT, ansicht);
+    } catch (fehler) {
+      this._gewaehlt = ansicht;
+    }
+    this._einstellen();
+  }
+
+  /**
+   * Der Knopf für die Seitenleiste steht da, wo Home Assistant ihn auf
+   * seinen eigenen Seiten zeigt: wenn sie eingeklappt oder ganz
+   * ausgeblendet ist - nicht im Kiosk-Modus und nicht in einer App, die
+   * selbst eine Seitenleiste mitbringt.
+   */
+  _kopf() {
+    const hass = this._hass;
+    if (!hass) return;
+    this._menue.hidden = !(this._schmal || hass.dockedSidebar === "always_hidden") || Boolean(hass.kioskMode) || hass.auth?.external?.config?.hasSidebar === true;
+    const code = sprache(hass.locale?.language || hass.language);
+    if (code === this._beschriftet) return;
+    this._beschriftet = code;
+    const t = TEXTE[code];
+    this._menue.setAttribute("aria-label", t.seitenleiste);
+    this.shadowRoot.querySelector(".wahl").setAttribute("aria-label", t.ansicht_wahl);
+    this.shadowRoot.querySelectorAll("button[data-ansicht]").forEach((knopf) => {
+      const name = t[`ansicht_${knopf.dataset.ansicht}`];
+      knopf.innerHTML = knopf.dataset.ansicht === "anlagenbild" ? `<span class="lang">${e(name)}</span><span class="kurz">${e(t.ansicht_kurz)}</span>` : e(name);
+    });
+  }
+
+  /** Legt die Karten an - neu nur, wenn sich die Heizungen geändert haben. */
+  _aufbauen() {
+    if (!this._hass || !this._panel) return;
+    const anlagen = (this._panel.config?.anlagen || []).filter((a) => !a.nur_admin || this._hass.user?.is_admin).map((a) => a.eintrag);
+    if (anlagen.join() === this._anlagen) return;
+    this._anlagen = anlagen.join();
+    this._karten = anlagen.map((eintrag) => {
+      const karte = document.createElement(KARTE);
+      karte.dataset.anlage = eintrag;
+      karte.isPanel = true;
+      return karte;
+    });
+    this._einstellen();
+    this._karten.forEach((karte) => {
+      karte.hass = this._hass;
+    });
+    this._inhalt.replaceChildren(...this._karten);
+  }
+
+  _einstellen() {
+    const ansicht = this._ansicht;
+    if (this._inhalt.dataset.ansicht !== ansicht) {
+      this._inhalt.dataset.ansicht = ansicht;
+      this.shadowRoot.querySelectorAll("button[data-ansicht]").forEach((knopf) => knopf.setAttribute("aria-pressed", String(knopf.dataset.ansicht === ansicht)));
+    }
+    this._karten.forEach((karte) => {
+      if (karte.dataset.ansicht === ansicht) return;
+      karte.dataset.ansicht = ansicht;
+      karte.setConfig({ ansicht, anlage: karte.dataset.anlage });
+    });
+  }
+}
+
 /**
  * Erst anmelden, wenn Home Assistant steht - siehe eta-zeitprogramm-karte.js.
  */
 function anmelden() {
   if (!customElements.get(KARTE)) {
     customElements.define(KARTE, EtaUebersichtKarte);
+  }
+  if (!customElements.get(SEITE)) {
+    customElements.define(SEITE, EtaSeite);
   }
 }
 

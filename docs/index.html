@@ -255,7 +255,7 @@ const GEWAEHLT = Object.fromEntries(Object.entries(EIGENE).map(([teil, ids]) => 
 const ZURUECK = q.get("antippen") === "alle" ? GEWAEHLT : q.get("antippen") === "erste" ? Object.fromEntries(Object.entries(GEWAEHLT).map(([teil, ids]) => [teil, ids.slice(0, 1)])) : Object.fromEntries((q.get("antippen") || "").split(",").filter((teil) => GEWAEHLT[teil]).map((teil) => [teil, GEWAEHLT[teil]]));
 /* kurve=<Teil>:<Index>,…: dieser eigene Wert erscheint als Kurve (zusammen mit eigene= und antippen=). */
 const KURVE = Object.fromEntries((q.get("kurve") || "").split(",").filter(Boolean).map((x) => x.split(":")).filter(([teil, i]) => GEWAEHLT[teil]?.[Number(i)]).map(([teil, i]) => [teil, [GEWAEHLT[teil][Number(i)]]]));
-const struktur = { eintrag: "x", titel: "ETA Heizung", schreiben: q.get("lesen") !== "1", zeitprogramme_bereit: q.get("zeitenspaeter") !== "1", vorrat_schreibbar: q.get("ohnezahl") !== "1" && q.get("ohnevorrat") !== "1", teile, entitaeten: ent, eigene: q.get("gespeichert") === "1" ? { kessel: ["sensor.eta_heizung_abgastemperatur"], hk1: [] } : q.get("antippen") ? GEWAEHLT : {}, ...(q.get("altesbackend") === "1" ? {} : { eigene_antippen: q.get("antippen") ? ZURUECK : {} }), ...(q.get("altesbackend") === "1" || q.get("ohnekurve") === "1" ? {} : { eigene_kurve: KURVE }) };
+const struktur = { eintrag: "x", titel: "ETA Heizung", nachtragen: true, schreiben: q.get("lesen") !== "1", zeitprogramme_bereit: q.get("zeitenspaeter") !== "1", vorrat_schreibbar: q.get("ohnezahl") !== "1" && q.get("ohnevorrat") !== "1", teile, entitaeten: ent, eigene: q.get("gespeichert") === "1" ? { kessel: ["sensor.eta_heizung_abgastemperatur"], hk1: [] } : q.get("antippen") ? GEWAEHLT : {}, ...(q.get("altesbackend") === "1" ? {} : { eigene_antippen: q.get("antippen") ? ZURUECK : {} }), ...(q.get("altesbackend") === "1" || q.get("ohnekurve") === "1" ? {} : { eigene_kurve: KURVE }) };
 window.anlagen = q.get("anlagen") === "leer" ? [] : q.get("anlagen") === "zwei" ? [struktur, { ...struktur, eintrag: "y", titel: "Zweite Anlage" }] : [struktur];
 window.struktur = struktur;
 window.fragen = 0;
@@ -318,7 +318,9 @@ function hass() {
       if (name === "lieferung_eintragen") {
         if (q.get("lieferfehler") === "1") return Promise.reject({ message: "Die Anlage hat den Wert nicht angenommen" });
         const vorrat = st[ent.lager_vorrat_stellen];
-        if (vorrat) st[ent.lager_vorrat_stellen] = { ...vorrat, state: String(Number(vorrat.state) + daten.menge) };
+        if (vorrat && !daten.nachtragen) st[ent.lager_vorrat_stellen] = { ...vorrat, state: String(Number(vorrat.state) + daten.menge) };
+        const preis = st[ent.pellet_preis];
+        if (preis) st[ent.pellet_preis] = { ...preis, state: daten.nachtragen || !daten.preis ? preis.state : String(daten.preis), attributes: { ...preis.attributes, lieferungen: [{ datum: daten.datum, menge: daten.menge, preis: daten.preis, nachtrag: daten.nachtragen }, ...(preis.attributes.lieferungen || [])] } };
       }
       karte.hass = hass();
     },

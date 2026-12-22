@@ -181,16 +181,31 @@ CONF_WEITERE_JE_ABFRAGE = "weitere_je_abfrage"
 CONF_WEITERE_INTERVALL = "weitere_intervall"
 """Abstand der Abfragen der weiteren Werte in Sekunden, siehe weitere_werte.intervall."""
 
+CONF_SEITENLEISTE = "seitenleiste"
+"""Wer den Eintrag "ETA" in der Seitenleiste von Home Assistant sieht, siehe seitenleiste.py.
+
+Ab Werk nur Administratoren: Auf der Seite lässt sich die Heizung bedienen.
+Ein Update soll sie niemandem hinstellen, der bisher nichts davon sah.
+"""
+SEITENLEISTE_ALLE = "alle"
+SEITENLEISTE_ADMIN = "administratoren"
+SEITENLEISTE_AUS = "aus"
+SEITENLEISTE_WAHL = (SEITENLEISTE_ALLE, SEITENLEISTE_ADMIN, SEITENLEISTE_AUS)
+DEFAULT_SEITENLEISTE = SEITENLEISTE_ADMIN
+
 CONF_LIEFERUNGEN = "lieferungen"
 """Die eingetragenen Pelletlieferungen, die neueste zuletzt.
 
 Je Lieferung ein Eintrag mit "datum" (JJJJ-MM-TT), "menge" in kg und
 "preis" in Euro je Tonne - der Preis fehlt, wenn keiner angegeben wurde.
+Sie stehen in der Reihenfolge, in der sie eingetragen wurden: Zurücknehmen
+lässt sich immer die zuletzt eingetragene. "nachtrag" trägt eine frühere
+Lieferung, die nur für die Übersicht eingetragen wurde.
 Sie stehen in den Optionen der Einrichtung, in keinem Formular, siehe
 ETADataUpdateCoordinator.async_lieferung_eintragen.
 """
 MAX_LIEFERUNGEN = 20
-"""So viele Lieferungen bleiben gemerkt - die ältesten fallen weg."""
+"""So viele Lieferungen bleiben gemerkt - die mit dem ältesten Datum fallen weg."""
 PELLET_PREIS_ZAHL = "pellet_preis"
 """Schlüssel des Zahlenfelds "Pelletpreis". Es stellt CONF_PELLET_PREIS."""
 LAGER_VORRAT_ZAHL = "lager_vorrat_stellen"

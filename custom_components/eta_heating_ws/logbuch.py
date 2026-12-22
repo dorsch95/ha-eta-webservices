@@ -21,6 +21,7 @@ import functools
 import inspect
 import logging
 import re
+from datetime import date
 from typing import Any
 
 from homeassistant.core import Context, HomeAssistant
@@ -54,6 +55,7 @@ TEXTE = {
         "tage_geaendert": "{tage} geändert",
         "lager": "Pelletlager",
         "geliefert": "Lieferung über {menge} eingetragen",
+        "nachgetragen": "Lieferung vom {datum} über {menge} nachgetragen",
         "zurueckgenommen": "Lieferung über {menge} zurückgenommen",
     },
     "en": {
@@ -75,6 +77,7 @@ TEXTE = {
         "tage_geaendert": "{tage} changed",
         "lager": "Pellet store",
         "geliefert": "delivery of {menge} entered",
+        "nachgetragen": "earlier delivery of {menge} from {datum} added",
         "zurueckgenommen": "delivery of {menge} taken back",
     },
 }
@@ -250,16 +253,24 @@ def entaschen_gedrueckt(hass: HomeAssistant, entry_id: str) -> None:
 
 @_nie_stoerend
 async def lieferung(
-    hass: HomeAssistant, entry_id: str, menge: float, zurueck: bool, context: Context | None
+    hass: HomeAssistant,
+    entry_id: str,
+    menge: float,
+    was: str,
+    context: Context | None,
+    datum: date | None = None,
 ) -> None:
-    """Trägt eine Pelletlieferung ein - oder dass sie zurückgenommen wurde.
+    """Trägt eine Pelletlieferung ein - oder dass sie nachgetragen oder zurückgenommen wurde.
 
+    was: "geliefert", "nachgetragen" oder "zurueckgenommen". Den Tag der
+    Lieferung nennt nur der Nachtrag, er liegt in der Vergangenheit.
     Der Eintrag steht beim Pelletpreis, der die Lieferungen führt.
     """
     t = texte(hass)
     entity_id, _ = _bei(hass, "number", f"eta_static_{entry_id}_pellet_preis", t["lager"])
-    nachricht = t["zurueckgenommen" if zurueck else "geliefert"].format(
-        menge=zahl_text(hass, round(float(menge)), "kg")
+    nachricht = t[was].format(
+        menge=zahl_text(hass, round(float(menge)), "kg"),
+        datum=datum.strftime("%d.%m.%Y" if t is TEXTE["de"] else "%Y-%m-%d") if datum else "",
     )
     person = await wer(hass, context)
     if person:

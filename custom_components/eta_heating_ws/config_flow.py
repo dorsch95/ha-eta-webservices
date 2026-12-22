@@ -40,6 +40,7 @@ from .api import ETAApiClient, ETAApiError, ETAValue
 from .coordinator import build_sensor_defs
 from .geraete import geraet_des_teils, geraetename, teil_der_entitaet
 from .prognose_koordinator import einzige_wetter_entitaet
+from .seitenleiste import seitenleiste_gewaehlt
 from .uri_discovery import (
     async_discover_uris,
     fub_namen_abgleich,
@@ -89,6 +90,8 @@ from .const import (
     CONF_PROGNOSE,
     CONF_SCAN_INTERVAL,
     CONF_SCHNELL_INTERVALL,
+    CONF_SEITENLEISTE,
+    SEITENLEISTE_WAHL,
     CONF_VERBINDUNGEN,
     CONF_WETTER,
     CONF_ZEITRAEUME,
@@ -1810,8 +1813,8 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
 
         Was das Zahlenfeld "Lager Fassungsvermögen" sich gemerkt hat, steht
         in keinem Formular und bleibt deshalb ausdrücklich erhalten. Ebenso
-        der Pelletpreis aus seinem Zahlenfeld und die eigenen Werte der
-        Karte "ETA Übersicht". Ebenso
+        der Pelletpreis aus seinem Zahlenfeld, die eigenen Werte der
+        Karte "ETA Übersicht" und der Eintrag in der Seitenleiste. Ebenso
         das Puffervolumen eines Puffers, nach dem dieser Durchlauf nicht
         gefragt hat - beim PufferFlex steht es nur im Zahlenfeld. Ebenso
         die eingetragenen Pelletlieferungen, die Sperrtemperatur des
@@ -1854,6 +1857,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             CONF_WEITERE_JE_ABFRAGE,
             CONF_WEITERE_INTERVALL,
             CONF_ZUORDNUNGEN,
+            CONF_SEITENLEISTE,
         ):
             if schluessel in self._current and schluessel not in daten:
                 daten = {schluessel: self._current[schluessel], **daten}
@@ -1953,7 +1957,42 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         if braucht_auswahl(komponenten, self._warmwasserspeicher()):
             auswahl.append("verbindungen")
         return self.async_show_menu(
-            step_id="init", menu_options=[*auswahl, "weitere_werte", "fehlende_werte"]
+            step_id="init",
+            menu_options=[*auswahl, "seitenleiste", "weitere_werte", "fehlende_werte"],
+        )
+
+    async def async_step_seitenleiste(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wer den Eintrag "ETA" in der Seitenleiste sieht, siehe seitenleiste.py.
+
+        Die Ersteinrichtung fragt nicht danach. Alle anderen Einstellungen
+        bleiben, wie sie sind.
+        """
+        if user_input is not None:
+            return self.async_create_entry(
+                title="",
+                data={
+                    **self.config_entry.options,
+                    CONF_SEITENLEISTE: user_input[CONF_SEITENLEISTE],
+                },
+            )
+        return self.async_show_form(
+            step_id="seitenleiste",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_SEITENLEISTE, default=seitenleiste_gewaehlt(self._current)
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(SEITENLEISTE_WAHL),
+                            mode=SelectSelectorMode.LIST,
+                            translation_key=CONF_SEITENLEISTE,
+                        )
+                    )
+                }
+            ),
+            last_step=True,
         )
 
     def _beginnen(self, abschnitt: str, eingabe: dict[str, Any] | None = None) -> None:

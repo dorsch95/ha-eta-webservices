@@ -318,7 +318,9 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     beim Antippen als Kurve erscheinen, siehe CONF_EIGENE_KURVE.
 
     vorrat_schreibbar: ob "Lieferung eintragen" den Vorrat an der Anlage
-    erhöht - danach richtet sich der Hinweis vor dem OK.
+    erhöht - danach richtet sich der Hinweis vor dem OK. nachtragen: dass
+    sich frühere Lieferungen nur für die Übersicht eintragen lassen. Nach
+    einem Update ohne Neustart fehlt es, die Karte bietet es dann nicht an.
 
     version: die Version der Integration - "Anlage melden" trägt sie ins
     Formular auf GitHub ein.
@@ -355,6 +357,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "schreiben": bool(coordinator.enable_switches),
         "zeitprogramme_bereit": coordinator.zeitprogramme_geprueft,
         "vorrat_schreibbar": coordinator.vorrat_an_der_anlage,
+        "nachtragen": True,
         "version": VERSION,
         "teile": [
             _teil_mit_wegen(coordinator, komponente, wege, lade, gezeigt) for komponente in gezeigt

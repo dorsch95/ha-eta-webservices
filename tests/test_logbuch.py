@@ -162,6 +162,17 @@ async def test_lieferung_steht_im_logbuch(hass, entry):
     ]
 
 
+async def test_nachtrag_nennt_den_tag_der_lieferung(hass, entry):
+    """Er liegt in der Vergangenheit - ohne Datum sähe es nach einer Lieferung von heute aus."""
+    from eta_heating_ws import logbuch
+
+    await lager_von(hass, entry)
+    hass.ereignisse.clear()
+    await logbuch.lieferung(hass, entry.entry_id, 5000, "nachgetragen", None, date(2024, 9, 3))
+
+    assert [e["message"] for e in eintraege(hass)] == ["Lieferung vom 03.09.2024 über 5.000 kg nachgetragen"]
+
+
 async def test_ein_fehler_beim_eintragen_stoert_den_befehl_nicht(hass, entry):
     _, zahlen = await lager_von(hass, entry)
     vorrat = zahlen["lager_vorrat_stellen"]

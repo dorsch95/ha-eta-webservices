@@ -161,6 +161,7 @@ async def test_karten_werden_aus_der_integration_ausgeliefert():
         http = Http()
         services = Dienste()
         config = SimpleNamespace(components={"frontend"})
+        config_entries = SimpleNamespace(async_entries=lambda domain: [])
         data = {DATA_EXTRA_MODULE_URL: set()}
 
     assert await eta_heating_ws.async_setup(Hass(), {}) is True

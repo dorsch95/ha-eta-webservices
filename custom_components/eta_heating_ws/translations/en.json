@@ -256,8 +256,19 @@
           "schalten": "Switching: access, room sensor, schedule",
           "fremderzeuger": "Stand-alone heat source",
           "verbindungen": "Diagram: who is connected to what",
+          "seitenleiste": "Sidebar: entry \"ETA\"",
           "weitere_werte": "Select additional values",
           "fehlende_werte": "Assign missing values"
+        }
+      },
+      "seitenleiste": {
+        "title": "Sidebar",
+        "description": "The entry \"ETA\" in the sidebar of Home Assistant opens the \"ETA Übersicht\" card on a page of its own. Your dashboards stay as they are.",
+        "data": {
+          "seitenleiste": "Who sees the entry?"
+        },
+        "data_description": {
+          "seitenleiste": "Everything allowed under \"Switching\" can be operated on the page. Each person can hide the entry for themselves: press and hold the header of the sidebar."
         }
       },
       "anlage": {
@@ -534,6 +545,13 @@
     "sperrbare_kessel": {
       "options": {
         "kessel": "Boiler"
+      }
+    },
+    "seitenleiste": {
+      "options": {
+        "alle": "Everyone",
+        "administratoren": "Administrators only",
+        "aus": "Nobody, do not show the entry"
       }
     }
   },
@@ -1786,6 +1804,10 @@
         "preis": {
           "name": "Price",
           "description": "Price in euros per tonne. If omitted, the pellet price stays as it is."
+        },
+        "nachtragen": {
+          "name": "Only add to the overview",
+          "description": "For earlier deliveries: they appear in the delivery overview, stock and pellet price stay unchanged."
         }
       }
     },

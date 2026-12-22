@@ -94,6 +94,7 @@ from .prognose_koordinator import ETAPrognoseKoordinator
 from .saison import ETASaisonKoordinator
 from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
+from .seitenleiste import async_seitenleiste_anmelden
 from .zeitplan import ZeitplanAbgleich
 from .zeitplan import speicher as zeitplan_speicher
 from .uebersicht import aenderungen_melden, async_uebersicht_anmelden
@@ -104,12 +105,12 @@ _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Stellt die Dashboard-Karten bereit und meldet die Aktionen an.
+    """Stellt die Dashboard-Karten und den Eintrag in der Seitenleiste bereit und meldet die Aktionen an.
 
     Home Assistant liefert die Karten "ETA Übersicht" und "ETA Zeitprogramm"
     direkt aus dem Ordner der Integration aus, ohne Zwischenspeicher im
     Browser, damit eine geänderte Karte nach einem Update sofort ankommt.
-    Siehe zeitprogramm.py und uebersicht.py.
+    Siehe zeitprogramm.py, uebersicht.py und seitenleiste.py.
     """
     await hass.http.async_register_static_paths(
         [StaticPathConfig(URL_OBERFLAECHE, str(OBERFLAECHE), cache_headers=False)]
@@ -117,6 +118,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_aktionen_registrieren(hass)
     async_karte_anmelden(hass)
     async_uebersicht_anmelden(hass)
+    async_seitenleiste_anmelden(hass)
     return True
 
 

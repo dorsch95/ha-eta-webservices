@@ -121,6 +121,7 @@ Alles lässt sich später unter **Einstellungen → Geräte & Dienste → ETA We
 | Schalten | Schreibzugriff, Schalter „Kessel sperren“, danach Raumfühler und Zeitplan |
 | Fremderzeuger | Name, Erkennung und was er sperrt, nur mit der Komponente Fremderzeuger |
 | Anlagenbild | wer woran hängt, nur mit mehreren Pufferspeichern, einer Fernleitung oder Solar neben einem Warmwasserspeicher |
+| Seitenleiste | wer den Eintrag „ETA“ in der Seitenleiste sieht, siehe [Seite „ETA“](#seite-eta-in-der-seitenleiste) |
 | Weitere Werte auswählen | siehe [Weitere Werte](#weitere-werte) |
 | Fehlende Werte zuordnen | siehe [Fehlende Werte](#fehlende-werte) |
 
@@ -403,7 +404,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 - **Eigene Werte:** Über das **Zahnrad** oben an der Karte wählst du je Teil bis zu drei Entitäten, die dort zusätzlich stehen, etwa die Volllaststunden am Kessel oder einen der [weiteren Werte](#weitere-werte). Das Dashboard musst du dafür nicht bearbeiten. Die Auswahl gilt für jede Karte dieser Heizung, das Zahnrad sehen nur Administratoren. Je Wert stellst du dort auch ein, ob er **immer** dasteht, erst **beim Antippen** erscheint oder **als Kurve**: in den Kacheln mit einem Tipp auf den Namen der Kachel, in der Kompaktansicht mit einem Tipp auf die Zeile. Ein Pfeil zeigt, wo noch etwas steckt. So bleibt eine Kachel schlank. **Als Kurve** zeigt den Wert beim Antippen zusätzlich mit seinem Verlauf der letzten 24 Stunden, das gibt es für Zahlen. Das Anlagenbild hat wenig Platz und zeigt eigene Werte von sich aus alle erst nach einem Tipp auf das Teil; in den Einstellungen der Karte legst du fest, dass es sich an deine Wahl am Zahnrad hält. Ein Tipp auf den Wert öffnet seinen Verlauf.
 - **Heizkurve:** Am Heizkreis öffnet der Knopf mit der Kurve ein Diagramm der Heizkurve: Vorlauftemperatur über der Außentemperatur, die Kurve für das Absenken, beide Heizgrenzen, die maximale Vorlauftemperatur und der aktuelle Betriebspunkt. Darunter stehen Vorlauf bei −10 °C und +10 °C, die Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - mit Schreibzugriff einstellbar, siehe [Heizkurve](#heizkurve).
 - **Heizsaison:** Am Kessel öffnet der Knopf mit den Balken ein Diagramm der Heizsaison: der Pelletverbrauch je Monat von Juli bis Juni, diese Saison neben der letzten, darunter die mittlere Außentemperatur. Ein Tipp auf einen Monat nennt Menge, Kosten und Temperatur. Den laufenden Monat vergleicht die Karte mit demselben Zeitraum des Vorjahres. Den Knopf gibt es an Anlagen mit Gesamtverbrauch, siehe [Pelletverbrauch](#-verbrauch-kosten-und-energie-dashboard).
-- **Pelletlieferungen:** Am Pelletlager öffnet der Knopf mit den Balken alle eingetragenen Lieferungen: Menge je Lieferung, darunter der Preis je Tonne, dazu der Durchschnittspreis und der niedrigste Preis. Ein Tipp auf eine Lieferung nennt Datum, Menge, Preis und Kosten. Den Knopf gibt es, sobald eine Lieferung eingetragen ist, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung).
+- **Pelletlieferungen:** Am Pelletlager öffnet der Knopf mit den Balken alle eingetragenen Lieferungen: Menge je Lieferung, darunter der Preis je Tonne, dazu der Durchschnittspreis und der niedrigste Preis. Ein Tipp auf eine Lieferung nennt Datum, Menge, Preis und Kosten. Den Knopf gibt es, sobald eine Lieferung eingetragen ist, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung). Frühere Lieferungen lassen sich nachtragen.
 - **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard). Nur mit Schreibzugriff.
 - **Anlage melden:** Unten im Fenster hinter dem Zahnrad. Lädt die Diagnose-Datei herunter und öffnet das GitHub-Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein, siehe [Fehlersuche](#-fehlersuche).
 - **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad, Uhr und die Diagramme - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte.
@@ -411,6 +412,15 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
 - **An den Geräten:** Am Gerät *ETA Heizung* unter *Konfiguration* schaltet `switch.eta_heizung_animationen` die Bewegung aus, etwa für ein Wandtablet. An den Geräten von Brenner, Fremdwärme und Fremderzeuger wählst du das Bild (Gastherme, Ölkessel, Kaminofen oder Allgemein), an jedem Heizkreis Heizkörper oder Fußbodenheizung.
 - **Wer hängt woran:** Die Webservices verraten nicht, welches Teil welches versorgt. Die Karte nimmt an: Der Kessel lädt den ersten Pufferspeicher, weitere hängen hintereinander, Heizkreise und Warmwasser am letzten. Mit mehreren Pufferspeichern oder einer Fernleitung fragt die Einrichtung je Teil, woher es seine Wärme bekommt. Später änderst du das unter **Konfigurieren → Anlagenbild**. Dort wählst du auch, ob die Solaranlage den Pufferspeicher lädt, den Warmwasserspeicher oder - mit Umschaltventil - beide. Lädt sie den Warmwasserspeicher, steht sie im Anlagenbild unter dem Pufferspeicher, und ihre Leitung führt unten in den Warmwasserspeicher. Ein Frischwassermodul steht dort nicht zur Wahl, es hat keinen Speicher.
+
+### Seite „ETA“ in der Seitenleiste
+
+Die Integration legt in der Seitenleiste von Home Assistant den Eintrag **ETA** an. Er öffnet die Karte „ETA Übersicht“ auf einer eigenen Seite, ein Dashboard brauchst du dafür nicht. Deine Dashboards bleiben unverändert.
+
+- **Ansicht:** Oben rechts wechselst du zwischen Anlagenbild, Kacheln und Kompakt. Jedes Gerät merkt sich seine Ansicht. Ohne Auswahl zeigt die Seite am breiten Bildschirm das Anlagenbild und am Handy die Kacheln.
+- **Wer den Eintrag sieht:** ab Werk nur Administratoren, denn auf der Seite lässt sich bedienen, was du unter **Schalten** freigegeben hast. Unter **Konfigurieren → Seitenleiste** wählst du **Alle Personen**, **Nur Administratoren** oder **Niemand**.
+- **Für dich allein ausblenden:** die Kopfzeile der Seitenleiste gedrückt halten und den Eintrag abwählen.
+- **Mehrere Heizungen** stehen untereinander auf derselben Seite. Personen ohne Verwaltungsrechte sehen nur die Heizungen, die für alle freigegeben sind.
 
 ---
 
@@ -561,17 +571,19 @@ Findet die Integration die **Entaschentaste** (am Display unter *Sonstiges*), gi
 
 ### Pelletlager: Vorrat, Fassungsvermögen, Preis und Lieferung
 
-In der Karte [ETA Übersicht](#karte-eta-übersicht) hat das Pelletlager bis zu drei Knöpfe. Die **Balken** öffnen den Überblick über alle Lieferungen. **Plus** trägt eine Lieferung ein (Datum, Menge, Preis je Tonne) und erhöht den Vorrat an der Heizung. Ab 30 t fragt sie noch einmal nach, falls du dich vertippt hast. Unter der letzten Lieferung steht **Zurücknehmen**: Das entfernt sie wieder und zieht die Menge vom Vorrat ab - nur, wenn diese Lieferung den Vorrat an der Heizung erhöht hat, und nie unter 0. Bei Lieferungen aus älteren Versionen ist das nicht bekannt; dann bleibt der Vorrat, und du stellst ihn am Display. Der Pelletpreis von davor gilt wieder. **Stift** stellt Vorrat und Fassungsvermögen. Den Pelletpreis gibst du mit der Lieferung an, er gilt ab dann für die Kosten. Ohne Karte:
+In der Karte [ETA Übersicht](#karte-eta-übersicht) hat das Pelletlager bis zu drei Knöpfe. Die **Balken** öffnen den Überblick über alle Lieferungen. **Plus** trägt eine Lieferung ein (Datum, Menge, Preis je Tonne) und erhöht den Vorrat an der Heizung. Ab 30 t fragt sie noch einmal nach, falls du dich vertippt hast. Neben der zuletzt eingetragenen Lieferung steht **Zurücknehmen**: Das entfernt sie wieder und zieht die Menge vom Vorrat ab - nur, wenn diese Lieferung den Vorrat an der Heizung erhöht hat, und nie unter 0. Bei Lieferungen aus älteren Versionen ist das nicht bekannt; dann bleibt der Vorrat, und du stellst ihn am Display. Der Pelletpreis von davor gilt wieder. **Stift** stellt Vorrat und Fassungsvermögen. Den Pelletpreis gibst du mit der Lieferung an, er gilt ab dann für die Kosten. Ohne Karte:
 
 | | Was | Wohin |
 |---|---|---|
 | `number.eta_heizung_lager_vorrat` | Vorrat in kg | an die Anlage. Nur mit Schreibzugriff und wenn die Anlage den Vorrat als beschreibbar meldet |
 | `number.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen in kg | an die Anlage, sonst nur in Home Assistant |
 | `number.eta_heizung_pelletpreis` | Preis in Euro je Tonne, zum Berichtigen oder ohne Pelletlager | nur in Home Assistant. 0 schaltet die Kosten ab |
-| Aktion `eta_heating_ws.lieferung_eintragen` | `datum`, `menge` in kg, `preis` in Euro je Tonne | merkt sich die Lieferung, übernimmt den Preis, erhöht den Vorrat an der Anlage |
+| Aktion `eta_heating_ws.lieferung_eintragen` | `datum`, `menge` in kg, `preis` in Euro je Tonne, `nachtragen` | merkt sich die Lieferung, übernimmt den Preis, erhöht den Vorrat an der Anlage. Mit `nachtragen: true` nur merken |
 | Aktion `eta_heating_ws.lieferung_zuruecknehmen` | - | entfernt die zuletzt eingetragene Lieferung und zieht ihre Menge wieder vom Vorrat ab, wenn sie ihn erhöht hat |
 
-Die letzten 20 Lieferungen stehen im Attribut `lieferungen` von `number.eta_heizung_pelletpreis`, die Karte zeigt sie als Diagramm. Lässt sich der Vorrat nicht schreiben, wird die Lieferung gemerkt und der Preis übernommen. Den Vorrat stellst du dann am Display.
+**Frühere Lieferungen nachtragen:** Im Fenster hinter dem Plus gibt es den Haken **Frühere Lieferung nachtragen**. Die Lieferung erscheint dann nur in der Übersicht, Vorrat und Pelletpreis bleiben unverändert. Der Haken setzt sich von selbst, wenn das Datum vor der neuesten eingetragenen Lieferung oder mehr als einen Monat zurückliegt. Du kannst ihn jederzeit ändern.
+
+Die 20 neuesten Lieferungen stehen im Attribut `lieferungen` von `number.eta_heizung_pelletpreis`, die Karte zeigt sie als Diagramm. Lässt sich der Vorrat nicht schreiben, wird die Lieferung gemerkt und der Preis übernommen. Den Vorrat stellst du dann am Display.
 
 Das **Fassungsvermögen** geht an die Anlage (*Lager → Vorrat → Maximaler Vorrat*), wenn der Schreibzugriff frei ist und sie den Wert als beschreibbar meldet. Sonst merkt es sich Home Assistant, 0 verwirft deinen Wert wieder. Wohin das Feld schreibt, zeigt sein Attribut `gespeichert`.
 

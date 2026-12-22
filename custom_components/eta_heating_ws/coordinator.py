@@ -1420,7 +1420,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
     @property
     def lieferungen(self) -> list[dict]:
-        """Die eingetragenen Pelletlieferungen, die neueste zuletzt, siehe CONF_LIEFERUNGEN."""
+        """Die Pelletlieferungen, die zuletzt eingetragene am Ende, siehe CONF_LIEFERUNGEN."""
         return [dict(lieferung) for lieferung in self.config_entry.options.get(CONF_LIEFERUNGEN) or []]
 
     @property
@@ -1429,7 +1429,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         return LAGER_VORRAT_ZAHL in self.zahl_defs
 
     async def async_lieferung_eintragen(
-        self, datum, menge: float, preis: float | None = None
+        self, datum, menge: float, preis: float | None = None, nachtrag: bool = False
     ) -> float | None:
         """Trägt eine Pelletlieferung ein und gibt den neuen Vorrat zurück.
 
@@ -1438,10 +1438,25 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Danach wird die Lieferung gemerkt und ein angegebener Preis
         übernommen. Ohne beschreibbaren Vorrat kommt None zurück: Dann
         stellt man ihn wie bisher am Display ein.
+
+        Mit nachtrag kommt eine frühere Lieferung nur in die Übersicht:
+        Ihre Pellets sind längst verheizt oder im Vorrat enthalten, und ihr
+        Preis gilt nicht mehr. Vorrat und Pelletpreis bleiben deshalb, wie
+        sie sind, und None kommt zurück.
         """
         async with self._lieferung_schloss:
+            bisher = self.lieferungen
+            if (
+                nachtrag
+                and len(bisher) >= MAX_LIEFERUNGEN
+                and all(lieferung["datum"] > datum.isoformat() for lieferung in bisher)
+            ):
+                raise HomeAssistantError(
+                    f"Es sind bereits {MAX_LIEFERUNGEN} neuere Lieferungen eingetragen - mehr "
+                    "merkt sich die Integration nicht. Eingetragen wurde nichts."
+                )
             neu = None
-            if self.vorrat_an_der_anlage:
+            if self.vorrat_an_der_anlage and not nachtrag:
                 vorrat = self._vorrat_fuer_lieferung()
                 if vorrat is None:
                     raise HomeAssistantError(
@@ -1458,12 +1473,17 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             eintrag = {"datum": datum.isoformat(), "menge": float(menge)}
             if preis:
                 eintrag["preis"] = float(preis)
-                eintrag["preis_davor"] = float(self.pellet_preis)
+                if not nachtrag:
+                    eintrag["preis_davor"] = float(self.pellet_preis)
             eintrag["vorrat_geschrieben"] = neu is not None
+            if nachtrag:
+                eintrag["nachtrag"] = True
+            while len(bisher) >= MAX_LIEFERUNGEN:
+                bisher.remove(min(bisher, key=lambda lieferung: lieferung["datum"]))
             optionen = dict(self.config_entry.options)
-            optionen[CONF_LIEFERUNGEN] = [*self.lieferungen, eintrag][-MAX_LIEFERUNGEN:]
+            optionen[CONF_LIEFERUNGEN] = [*bisher, eintrag]
             self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
-            if preis:
+            if preis and not nachtrag:
                 self.pellet_preis_merken(preis)
             self.async_update_listeners()
             await self.async_request_refresh()
@@ -1483,7 +1503,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Lieferung den Pelletpreis und gilt der noch, gilt wieder der
         Preis von davor (preis_davor) - bei älteren Einträgen der der
         letzten verbliebenen Lieferung mit Preis; gibt es keinen, bleibt
-        er.
+        er. Ein Nachtrag hat weder Vorrat noch Pelletpreis geändert, beide
+        bleiben auch beim Zurücknehmen, wie sie sind.
         """
         async with self._lieferung_schloss:
             lieferungen = self.lieferungen
@@ -1503,7 +1524,11 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             optionen = dict(self.config_entry.options)
             optionen[CONF_LIEFERUNGEN] = lieferungen[:-1]
             self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
-            if letzte.get("preis") and float(letzte["preis"]) == self.pellet_preis:
+            if (
+                letzte.get("preis")
+                and not letzte.get("nachtrag")
+                and float(letzte["preis"]) == self.pellet_preis
+            ):
                 frueher = letzte.get("preis_davor")
                 if frueher is None:
                     frueher = next(
