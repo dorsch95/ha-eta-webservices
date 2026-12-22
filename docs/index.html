@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETA Übersicht - Demo</title>
+<meta name="description" content="Die Karte ETA Übersicht der Home-Assistant-Integration ETA Web-Services zum Ausprobieren, mit Beispielwerten.">
+<style>
+  .demo-kopf { max-width: 1300px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .demo-kopf h1 { font-size: 20px; font-weight: 500; margin: 0; }
+  .demo-kopf p { margin: 4px 0 0; color: var(--secondary-text-color); max-width: 640px; line-height: 1.45; }
+  .demo-kopf nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .demo-kopf a { padding: 8px 12px; border-radius: 10px; background: rgba(127,127,127,.14); color: inherit; text-decoration: none; font-size: 13px; }
+  .demo-kopf a[aria-current] { background: #ff9b00; color: #1a1c20; }
+  eta-uebersicht-karte { display: block; max-width: 1300px; margin: 0 auto; }
+  body { margin: 0; padding: 16px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; background: #fafafa; color: #212121;
+    --primary-text-color: #212121; --secondary-text-color: #727272; --card-background-color: #fff; --divider-color: rgba(0,0,0,.12); }
+  body.dunkel { background: #111; color: #e1e1e1; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --card-background-color: #1c1c1c; --divider-color: rgba(225,225,225,.12); }
+</style></head><body>
+<header class="demo-kopf"><div><h1 data-titel></h1><p data-text></p></div><nav data-wahl></nav></header>
+<script>customElements.define("home-assistant", class extends HTMLElement {});
+/* Statt der echten Karte ETA Zeitprogramm: merkt sich, womit die Übersicht sie einbettet. */
+customElements.define("eta-zeitprogramm-karte", class extends HTMLElement {
+  setConfig(konfig) { this.konfig = konfig; this.textContent = `Zeitprogramm-Karte für ${JSON.stringify(konfig.programme)}`; this.style.cssText = "display:block;padding:16px 16px 24px"; }
+  set hass(hass) { this.hassGesetzt = (this.hassGesetzt || 0) + 1; }
+});</script>
+<script src="eta-uebersicht-karte.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const dunkel = q.get("dunkel") === "1";
+document.body.classList.toggle("dunkel", dunkel);
+const fern = q.get("anlage") === "fern";
+const kesselZustand = q.get("kessel") || "Heizen";
+const st = {};
+const DOM = { lager_niedrig: "binary_sensor", aschebox_faellig: "binary_sensor", kessel_schalter: "switch", animationen: "switch", kessel_entaschen: "button", aschebox_plan_abbrechen: "button", aschebox_leeren_um: "datetime", stoerung: "binary_sensor", verbindung: "binary_sensor", lager_maximum_stellen: "number", lager_vorrat_stellen: "number", pellet_preis: "number" };
+const ent = {};
+function s(key, state, unit, attrs) {
+  const dom = DOM[key] || (key.endsWith("_betriebsart") ? "select" : key.endsWith("_thermostat") ? "climate" : "sensor");
+  const id = `${dom}.eta_heizung_${key}`;
+  ent[key] = id;
+  st[id] = { entity_id: id, state: String(state), attributes: { ...(unit ? { unit_of_measurement: unit } : {}), ...(attrs || {}) } };
+}
+s("aussentemperatur", 4.7, "°C"); s("kessel_temperatur", 72.4, "°C"); s("kessel_soll", 75, "°C"); s("ruecklauf_temperatur", 51.2, "°C");
+s("kessel_druck", 1.48, "bar"); s("restsauerstoff", 8.1, "%"); s("pellet_tagesbehälter", 38.6, "kg"); s("kessel_zustand", kesselZustand);
+s("aschebox_verbrauch", 459, "kg"); s("aschebox_schwelle", 1000, "kg"); s("aschebox_status", "459/1000kg"); s("aschebox_plan", q.get("plan") || "unknown");
+s("kessel_schalter", "on"); s("kessel_entaschen", "unknown"); s("aschebox_plan_abbrechen", "unknown"); s("aschebox_leeren_um", "unknown");
+const stoert = kesselZustand === "Störung";
+s("stoerung", stoert ? "on" : "off", null, { fehler: stoert ? [{ funktionsblock: "Kessel", meldung: "Zündung fehlgeschlagen", prioritaet: "Error", zeit: "2026-11-12 06:14:03", hinweis: "" }, { funktionsblock: "Lager", meldung: "Austragung blockiert", prioritaet: "Error", zeit: "", hinweis: "" }] : [] });
+s("lager_niedrig", q.get("niedrig") === "1" ? "on" : "off"); s("aschebox_faellig", q.get("asche") === "1" ? "on" : "off"); s("aktive_fehler", 0); s("animationen", "on"); s("verbindung", q.get("getrennt") === "1" ? "off" : "on"); st[ent.verbindung].last_changed = q.get("seit") || new Date(Date.now() - 42 * 60000).toISOString();
+[78.1, 62.4, 41.5, 35.2, 29.8].forEach((t, i) => s(`puffer_fuehler_${i + 1}`, t, "°C"));
+s("puffer_ladezustand", 78, "%"); s("puffer_energieinhalt", 18.7, "kWh"); s("puffer_zustand", "Laden");
+s("heizkreis_vorlauf", 41.2, "°C"); s("heizkreis_anforderung", "Ein"); s("heizkreis_raum", 21.3, "°C"); s("heizkreis_zeitprogramm", "Heizzeit");
+s("heizkreis_betriebsart", "automatik"); s("heizkreis_thermostat", "heat", null, { temperature: 21.5, current_temperature: 21.3, min_temp: 10, max_temp: 30, target_temp_step: 0.5 });
+s("heizkreis2_vorlauf", 27.4, "°C"); s("heizkreis2_anforderung", "Aus"); s("heizkreis2_zeitprogramm", "Absenkzeit"); s("heizkreis2_betriebsart", "automatik");
+const zapft = q.get("zapf") === "1", zirkuliert = q.get("zirk") !== "0", laedt = q.get("ww") !== "0";
+s("fwm_warmwasser", fern ? 54.8 : zapft ? 52.3 : 31.6, "°C"); s("fwm_zirkulationspumpe", zirkuliert ? "Ein" : "Aus");
+if (fern) { s("fwm_zustand", laedt ? "Laden" : "Geladen"); s("fwm_ladepumpe", laedt ? "Ein" : "Aus"); }
+else {
+  const nachlauf = q.get("nachlauf") === "1";
+  s("fwm_zustand", "Bereit"); s("fwm_pufferpumpe", zapft || zirkuliert || nachlauf ? "Ein" : "Aus");
+  if (q.get("ohnemessung") !== "1") {
+    s("fwm_durchfluss", zapft ? 8.5 : zirkuliert ? 2.1 : Number(q.get("ruhefluss") || 0.02), "l/min"); s("fwm_pufferpumpe_drehzahl", zapft ? 62 : zirkuliert ? 25 : 0, "%");
+    if (q.get("ohnedurchfluss") === "1") { delete st[ent.fwm_durchfluss]; delete ent.fwm_durchfluss; }
+    if (q.get("ohnedrehzahl") === "1") { delete st[ent.fwm_pufferpumpe_drehzahl]; delete ent.fwm_pufferpumpe_drehzahl; }
+  }
+}
+if (q.get("kombi") === "1") { s("puffer_warmwasser", 56.4, "°C"); s("puffer_warmwasser_zustand", laedt ? "Laden" : "Geladen"); }
+s("lager_vorrat", 3420, "kg"); s("lager_maximum", 6000, "kg"); if (q.get("ohnezahl") !== "1") s("lager_maximum_stellen", 6000, "kg", { min: 0, max: 100000, step: 1, gespeichert: q.get("eigen") === "1" ? "Home Assistant" : "Anlage" }); if (q.get("ohnezahl") !== "1" && q.get("ohnevorrat") !== "1") s("lager_vorrat_stellen", 3420.4, "kg", { min: 0, max: 100000, step: 1 }); if (q.get("ohnezahl") !== "1") s("pellet_preis", q.get("preis") || 310, "EUR/t", { min: 0, max: 2000, step: 0.01, lieferungen: q.get("lieferungen") === "0" ? [] : [{ datum: "2026-09-01", menge: 4000, preis: 310 }] }); s("lager_warngrenze", 500, "kg"); s("lager_fuellstand", 57, "%"); s("lager_zustand", "Fördern"); s("lager_reicht_bis", "26.03.2027"); s("lager_bestellen_bis", "06.03.2027"); s("pellet_verbrauch_heute", 18.4, "kg");
+/* solarohne=1: keine Wärmemengenmessung; solar=…: der Zustand in den Worten der Anlage; solarpumpe=ein|aus: die Kollektorpumpe. */
+s("solar_kollektor", q.get("solarkalt") === "1" ? 12.4 : 68.2, "°C");
+if (q.get("solarohne") !== "1") { s("solar_leistung", q.get("solarkalt") === "1" ? 0 : 4.7, "kW"); s("solar_ertrag_heute", 18.3, "kWh"); }
+/* solarstumm=1: Leistung und Ertrag gibt es als Entität, sie melden aber nichts; solarstumm=alles: der Kollektor auch nicht. */
+if (q.get("solarstumm")) { s("solar_leistung", "unavailable", "kW"); s("solar_ertrag_heute", "unavailable", "kWh"); if (q.get("solarstumm") === "alles") s("solar_kollektor", "unavailable", "°C"); }
+/* Beide heißen wie in Home Assistant: So findet sie das Fenster hinter dem Zahnrad bei Solar. */
+if (q.get("solar")) s("solar_zustand", q.get("solar"), undefined, { friendly_name: "ETA Heizung Solar Zustand" });
+if (q.get("solarpumpe")) s("solar_pumpe", q.get("solarpumpe") === "ein" ? "Ein" : "Aus", undefined, { friendly_name: "ETA Heizung Solar Kollektorpumpe" });
+const EIGENE = {};
+const registriert = {};
+function eigen(id, name, state, unit, mitGeraet = true) {
+  st[id] = { entity_id: id, state: String(state), attributes: { friendly_name: name, ...(unit ? { unit_of_measurement: unit } : {}) } };
+  registriert[id] = mitGeraet ? { device_id: "eta", platform: "eta_heating_ws" } : { platform: "andere" };
+}
+/* wahl=1: die Entitäten gibt es, gewählt ist noch nichts - für das Fenster hinter dem Zahnrad. */
+if (q.get("eigene") || q.get("wahl")) {
+  eigen("sensor.eta_heizung_kessel_volllaststunden", "ETA Heizung Kessel Volllaststunden", 1234, "h");
+  eigen("sensor.eta_heizung_kessel_zahlerstande_warmemessung_energie", "ETA Heizung Kessel › Zählerstände › Wärmemessung › Energie", 123456, "kWh");
+  eigen("sensor.eta_heizung_abgastemperatur", "ETA Heizung Abgastemperatur", 142.5, "°C");
+  eigen("sensor.eta_heizung_kessel_zahler_zundungen", "ETA Heizung Kessel › Zählerstände › Zähler Zündungen", 5120);
+  eigen("sensor.eta_heizung_fwm_warmwassertemperatur_unten", "ETA Heizung FWM Warmwassertemperatur unten", 44.2, "°C");
+  eigen("sensor.eta_heizung_pufferflex_zahler_pufferladungen", "ETA Heizung PufferFlex › Zählerstände › Zähler Pufferladungen", 412);
+  eigen("sensor.wohnzimmer_luftfeuchte", "Wohnzimmer Luftfeuchte", 48, "%", false);
+  eigen("sensor.eta_heizung_lager_austragung_laufzeit", "ETA Heizung Lager › Zählerstände › Laufzeit Austragung", 87, "h");
+  /* zweite=1: eine zweite Heizung im Haus, ihre Entität heißt wie die der ersten. */
+  if (q.get("zweite") === "1") {
+    eigen("sensor.eta_heizung_abgastemperatur_2", "ETA Heizung Abgastemperatur", 98.4, "°C");
+    registriert["sensor.eta_heizung_abgastemperatur_2"] = { device_id: "eta2", platform: "eta_heating_ws" };
+  }
+  Object.assign(EIGENE, {
+    kessel: ["sensor.eta_heizung_kessel_volllaststunden", "sensor.eta_heizung_kessel_zahlerstande_warmemessung_energie", "sensor.eta_heizung_abgastemperatur", "sensor.eta_heizung_kessel_zahler_zundungen"],
+    fwm: ["sensor.eta_heizung_fwm_warmwassertemperatur_unten", "sensor.gibt_es_nicht"],
+    puffer: ["sensor.eta_heizung_pufferflex_zahler_pufferladungen"],
+    hk1: ["sensor.wohnzimmer_luftfeuchte"],
+    lager: ["sensor.eta_heizung_lager_austragung_laufzeit"],
+  });
+}
+const teile = [{ id: "kessel", art: "kessel", nummer: 1, block: "Kessel", von: null }];
+if (q.get("brennwert")) {
+  /* brennwert=Bereit|Heizen|Spülen|…: der Zustand in den Worten der Anlage. */
+  s("brennwert_zustand", q.get("brennwert"));
+}
+if (q.get("partikel")) {
+  /* partikel=1: ein Netzteil arbeitet; 2 und 3: mehrere; aus: verriegelt; partikelteil=0.3: Anteil der Leistung am Maximum. */
+  const wie = q.get("partikel"), an = wie !== "aus", anteil = Number(q.get("partikelteil") || 0.85);
+  s("partikelabscheider_spannung", an ? 28.4 : 0, "kV"); s("partikelabscheider_strom", an ? 0.35 : 0, "mA");
+  /* partikelzustand=…: der Zustand in den Worten der Anlage; ohne Angabe nennt sie keinen. */
+  const worte = q.get("partikelzustand") ? { zustand: q.get("partikelzustand") } : {};
+  s("partikelabscheider_leistung", an ? Math.round(300 * anteil) / 10 : 0, "W", q.get("partikelohne") === "1" ? worte : { soll: 20, maximum: 30, ...worte });
+  if (wie === "2" || wie === "3") { s("partikelabscheider_2_spannung", 27.9, "kV"); s("partikelabscheider_2_strom", 0.31, "mA"); s("partikelabscheider_2_leistung", 8.6, "W", { soll: 20, maximum: 30 }); }
+  if (wie === "3") { s("partikelabscheider_3_spannung", 0, "kV"); s("partikelabscheider_3_strom", 0, "mA"); s("partikelabscheider_3_leistung", 0, "W", { soll: 20, maximum: 30 }); }
+  /* partikelbild=kurz|lang: am Gerät gewählt; sonst automatisch, und hackgut=1 macht den Kessel zum Hackgutkessel. */
+  s("partikelabscheider_bild", ["kurz", "lang"].includes(q.get("partikelbild")) ? q.get("partikelbild") : "automatisch");
+  teile.push({ id: "partikelabscheider", art: "partikelabscheider", nummer: 1, block: "Part.-Absch.", von: null, bauform: q.get("hackgut") === "1" ? "lang" : "kurz" });
+}
+if (fern) {
+  [69.8, 55.1, 40.3, 30.2].forEach((t, i) => s(`puffer2_fuehler_${i + 1}`, t, "°C"));
+  s("puffer2_ladezustand", 61, "%"); s("puffer2_zustand", "Laden");
+  s("heizkreis3_vorlauf", 36.8, "°C"); s("heizkreis3_anforderung", "Ein"); s("heizkreis3_zeitprogramm", "Heizzeit"); s("heizkreis3_betriebsart", "heizen");
+  s("fernleitung_pumpe", "Ein"); s("brenner_anforderung", "Ein"); s("brenner_temperatur", 64.2, "°C"); s("brenner_leistung_soll", 60, "%");
+  teile.push({ id: "puffer", art: "puffer", nummer: 1, block: "PufferFlex", von: "kessel" }, { id: "puffer2", art: "puffer", nummer: 2, block: "PufferFlex 2", von: "fernleitung" },
+    { id: "fwm", art: "warmwasser", nummer: 1, block: "WW", von: "puffer2", bauart: "speicher" },
+    { id: "hk1", art: "heizkreis", nummer: 1, block: "HK 1", von: "puffer" }, { id: "hk2", art: "heizkreis", nummer: 2, block: "HK 2", von: "puffer2" }, { id: "hk3", art: "heizkreis", nummer: 3, block: "HK 3", von: "puffer2" },
+    { id: "lager", art: "lager", nummer: 1, block: "Lager", von: null }, { id: "solar", art: "solar", nummer: 1, block: "Solar", von: "puffer" },
+    { id: "brenner", art: "brenner", nummer: 1, block: "Brenner", von: "puffer" }, { id: "fernleitung", art: "fernleitung", nummer: 1, block: "Fernl", von: "puffer" });
+} else {
+  s("pvm_heizstab", 2.4, "kW"); s("pvm_temperatur_oben", 61.3, "°C"); s("pvm_ertrag_heute", 6.8, "kWh");
+  teile.push({ id: "puffer", art: "puffer", nummer: 1, block: "PufferFlex", von: "kessel" }, { id: "fwm", art: "warmwasser", nummer: 1, block: "FWM", von: "puffer", bauart: "fwm" },
+    { id: "hk1", art: "heizkreis", nummer: 1, block: "HK", von: "puffer" }, { id: "hk2", art: "heizkreis", nummer: 2, block: "HK2", von: "puffer" },
+    { id: "lager", art: "lager", nummer: 1, block: "Lager", von: null }, { id: "solar", art: "solar", nummer: 1, block: "Solar", von: "puffer" }, { id: "pvm", art: "pvm", nummer: 1, block: "PVM", von: "puffer" });
+}
+if (q.get("fremd")) {
+  const fremd = q.get("fremd");
+  s("fremdwaerme_temperatur", fremd === "aus" ? 24.5 : fremd === "ueber" ? 96.0 : 71.4, "°C"); s("fremdwaerme_speicher", 48.2, "°C");
+  s("fremdwaerme_zustand", { heizen: "Heizen", ueber: "Übertemperatur", stoerung: "Störung" }[fremd] || "Aus");
+  s("fremdwaerme_ladepumpe", fremd === "aus" ? "Aus" : "Ein");
+  teile.push({ id: "fremdwaerme", art: "fremdwaerme", nummer: 1, block: "F.Wärme", von: "puffer" });
+}
+if (q.get("brenner") && !fern) {
+  const brennt = q.get("brenner") === "ein";
+  s("brenner_anforderung", brennt ? "Ein" : "Aus"); s("brenner_temperatur", brennt ? 64.2 : 31.0, "°C"); s("brenner_leistung_soll", brennt ? 60 : 0, "%");
+  teile.push({ id: "brenner", art: "brenner", nummer: 1, block: "Brenner", von: "puffer" });
+}
+const BILDER = { options: ["gas", "oel", "ofen", "allgemein"] };
+Object.assign(DOM, { brenner_bild: "select", fremdwaerme_bild: "select", fremderzeuger_bild: "select", fremderzeuger_heizt: "binary_sensor", fremderzeuger_schalter: "switch", fremderzeuger_schwelle: "number", kessel_sperre: "switch" });
+if (q.get("ofen")) {
+  const ofen = q.get("ofen"), modus = q.get("ofenmodus") || "entitaet", art = q.get("ofenart") || "input_boolean", ofenId = `${art}.kaminofen`, fuehlerId = "sensor.ofen_temperatur";
+  const mitEntitaet = modus !== "fuehler", mitFuehler = modus !== "entitaet";
+  if (ofen !== "fehlt") s("fremderzeuger_heizt", { an: "on", weg: "unavailable" }[ofen] || "off");
+  if (mitEntitaet) st[ofenId] = { entity_id: ofenId, state: ofen === "aus" ? "off" : ofen === "weg" ? "unavailable" : "on", attributes: { friendly_name: "Kaminofen" } };
+  if (mitFuehler) {
+    st[fuehlerId] = { entity_id: fuehlerId, state: q.get("ofentemp") || (ofen === "an" ? "72.4" : "31.5"), attributes: { unit_of_measurement: "°C" } };
+    s("fremderzeuger_schwelle", q.get("schwelle") || 60, "°C", { min: 0, max: 500, step: 1 });
+  }
+  if (mitFuehler && !mitEntitaet) s("fremderzeuger_schalter", q.get("ofenschalter") === "aus" ? "off" : "on");
+  const sperrt = q.get("ofensperrt") !== "0";
+  if (sperrt) s("kessel_sperre", q.get("gesperrt") === "1" ? "on" : q.get("gesperrt") === "weg" ? "unavailable" : "off");
+  teile.push({ id: "fremderzeuger", art: "fremderzeuger", nummer: 1, block: "Fremderzeuger", von: teile.some((x) => x.id === "puffer") ? "puffer" : null, bezeichnung: q.get("ofenname") || "Ofen", entitaet: mitEntitaet ? ofenId : null, fuehler: mitFuehler ? fuehlerId : null, sperrt: sperrt ? ["kessel"] : [] });
+  s("fremderzeuger_bild", q.get("obild") || "ofen", undefined, BILDER);
+}
+if (q.get("bbild") || q.get("bildwahl") === "1") s("brenner_bild", q.get("bbild") || "gas", undefined, BILDER);
+if (q.get("fbild") || q.get("bildwahl") === "1") s("fremdwaerme_bild", q.get("fbild") || "ofen", undefined, BILDER);
+/* Je Heizkreis die Auswahl am Gerät: hkbild=hk2 stellt ihn auf Fußbodenheizung. fussboden= ist die frühere Einstellung der Karte. */
+if (q.get("ohnehkbild") !== "1") {
+  const amBoden = (q.get("hkbild") || "").split(",").filter(Boolean);
+  teile.filter((x) => x.art === "heizkreis").forEach((x) => {
+    const key = `${x.nummer === 1 ? "heizkreis" : `heizkreis${x.nummer}`}_bild`;
+    DOM[key] = "select";
+    s(key, amBoden.includes(x.id) ? "fussboden" : "heizkoerper", undefined, { options: ["heizkoerper", "fussboden"] });
+  });
+}
+{
+  const trio = ["brenner", "fremdwaerme", "fremderzeuger"];
+  const plaetze = teile.map((x, i) => (trio.includes(x.art) ? i : -1)).filter((i) => i >= 0);
+  const sortiert = plaetze.map((i) => teile[i]).sort((a, b) => trio.indexOf(a.art) - trio.indexOf(b.art));
+  plaetze.forEach((i, k) => { teile[i] = sortiert[k]; });
+}
+/* solarziel=fwm|puffer,fwm: Solar lädt den Warmwasserspeicher, mit Umschaltventil auch den Puffer (wie ziele aus der
+   Integration). Das erste Warmwasser wird dafür zum Speicher. wwzustand=…: sein Zustand in den Worten der Anlage. */
+if (q.get("solarziel")) {
+  const ww = teile.find((x) => x.id === "fwm");
+  if (ww) { ww.bauart = "speicher"; ww.block = "WW"; s("fwm_warmwasser", 55.2, "°C"); s("fwm_zustand", q.get("wwzustand") || "Geladen"); }
+  const solar = teile.find((x) => x.id === "solar");
+  if (solar) { solar.ziele = q.get("solarziel").split(",").filter((id) => teile.some((x) => x.id === id)); solar.von = solar.ziele[0] || null; }
+}
+if (q.get("ohnekessel") === "1") { teile.shift(); teile.forEach((teil) => { if (teil.von === "kessel") teil.von = null; }); }
+if (q.get("luecke") === "1") { delete st[ent.puffer_fuehler_2]; delete ent.puffer_fuehler_2; }
+if (q.get("modi")) st[ent.heizkreis_betriebsart].attributes.options = q.get("modi").split(",");
+/* Heizkurve am ersten Heizkreis, wie die Integration sie schickt. kurve=0: Die Anlage führt keine.
+   kurvelesen=1: keine Zahlenfelder (ohne Schreibzugriff oder nicht beschreibbar), nur ansehen. aussen=…: Außentemperatur. */
+if (q.get("aussen")) st[ent.aussentemperatur].state = q.get("aussen");
+if (q.get("kurve") !== "0") {
+  const hk = teile.find((x) => x.id === "hk1");
+  if (hk) hk.heizkurve = { kurve_minus10: 55, kurve_plus10: 32, vorlauf_absenkung: 10, heizgrenze_heizen: 16, heizgrenze_absenken: 5, vorlauf_max: 60 };
+  if (q.get("kurvelesen") !== "1") {
+    for (const [teil, wert] of Object.entries(hk.heizkurve).filter(([teil]) => teil !== "vorlauf_max")) {
+      DOM[`heizkreis_${teil}_stellen`] = "number";
+      s(`heizkreis_${teil}_stellen`, wert, "°C", { min: teil.startsWith("kurve") ? 10 : teil === "vorlauf_absenkung" ? 0 : -20, max: teil.startsWith("kurve") ? 95 : teil === "vorlauf_absenkung" ? 50 : 40, step: 0.5 });
+    }
+  }
+}
+const PROGRAMME = {};
+teile.forEach((teil) => { teil.programme = PROGRAMME[teil.id] || []; });
+for (const id of Object.values(ent)) registriert[id] = { device_id: "eta", platform: "eta_heating_ws", ...registriert[id] };
+/* gespeichert=1: in der Integration stehen eigene Werte für Kessel und, ausdrücklich leer, für Heizkreis 1.
+   antippen=alle|erste|<Teil>,<Teil> (zusammen mit eigene=): Die Auswahl aus EIGENE ist in der Integration
+   gespeichert, und davon erscheinen alle Werte, je Teil der erste oder alle Werte der genannten Teile erst
+   beim Antippen. altesbackend=1: Die laufende Integration kennt "beim Antippen" noch nicht. */
+const GEWAEHLT = Object.fromEntries(Object.entries(EIGENE).map(([teil, ids]) => [teil, ids.slice(0, 3)]));
+const ZURUECK = q.get("antippen") === "alle" ? GEWAEHLT : q.get("antippen") === "erste" ? Object.fromEntries(Object.entries(GEWAEHLT).map(([teil, ids]) => [teil, ids.slice(0, 1)])) : Object.fromEntries((q.get("antippen") || "").split(",").filter((teil) => GEWAEHLT[teil]).map((teil) => [teil, GEWAEHLT[teil]]));
+/* kurve=<Teil>:<Index>,…: dieser eigene Wert erscheint als Kurve (zusammen mit eigene= und antippen=). */
+const KURVE = Object.fromEntries((q.get("kurve") || "").split(",").filter(Boolean).map((x) => x.split(":")).filter(([teil, i]) => GEWAEHLT[teil]?.[Number(i)]).map(([teil, i]) => [teil, [GEWAEHLT[teil][Number(i)]]]));
+const struktur = { eintrag: "x", titel: "ETA Heizung", schreiben: q.get("lesen") !== "1", zeitprogramme_bereit: q.get("zeitenspaeter") !== "1", vorrat_schreibbar: q.get("ohnezahl") !== "1" && q.get("ohnevorrat") !== "1", teile, entitaeten: ent, eigene: q.get("gespeichert") === "1" ? { kessel: ["sensor.eta_heizung_abgastemperatur"], hk1: [] } : q.get("antippen") ? GEWAEHLT : {}, ...(q.get("altesbackend") === "1" ? {} : { eigene_antippen: q.get("antippen") ? ZURUECK : {} }), ...(q.get("altesbackend") === "1" || q.get("ohnekurve") === "1" ? {} : { eigene_kurve: KURVE }) };
+window.anlagen = q.get("anlagen") === "leer" ? [] : q.get("anlagen") === "zwei" ? [struktur, { ...struktur, eintrag: "y", titel: "Zweite Anlage" }] : [struktur];
+window.struktur = struktur;
+window.fragen = 0;
+const karte = document.createElement("eta-uebersicht-karte");
+window.aufrufe = [];
+function hass() {
+  return {
+    states: { ...st }, entities: registriert, user: { is_admin: q.get("admin") !== "0" }, devices: { eta: { name: "ETA Heizung", ...(q.get("zweite") === "1" ? { config_entries: ["x"] } : {}) }, eta2: { name: "ETA Heizung", config_entries: ["y"] } }, themes: { darkMode: dunkel }, locale: { language: q.get("sprache") || "de" }, language: q.get("sprache") || "de",
+    formatEntityState(x, zustand) {
+      if (zustand !== undefined) return { gas: "Gastherme", oel: "Ölkessel", ofen: "Kaminofen", allgemein: "Allgemein", heizkoerper: "Heizkörper", fussboden: "Fußbodenheizung" }[zustand] || zustand;
+      const u = x.attributes.unit_of_measurement, n = Number(x.state);
+      if (!u || Number.isNaN(n)) return x.state;
+      const stellen = ["kg", "%"].includes(u) ? 0 : u === "bar" ? 2 : 1;
+      return `${n.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen })} ${u}`;
+    },
+    callWS: async (nachricht) => {
+      if (nachricht?.type === "auth/sign_path") {
+        window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);
+        if (q.get("signfehler") === "1") throw { message: "Unauthorized" };
+        return { path: `${nachricht.path}?authSig=probe` };
+      }
+      if (nachricht?.type === "history/history_during_period") {
+        window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);
+        const anfang = Date.parse(nachricht.start_time) / 1000;
+        return Object.fromEntries(nachricht.entity_ids.map((id) => {
+          const jetzt = Number(st[id]?.state) || 50;
+          return [id, Array.from({ length: 97 }, (_, i) => ({ s: String((jetzt + Math.sin(i / 9) * jetzt * 0.12 + (i % 7) * 0.3).toFixed(1)), lu: anfang + i * 900 }))];
+        }));
+      }
+      if (nachricht?.type === "eta_heating_ws/eigene_werte") {
+        window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);
+        if (q.get("wsfehler") === "1") throw { message: "Die Anlage ist gerade nicht geladen" };
+        if (q.get("altesbackend") === "1") {
+          if ("antippen" in nachricht) throw { message: "extra keys not allowed @ data['antippen']" };
+          return { eigene: JSON.parse(JSON.stringify(nachricht.werte)) };
+        }
+        const werte = JSON.parse(JSON.stringify(nachricht.werte));
+        return { eigene: werte, kurve: JSON.parse(JSON.stringify(nachricht.kurve || {})), antippen: Object.fromEntries(Object.entries(nachricht.antippen || {}).map(([teil, ids]) => [teil, ids.filter((id) => (werte[teil] || []).includes(id))]).filter(([, ids]) => ids.length)) };
+      }
+      window.fragen += 1;
+      if (q.get("wartet") === "1") return { anlagen: [], wartend: [{ eintrag: "x", titel: "ETA Heizung" }] };
+      return { anlagen: window.anlagen };
+    },
+    callService(bereich, name, daten) {
+      window.aufrufe.push([bereich, name, daten]);
+      const alt = st[daten.entity_id];
+      if (bereich === "switch") st[daten.entity_id] = { ...alt, state: name === "turn_on" ? "on" : "off" };
+      if (bereich === "select") st[daten.entity_id] = { ...alt, state: daten.option };
+      if (bereich === "climate") st[daten.entity_id] = { ...alt, attributes: { ...alt.attributes, temperature: daten.temperature } };
+      if (name === "toggle") st[daten.entity_id] = { ...alt, state: alt.state === "on" ? "off" : "on" };
+      if (bereich === "number") {
+        if (q.get("lieferfehler") === "1") return Promise.reject({ message: "Die Anlage hat den Wert nicht angenommen" });
+        st[daten.entity_id] = { ...alt, state: String(daten.value) };
+      }
+      if (name === "lieferung_eintragen") {
+        if (q.get("lieferfehler") === "1") return Promise.reject({ message: "Die Anlage hat den Wert nicht angenommen" });
+        const vorrat = st[ent.lager_vorrat_stellen];
+        if (vorrat) st[ent.lager_vorrat_stellen] = { ...vorrat, state: String(Number(vorrat.state) + daten.menge) };
+      }
+      karte.hass = hass();
+    },
+  };
+}
+window.addEventListener("hass-more-info", (ev) => window.aufrufe.push(["more-info", ev.detail.entityId]));
+customElements.whenDefined("eta-uebersicht-karte").then(() => {
+  karte.setConfig({ ...(q.get("nuransehen") === "1" ? { nur_ansehen: true } : {}), ansicht: q.get("ansicht") || (innerWidth >= 900 ? "anlagenbild" : "kacheln"), fussboden: (q.get("fussboden") || "").split(",").filter(Boolean), ...(q.get("gewaehlt") ? { anlage: q.get("gewaehlt") } : {}), ...(q.get("reihenfolge") ? { reihenfolge: q.get("reihenfolge").split(",") } : {}), ...(q.get("eigene") ? { ...Object.fromEntries(Object.entries(EIGENE).map(([teil, ids]) => [`eigene_${teil}`, ids])), eigene_im_bild: q.get("eigene") === "immer" ? "immer" : "antippen" } : {}) });
+  window.karte = karte;
+  if (q.get("offen")) setTimeout(() => { karte._offen = q.get("offen"); karte._neuZeichnen = true; karte.hass = hass(); }, 250);
+  if (q.get("obenfrei") === "1") document.body.style.paddingTop = "30px";
+  window.neuesHass = () => { karte.hass = hass(); };
+  karte.hass = hass();
+  document.body.appendChild(karte);
+});
+{
+  const en = q.get("sprache") === "en";
+  const ansicht = q.get("ansicht") || (innerWidth >= 900 ? "anlagenbild" : "kacheln");
+  document.documentElement.lang = en ? "en" : "de";
+  document.querySelector("[data-titel]").textContent = en ? "ETA Overview - demo" : "ETA Übersicht - Demo";
+  document.querySelector("[data-text]").textContent = en
+    ? "The card of the Home Assistant integration ETA Web-Services with example values - no real heater. Buttons work here too, nothing leaves this page."
+    : "Die Karte der Home-Assistant-Integration ETA Web-Services mit Beispielwerten - keine echte Heizung. Die Knöpfe funktionieren auch hier, nichts verlässt diese Seite.";
+  const link = (wert, text, aktiv) => {
+    const neu = new URLSearchParams(location.search);
+    for (const [k, v] of Object.entries(wert)) neu.set(k, v);
+    return `<a href="?${neu}" ${aktiv ? 'aria-current="page"' : ""}>${text}</a>`;
+  };
+  document.querySelector("[data-wahl]").innerHTML = [
+    link({ ansicht: "anlagenbild" }, en ? "System diagram" : "Anlagenbild", ansicht === "anlagenbild"),
+    link({ ansicht: "kacheln" }, en ? "Tiles" : "Kacheln", ansicht === "kacheln"),
+    link({ ansicht: "kompakt" }, en ? "Compact" : "Kompakt", ansicht === "kompakt"),
+    link({ dunkel: dunkel ? "0" : "1" }, dunkel ? (en ? "Light" : "Hell") : (en ? "Dark" : "Dunkel"), false),
+    link({ sprache: en ? "de" : "en" }, en ? "Deutsch" : "English", false),
+  ].join("");
+}
+if (q.get("getrennt") === "1") for (const id of Object.keys(st)) if (id.startsWith("sensor.") || id === ent.stoerung) st[id] = { ...st[id], state: "unavailable" };
+window.neuerStand = (id, state) => { st[id] = { ...st[id], state: String(state) }; karte.hass = hass(); };
+if (q.get("vorratweg") === "1") st[ent.lager_vorrat_stellen] = { ...st[ent.lager_vorrat_stellen], state: "unavailable" };
+window.neuerWert = (key, state) => { st[ent[key]] = { ...st[ent[key]], state: String(state) }; karte.hass = hass(); };
+</script></body></html>
