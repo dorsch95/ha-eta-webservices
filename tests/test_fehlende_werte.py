@@ -670,6 +670,7 @@ async def test_platzhalter_sind_was_keine_adresse_hat_und_was_daran_haengt(hass)
         "lager_reicht_bis",
         "lager_bestellen_bis",
         "lager_reichweite",
+        "aschebox_voll_am",
     }, "Verbrauch je Zeitraum und Saison, Kosten und Prognose gibt es nur mit Gesamtverbrauch"
     assert "pellet_prognose_morgen" in abhaengige({"aussentemperatur"})
     assert abhaengige({"kessel_druck"}) == {"kessel_druck"}

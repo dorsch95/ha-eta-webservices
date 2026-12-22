@@ -96,7 +96,7 @@ from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
 from .zeitplan import ZeitplanAbgleich
 from .zeitplan import speicher as zeitplan_speicher
-from .uebersicht import async_uebersicht_anmelden
+from .uebersicht import aenderungen_melden, async_uebersicht_anmelden
 from .zeitprogramm import OBERFLAECHE, async_karte_anmelden
 
 _LOGGER = logging.getLogger(__name__)
@@ -229,6 +229,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     _verwaiste_entitaeten_entfernen(hass, entry, coordinator)
     if coordinator.prognose is not None:
         entry.async_on_unload(async_at_started(hass, _prognose_starten(coordinator)))
+        entry.async_on_unload(coordinator.async_add_listener(coordinator.prognose.bestand_pruefen))
     if coordinator.saison is not None:
         entry.async_on_unload(async_at_started(hass, _saison_starten(coordinator)))
     _raumfuehler_starten(hass, entry, coordinator, config)
@@ -236,6 +237,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     _schnelle_abfrage_starten(hass, entry, coordinator)
     _weitere_abfrage_starten(hass, entry, coordinator)
     coordinator.zeitprogramme_im_hintergrund_pruefen()
+    aenderungen_melden(hass, entry, coordinator)
     return True
 
 
@@ -537,6 +539,7 @@ _PROGNOSE = {
     "lager_reicht_bis": "lager",
     "lager_bestellen_bis": "lager",
     "lager_reichweite": "lager",
+    "aschebox_voll_am": "kessel",
 }
 _ZEITRAUM = {"pellet_verbrauch_heute", "pellet_verbrauch_woche", "pellet_verbrauch_jahr"}
 _SAISON = {"pellet_verbrauch_saison", "pellet_verbrauch_vorsaison", "pellet_saison_vergleich"}
@@ -644,6 +647,7 @@ _HAENGT_AN = {
             "pellet_gesamtverbrauch",
             "aussentemperatur",
             *(("lager_vorrat",) if komponente == "lager" else ()),
+            *(("aschebox_verbrauch", "aschebox_schwelle") if key == "aschebox_voll_am" else ()),
         )
         for key, komponente in _PROGNOSE.items()
     },

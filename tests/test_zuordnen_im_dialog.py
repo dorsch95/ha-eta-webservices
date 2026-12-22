@@ -374,7 +374,8 @@ async def test_eine_aufgehobene_zuordnung_nimmt_ausgeblendet_ihren_sensor_mit(mo
     ergebnis = await flow.async_step_werte_zuordnen({})
 
     assert ergebnis["data"][CONF_ZUORDNUNGEN] == {}
-    assert abgemeldet == [(hass, entry, {"aschebox_verbrauch", "aschebox_faellig", "aschebox_status"})], (
+    daran = {"aschebox_verbrauch", "aschebox_faellig", "aschebox_status", "aschebox_voll_am"}
+    assert abgemeldet == [(hass, entry, daran)], (
         "den Rücklauf findet die Erkennung selbst - sein Sensor bleibt"
     )
 

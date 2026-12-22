@@ -23,6 +23,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_RESTORED
 from homeassistant.core import HomeAssistant, callback, valid_entity_id
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .const import (
     COMPONENTS,
@@ -51,6 +52,9 @@ from .verbindungen import ZIELE_MIT_WARMWASSER, verbindungen, ziele
 OHNE_KACHEL = ("twin", "brennwert")
 """Komponenten, die kein eigenes Teil der Anlage sind: Der TWIN gehört zum Kessel, und den Brennwert-Wärmetauscher zeigt die Karte klein an ihm."""
 
+GEAENDERT = f"{DOMAIN}_uebersicht_geaendert"
+"""Das Signal, auf das hin jede offene Karte neu nachfragt, siehe _ws_aenderungen."""
+
 BEIM_KESSEL = ("partikelabscheider",)
 """Teile, die am Kessel sitzen: Die Karte zeigt sie gleich hinter ihm, nicht an ihrer Stelle in COMPONENTS."""
 
@@ -66,8 +70,29 @@ def async_uebersicht_anmelden(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _ws_uebersicht)
     websocket_api.async_register_command(hass, _ws_eigene_werte)
     websocket_api.async_register_command(hass, _ws_saison)
+    websocket_api.async_register_command(hass, _ws_aenderungen)
     if "frontend" in hass.config.components:
         add_extra_js_url(hass, karte_adresse())
+
+
+@callback
+def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
+    """Sagt den offenen Karten Bescheid, sobald diese Anlage fertig geladen ist.
+
+    Gespeichertes unter Konfigurieren lädt die Einrichtung neu. Ohne
+    dieses Zeichen zeigte die Karte die alte Einrichtung, bis sie nach
+    einigen Minuten von selbst nachfragt. Ein zweites Mal kommt es, wenn
+    die Zeitprogramme geprüft sind: Erst dann steht fest, welche Teile
+    den Knopf für ihre Zeiten bekommen.
+    """
+
+    @callback
+    def geladen() -> None:
+        if eintrag.state is ConfigEntryState.LOADED:
+            async_dispatcher_send(hass, GEAENDERT)
+
+    eintrag.async_on_unload(eintrag.async_on_state_change(geladen))
+    coordinator.nach_erstpruefung(geladen)
 
 
 def art(komponente: str) -> str:
@@ -87,6 +112,21 @@ def _nummer(komponente: str) -> int:
     return int(ziffern) if ziffern else 1
 
 
+def _stoerbloecke(coordinator, komponente: str) -> list[str]:
+    """Die Funktionsblöcke, deren Meldungen zu diesem Teil gehören.
+
+    Beim Kessel zählen auch TWIN und Brennwert-Wärmetauscher dazu, die
+    kein eigenes Teil haben. Der Block "Sys" bleibt außen vor: Was er
+    meldet, betrifft die ganze Anlage und steht nur oben in der Karte.
+    Ebenso ein Teil ohne Funktionsblock, der Fremderzeuger.
+    """
+    komponenten = [komponente]
+    if komponente == "kessel":
+        komponenten += [k for k in OHNE_KACHEL if k in coordinator.components]
+    namen = [coordinator.funktionsblock(k) for k in komponenten if COMPONENTS[k]["roles"]]
+    return list(dict.fromkeys(namen))
+
+
 def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | None = None) -> dict:
     """Ein Teil der Anlage, wie die Karte es braucht.
 
@@ -94,7 +134,9 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     lädt. ziele: nur bei Solar - alle Speicher, die sie lädt, mit
     Umschaltventil mehrere; von ist dann der erste.
 
-    block: wie der Funktionsblock an der Anlage heißt. bauart: nur beim
+    block: wie der Funktionsblock an der Anlage heißt. bloecke: alle
+    Funktionsblöcke, deren Störungen die Karte an diesem Teil zeigt, siehe
+    _stoerbloecke. bauart: nur beim
     Warmwasser - das Frischwassermodul bekommt ein anderes Bild als der
     Warmwasserspeicher, weil seine Temperatur ohne Zapfen sinkt und ein
     Speicher mit kalten Farben nach "kein Warmwasser" aussähe. Welches von
@@ -120,6 +162,7 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
         "art": art(komponente),
         "nummer": _nummer(komponente),
         "block": block,
+        "bloecke": _stoerbloecke(coordinator, komponente),
         "von": quelle,
         "programme": coordinator.zeitprogramme_von(komponente),
     }
@@ -355,6 +398,25 @@ def _ws_uebersicht(
     )
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/aenderungen"})
+@callback
+def _ws_aenderungen(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Meldet einer offenen Karte, dass sich die Einrichtung einer Anlage geändert hat.
+
+    Das Ereignis selbst trägt nichts - die Karte fragt daraufhin mit
+    "uebersicht" neu nach, siehe aenderungen_melden.
+    """
+
+    @callback
+    def weitergeben() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, GEAENDERT, weitergeben)
+    connection.send_result(msg["id"])
+
+
 def _geladen(hass: HomeAssistant, entry_id: str):
     """Die geladene Anlage mit dieser Kennung oder None."""
     return next(
@@ -433,7 +495,8 @@ def _ws_eigene_werte(
     Das Zahnrad an der Karte schickt die Auswahl aller Teile auf einmal;
     sie ersetzt die bisherige. Gespeichert wird in den Optionen der
     Einrichtung, neu geladen wird dafür nichts - die Karte zeichnet mit
-    der Antwort neu. Nur Administratoren: Wer die Karte bloß ansieht,
+    der Antwort neu, und auf den übrigen Geräten fragen die offenen Karten
+    neu nach. Nur Administratoren: Wer die Karte bloß ansieht,
     ändert nicht, was alle sehen.
 
     "antippen" nennt je Teil die Werte, die erst beim Antippen
@@ -465,3 +528,4 @@ def _ws_eigene_werte(
     connection.send_result(
         msg["id"], {"eigene": sauber, "antippen": antippen, "kurve": kurve}
     )
+    async_dispatcher_send(hass, GEAENDERT)

@@ -88,6 +88,8 @@ const TEXTE = {
     o2: "Restsauerstoff",
     behaelter: "Tagesbehälter",
     aschebox: "Aschebox",
+    aschebox_voll: "Voraussichtlich voll am {datum}",
+    aschebox_voll_am: "Aschebox voll am",
     kessel_ein: "Kessel Ein",
     kessel_aus: "Kessel Aus",
     entaschen: "Entaschen",
@@ -232,6 +234,19 @@ const TEXTE = {
     an_der_heizung: "wird an der Heizung geändert",
     nur_in_ha: "nur in Home Assistant gespeichert",
     letzte_lieferung: "Letzte Lieferung",
+    lieferungen: "Pelletlieferungen",
+    lieferungen_mittel: "Durchschnittspreis",
+    lieferungen_gesamt: "Geliefert seit {datum}",
+    lieferungen_menge: "Menge in kg",
+    lieferungen_preis: "Preis in € je Tonne",
+    lieferungen_guenstiger: "Letzte Lieferung {prozent} % günstiger als die vorherige",
+    lieferungen_teurer: "Letzte Lieferung {prozent} % teurer als die vorherige",
+    lieferungen_gleich: "Letzte Lieferung zum gleichen Preis wie die vorherige",
+    lieferungen_tiefster: "Niedrigster Preis",
+    lieferungen_kosten: "Kosten",
+    lieferungen_zur_vorherigen: "{prozent} zur vorherigen",
+    lieferungen_erste: "Ab der zweiten Lieferung erscheint hier ein Diagramm mit Menge und Preisentwicklung.",
+    lieferungen_ohne_preis: "Wird bei einer Lieferung der Preis je Tonne angegeben, erscheint hier auch die Preisentwicklung.",
     zuruecknehmen: "Zurücknehmen",
     zuruecknehmen_titel: "Letzte Lieferung zurücknehmen",
     zuruecknehmen_frage: "Diese Lieferung wird entfernt:",
@@ -300,6 +315,8 @@ const TEXTE = {
     o2: "Residual oxygen",
     behaelter: "Day hopper",
     aschebox: "Ash box",
+    aschebox_voll: "Expected to be full on {datum}",
+    aschebox_voll_am: "Ash box full on",
     kessel_ein: "Boiler on",
     kessel_aus: "Boiler off",
     entaschen: "De-ash",
@@ -444,6 +461,19 @@ const TEXTE = {
     an_der_heizung: "is changed at the heater",
     nur_in_ha: "stored in Home Assistant only",
     letzte_lieferung: "Last delivery",
+    lieferungen: "Pellet deliveries",
+    lieferungen_mittel: "Average price",
+    lieferungen_gesamt: "Delivered since {datum}",
+    lieferungen_menge: "Amount in kg",
+    lieferungen_preis: "Price in € per tonne",
+    lieferungen_guenstiger: "Last delivery {prozent}% cheaper than the one before",
+    lieferungen_teurer: "Last delivery {prozent}% more expensive than the one before",
+    lieferungen_gleich: "Last delivery at the same price as the one before",
+    lieferungen_tiefster: "Lowest price",
+    lieferungen_kosten: "Cost",
+    lieferungen_zur_vorherigen: "{prozent} vs. previous",
+    lieferungen_erste: "From the second delivery on, a chart with amounts and prices appears here.",
+    lieferungen_ohne_preis: "If the price per tonne is entered with a delivery, the price development appears here as well.",
     zuruecknehmen: "Take back",
     zuruecknehmen_titel: "Take back last delivery",
     zuruecknehmen_frage: "This delivery will be removed:",
@@ -563,9 +593,24 @@ const STIL = `
   .eta-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .eta-dreht { animation: eta-drehen 2.4s linear infinite; }
 
+  .eta-kachel[data-meldung]::after, .eta-station[data-meldung]::after, .eta-gruppe[data-meldung]::after { content: ""; position: absolute; inset: 0; border-radius: var(--rund); outline: 2px solid var(--stoer); outline-offset: -1px; filter: drop-shadow(0 0 5px var(--stoer)); pointer-events: none; animation: eta-mahnen 1.8s ease-in-out infinite; }
+  .eta-station[data-meldung]::after { outline-offset: 6px; }
+  .eta-gruppe[data-meldung]::after { outline-offset: 4px; }
+  .eta-gruppe[data-meldung] { position: relative; }
+  .eta-bild[data-schmal] .eta-station[data-meldung]::after { left: 14px; right: 0; }
+  .eta-meldezeichen { display: inline-flex; vertical-align: -3px; margin-right: 5px; color: var(--stoer); }
+  .eta-meldezeichen .eta-icon { width: 17px; height: 17px; }
+  .eta-station .eta-meldezeichen, .eta-gruppe .eta-meldezeichen { position: absolute; z-index: 1; left: -14px; top: -14px; margin: 0; padding: 4px; border-radius: 50%; background: var(--stoer); color: #fff; }
+  .eta-gruppe .eta-meldezeichen { left: -9px; top: -9px; padding: 3px; }
+  .eta-gruppe .eta-meldezeichen .eta-icon { width: 14px; height: 14px; }
+  .eta-bild[data-schmal] .eta-station .eta-meldezeichen { left: 6px; }
+  .eta-teilmeldung { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--stoer) 13%, transparent); font-size: 13px; line-height: 1.4; }
+  .eta-teilmeldung .eta-icon { width: 18px; height: 18px; color: var(--stoer); }
+  .eta-teilmeldung span { min-width: 0; overflow-wrap: anywhere; }
+
   .eta-raster { columns: 288px; column-gap: 16px; }
   .eta-raster > .eta-kachel { break-inside: avoid; margin: 0 0 16px; }
-  .eta-kachel { background: var(--karte); border: 1px solid var(--rand); border-radius: var(--rund); box-shadow: var(--ha-card-box-shadow, none); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; box-sizing: border-box; }
+  .eta-kachel { position: relative; background: var(--karte); border: 1px solid var(--rand); border-radius: var(--rund); box-shadow: var(--ha-card-box-shadow, none); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; box-sizing: border-box; }
   .eta-kachelkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 26px; }
   .eta-kachelkopf h3 { margin: 0; font-size: 16px; font-weight: 500; }
   .eta-kachelkopf[data-aktion] { cursor: pointer; border-radius: 8px; }
@@ -636,6 +681,9 @@ const STIL = `
   .eta-saisonbild .balken[data-vorjahr] { fill: color-mix(in srgb, var(--text-2) 50%, var(--card-background-color, #fff)); }
   .eta-saisonbild .balken[data-offen] { fill: color-mix(in srgb, var(--text-2) 22%, var(--card-background-color, #fff)); }
   .eta-saisonbild .linie { fill: none; stroke: var(--akzent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .eta-saisonbild .linie[data-preis] { stroke: var(--text-2); }
+  .eta-saisonbild .stelle[data-preis] { fill: var(--text-2); }
+  .eta-saisonbild .balken[data-pellets] { fill: var(--pellet); }
   .eta-saisonbild .linie[data-vorjahr] { stroke: var(--text-2); stroke-opacity: .5; }
   .eta-saisonbild .stelle { fill: var(--akzent); stroke: var(--card-background-color, #fff); stroke-width: 1.5; pointer-events: none; }
   .eta-saison[data-ruhe] .balken { animation: none; }
@@ -888,6 +936,10 @@ const STIL = `
   .eta-station .eta-figur { width: var(--b, 110px); }
   .eta-schild { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .eta-station:not(.quer) .eta-schild { max-width: 168px; }
+  .eta-bild:not([data-schmal]) .eta-station[data-art="lager"] .eta-schild { max-width: 150px; }
+  .eta-knopfreihe { white-space: nowrap; }
+  .eta-bild:not([data-schmal]) .eta-station:not(.quer) .eta-knopfreihe:has(:nth-child(3)) { display: block; margin: 5px 0 3px; }
+  .eta-bild:not([data-schmal]) .eta-station:not(.quer) .eta-knopfreihe:has(:nth-child(3)) .eta-zeit { margin: 0 3px; }
   .eta-name { font-size: 14px; font-weight: 500; }
   .eta-schild .eta-zahl { font-size: 24px; }
   .eta-schild .eta-zahl.wort, .eta-bild[data-dicht] .eta-schild .eta-zahl.wort { font-size: 17px; max-width: 150px; }
@@ -947,6 +999,9 @@ const STIL = `
   .eta-klappe { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 14px; }
   .eta-symbol { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--flaeche); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
   .eta-symbol[data-an] { background: var(--akzent); color: var(--auf-akzent); }
+  .eta-reihe[data-meldung] .eta-symbol { background: var(--stoer); animation: eta-mahnen 1.8s ease-in-out infinite; }
+  .eta-symbol .eta-meldezeichen { margin: 0; color: #fff; }
+  .eta-symbol .eta-meldezeichen .eta-icon { width: 20px; height: 20px; }
   .eta-reihe-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .eta-reihe-text b { font-weight: 500; }
   .eta-reihe-text span { font-size: 12px; color: var(--text-2); }
@@ -960,6 +1015,7 @@ const STIL = `
   .eta-unter span:last-child { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   @keyframes eta-puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 155, 0, .55); } 50% { box-shadow: 0 0 0 5px rgba(255, 155, 0, 0); } }
+  @keyframes eta-mahnen { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
   @keyframes eta-blinken { 0% { opacity: 1; } 100% { opacity: .25; } }
   @keyframes eta-scheinen { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
   @keyframes eta-lodern { 0%, 100% { transform: scale(1, 1) skewX(0deg); } 25% { transform: scale(.93, 1.09) skewX(-4deg); } 50% { transform: scale(1.05, .93) skewX(2deg); } 75% { transform: scale(.96, 1.06) skewX(4deg); } }
@@ -986,8 +1042,8 @@ const STIL = `
     .eta-modus:not([aria-pressed="true"]):hover { color: var(--text); }
     .eta-zeilen div[data-info]:hover dt, .eta-kennzahlen div[data-info]:hover dt { color: var(--text); }
   }
-  .eta[data-ruhe] *, .eta[data-ruhe] *::before { animation: none !important; }
-  @media (prefers-reduced-motion: reduce) { .eta *, .eta *::before { animation: none !important; transition: none !important; } }
+  .eta[data-ruhe] *, .eta[data-ruhe] *::before, .eta[data-ruhe] *::after { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .eta *, .eta *::before, .eta *::after { animation: none !important; transition: none !important; } }
   @container (max-width: 480px) {
     .eta-zahl { font-size: 30px; }
     .eta-szene { padding: 14px; }
@@ -1010,6 +1066,9 @@ const STIL = `
     .eta-reihe > button, .eta-reihe > .eta-pfeil { order: 3; }
     .eta-reihe-text > span, .eta-reihe-text > .eta-balken { order: 4; flex: 0 0 calc(100% - 46px); margin-left: 46px; }
     .eta-reihe-text > b + span, .eta-reihe-text > b + .eta-balken { margin-top: -4px; }
+    .eta-gruppe[data-meldung]::after { outline-offset: 1px; }
+    .eta-reihe > .eta-zeit[data-aktion="lieferungen"] { order: 5; width: 28px; height: 28px; margin-left: auto; }
+    .eta-reihe:has(> [data-aktion="lieferungen"]) .eta-reihe-text > span { flex: 1 1 0; min-width: 0; align-self: center; }
   }
   @container (max-width: 340px) {
     .eta-kompakt .eta-buehne .eta-figur { width: calc(var(--b) * .86); --tankhoehe: 68px !important; }
@@ -1023,6 +1082,8 @@ const STIL = `
     .eta-reihe-wert { font-size: 15px; }
     .eta-reihe > .eta-zeit { width: 28px; height: 28px; }
     .eta-reihe-text > span, .eta-reihe-text > .eta-balken { flex-basis: calc(100% - 36px); margin-left: 36px; }
+    .eta-reihe > .eta-zeit[data-aktion="heizkurve"] { order: 5; margin-left: auto; }
+    .eta-reihe:has(> [data-aktion="heizkurve"]) .eta-reihe-text > span { flex: 1 1 calc(100% - 72px); min-width: 0; align-self: center; }
   }
   @container (max-width: 280px) {
     .eta-kompakt .eta-buehne { flex-wrap: wrap; }
@@ -1455,6 +1516,33 @@ function achsenschritt(hoechster) {
   return [1, 2, 2.5, 5, 10].map((n) => n * stufe).find((n) => hoechster / n <= 4);
 }
 
+/** Eine Säule mit runder Oberkante, die auf fuss steht - der Weg für ein path. */
+function saeule(x, breite, hoehe, fuss) {
+  const k = Math.min(3, hoehe, breite / 2), y = fuss - hoehe;
+  return `M${x} ${fuss}V${y + k}Q${x} ${y} ${x + k} ${y}H${x + breite - k}Q${x + breite} ${y} ${x + breite} ${y + k}V${fuss}Z`;
+}
+
+/**
+ * Macht die Felder eines Bildes wählbar: mit einem Tipp, mit der Maus und
+ * mit den Pfeiltasten. waehlen bekommt die Nummer des Feldes.
+ */
+function waehlbar(felder, waehlen) {
+  const nehmen = (i) => {
+    felder.forEach((f, n) => f.setAttribute("aria-pressed", String(n === i)));
+    waehlen(i);
+  };
+  felder.forEach((f, i) => {
+    f.addEventListener("click", () => nehmen(i));
+    f.addEventListener("focus", () => nehmen(i));
+    f.addEventListener("pointermove", (ereignis) => ereignis.pointerType === "mouse" && (ereignis.movementX || ereignis.movementY) && f.getAttribute("aria-pressed") !== "true" && nehmen(i));
+    f.addEventListener("keydown", (ereignis) => {
+      const ziel = { ArrowLeft: i - 1, ArrowRight: i + 1 }[ereignis.key];
+      if (felder[ziel]) felder[ziel].focus();
+    });
+  });
+  return nehmen;
+}
+
 /**
  * Die Heizsaison als Bild: je Monat von Juli bis Juni zwei Balken, grau
  * die Vorsaison, daneben in der Akzentfarbe diese. Im laufenden Monat ist
@@ -1482,9 +1570,7 @@ function saisonBild({ monate, vorsaison }, t, sprache) {
   for (let g = 0; g <= oben + schritt / 2; g += schritt) teile.push(`<line x1="${L}" y1="${FUSS - hoehe(g)}" x2="${B - R}" y2="${FUSS - hoehe(g)}" class="gitter"/><text x="${L - 5}" y="${FUSS - hoehe(g) + 3.5}" text-anchor="end">${zahl(g)}</text>`);
   const balken = (x, breite, kg, i, merkmal = "") => {
     const h = da(kg) ? hoehe(kg) : 0;
-    if (h <= 0) return "";
-    const k = Math.min(3, h, breite / 2), y = FUSS - h;
-    return `<path class="balken" ${merkmal} style="--i:${i}" d="M${x} ${FUSS}V${y + k}Q${x} ${y} ${x + k} ${y}H${x + breite - k}Q${x + breite} ${y} ${x + breite} ${y + k}V${FUSS}Z"/>`;
+    return h <= 0 ? "" : `<path class="balken" ${merkmal} style="--i:${i}" d="${saeule(x, breite, h, FUSS)}"/>`;
   };
   monate.forEach((m, i) => {
     const x = L + i * feld, mitte = x + feld / 2, breite = vergleich ? 9 : 15;
@@ -1513,6 +1599,56 @@ function saisonBild({ monate, vorsaison }, t, sprache) {
     monate.forEach((m, i) => da(m.temperatur) && teile.push(`<circle class="stelle" cx="${x(i)}" cy="${y(m.temperatur)}" r="3.4"/>`));
   }
   return `<svg class="eta-saisonbild" viewBox="0 0 ${B} ${H}" role="group" aria-label="${e(t.saison)}">${teile.join("")}</svg>`;
+}
+
+/**
+ * Die Pelletlieferungen als Bild, die älteste links: je Lieferung eine
+ * Säule für die Menge, darunter mit eigener Achse der Preis je Tonne als
+ * Linie. Die Preisachse beginnt nicht bei null, sonst sähe man die
+ * Unterschiede kaum. Fehlt bei einer Lieferung der Preis, ist die Linie
+ * dort unterbrochen; ohne jeden Preis entfällt dieser Teil. Unter den
+ * Säulen steht der Monat, darunter das Jahr - bei vielen Lieferungen nur
+ * das Jahr. Jede Lieferung lässt sich antippen, siehe _lieferungenFenster.
+ */
+function lieferungenBild(lieferungen, t, sprache) {
+  const B = 360, L = 38, R = 4, O = 20, HOCH = 112, FUSS = O + HOCH;
+  const feld = (B - L - R) / lieferungen.length;
+  const breite = Math.min(26, feld * 0.56);
+  const preise = lieferungen.map((l) => l.preis).filter(Boolean);
+  const monate = feld >= 26;
+  const PO = FUSS + (monate ? 56 : 44), PHOCH = 60;
+  const H = preise.length ? PO + PHOCH + 8 : FUSS + (monate ? 32 : 20);
+  const zahl = (n) => n.toLocaleString(sprache, { maximumFractionDigits: 1 });
+  const x = (i) => L + (i + 0.5) * feld;
+  const hoechste = Math.max(...lieferungen.map((l) => l.menge)), schritt = achsenschritt(hoechste);
+  const oben = Math.ceil(hoechste / schritt) * schritt;
+  const gitter = (y, wert) => `<line x1="${L}" y1="${y}" x2="${B - R}" y2="${y}" class="gitter"/><text x="${L - 5}" y="${y + 3.5}" text-anchor="end">${zahl(wert)}</text>`;
+  const teile = [`<text x="0" y="9">${e(t.lieferungen_menge)}</text>`];
+  for (let g = 0; g <= oben + schritt / 2; g += schritt) teile.push(gitter(FUSS - (g / oben) * HOCH, g));
+  let jahrBis = -Infinity;
+  lieferungen.forEach((l, i) => {
+    const tag = new Date(`${l.datum}T12:00:00`), jahr = String(tag.getFullYear());
+    const name = tag.toLocaleDateString(sprache, { day: "numeric", month: "long", year: "numeric" });
+    const neu = (i === 0 || !lieferungen[i - 1].datum.startsWith(jahr)) && x(i) - jahrBis >= 26;
+    if (neu) jahrBis = x(i);
+    const unter = (monate ? `<text x="${x(i)}" y="${FUSS + 14}" text-anchor="middle">${e(monatsname(tag.getMonth() + 1, sprache).slice(0, 3))}</text>` : "") + (neu ? `<text x="${x(i)}" y="${FUSS + (monate ? 27 : 14)}" text-anchor="middle">${jahr}</text>` : "");
+    teile.push(`<g class="monat" data-lieferung="${i}" tabindex="0" role="button" aria-pressed="false" aria-label="${e([name, `${Math.round(l.menge).toLocaleString(sprache)} kg`, l.preis ? `${zahl(l.preis)} €/t` : ""].filter(Boolean).join(", "))}"><rect class="band" x="${L + i * feld + 0.75}" y="${O - 4}" width="${feld - 1.5}" height="${H - O + 2}" rx="5"/><path class="balken" data-pellets style="--i:${i}" d="${saeule(x(i) - breite / 2, breite, (l.menge / oben) * HOCH, FUSS)}"/>${unter}</g>`);
+  });
+  if (preise.length) {
+    const tief = Math.min(...preise), hoch = Math.max(...preise), rand = Math.max(8, (hoch - tief) * 0.15);
+    const grenzen = (stufe) => [Math.max(0, Math.floor((tief - rand) / stufe) * stufe), Math.ceil((hoch + rand) / stufe) * stufe];
+    const stufe = [5, 10, 20, 25, 50, 100, 200, 250, 500].find((n) => (grenzen(n)[1] - grenzen(n)[0]) / n <= 3) || 1000;
+    const [unten, ende] = grenzen(stufe);
+    const y = (preis) => PO + (1 - (preis - unten) / (ende - unten)) * PHOCH;
+    teile.push(`<text x="0" y="${PO - 10}">${e(t.lieferungen_preis)}</text>`);
+    for (let g = unten; g <= ende + stufe / 2; g += stufe) teile.push(gitter(y(g), g));
+    let weg = "";
+    lieferungen.forEach((l, i) => {
+      if (l.preis) weg += `${lieferungen[i - 1]?.preis ? "L" : "M"}${x(i).toFixed(1)} ${y(l.preis).toFixed(1)}`;
+    });
+    teile.push(`<path class="linie" data-preis d="${weg}"/>`, ...lieferungen.map((l, i) => (l.preis ? `<circle class="stelle" data-preis cx="${x(i)}" cy="${y(l.preis)}" r="4"/>` : "")));
+  }
+  return `<svg class="eta-saisonbild" viewBox="0 0 ${B} ${H}" role="group" aria-label="${e(t.lieferungen)}">${teile.join("")}</svg>`;
 }
 
 function farbe(grad) {
@@ -1771,6 +1907,9 @@ function anlageLesen(hass, struktur, t, fussboden) {
      * spült gerade, dann läuft in der Zeichnung Wasser. heizt: Er ist
      * in Betrieb. stoerung: Störung oder volle Kondensatwanne. Alles
      * andere - Bereit, Aus, Spülpause, Verriegelt - ist Ruhe.
+     *
+     * ascheVoll: der Tag, an dem die Aschebox nach der Verbrauchsprognose
+     * voll ist. Ist das Leeren schon fällig, sagt das die Warnung.
      */
     kessel() {
       const tauscher = wert("brennwert_zustand"), wort = tauscher?.roh || "";
@@ -1781,6 +1920,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const sperre = stand("kessel_sperre"), gesperrt = sperre?.state === "on";
       const plan = wert("aschebox_plan");
       const asche = wert("aschebox_verbrauch"), schwelle = wert("aschebox_schwelle");
+      const ascheFaellig = stand("aschebox_faellig")?.state === "on";
+      const voll = stand("aschebox_voll_am"), vollTag = /^\d{4}-\d\d-\d\d$/.test(voll?.state || "") ? new Date(`${voll.state}T12:00:00`) : null;
       return {
         zustand,
         bild,
@@ -1797,7 +1938,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
         leeren: struktur.entitaeten.aschebox_leeren_um || null,
         abbrechen: struktur.entitaeten.aschebox_plan_abbrechen || null,
         plan: plan && PLAN_LAEUFT.includes(plan.roh) ? plan : null,
-        ascheFaellig: stand("aschebox_faellig")?.state === "on",
+        ascheFaellig,
+        ascheVoll: vollTag && !ascheFaellig ? { id: voll.entity_id, text: vollTag.toLocaleDateString(hass.locale?.language || "de", { day: "numeric", month: "long", ...(vollTag - Date.now() > 300 * 864e5 ? { year: "numeric" } : {}) }) } : null,
       };
     },
     puffer(teil) {
@@ -1864,6 +2006,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
     lager() {
       const vorrat = wert("lager_vorrat"), maximum = wert("lager_maximum"), warnung = wert("lager_warngrenze");
       const fuellstand = wert("lager_fuellstand"), zustand = wert("lager_zustand");
+      const eingetragen = stand("pellet_preis")?.attributes?.lieferungen;
       const anteil = fuellstand && fuellstand.n !== null ? fuellstand.n / 100 : vorrat && maximum && vorrat.n !== null && maximum.n ? vorrat.n / maximum.n : null;
       return {
         vorrat,
@@ -1880,6 +2023,11 @@ function anlageLesen(hass, struktur, t, fussboden) {
         stellen: wert("lager_maximum_stellen"),
         vorratStellen: wert("lager_vorrat_stellen"),
         preis: wert("pellet_preis"),
+        lieferungen: (Array.isArray(eingetragen) ? eingetragen : [])
+          .filter((l) => /^\d{4}-\d\d-\d\d$/.test(l?.datum || "") && Number(l.menge) > 0)
+          .map((l) => ({ datum: l.datum, menge: Number(l.menge), preis: Number(l.preis) > 0 ? Number(l.preis) : null }))
+          .reverse()
+          .sort((a, b) => a.datum.localeCompare(b.datum)),
       };
     },
     /**
@@ -2008,8 +2156,14 @@ function anlageLesen(hass, struktur, t, fussboden) {
     },
   };
 
-  const teile = struktur.teile.filter((teil) => lesen[teil.art]).map((teil) => ({ ...teil, name: teilName(teil, struktur.teile, t), ...lesen[teil.art](teil) }));
   const stoerung = stand("stoerung");
+  const meldungen = (Array.isArray(stoerung?.attributes?.fehler) ? stoerung.attributes.fehler : []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" }));
+  const gleich = (name) => String(name || "").trim().toLowerCase();
+  const meldungenVon = (teil) => {
+    const bloecke = (teil.bloecke || [teil.block]).map(gleich).filter(Boolean);
+    return stoerung?.state === "on" ? meldungen.filter((m) => bloecke.includes(gleich(m.block))) : [];
+  };
+  const teile = struktur.teile.filter((teil) => lesen[teil.art]).map((teil) => ({ ...teil, name: teilName(teil, struktur.teile, t), meldungen: meldungenVon(teil), ...lesen[teil.art](teil) }));
   const animationen = stand("animationen");
   const verbindung = stand("verbindung");
   return {
@@ -2017,7 +2171,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
     schreiben: struktur.schreiben,
     aussen: wert("aussentemperatur"),
     stoerung: stoerung?.state === "on",
-    meldungen: (Array.isArray(stoerung?.attributes?.fehler) ? stoerung.attributes.fehler : []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" })),
+    meldungen,
     fehler: struktur.entitaeten.aktive_fehler || struktur.entitaeten.stoerung || null,
     ruhe: animationen?.state === "off",
     getrennt: verbindung?.state === "off" ? { id: verbindung.entity_id, seit: verbindung.last_changed } : null,
@@ -2128,6 +2282,7 @@ class EtaUebersichtKarte extends HTMLElement {
     this._hass = hass;
     this.toggleAttribute("dunkel", Boolean(hass?.themes?.darkMode));
     if (this._zeitKarte) this._zeitKarte.hass = hass;
+    this._anhoeren();
     this._fragen();
     this._zeichnen();
   }
@@ -2147,11 +2302,30 @@ class EtaUebersichtKarte extends HTMLElement {
   connectedCallback() {
     this._beobachter.observe(this._wurzel);
     window.addEventListener(EIGENE_GEAENDERT, this._neuFragen);
+    this._anhoeren();
+  }
+
+  /**
+   * Bittet die Integration um Bescheid, sobald sich ihre Einrichtung
+   * ändert, etwa nach dem Speichern unter Konfigurieren - die Karte fragt
+   * dann gleich neu, siehe uebersicht._ws_aenderungen. Nach einer
+   * unterbrochenen Verbindung meldet Home Assistant die Karte von selbst
+   * wieder an. Kennt die laufende Integration den Befehl nicht, bleibt es
+   * bei der Nachfrage alle paar Minuten, siehe _fragen.
+   */
+  _anhoeren() {
+    const verbindung = this._hass?.connection;
+    if (this._abmelden || !this.isConnected || !verbindung?.subscribeMessage) return;
+    const anmeldung = verbindung.subscribeMessage(() => this._neuFragen({}), { type: "eta_heating_ws/aenderungen" });
+    this._abmelden = () => anmeldung.then((beenden) => beenden()).catch(() => {});
+    anmeldung.catch(() => {});
   }
 
   /** Ein Raum Soll, das noch auf seine Pause wartet, geht vorher noch an die Anlage. */
   disconnectedCallback() {
     window.removeEventListener(EIGENE_GEAENDERT, this._neuFragen);
+    this._abmelden?.();
+    this._abmelden = null;
     this._beobachter.disconnect();
     this._zeitenSchliessen();
     Object.keys(this._sollTakt).forEach((ziel) => this._sollSenden(ziel));
@@ -2402,7 +2576,7 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<button type="button" class="eta-rund eta-zeit" data-aktion="eigene-werte" title="${e(name)}" aria-label="${e(name)}">${ICON.zahnrad}</button>`;
   }
 
-  /** Die Knöpfe am Namen eines Teils: am Kessel die Heizsaison, am Heizkreis die Kurve, die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
+  /** Die Knöpfe am Namen eines Teils: am Kessel die Heizsaison, am Heizkreis die Kurve, die Uhr für seine Zeiten, am Pelletlager Lieferungen, Plus und Stift. */
   _knoepfe(teil) {
     if (this._nurAnsehen || this._getrennt) return "";
     return this._saisonKnopf(teil) + this._kurvenKnopf(teil) + this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
@@ -2480,25 +2654,73 @@ class EtaUebersichtKarte extends HTMLElement {
       ${da(daten.vergleich) ? wertzeile(t.saison_bereinigt, vorzeichen(daten.vergleich, 1), t.saison_bereinigt_neben) : ""}
       ${!daten.vorsaison_vollstaendig && daten.daten_ab ? `<p class="eta-hinweis">${e(t.saison_ab.replace("{datum}", datum(daten.daten_ab, { year: "numeric" })))}</p>` : ""}
       <details class="eta-saison-tabelle"><summary>${e(t.saison_tabelle)}</summary><table><thead><tr><th scope="col">${e(t.saison_monat)}</th>${spalten.map((name) => `<th scope="col">${e(name)}</th>`).join("")}</tr></thead><tbody>${monate.map((m) => `<tr><th scope="row">${e(monatsname(m.monat, sprache))}</th>${zelle(m.verbrauch)}${vergleich ? zelle(m.vorjahr) : ""}</tr>`).join("")}</tbody></table></details>`;
-    const felder = [...inhalt.querySelectorAll("[data-monat]")];
     const tafel = inhalt.querySelector(".eta-saison-monat");
-    const waehlen = (i) => {
+    const waehlen = waehlbar([...inhalt.querySelectorAll("[data-monat]")], (i) => {
       const m = monate[i], laufend = "vorjahr_bis_heute" in m;
-      felder.forEach((f, n) => f.setAttribute("aria-pressed", String(n === i)));
       const anders = m.vorjahr_unvollstaendig ? null : prozent(m.verbrauch, laufend ? m.vorjahr_bis_heute : m.vorjahr);
       const zeile = (name, jetzt, wert, temperatur, neben = "") => `<dt><i ${jetzt ? "data-jetzt" : ""}></i>${e(name)}</dt><dd>${e([menge(wert), da(temperatur) ? grad(temperatur) : ""].filter(Boolean).join(" · "))}${neben ? `<br><span class="eta-neben">${e(neben)}</span>` : ""}</dd>`;
       tafel.innerHTML = `<header><b>${e(monatsname(m.monat, sprache))}${laufend ? ` ${e(t.saison_bis_heute)}` : ""}</b>${anders === null ? "" : `<span>${e(vorzeichen(anders))}</span>`}</header><dl>${zeile(daten.saison, true, m.verbrauch, m.temperatur)}${vergleich ? laufend && da(m.vorjahr_bis_heute) && !m.vorjahr_unvollstaendig ? zeile(daten.vorsaison, false, m.vorjahr_bis_heute, m.temperatur_vorjahr_bis_heute, `${t.saison_ganzer_monat} ${menge(m.vorjahr)}`) : zeile(daten.vorsaison, false, m.vorjahr, m.temperatur_vorjahr, m.vorjahr_unvollstaendig ? t.saison_unvollstaendig : "") : ""}</dl>`;
-    };
-    felder.forEach((f, i) => {
-      f.addEventListener("click", () => waehlen(i));
-      f.addEventListener("focus", () => waehlen(i));
-      f.addEventListener("pointermove", (ereignis) => ereignis.pointerType === "mouse" && (ereignis.movementX || ereignis.movementY) && f.getAttribute("aria-pressed") !== "true" && waehlen(i));
-      f.addEventListener("keydown", (ereignis) => {
-        const ziel = { ArrowLeft: i - 1, ArrowRight: i + 1 }[ereignis.key];
-        if (felder[ziel]) felder[ziel].focus();
-      });
     });
     waehlen(Math.max(0, monate.findIndex((m) => "vorjahr_bis_heute" in m)));
+  }
+
+  /**
+   * Das Fenster "Pelletlieferungen": oben der Durchschnittspreis, nach
+   * Menge gewichtet, und ob die letzte Lieferung günstiger oder teurer
+   * war als die davor. Darunter das Bild, siehe lieferungenBild - ab zwei
+   * Lieferungen. Ein Tipp auf eine Lieferung nennt ihre Zahlen, am Anfang
+   * ist die letzte gewählt. Alles stammt aus den eingetragenen
+   * Lieferungen. Kosten insgesamt stehen nur da, wenn jede einen Preis
+   * hat - sonst wären sie zu niedrig.
+   */
+  _lieferungenFenster() {
+    if (this._fensterOffen || !this._struktur || !this._hass) return;
+    const anlage = anlageLesen(this._hass, this._struktur, this._t, []);
+    const lieferungen = anlage.teile.find((teil) => teil.art === "lager")?.lieferungen || [];
+    if (!lieferungen.length) return;
+    const t = this._t, sprache = this._sprache || "de";
+    const kg = (n) => `${Math.round(n).toLocaleString(sprache)} kg`;
+    const euro = (n) => n.toLocaleString(sprache, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    const jeTonne = (n) => `${n.toLocaleString(sprache, { maximumFractionDigits: 2 })} €/t`;
+    const tag = (l, art = { day: "numeric", month: "long", year: "numeric" }) => new Date(`${l.datum}T12:00:00`).toLocaleDateString(sprache, art);
+    const kosten = (l) => (l.menge * l.preis) / 1000;
+    const mitPreis = lieferungen.filter((l) => l.preis);
+    const summe = (liste, wert) => liste.reduce((n, l) => n + wert(l), 0);
+    const menge = summe(lieferungen, (l) => l.menge);
+    const zurVorherigen = (l) => {
+      const vorige = mitPreis[mitPreis.indexOf(l) - 1];
+      return l.preis && vorige ? Math.round((l.preis / vorige.preis - 1) * 100) || 0 : null;
+    };
+    const letzte = lieferungen[lieferungen.length - 1], anders = zurVorherigen(letzte);
+    const satz = anders === null ? "" : (anders === 0 ? t.lieferungen_gleich : anders < 0 ? t.lieferungen_guenstiger : t.lieferungen_teurer).replace("{prozent}", Math.abs(anders).toLocaleString(sprache));
+    const seit = t.lieferungen_gesamt.replace("{datum}", tag(lieferungen[0], { month: "long", year: "numeric" }));
+    const gesamt = [kg(menge), mitPreis.length === lieferungen.length ? euro(summe(lieferungen, kosten)) : ""].filter(Boolean).join(" · ");
+    const tiefste = mitPreis.reduce((a, b) => (a && a.preis <= b.preis ? a : b), null);
+    const wertzeile = (titel, wert, neben = "") => `<div class="eta-wertzeile"><span>${e(titel)}${neben ? `<br><small class="eta-neben">${e(neben)}</small>` : ""}</span><b>${e(wert)}</b></div>`;
+    const kopf = mitPreis.length
+      ? `<span class="eta-label">${e(t.lieferungen_mittel)}</span><span class="eta-zahl">${e(Math.round(summe(mitPreis, kosten) / summe(mitPreis, (l) => l.menge / 1000)).toLocaleString(sprache))}<small>€/t</small></span>${satz ? `<span class="eta-neben">${e(satz)}</span>` : ""}`
+      : `<span class="eta-label">${e(seit)}</span><span class="eta-zahl">${e(Math.round(menge).toLocaleString(sprache))}<small>kg</small></span>`;
+    const mehrere = lieferungen.length > 1;
+    const inhalt = document.createElement("div");
+    inhalt.className = "eta-formular eta-saison";
+    inhalt.toggleAttribute("data-ruhe", anlage.ruhe);
+    inhalt.innerHTML = `
+      <div class="eta-saison-kopf">${kopf}</div>
+      ${mehrere ? lieferungenBild(lieferungen, t, sprache) : ""}
+      <div class="eta-saison-monat" aria-live="polite"></div>
+      ${mehrere && mitPreis.length ? wertzeile(seit, gesamt) : ""}
+      ${mitPreis.length > 2 ? wertzeile(t.lieferungen_tiefster, jeTonne(tiefste.preis), tag(tiefste)) : ""}
+      ${mehrere && mitPreis.length ? "" : `<p class="eta-hinweis">${e(mehrere ? t.lieferungen_ohne_preis : t.lieferungen_erste)}</p>`}
+      ${mehrere ? `<details class="eta-saison-tabelle"><summary>${e(t.saison_tabelle)}</summary><table><thead><tr>${[t.datum, t.menge, "€/t", t.lieferungen_kosten].map((name) => `<th scope="col">${e(name)}</th>`).join("")}</tr></thead><tbody>${[...lieferungen].reverse().map((l) => `<tr><th scope="row">${e(tag(l, { day: "2-digit", month: "2-digit", year: "numeric" }))}</th><td>${e(kg(l.menge))}</td><td>${l.preis ? e(l.preis.toLocaleString(sprache, { maximumFractionDigits: 2 })) : "–"}</td><td>${l.preis ? e(euro(kosten(l))) : "–"}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
+    const tafel = inhalt.querySelector(".eta-saison-monat");
+    const zeile = (name, wert, neben = "") => `<dt>${e(name)}</dt><dd>${e(wert)}${neben ? `<br><span class="eta-neben">${e(neben)}</span>` : ""}</dd>`;
+    const waehlen = waehlbar([...inhalt.querySelectorAll("[data-lieferung]")], (i) => {
+      const l = lieferungen[i], prozent = zurVorherigen(l);
+      const vergleich = prozent === null ? "" : t.lieferungen_zur_vorherigen.replace("{prozent}", `${prozent > 0 ? "+" : ""}${prozent.toLocaleString(sprache).replace("-", "−")}\u00a0%`);
+      tafel.innerHTML = `<header><b>${e(tag(l))}</b></header><dl>${zeile(t.menge, kg(l.menge))}${l.preis ? zeile(t.preis_je_tonne, jeTonne(l.preis), vergleich) + zeile(t.lieferungen_kosten, euro(kosten(l))) : ""}</dl>`;
+    });
+    waehlen(lieferungen.length - 1);
+    this._fensterOeffnen(t.lieferungen, inhalt);
   }
 
   /**
@@ -2595,15 +2817,16 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
-   * Am Pelletlager: Plus trägt eine Lieferung ein, der Stift stellt
-   * Vorrat und Fassungsvermögen. Beides nur, wo es die Zahlenfelder
-   * dafür gibt. Den Pelletpreis gibt es nur bei der Lieferung - eine
+   * Am Pelletlager: Die Balken öffnen die eingetragenen Lieferungen,
+   * siehe _lieferungenFenster - nur, wenn es welche gibt. Plus trägt eine
+   * Lieferung ein, der Stift stellt Vorrat und Fassungsvermögen. Beides
+   * nur, wo es die Zahlenfelder dafür gibt. Den Pelletpreis gibt es nur bei der Lieferung - eine
    * Stelle, nicht zwei.
    */
   _lagerKnoepfe(teil) {
     if (teil.art !== "lager") return "";
     const knopf = (aktion, symbol, name) => `<button type="button" class="eta-rund eta-zeit" data-aktion="${aktion}" title="${e(name)}" aria-label="${e(name)}">${symbol}</button>`;
-    return (teil.preis ? knopf("lieferung", ICON.plus, this._t.lieferung) : "") + (teil.stellen || teil.vorratStellen ? knopf("lager-einstellen", ICON.stift, this._t.lager_einstellen) : "");
+    return (teil.lieferungen.length ? knopf("lieferungen", ICON.saison, this._t.lieferungen) : "") + (teil.preis ? knopf("lieferung", ICON.plus, this._t.lieferung) : "") + (teil.stellen || teil.vorratStellen ? knopf("lager-einstellen", ICON.stift, this._t.lager_einstellen) : "");
   }
 
   _info(w) {
@@ -2670,6 +2893,26 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeilen = anlage.meldungen.slice(0, 3).map((m) => `<li><b>${e(m.block)}</b>${m.block && m.text ? ": " : ""}${e(m.text)}</li>`);
     if (anlage.meldungen.length > 3) zeilen.push(`<li>+${anlage.meldungen.length - 3} ${e(this._t.weitere)}</li>`);
     return `${getrennt}<button type="button" class="eta-banner" ${anlage.fehler ? `data-info="${e(anlage.fehler)}"` : ""}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>`;
+  }
+
+  /**
+   * Das Warnzeichen am Namen eines Teils, dessen Funktionsblock gerade
+   * eine Störung meldet - dazu der rote Rand über data-meldung. Was
+   * genau gemeldet ist, steht oben, siehe _banner, und bei den Kacheln
+   * noch einmal am Teil, siehe _teilmeldung. In den Zeilen der kompakten
+   * Ansicht steht das Zeichen an der Stelle des Symbols. Meldungen, die zu keinem
+   * Teil gehören, etwa vom Block "Sys", stehen nur oben.
+   */
+  _meldezeichen(teil) {
+    if (!teil?.meldungen?.length) return "";
+    return `<span class="eta-meldezeichen" role="img" aria-label="${e(this._t.stoerung)}" title="${e(teil.meldungen.map((m) => m.text).join(", ") || this._t.stoerung)}">${ICON.warn}</span>`;
+  }
+
+  _teilmeldung(teil, anlage) {
+    const texte = [...new Set(teil.meldungen.map((m) => m.text).filter(Boolean))];
+    if (!texte.length) return "";
+    const mehr = texte.length > 2 ? ` · +${texte.length - 2} ${this._t.weitere}` : "";
+    return `<p class="eta-teilmeldung" ${this._info({ id: anlage.fehler })}>${ICON.warn}<span>${e(texte.slice(0, 2).join(" · ") + mehr)}</span></p>`;
   }
 
   /**
@@ -2813,13 +3056,13 @@ class EtaUebersichtKarte extends HTMLElement {
     const t = this._t;
     const kachel = (teil, merkmale, kopf, inhalt) => {
       const klappt = haeltZurueck(teil);
-      return `<article class="eta-kachel" data-art="${teil.art}" ${merkmale}><header class="eta-kachelkopf" ${klappt ? this._aufklappen(teil) : ""}><h3>${e(teil.name)}</h3><span class="eta-kopf-rechts">${kopf}${this._knoepfe(teil)}${klappt ? ICON.pfeil : ""}</span></header>${inhalt}</article>`;
+      return `<article class="eta-kachel" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale}><header class="eta-kachelkopf" ${klappt ? this._aufklappen(teil) : ""}><h3>${this._meldezeichen(teil)}${e(teil.name)}</h3><span class="eta-kopf-rechts">${kopf}${this._knoepfe(teil)}${klappt ? ICON.pfeil : ""}</span></header>${this._teilmeldung(teil, anlage)}${inhalt}</article>`;
     };
     const zeichnen = {
       kessel: (k) => kachel(k, `data-zustand="${k.bild}"`, k.zustand ? this._chip(k.zustand.text, k.bild !== "aus" && k.bild !== "stoerung", k.bild === "stoerung" ? "stoer" : "") : "", `
         <div class="eta-buehne" ${this._info(k.temperatur)}>${this._kesselFigur(k, 90)}${this._haupt(t.kesseltemperatur, k.temperatur, k.soll ? `${t.soll} ${k.soll.text}` : "")}</div>
         ${this._zeilen(k.zeilen, k)}
-        ${k.asche ? `<div class="eta-messung" ${this._info(k.ascheStatus || k.asche)}><div class="eta-messung-kopf"><span>${e(t.aschebox)}</span><b>${k.ascheFaellig ? `<span class="eta-warnzeichen">${ICON.warn}</span>` : ""}${e((k.ascheStatus || k.asche).text)}</b></div>${k.ascheAnteil === null ? "" : `<div class="eta-balken" ${k.ascheFaellig ? 'data-art="warn"' : ""}><i style="width:${(k.ascheAnteil * 100).toFixed(1)}%"></i></div>`}</div>` : ""}
+        ${k.asche ? `<div class="eta-messung" ${this._info(k.ascheStatus || k.asche)}><div class="eta-messung-kopf"><span>${e(t.aschebox)}</span><b>${k.ascheFaellig ? `<span class="eta-warnzeichen">${ICON.warn}</span>` : ""}${e((k.ascheStatus || k.asche).text)}</b></div>${k.ascheAnteil === null ? "" : `<div class="eta-balken" ${k.ascheFaellig ? 'data-art="warn"' : ""}><i style="width:${(k.ascheAnteil * 100).toFixed(1)}%"></i></div>`}${k.ascheVoll ? `<span class="eta-neben">${e(t.aschebox_voll.replace("{datum}", k.ascheVoll.text))}</span>` : ""}</div>` : ""}
         ${this._bedienung(k, anlage)}`),
       puffer: (p) => kachel(p, "", p.zustand ? this._chip(p.zustand.text, p.laedt) : "", `
         <div class="eta-buehne" ${this._info(p.ladung || p.fuehler[0])}>${this._pufferBild(p, 112, 208)}${p.ladung ? this._haupt(t.ladezustand, p.ladung) : p.fuehler.length ? this._haupt(t.oben, p.fuehler[0]) : ""}</div>
@@ -2916,12 +3159,15 @@ class EtaUebersichtKarte extends HTMLElement {
     const eigenZeilen = (teil) => fest(teil).map(([name, w]) => `<span class="eta-neben eta-eigen" ${this._info(w)}>${e(name)} <b>${e(w.text)}</b></span>`).join("");
     const eigenListe = (teil) => (beimTipp(teil).length ? `<dl class="eta-kennzahlen eta-eigen">${beimTipp(teil).map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${e(w.text)}</dd></div>`).join("")}</dl>` : "");
     const klappe = (teil) => `${teil.art === "heizkreis" || teil.art === "fremderzeuger" ? this._stellen(teil, anlage) : ""}${eigenListe(teil)}`;
-    const schild = (teil, w, neben, text = null, wort = false) => `<div class="eta-schild"><span class="eta-name">${e(teil.name)}${this._knoepfe(teil)}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${eigenZeilen(teil)}</div>`;
+    const schild = (teil, w, neben, text = null, wort = false) => {
+      const knoepfe = this._knoepfe(teil);
+      return `<div class="eta-schild">${this._meldezeichen(teil)}<span class="eta-name">${e(teil.name)}${knoepfe ? `<span class="eta-knopfreihe">${knoepfe}</span>` : ""}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${eigenZeilen(teil)}</div>`;
+    };
     const station = (teil, klasse, merkmale, info, bild, text) => {
       const inhalt = info.includes('data-aktion="aufklappen"') ? "" : klappe(teil);
       const offen = this._offen === teil.id;
       const tipp = inhalt ? `data-aktion="aufklappen" data-teil="${teil.id}" tabindex="0" role="button" aria-expanded="${offen}"` : info;
-      return `<div class="eta-station ${klasse}" data-id="${teil.id}" data-art="${teil.art}" ${merkmale} ${tipp}>${bild}${text}</div>${inhalt && offen ? `<div class="eta-klappe eta-inline">${inhalt}</div>` : ""}`;
+      return `<div class="eta-station ${klasse}" data-id="${teil.id}" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale} ${tipp}>${bild}${text}</div>${inhalt && offen ? `<div class="eta-klappe eta-inline">${inhalt}</div>` : ""}`;
     };
     const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, warmwasser: 3 };
 
@@ -2997,7 +3243,7 @@ class EtaUebersichtKarte extends HTMLElement {
       return `<div class="eta-spalte ${quer ? "eta-verbraucher" : ""}">${drin.map((x) => zeichnen[x.teil.art](x.teil, frei)).join("")}</div>`;
     });
     const kessel = nachId.kessel;
-    const kennzahlen = kessel ? [...kessel.zeilen.filter(([name]) => name !== t.kessel_sperre), [t.aschebox, kessel.ascheStatus || kessel.asche]].filter(([, w]) => w) : [];
+    const kennzahlen = kessel ? [...kessel.zeilen.filter(([name]) => name !== t.kessel_sperre), [t.aschebox, kessel.ascheStatus || kessel.asche], [t.aschebox_voll_am, kessel.ascheVoll]].filter(([, w]) => w) : [];
     const fuss = this._bedienung(kessel, anlage);
     const offener = anlage.teile.find((teil) => teil.id === this._offen);
     const stellen = offener ? klappe(offener) : "";
@@ -3111,9 +3357,10 @@ class EtaUebersichtKarte extends HTMLElement {
     const kessel = anlage.teile.find((teil) => teil.art === "kessel");
     const erster = anlage.teile.find((teil) => teil.art === "puffer");
     const mehrere = anlage.teile.filter((teil) => teil.art === "puffer").length > 1;
+    const meldet = (teil) => (teil?.meldungen.length ? "data-meldung" : "");
     const zeile = (symbol, an, name, neben, w, extra = "", knopf = "", teil = null) => {
       const klappt = teil && haeltZurueck(teil);
-      return `<div class="eta-reihe" ${klappt ? this._aufklappen(teil) : this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
+      return `<div class="eta-reihe" ${meldet(teil)} ${klappt ? this._aufklappen(teil) : this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${this._meldezeichen(teil) || ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
     };
     const balken = (anteil, art = "") => (anteil === null ? "" : `<div class="eta-balken" ${art ? `data-art="${art}"` : ""}><i style="width:${(anteil * 100).toFixed(1)}%"></i></div>`);
     const reihen = {
@@ -3127,7 +3374,7 @@ class EtaUebersichtKarte extends HTMLElement {
         const stellen = this._stellen(h, anlage);
         if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h), h);
         const offen = this._offen === h.id;
-        return `<div class="eta-reihe" data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+        return `<div class="eta-reihe" ${meldet(h)} data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${this._meldezeichen(h) || ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
       solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
@@ -3140,22 +3387,22 @@ class EtaUebersichtKarte extends HTMLElement {
         const stellen = this._stellen(w, anlage);
         if (!stellen) return zeile("flamme", w.brennt, w.name, neben, w.temperatur || w.zustand, "", this._knoepfe(w), w);
         const offen = this._offen === w.id;
-        return `<div class="eta-reihe" data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${w.brennt ? "data-an" : ""}>${ICON.flamme}</span><div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+        return `<div class="eta-reihe" ${meldet(w)} data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${w.brennt ? "data-an" : ""}>${this._meldezeichen(w) || ICON.flamme}</span><div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpt ? t.in_betrieb : t.ruht, f.pumpe, "", "", f),
     };
     const ohneReihe = (teil) => teil.art === "kessel" || teil === erster;
     const mehr = (teil) => (ohneReihe(teil) && haeltZurueck(teil) ? `<div class="eta-unter" ${this._aufklappen(teil)}><span>${e(`${teil.name} · ${t.eigene_mehr_zeigen}`)}</span>${ICON.pfeil}</div>` : "");
     const unter = (teil) => mehr(teil) + teil.eigene.filter(([, , spaeter]) => !spaeter || this._offen === teil.id).map(([name, w, , kurve]) => `<div class="eta-unter" ${this._info(w)} ${kurve ? "data-kurve" : ""}><span>${e(ohneReihe(teil) ? `${teil.name} · ${name}` : name)}</span><span>${e(w.text)}</span>${kurve ? `<span class="eta-kurve">${this._verlauf(w.id)}</span>` : ""}</div>`).join("");
-    const liste = (!kessel && anlage.aussen ? zeile("thermo", false, t.aussentemperatur, "", anlage.aussen) : "") + anlage.teile.map((teil) => reihen[teil.art](teil) + unter(teil)).join("") + (kessel?.asche ? zeile("box", false, t.aschebox, "", kessel.ascheStatus || kessel.asche, balken(kessel.ascheAnteil, kessel.ascheFaellig ? "warn" : "")) : "");
+    const liste = (!kessel && anlage.aussen ? zeile("thermo", false, t.aussentemperatur, "", anlage.aussen) : "") + anlage.teile.map((teil) => reihen[teil.art](teil) + unter(teil)).join("") + (kessel?.asche ? zeile("box", false, t.aschebox, kessel.ascheVoll ? t.aschebox_voll.replace("{datum}", kessel.ascheVoll.text) : "", kessel.ascheStatus || kessel.asche, balken(kessel.ascheAnteil, kessel.ascheFaellig ? "warn" : "")) : "");
     const titel = this._konfig.titel ?? t.titel;
     const pufferTeil = erster
-      ? `<div class="eta-gruppe" ${this._info(erster.ladung || erster.fuehler[0])}>${this._figur(tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
+      ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
       : "";
     return `<section class="eta-kachel eta-kompakt" data-zustand="${kessel ? kessel.bild : "aus"}">
       ${this._banner(anlage)}
       <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}${this._einstellKnopf()}</header>
-      ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${this._info(kessel.temperatur)}>${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}
+      ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${meldet(kessel)} ${this._info(kessel.temperatur)}>${this._meldezeichen(kessel)}${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}
       <div class="eta-liste">${liste}</div>
       ${this._bedienung(kessel, anlage)}
     </section>`;
@@ -3617,6 +3864,10 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "saison") {
       this._saisonFenster();
+      return;
+    }
+    if (aktion === "lieferungen") {
+      this._lieferungenFenster();
       return;
     }
     const entitaeten = this._struktur?.entitaeten || {};

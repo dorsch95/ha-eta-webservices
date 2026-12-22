@@ -74,6 +74,7 @@
     "aschebox_schwelle": "sensor.eta_heizung_aschebox_leeren_nach",
     "aschebox_status": "sensor.eta_heizung_aschebox_status",
     "aschebox_verbrauch": "sensor.eta_heizung_aschebox_verbrauch_seit_leerung",
+    "aschebox_voll_am": "sensor.eta_heizung_aschebox_voll_am",
     "aussentemperatur": "sensor.eta_heizung_aussentemperatur",
     "brenner_anforderung": "sensor.eta_heizung_brenner_anforderung",
     "brenner_leistung_soll": "sensor.eta_heizung_brenner_leistung_soll",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
@@ -1094,6 +1095,12 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def zeitprogramme_geprueft(self) -> bool:
         """Ist die erste Prüfung der Zeitprogramme durch? Vorher fehlen sie noch."""
         return self._erstpruefung is None or self._erstpruefung.done()
+
+    @callback
+    def nach_erstpruefung(self, melden: Callable[[], None]) -> None:
+        """Ruft melden auf, sobald die erste Prüfung der Zeitprogramme durch ist."""
+        if self._erstpruefung is not None:
+            self._erstpruefung.add_done_callback(lambda _: melden())
 
     def zeitprogramme_von(self, komponente: str) -> list[str]:
         """Die beschreibbaren Zeitprogramme eines Teils: Heizzeiten, Ladezeiten, Zirkulation.

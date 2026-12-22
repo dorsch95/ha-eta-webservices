@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 from datetime import date, timedelta
 from statistics import median
@@ -371,6 +372,22 @@ def test_nur_eine_wetter_entitaet_wird_von_selbst_genommen(hass):
     assert einzige_wetter_entitaet(_mit_wetter(hass, ())) is None
 
 
+def test_aschebox_voll_rechnet_wie_ein_vorrat():
+    tage = tage_aus_formel(4.0, 1.2, 15.0, herbst_und_winter())
+    ergebnis = p.berechnen(tage, HEUTE, {}, None, None, 0.0, asche_rest=500)
+    assert HEUTE < ergebnis.aschebox_voll_am < HEUTE + timedelta(days=60)
+    assert ergebnis.aschebox_fruehestens <= ergebnis.aschebox_voll_am <= ergebnis.aschebox_spaetestens
+    assert ergebnis.reicht_bis is None, "ohne Lager weiter keine Reichweite"
+    vorrat = p.berechnen(tage, HEUTE, {}, 500, None, 0.0)
+    assert ergebnis.aschebox_voll_am == vorrat.reicht_bis
+    assert vorrat.aschebox_voll_am is None
+
+
+def test_volle_aschebox_heisst_heute():
+    tage = tage_aus_formel(4.0, 1.2, 15.0, herbst_und_winter())
+    assert p.berechnen(tage, HEUTE, {}, 3000, 500, 0.0, asche_rest=0.0).aschebox_voll_am == HEUTE
+
+
 def _stundenwerte(tage, zeitzone):
     """Stundenwerte, wie sie die Langzeitstatistik liefert."""
     from datetime import datetime
@@ -451,6 +468,57 @@ async def test_koordinator_rechnet_die_gegenprobe_nur_einmal_am_tag(
     zweites = await prognose_koordinator._async_update_data()
     assert len(zaehler) == 1
     assert erstes.treffsicherheit == zweites.treffsicherheit
+
+
+@pytest.mark.parametrize(
+    ("verbrauch", "schwelle", "rest"),
+    [(459, 1000, 541.0), (1200, 1000, 0.0), (459, 0, None), (None, 1000, None), (459, None, None)],
+)
+def test_rest_bis_zum_leeren_der_aschebox(prognose_koordinator, verbrauch, schwelle, rest):
+    daten = {"aschebox_verbrauch": verbrauch, "aschebox_schwelle": schwelle}
+    prognose_koordinator.haupt.data = {
+        key: _wert(zahl) for key, zahl in daten.items() if zahl is not None
+    }
+    assert prognose_koordinator._asche_rest() == rest
+
+
+async def test_koordinator_rechnet_die_aschebox(prognose_koordinator):
+    prognose_koordinator.haupt.data |= {
+        "aschebox_verbrauch": _wert(459),
+        "aschebox_schwelle": _wert(1000),
+    }
+    ergebnis = await prognose_koordinator._async_update_data()
+    assert HEUTE < ergebnis.aschebox_voll_am < ergebnis.reicht_bis
+
+
+async def test_nach_lieferung_oder_leeren_wird_gleich_neu_gerechnet(
+    prognose_koordinator, monkeypatch
+):
+    """Im Betrieb sinken Vorrat und Platz in der Aschebox nur - dafür genügt die stündliche Rechnung."""
+    bestellt = []
+
+    async def bestellen():
+        bestellt.append(1)
+
+    monkeypatch.setattr(prognose_koordinator, "async_request_refresh", bestellen)
+    daten = prognose_koordinator.haupt.data
+    daten |= {"aschebox_verbrauch": _wert(900), "aschebox_schwelle": _wert(1000)}
+
+    async def pruefen():
+        prognose_koordinator.bestand_pruefen()
+        await asyncio.sleep(0)
+        return len(bestellt)
+
+    assert await pruefen() == 0, "vor der ersten Rechnung gibt es nichts zu erneuern"
+    await prognose_koordinator._async_update_data()
+    assert await pruefen() == 0
+    daten |= {"lager_vorrat": _wert(2990), "aschebox_verbrauch": _wert(910)}
+    assert await pruefen() == 0, "der gewöhnliche Verbrauch"
+    daten |= {"lager_vorrat": _wert(8990)}
+    assert await pruefen() == 1, "eine Lieferung"
+    assert await pruefen() == 1, "nur einmal je Lieferung"
+    daten |= {"aschebox_verbrauch": _wert(0)}
+    assert await pruefen() == 2, "die Aschebox ist geleert"
 
 
 async def test_leeres_wetterfeld_heisst_keine_vorhersage(prognose_koordinator):
@@ -582,6 +650,48 @@ async def test_prognose_mit_lager(hass, entry, monkeypatch):
     assert reicht.extra_state_attributes["hinweis"] == "reicht länger als zwei Jahre"
 
 
+async def test_aschebox_voll_am_kessel(hass, entry, monkeypatch):
+    coordinator, by_name, _ = await _mit_prognose(hass, entry, monkeypatch)
+    voll = by_name["Aschebox voll am"]
+    assert voll.entity_id == "sensor.eta_heizung_aschebox_voll_am"
+    assert voll.device_class == "date"
+    assert voll.device_info == coordinator.geraet("kessel")
+    assert voll.native_value is None, "noch nichts gerechnet"
+    coordinator.prognose.data = p.Ergebnis(
+        status="bereit",
+        bereit=True,
+        aschebox_voll_am=date(2026, 2, 9),
+        aschebox_fruehestens=date(2026, 2, 6),
+        aschebox_spaetestens=date(2026, 2, 13),
+    )
+    assert voll.native_value == date(2026, 2, 9)
+    assert voll.extra_state_attributes == {
+        "datum": "09.02.2026",
+        "fruehestens": "2026-02-06",
+        "spaetestens": "2026-02-13",
+    }
+
+
+@pytest.mark.parametrize("fehlt", ["aschebox_verbrauch", "aschebox_schwelle"])
+async def test_ohne_werte_zur_aschebox_kein_datum(hass, entry, monkeypatch, fehlt):
+    """Ein Kessel ohne Aschebox bekommt keinen Sensor, auch keinen Platzhalter."""
+    from eta_heating_ws import abhaengige
+    from eta_heating_ws import coordinator as modul
+
+    original = modul.build_sensor_defs
+
+    def ohne(*args, **kwargs):
+        defs = original(*args, **kwargs)
+        defs[fehlt] = {**defs[fehlt], "uri": None}
+        return defs
+
+    monkeypatch.setattr(modul, "build_sensor_defs", ohne)
+    _, by_name, _ = await _mit_prognose(hass, entry, monkeypatch)
+    assert "Pelletprognose morgen" in by_name
+    assert "Aschebox voll am" not in by_name
+    assert "aschebox_voll_am" in abhaengige({fehlt})
+
+
 async def test_prognose_steht_in_der_diagnose(hass, entry, monkeypatch):
     import json
 
@@ -630,6 +740,8 @@ def test_prognose_entitaeten_werden_mit_ihrer_komponente_aufgeraeumt():
     assert entitaet_vorgesehen("pellet_prognose_morgen", ["kessel"], False, False)
     assert entitaet_vorgesehen("lager_reicht_bis", ["kessel"], False, False) is False
     assert entitaet_vorgesehen("lager_reichweite", ["kessel", "lager"], False, False)
+    assert entitaet_vorgesehen("aschebox_voll_am", ["kessel"], False, False)
+    assert entitaet_vorgesehen("aschebox_voll_am", ["kessel"], False, False, mit_prognose=False) is False
 
 
 def test_puffertemperaturen_nur_wenn_alle_fuehler_da_sind():

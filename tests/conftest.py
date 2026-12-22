@@ -571,9 +571,23 @@ class FakeConfigEntry:
         self.title = "ETA Heizung"
         self.runtime_data = None
         self._unload_callbacks: list = []
+        self._bei_zustand: list = []
 
     def add_update_listener(self, listener):
         return lambda: None
+
+    def async_on_state_change(self, funktion):
+        self._bei_zustand.append(funktion)
+        return lambda: self._bei_zustand.remove(funktion)
+
+    def zustand_setzen(self, zustand) -> None:
+        """Wechselt den Zustand der Einrichtung und meldet es, wie Home Assistant."""
+        self.state = zustand
+        for funktion in self._bei_zustand:
+            funktion()
+
+    def async_create_task(self, hass, ziel, name=None, eager_start=True):
+        return hass.loop.create_task(ziel)
 
     def async_on_unload(self, callback):
         self._unload_callbacks.append(callback)
@@ -734,6 +748,9 @@ class FakeHass:
 
     async def async_add_executor_job(self, func, *args):
         return func(*args)
+
+    def verify_event_loop_thread(self, was: str) -> None:
+        """Die Tests laufen immer im richtigen Thread."""
 
     @property
     def loop(self):

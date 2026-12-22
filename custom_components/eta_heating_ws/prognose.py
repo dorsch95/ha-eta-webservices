@@ -180,6 +180,9 @@ class Ergebnis:
     gestern_prognose: float | None = None
     gestern_tatsaechlich: float | None = None
     klima_abweichung: float = 0.0
+    aschebox_voll_am: date | None = None
+    aschebox_fruehestens: date | None = None
+    aschebox_spaetestens: date | None = None
     letzte_tage: list[Tag] = field(default_factory=list)
 
 
@@ -467,11 +470,14 @@ def berechnen(
     grenze: float | None,
     heute_schon: float,
     gegenrechnung=None,
+    asche_rest: float | None = None,
 ) -> Ergebnis:
     """Alles in einem Durchgang - so, wie der Koordinator es braucht.
 
     gegenrechnung kann ein schon berechnetes Ergebnis von gegenrechnen
     sein; es ändert sich nur, wenn ein neuer vollständiger Tag dazukommt.
+    asche_rest: wie viele kg Pellets noch verbrennen, bis die Aschebox
+    geleert werden soll - gerechnet wird damit wie mit einem Vorrat.
     """
     bereit, status = lernstand(tage)
     ergebnis = Ergebnis(
@@ -508,17 +514,22 @@ def berechnen(
         ergebnis.gestern_tatsaechlich,
     ) = gegenrechnung
 
-    if vorrat is None:
-        return ergebnis
-    def rechnen(verschiebung):
+    def rechnen(menge, warnung, verschiebung):
         return herunterrechnen(
-            modell, vorrat, grenze, heute_schon, heute, vorhersage, abweichung,
+            modell, menge, warnung, heute_schon, heute, vorhersage, abweichung,
             verschiebung, streuung,
         )
 
-    ergebnis.bestellen_bis, ergebnis.reicht_bis = rechnen(0.0)
-    ergebnis.bestellen_fruehestens, ergebnis.reicht_fruehestens = rechnen(-SPANNE_KELVIN)
-    ergebnis.bestellen_spaetestens, ergebnis.reicht_spaetestens = rechnen(SPANNE_KELVIN)
+    if asche_rest is not None:
+        _, ergebnis.aschebox_voll_am = rechnen(asche_rest, None, 0.0)
+        _, ergebnis.aschebox_fruehestens = rechnen(asche_rest, None, -SPANNE_KELVIN)
+        _, ergebnis.aschebox_spaetestens = rechnen(asche_rest, None, SPANNE_KELVIN)
+
+    if vorrat is None:
+        return ergebnis
+    ergebnis.bestellen_bis, ergebnis.reicht_bis = rechnen(vorrat, grenze, 0.0)
+    ergebnis.bestellen_fruehestens, ergebnis.reicht_fruehestens = rechnen(vorrat, grenze, -SPANNE_KELVIN)
+    ergebnis.bestellen_spaetestens, ergebnis.reicht_spaetestens = rechnen(vorrat, grenze, SPANNE_KELVIN)
     if ergebnis.reicht_bis is not None:
         ergebnis.reichweite_tage = (ergebnis.reicht_bis - heute).days
     else:

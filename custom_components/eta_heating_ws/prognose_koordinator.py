@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from typing import Callable
 
 from homeassistant.const import UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -195,6 +195,7 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
         self._gegenrechnung_bis: date | None = None
         self._gegenrechnung = None
         self.vorhersage_tage = 0
+        self._gerechnet_mit: tuple[float | None, float | None] | None = None
 
     def _wetter(self) -> str | None:
         """Die gewählte Wetter-Entität; ohne Wahl die einzige, die es gibt.
@@ -205,17 +206,45 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
             return einzige_wetter_entitaet(self.hass)
         return self.wetter_wahl or None
 
+    def _zahl(self, key: str) -> float | None:
+        wert = (self.haupt.data or {}).get(key)
+        try:
+            return float(wert.value) if wert is not None else None
+        except (TypeError, ValueError):
+            return None
+
     def _lager(self) -> tuple[float | None, float | None]:
-        daten = self.haupt.data or {}
+        return self._zahl("lager_vorrat"), self._zahl("lager_warngrenze")
 
-        def zahl(key):
-            wert = daten.get(key)
-            try:
-                return float(wert.value) if wert is not None else None
-            except (TypeError, ValueError):
-                return None
+    def _asche_rest(self) -> float | None:
+        """Wie viele kg Pellets noch verbrennen, bis die Aschebox geleert werden soll.
 
-        return zahl("lager_vorrat"), zahl("lager_warngrenze")
+        Beides nennt die Anlage: den Verbrauch seit dem letzten Leeren und
+        die eingestellte Menge, nach der sie das Leeren verlangt. Ist die
+        schon erreicht, bleibt 0.
+        """
+        verbrauch, schwelle = self._zahl("aschebox_verbrauch"), self._zahl("aschebox_schwelle")
+        if verbrauch is None or schwelle is None or schwelle <= 0:
+            return None
+        return max(0.0, schwelle - verbrauch)
+
+    @callback
+    def bestand_pruefen(self) -> None:
+        """Rechnet gleich neu, wenn geliefert oder die Aschebox geleert wurde.
+
+        Beides vergrößert einen Rest, mit dem zuletzt gerechnet wurde - den
+        Vorrat im Lager oder den Platz in der Aschebox. Im Betrieb werden
+        beide nur kleiner; dafür genügt die stündliche Rechnung.
+        """
+        if self._gerechnet_mit is None:
+            return
+        jetzt = (self._lager()[0], self._asche_rest())
+        if any(
+            neu is not None and (alt is None or neu > alt + 1)
+            for neu, alt in zip(jetzt, self._gerechnet_mit)
+        ):
+            self._gerechnet_mit = jetzt
+            self.config_entry.async_create_task(self.hass, self.async_request_refresh())
 
     def _puffer(self) -> list[dict]:
         """Die Puffer, deren Wärme ausgeglichen wird - mit bekanntem Volumen.
@@ -267,11 +296,21 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
         vorhersage = await async_vorhersage(self.hass, self.wetter_id)
         self.vorhersage_tage = len(vorhersage)
         vorrat, grenze = self._lager()
+        asche_rest = self._asche_rest()
+        self._gerechnet_mit = (vorrat, asche_rest)
 
         letzter = tage[-1].datum if tage else None
         gegenrechnung = self._gegenrechnung if letzter == self._gegenrechnung_bis else None
         ergebnis = await self.hass.async_add_executor_job(
-            prognose.berechnen, tage, heute, vorhersage, vorrat, grenze, heute_schon, gegenrechnung
+            prognose.berechnen,
+            tage,
+            heute,
+            vorhersage,
+            vorrat,
+            grenze,
+            heute_schon,
+            gegenrechnung,
+            asche_rest,
         )
         if ergebnis.bereit:
             self._gegenrechnung_bis = letzter

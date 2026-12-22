@@ -71,6 +71,11 @@ async def async_setup_entry(
         schluessel = list(PROGNOSE)
         if "lager_vorrat" not in coordinator.sensor_defs:
             schluessel = [key for key in schluessel if not key.startswith("lager_")]
+        if not all(
+            coordinator.sensor_defs.get(key, {}).get("uri")
+            for key in ("aschebox_verbrauch", "aschebox_schwelle")
+        ):
+            schluessel.remove("aschebox_voll_am")
         entities.extend(
             ETAPrognoseSensor(coordinator.prognose, coordinator, key) for key in schluessel
         )
@@ -782,8 +787,17 @@ PROGNOSE = {
         "unit": UnitOfTime.DAYS,
         "wert": lambda e: e.reichweite_tage,
     },
+    "aschebox_voll_am": {
+        "icon": "mdi:calendar-alert",
+        "device_class": SensorDeviceClass.DATE,
+        "wert": lambda e: e.aschebox_voll_am,
+    },
 }
-"""Die Sensoren der Verbrauchsprognose; die mit lager_ nur, wenn es ein Lager gibt."""
+"""Die Sensoren der Verbrauchsprognose.
+
+Die mit lager_ gibt es nur mit einem Lager, aschebox_voll_am nur, wenn
+die Anlage den Verbrauch seit dem Leeren und die Menge bis zum Leeren führt.
+"""
 
 
 SAISON = {
@@ -966,5 +980,11 @@ class ETAPrognoseSensor(CoordinatorEntity[ETAPrognoseKoordinator], SensorEntity)
                 "datum": _deutsch(e.bestellen_bis),
                 "fruehestens": _datum(e.bestellen_fruehestens),
                 "spaetestens": _datum(e.bestellen_spaetestens),
+            }
+        if self._key == "aschebox_voll_am":
+            return {
+                "datum": _deutsch(e.aschebox_voll_am),
+                "fruehestens": _datum(e.aschebox_fruehestens),
+                "spaetestens": _datum(e.aschebox_spaetestens),
             }
         return None

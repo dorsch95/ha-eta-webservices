@@ -8,6 +8,7 @@ fragt der Dialog nach.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from types import SimpleNamespace
 
@@ -17,6 +18,8 @@ from homeassistant.exceptions import Unauthorized
 import eta_heating_ws
 from eta_heating_ws.const import CONF_EIGENE_ANTIPPEN, CONF_EIGENE_KURVE, CONF_EIGENE_WERTE
 from eta_heating_ws.uebersicht import (
+    _stoerbloecke,
+    _ws_aenderungen,
     _ws_eigene_werte,
     _ws_uebersicht,
     eigene_antippen,
@@ -356,6 +359,7 @@ async def test_karte_erfaehrt_teile_und_verbindungen(hass, entry):
         "art": "puffer",
         "nummer": 1,
         "block": "PufferFlex",
+        "bloecke": ["PufferFlex"],
         "von": "kessel",
         "programme": [],
     }
@@ -715,3 +719,59 @@ def test_der_befehl_nimmt_je_teil_nur_eine_liste_von_namen():
     with pytest.raises(Exception):
         schema({"id": 1, "type": "eta_heating_ws/eigene_werte", "eintrag": "x", "werte": {"kessel": VOLLLAST}})
     assert schema({"id": 1, "type": "eta_heating_ws/eigene_werte", "eintrag": "x", "werte": {"kessel": [VOLLLAST]}})
+
+
+async def test_offene_karten_erfahren_von_neuen_einstellungen(hass, entry):
+    """Gespeichertes unter Konfigurieren steht sofort in der Karte, nicht erst nach Minuten."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    verbindung = Verbindung()
+    verbindung.subscriptions = {}
+    verbindung.nachrichten = []
+    verbindung.send_message = verbindung.nachrichten.append
+    _ws_aenderungen(hass, verbindung, {"id": 7, "type": "eta_heating_ws/aenderungen"})
+    assert [msg_id for msg_id, *_ in verbindung.ergebnisse] == [7]
+
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    await entry.runtime_data.zeitprogramme_bereit()
+    await asyncio.sleep(0)
+    assert verbindung.nachrichten == [], "vor dem Ende des Ladens wüsste die Karte noch nichts"
+    entry.zustand_setzen(ConfigEntryState.LOADED)
+    assert verbindung.nachrichten == [{"id": 7, "type": "event", "event": {}}]
+    entry.zustand_setzen(ConfigEntryState.UNLOAD_IN_PROGRESS)
+    assert len(verbindung.nachrichten) == 1
+
+    hass.config_entries.geladen.append(entry)
+    _ws_eigene_werte(
+        hass,
+        als_admin(),
+        {"id": 8, "type": "eta_heating_ws/eigene_werte", "eintrag": "testeintrag", "werte": {}},
+    )
+    assert len(verbindung.nachrichten) == 2, "auch die Karten auf den übrigen Geräten"
+
+    verbindung.subscriptions.pop(7)()
+    entry.zustand_setzen(ConfigEntryState.LOADED)
+    assert len(verbindung.nachrichten) == 2, "eine geschlossene Karte bekommt nichts mehr"
+
+
+async def test_nach_den_zeitprogrammen_fragt_die_karte_noch_einmal(hass, entry):
+    from homeassistant.config_entries import ConfigEntryState
+
+    gemeldet = []
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    entry.state = ConfigEntryState.LOADED
+    entry.runtime_data.nach_erstpruefung(lambda: gemeldet.append(1))
+    await entry.runtime_data.zeitprogramme_bereit()
+    await asyncio.sleep(0)
+    assert gemeldet == [1]
+
+
+def test_stoerungen_von_twin_und_waermetauscher_gehoeren_zum_kessel():
+    """Beide haben kein eigenes Teil; "Sys" betrifft die ganze Anlage und steht nur oben."""
+    namen = {"kessel": "Kessel", "twin": "Twin", "brennwert": "Kessel", "hk2": "Heizung OG"}
+    coordinator = SimpleNamespace(
+        components=["kessel", "twin", "brennwert", "hk2"], funktionsblock=namen.get
+    )
+    assert _stoerbloecke(coordinator, "kessel") == ["Kessel", "Twin"]
+    assert _stoerbloecke(coordinator, "hk2") == ["Heizung OG"]
+    assert _stoerbloecke(coordinator, "fremderzeuger") == []

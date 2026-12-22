@@ -888,6 +888,9 @@
       "aschebox_verbrauch": {
         "name": "Aschebox Verbrauch seit Leerung"
       },
+      "aschebox_voll_am": {
+        "name": "Aschebox voll am"
+      },
       "aussentemperatur": {
         "name": "Außentemperatur"
       },
