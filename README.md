@@ -746,7 +746,7 @@ Heraus kommt `eta_bericht.txt` mit dem vollständigen Menübaum, die IP-Adresse 
 
 Jede gemeldete Anlage hilft, die Integration an weitere Heizungen anzupassen. Unten im Fenster hinter dem **Zahnrad** der Karte „ETA Übersicht“ gibt es dafür zwei Wege:
 
-- **Anlage melden** sendet direkt aus Home Assistant, ohne Konto. Du gibst den Kesseltyp an und auf Wunsch Modell, Softwareversion und was fehlt.
+- **Anlage melden** sendet direkt aus Home Assistant, ohne Konto. Du gibst den Kesseltyp an und auf Wunsch Modell, Softwareversion (am Display unter **Werkzeugkasten → Software → Versionsübersicht**) und was fehlt.
 - **Über GitHub** lädt die Diagnose-Datei herunter und öffnet das Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto. Dort kannst du Rückfragen beantworten.
 
 Für das direkte Senden gilt:
