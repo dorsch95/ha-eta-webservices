@@ -18,6 +18,10 @@ Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home As
 
 ## 👀 So sieht es aus
 
+[![Das Anlagenbild der Karte ETA Übersicht in Bewegung: Pellets laufen zum Kessel, Wärme fließt in den Pufferspeicher und weiter zu Heizkreisen und Frischwassermodul](https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/anlagenbild_bewegt.webp)](https://dorsch95.github.io/ha-eta-webservices/)
+
+**[Karte ausprobieren](https://dorsch95.github.io/ha-eta-webservices/)** - im Browser, mit Beispielwerten und ohne Home Assistant.
+
 ![Die Karte ETA Übersicht im hellen Design: am PC als Anlagenbild mit Pelletlager, Kessel, Solar, PV-Heizmodul, Pufferspeicher, zwei Heizkreisen und Frischwassermodul, daneben kompakt am Handy](https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/vorschau_hell.webp)
 
 ![Dieselbe Karte im dunklen Design: am PC als Kacheln, daneben kompakt am Handy](https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/vorschau_dunkel.webp)
@@ -33,7 +37,7 @@ Die Karte [ETA Übersicht](#karte-eta-übersicht) als Anlagenbild, als Kacheln u
 - Values are found by their names in the boiler's menu tree, not by fixed addresses. The search uses the German menu names. With another display language, enter your function block names as the display shows them.
 - What your system does not have gets no sensor. A value the search misses on an older or unusual system can be assigned by hand under **Configure → Assign missing values**.
 - Each part of the system (boiler, buffer tank, hot water, heating circuits, pellet store, ...) is its own sub-device of *ETA Heizung* and can have its own area. Entity IDs are the same in every language (e.g. `sensor.eta_heizung_kesseltemperatur`), display names are translated.
-- The card **ETA Overview** needs no YAML: add it like any other card and pick tiles, a system diagram or a compact list. The card **ETA Zeitprogramm** shows and edits time programs.
+- The card **ETA Overview** needs no YAML: add it like any other card and pick tiles, a system diagram or a compact list. [Try it in your browser](https://dorsch95.github.io/ha-eta-webservices/?sprache=en) with example values. The card **ETA Zeitprogramm** shows and edits time programs.
 - With switching enabled: boiler on/off, heating circuit modes, thermostat, time programs, ash box plan, pellet store and buffer tank volume, and locking the boiler while a wood stove heats.
 - A self-learning forecast predicts tomorrow's pellet consumption and the day the pellet store runs empty.
 - Any other value from the boiler's menu tree can be added as a read-only sensor under **Configure → Select additional values**.
