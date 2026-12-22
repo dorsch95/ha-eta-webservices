@@ -328,6 +328,63 @@ def _ist_fuehler(teil: str, schluessel: str) -> bool:
     )
 
 
+async def _fuehler_lesen(
+    client: ETAApiClient, menue: Any, bloecke: list[Block], zuordnung: dict[str, str]
+) -> dict[str, dict[str, tuple[str, ETAValue | None]]]:
+    """Je Teil aus zuordnung seine Temperaturfühler: Schlüssel des Messwerts, Adresse und Wert.
+
+    Der Wert ist None, wenn er sich nicht lesen ließ.
+    """
+    _, namen, adressen = einrichtung(bloecke, zuordnung)
+    gefunden, _ = await async_discover_uris(None, namen, menue=menue, fub_adressen=adressen)
+    fuehler = {
+        teil: {key: uri for key, uri in gefunden.items() if _ist_fuehler(teil, key)}
+        for teil in zuordnung.values()
+    }
+    werte = await client.async_get_values(
+        {uri: uri for uris in fuehler.values() for uri in uris.values()}
+    )
+    return {
+        teil: {key: (uri, werte.get(uri)) for key, uri in uris.items()}
+        for teil, uris in fuehler.items()
+    }
+
+
+async def async_nicht_verwendete(
+    client: ETAApiClient,
+    menue: Any,
+    komponenten: list[str],
+    namen: dict[str, str] | None,
+    adressen: dict[str, str] | None,
+) -> list[dict[str, Any]]:
+    """Was die Temperaturfühler der Blöcke melden, die im Menü stehen, aber nicht eingerichtet sind.
+
+    Für die Diagnose: Nach genau diesen Werten entscheidet
+    async_ohne_messwerte, ob es ein Teil gibt. Misst ein Fühler nichts,
+    steht als Wert der Text der Heizung da, etwa "---" oder "xxx". Ließ er
+    sich nicht lesen, ist der Wert None. Blöcke unbekannter Art fehlen, von
+    ihnen ist kein Fühler bekannt.
+    """
+    verwendet = zugeordnete(menue, komponenten, namen, adressen)
+    frei = [block for block in bloecke_im_menue(menue) if block.uri not in verwendet]
+    zuordnung = vorschlagen(frei)
+    if not zuordnung:
+        return []
+    fuehler = await _fuehler_lesen(client, menue, frei, zuordnung)
+    return [
+        {
+            "block": block.name,
+            "messwert": key,
+            "adresse": uri,
+            "wert": wert and (wert.text if wert.display is None else wert.display),
+            "einheit": wert.unit if wert else "",
+        }
+        for block in frei
+        if block.uri in zuordnung
+        for key, (uri, wert) in sorted(fuehler[zuordnung[block.uri]].items())
+    ]
+
+
 async def async_ohne_messwerte(
     client: ETAApiClient, menue: Any, bloecke: list[Block]
 ) -> set[str]:
@@ -347,19 +404,15 @@ async def async_ohne_messwerte(
         for uri, teil in vorschlagen(bloecke).items()
         if any(teil in TEILE_JE_ART[art] for art in MIT_FUEHLER)
     }
-    _, namen, adressen = einrichtung(bloecke, zuordnung)
-    gefunden, _ = await async_discover_uris(None, namen, menue=menue, fub_adressen=adressen)
     fuehler = {
-        teil: [uri for key, uri in gefunden.items() if _ist_fuehler(teil, key)]
-        for teil in zuordnung.values()
+        teil: [wert for _, wert in gelesen.values()]
+        for teil, gelesen in (await _fuehler_lesen(client, menue, bloecke, zuordnung)).items()
     }
-    adressen_lesen = {uri: uri for uris in fuehler.values() for uri in uris}
-    werte = await client.async_get_values(adressen_lesen)
-    messen = {teil for teil, uris in fuehler.items() if any(_misst(werte.get(u)) for u in uris)}
+    messen = {teil for teil, werte in fuehler.items() if any(map(_misst, werte))}
     if not messen:
         return set()
     return {
         uri
         for uri, teil in zuordnung.items()
-        if fuehler[teil] and teil not in messen and all(u in werte for u in fuehler[teil])
+        if fuehler[teil] and teil not in messen and None not in fuehler[teil]
     }

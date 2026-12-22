@@ -14,6 +14,7 @@ from eta_heating_ws.bloecke import (
     KEINS,
     NUMMERN,
     TEILE_JE_ART,
+    async_nicht_verwendete,
     async_ohne_messwerte,
     bloecke_im_menue,
     einrichtung,
@@ -288,3 +289,50 @@ async def test_ein_nicht_lesbarer_fuehler_macht_keinen_block_zum_leeren(hass):
     hass.session.fail_uris = {"/120/10112/0/11129/0"}
 
     assert await ohne_messwerte(hass) == set()
+
+
+async def nicht_verwendete(hass, komponenten, namen) -> list[dict]:
+    hass.session.menu = MEHRFACH
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    return await async_nicht_verwendete(client, xmltodict.parse(MEHRFACH), komponenten, namen, None)
+
+
+async def test_nicht_verwendete_bloecke_nennen_was_ihre_fuehler_melden(hass):
+    """Der Text der Heizung bleibt stehen: Gerade "---" und "xxx" zeigen, dass es das Teil nicht gibt."""
+    fuehler_melden(hass, "---", "/120/10112/")
+    fuehler_melden(hass, "xxx", "/120/10251/")
+    hass.session.fail_uris = {"/120/10252/"}
+    bloecke = {b.name: b for b in bloecke_im_menue(xmltodict.parse(MEHRFACH))}
+    teile = vorschlagen(list(bloecke.values()))
+    benutzt = {name: teile[b.uri] for name, b in bloecke.items() if name not in ("WW 2", "Puffer", "Puffer 2")}
+    komponenten, namen, _ = einrichtung(
+        list(bloecke.values()), {bloecke[name].uri: teil for name, teil in benutzt.items()}
+    )
+
+    zeilen = await nicht_verwendete(hass, komponenten, namen)
+
+    assert {z["block"] for z in zeilen} == {"WW 2", "Puffer", "Puffer 2"}
+    assert {z["wert"] for z in zeilen if z["block"] == "WW 2"} == {"---"}
+    assert {z["wert"] for z in zeilen if z["block"] == "Puffer"} == {"xxx"}
+    assert {(z["wert"], z["einheit"]) for z in zeilen if z["block"] == "Puffer 2"} == {(None, "")}
+    for zeile in zeilen:
+        assert set(zeile) == {"block", "messwert", "adresse", "wert", "einheit"}
+        assert zeile["adresse"].startswith(bloecke[zeile["block"]].uri + "/")
+
+
+async def test_ein_messender_fuehler_steht_mit_zahl_und_einheit_da(hass):
+    zeilen = await nicht_verwendete(hass, ["kessel"], {"kessel": "Kessel", "sys": "Sys"})
+
+    ww2 = [z for z in zeilen if z["block"] == "WW 2"]
+    assert ww2 and all(isinstance(z["wert"], float) and z["einheit"] == "°C" for z in ww2)
+    assert not [z for z in zeilen if z["block"] in ("Kessel", "Sys")], "die sind eingerichtet"
+
+
+async def test_ist_alles_eingerichtet_wird_nichts_zusaetzlich_gelesen(hass):
+    bloecke = [b for b in bloecke_im_menue(xmltodict.parse(MEHRFACH))]
+    komponenten, namen, adressen = einrichtung(bloecke, vorschlagen(bloecke))
+    client = ETAApiClient(hass, None, "192.0.2.10", 8080)
+
+    assert await async_nicht_verwendete(
+        client, xmltodict.parse(MEHRFACH), komponenten, namen, adressen
+    ) == []

@@ -6,7 +6,9 @@ unter "menuebaum" den vollständigen Menübaum der Anlage. Unter
 "zustandstexte" stehen alle Texte, die die Zustands-Sensoren annehmen
 können - so lässt sich etwa die Kessel-Kachel auf einen anderen
 Kesseltyp abstimmen. Unter "prognose" steht, was die Verbrauchsprognose
-gelernt hat, samt den letzten Tagen und ihrer Schätzung dafür. Mit dieser
+gelernt hat, samt den letzten Tagen und ihrer Schätzung dafür. Unter
+"nicht_verwendet" steht, was die Temperaturfühler der Funktionsblöcke
+melden, die im Menü stehen, aber nicht eingerichtet sind. Mit dieser
 einen Datei lässt sich die Integration an eine abweichende Anlage
 anpassen - ohne dass jemand eta_bericht.py starten muss. Die IP-Adresse
 wird geschwärzt; im Menübaum steht sie nicht.
@@ -23,6 +25,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from .api import ETAApiError
+from .bloecke import async_nicht_verwendete
 from .const import CONF_COMPONENTS, CONF_FUB_ADRESSEN, CONF_FUB_NAMES, PUFFER_SPEICHER
 from . import weitere_werte
 from .coordinator import ETAConfigEntry, puffer_fuehler_schluessel
@@ -198,10 +201,21 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
             "einheit": info.get("default_unit"),
         }
 
+    angaben = {**entry.data, **entry.options}
+    nicht_verwendet: list[dict[str, Any]] = []
     try:
-        menuebaum = menue_als_text(await coordinator.client.async_get_menu())
+        menue = await coordinator.client.async_get_menu()
     except ETAApiError as err:
         menuebaum = [f"Menübaum nicht lesbar: {err}"]
+    else:
+        menuebaum = menue_als_text(menue)
+        nicht_verwendet = await async_nicht_verwendete(
+            coordinator.client,
+            menue,
+            coordinator.components,
+            angaben.get(CONF_FUB_NAMES),
+            angaben.get(CONF_FUB_ADRESSEN),
+        )
 
     texte = {
         key: info["uri"]
@@ -228,14 +242,10 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
     return {
         "konfiguration": async_redact_data(
             {
-                CONF_HOST: {**entry.data, **entry.options}.get(CONF_HOST),
+                CONF_HOST: angaben.get(CONF_HOST),
                 CONF_COMPONENTS: coordinator.components,
-                CONF_FUB_NAMES: {**entry.data, **entry.options}.get(
-                    CONF_FUB_NAMES, {}
-                ),
-                CONF_FUB_ADRESSEN: {**entry.data, **entry.options}.get(
-                    CONF_FUB_ADRESSEN, {}
-                ),
+                CONF_FUB_NAMES: angaben.get(CONF_FUB_NAMES, {}),
+                CONF_FUB_ADRESSEN: angaben.get(CONF_FUB_ADRESSEN, {}),
                 "puffer_volumen": {
                     k: coordinator.volumen(k) for k in sorted(coordinator.puffer_mit_volumen)
                 },
@@ -326,6 +336,7 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
             ],
         },
         "zustandstexte": zustandstexte,
+        "nicht_verwendet": nicht_verwendet,
         "prognose": prognose_diagnose(coordinator),
         "menuebaum": menuebaum,
     }

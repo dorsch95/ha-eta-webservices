@@ -164,7 +164,7 @@ async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
     assert set(fertig) == {"integration_version", "data"}
     assert set(fertig["data"]) == {
         "menuebaum", "messwerte", "zustandstexte", "konfiguration", "erkennung", "weitere_werte",
-        "schreibzugriff",
+        "schreibzugriff", "nicht_verwendet",
     }
     assert set(fertig["data"]["konfiguration"]) <= {"components", "fub_names", "puffer_volumen"}
     assert set(fertig["data"]["erkennung"]) <= {"webservice_version", "von_hand_zugeordnet"}
@@ -184,6 +184,23 @@ async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
     assert "192.0.2.10" not in text
     for wort in ("prognose", "zeitplan", "kesselsperre", "aschebox_plan", "home_assistant"):
         assert f'"{wort}"' not in text
+
+
+async def test_die_fuehler_nicht_eingerichteter_teile_gehen_mit(hass, anlage):
+    """Daran zeigt sich, was eine Heizung für ein Teil meldet, das es nicht gibt."""
+    hass.session.texte["/120/10103/0/11060/0"] = "---"
+    daten = (await async_vorschau(hass, anlage))["inhalt"]["data"]
+
+    zeilen = {z["messwert"]: z for z in daten["nicht_verwendet"]}
+    assert {z["block"] for z in zeilen.values()} == {"Solar", "HK3", "HK4", "PVM"}
+    assert zeilen["heizkreis3_vorlauf"] == {
+        "block": "HK3", "messwert": "heizkreis3_vorlauf", "adresse": "/120/10103/0/11060/0",
+        "wert": "---", "einheit": "",
+    }
+    assert (zeilen["solar_kollektor"]["wert"], zeilen["solar_kollektor"]["einheit"]) == (55.5, "°C")
+    assert not {z["adresse"] for z in zeilen.values()} & {
+        m["uri"] for m in daten["messwerte"].values()
+    }, "was eingerichtet ist, steht bei den Messwerten"
 
 
 def test_der_block_diagnose_fehlt_auch_in_der_meldung():

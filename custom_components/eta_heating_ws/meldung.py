@@ -213,6 +213,7 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
             "menuebaum": _ohne_verborgene(diagnose.get("menuebaum") or []),
             "messwerte": diagnose.get("messwerte") or {},
             "zustandstexte": diagnose.get("zustandstexte") or {},
+            "nicht_verwendet": diagnose.get("nicht_verwendet") or [],
             "konfiguration": teil("konfiguration", "components", "fub_names", "puffer_volumen"),
             "erkennung": teil("erkennung", "webservice_version", "von_hand_zugeordnet"),
             "weitere_werte": {"werte": weitere},
