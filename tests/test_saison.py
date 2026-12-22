@@ -15,6 +15,7 @@ from eta_heating_ws.saison import (
     rueckblick,
     saison_beginn,
     saison_name,
+    vergleichsbeginn,
 )
 from eta_heating_ws.uebersicht import anlage as uebersicht_der_anlage
 
@@ -154,6 +155,68 @@ def test_schaltjahr():
     assert ergebnis.saison == "2027/28"
 
 
+def test_aufzeichnung_seit_dem_herbst_vergleicht_ab_dem_ersten_gemeinsamen_tag():
+    """Ein Jahr später gilt der Vergleich ab dem 15. Oktober: Der 14. im Vorjahr war nur zum Teil erfasst."""
+    verbrauch, temperatur = anlage(date(2025, 10, 14), date(2026, 12, 22), 2.0, 2.2, kaelter=3.0)
+
+    ergebnis = rueckblick(verbrauch, temperatur, date(2026, 12, 22))
+
+    assert ergebnis.vergleich_ab == date(2026, 10, 15)
+    assert ergebnis.verbrauch_vergleich == pytest.approx(
+        sum(verbrauch[tag] for tag in tage(date(2026, 10, 15), date(2026, 12, 22))), abs=0.1
+    )
+    assert ergebnis.verbrauch_vorjahr_bis_heute == pytest.approx(
+        sum(verbrauch[tag] for tag in tage(date(2025, 10, 15), date(2025, 12, 22))), abs=0.1
+    )
+    assert ergebnis.vergleich == pytest.approx(10.0, abs=0.1)
+    assert ergebnis.verbrauch > ergebnis.verbrauch_vergleich, "die Saison selbst zählt weiter ab Juli"
+    assert ergebnis.vorsaison_vollstaendig is False
+
+
+@pytest.mark.parametrize(
+    "heute, verglichen",
+    [
+        (date(2026, 10, 14), False),
+        (date(2026, 10, 27), False),
+        (date(2026, 10, 28), True),
+    ],
+)
+def test_der_vergleich_braucht_zwei_wochen(heute, verglichen):
+    verbrauch, temperatur = anlage(date(2025, 10, 14), heute, 2.0, 2.0)
+
+    ergebnis = rueckblick(verbrauch, temperatur, heute)
+
+    assert (ergebnis.vergleich_ab is not None) is verglichen
+    assert (ergebnis.verbrauch_vorjahr_bis_heute is not None) is verglichen
+
+
+@pytest.mark.parametrize(
+    "daten_ab, ab",
+    [
+        (date(2024, 3, 1), date(2026, 7, 1)),
+        (date(2025, 7, 1), date(2026, 7, 1)),
+        (date(2025, 7, 2), date(2026, 7, 3)),
+        (date(2026, 6, 30), date(2027, 7, 1)),
+        (date(2026, 10, 14), date(2027, 10, 15)),
+    ],
+)
+def test_ab_wann_verglichen_wird(daten_ab, ab):
+    assert vergleichsbeginn(daten_ab, date(2026, 7, 1)) == ab
+
+
+def test_aufzeichnung_seit_dem_schalttag():
+    """Den 29. Februar gibt es im Folgejahr nicht - verglichen wird ab dem 1. März."""
+    assert vergleichsbeginn(date(2028, 2, 28), date(2028, 7, 1)) == date(2029, 3, 1)
+
+
+@pytest.mark.parametrize("heute", [date(2028, 3, 20), date(2029, 3, 20)])
+def test_der_schalttag_verschiebt_den_vergleich_nicht(heute):
+    """Gleicher Bedarf je Gradtag bleibt null Prozent, ob der 29. Februar in dieser oder der letzten Saison liegt."""
+    verbrauch, temperatur = anlage(date(heute.year - 2, 7, 1), heute, 2.0, 2.0)
+
+    assert rueckblick(verbrauch, temperatur, heute).vergleich == 0.0
+
+
 def test_das_diagramm_bekommt_zwoelf_monate_ab_juli():
     verbrauch, temperatur = anlage(date(2025, 7, 1), date(2026, 12, 22), 2.0, 2.2)
 
@@ -234,6 +297,8 @@ def test_sensoren_zeigen_verbrauch_kosten_und_vergleich():
         verbrauch=2140.0,
         verbrauch_vorsaison=4210.0,
         vorsaison_vollstaendig=True,
+        vergleich_ab=date(2026, 7, 1),
+        verbrauch_vergleich=2140.0,
         verbrauch_vorjahr_bis_heute=1980.0,
         gradtage=1100.0,
         gradtage_vorjahr=1000.0,
@@ -258,6 +323,9 @@ def test_sensoren_zeigen_verbrauch_kosten_und_vergleich():
     assert vergleich.native_unit_of_measurement == "%"
     assert vergleich.extra_state_attributes["heizgradtage"] == 1100.0
     assert vergleich.extra_state_attributes["kg_je_gradtag_vorjahr"] == 1.98
+    assert vergleich.extra_state_attributes["vergleich_ab"] == "2026-07-01"
+    assert vergleich.extra_state_attributes["verbrauch"] == 2140.0
+    json.dumps(vergleich.extra_state_attributes)
 
 
 def test_ohne_rechnung_bleiben_die_sensoren_leer():
@@ -330,6 +398,8 @@ async def test_die_karte_holt_den_rueckblick_fuer_das_diagramm(hass, entry, monk
     assert ergebnis["saison"] == "2026/27" and ergebnis["vorsaison"] == "2025/26"
     assert ergebnis["preis"] == 350
     assert ergebnis["daten_ab"] == "2025-07-01"
+    assert ergebnis["vergleich_ab"] == "2026-07-01"
+    assert ergebnis["verbrauch_vergleich"] == ergebnis["verbrauch"]
     assert len(ergebnis["monate"]) == 12
     assert sum(m["verbrauch"] or 0 for m in ergebnis["monate"]) == pytest.approx(ergebnis["verbrauch"], abs=1)
 

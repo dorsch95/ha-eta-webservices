@@ -867,7 +867,10 @@ class ETASaisonSensor(CoordinatorEntity[ETASaisonKoordinator], SensorEntity):
                 {
                     "heizgradtage": rueckblick.gradtage,
                     "heizgradtage_vorjahr": rueckblick.gradtage_vorjahr,
-                    "verbrauch": rueckblick.verbrauch,
+                    "vergleich_ab": (
+                        rueckblick.vergleich_ab.isoformat() if rueckblick.vergleich_ab else None
+                    ),
+                    "verbrauch": rueckblick.verbrauch_vergleich,
                     "verbrauch_vorjahr": rueckblick.verbrauch_vorjahr_bis_heute,
                     **rueckblick.details,
                 }

@@ -11,7 +11,9 @@ Pellets, ohne dass die Heizung schlechter arbeitet. Je Tag zählen die
 Heizgradtage nach VDI 3807: unter 15 °C Tagesmittel die Differenz zu
 20 °C. Verglichen werden die Pellets je Heizgradtag seit Saisonbeginn mit
 denselben Tagen der Vorsaison. Plus heißt: mehr Pellets je kalten Tag
-als im Vorjahr.
+als im Vorjahr. Reicht die Aufzeichnung nicht bis zum Beginn der
+Vorsaison zurück, beginnt der Vergleich am ersten Tag, den es in beiden
+Saisons gibt.
 """
 
 from __future__ import annotations
@@ -46,6 +48,13 @@ Im Sommer und Frühherbst gibt es kaum Heiztage; die Pellets gehen dann
 fast nur ins Warmwasser, und ein Verhältnis je Gradtag sagte nichts.
 """
 
+MINDEST_TAGE = 14
+"""So viele Tage braucht der Vergleich mit dem Vorjahr.
+
+Der heutige Tag zählt nur, so weit er schon gelaufen ist, der im Vorjahr
+ganz. In den ersten Tagen entschiede das über das Ergebnis.
+"""
+
 AKTUALISIERUNG = timedelta(hours=1)
 """So oft rechnet der Rückblick neu - die Statistik wächst stündlich."""
 
@@ -74,15 +83,43 @@ def _vorjahrestag(tag: date) -> date:
         return tag.replace(year=tag.year - 1, day=28)
 
 
+def _folgejahrestag(tag: date) -> date:
+    """Derselbe Tag ein Jahr später - der 29. Februar wird zum 1. März."""
+    try:
+        return tag.replace(year=tag.year + 1)
+    except ValueError:
+        return date(tag.year + 1, 3, 1)
+
+
+def vergleichsbeginn(daten_ab: date, beginn: date) -> date:
+    """Ab diesem Tag der Saison gibt es denselben Tag auch in der Vorsaison.
+
+    Reicht die Aufzeichnung bis zum Beginn der Vorsaison zurück, ist das
+    der Saisonbeginn. Sonst zählt der Tag nach dem ersten aufgezeichneten:
+    Der erste begann mitten am Tag und ist nur zum Teil erfasst. In der
+    ersten Saison mit Aufzeichnung liegt das Ergebnis erst in der nächsten.
+    """
+    if daten_ab <= _vorjahrestag(beginn):
+        return beginn
+    return _folgejahrestag(daten_ab + timedelta(days=1))
+
+
 @dataclass
 class Rueckblick:
-    """Was der Rückblick an einem Tag ergibt. None heißt: dafür reicht die Statistik nicht."""
+    """Was der Rückblick an einem Tag ergibt. None heißt: dafür reicht die Statistik nicht.
+
+    vergleich_ab ist der erste verglichene Tag dieser Saison, siehe
+    vergleichsbeginn. verbrauch_vergleich und verbrauch_vorjahr_bis_heute
+    gelten von dort bis heute, ebenso die Gradtage und der Vergleich.
+    """
 
     saison: str
     vorsaison: str
     verbrauch: float | None = None
     verbrauch_vorsaison: float | None = None
     vorsaison_vollstaendig: bool = False
+    vergleich_ab: date | None = None
+    verbrauch_vergleich: float | None = None
     verbrauch_vorjahr_bis_heute: float | None = None
     gradtage: float | None = None
     gradtage_vorjahr: float | None = None
@@ -157,9 +194,10 @@ def rueckblick(
     gelaufen ist.
 
     Die Vorsaison gilt als vollständig, wenn die Statistik spätestens an
-    ihrem ersten Tag beginnt. Der Vergleich braucht für alle verglichenen
-    Tage beider Zeiträume Verbrauch und Temperatur und in beiden
-    MINDEST_GRADTAGE.
+    ihrem ersten Tag beginnt. Der Vergleich mit dem Vorjahr beginnt am
+    ersten Tag, den es in beiden Saisons gibt, und braucht MINDEST_TAGE.
+    Witterungsbereinigt braucht er dazu für alle Tage beider Zeiträume die
+    Temperatur und in beiden MINDEST_GRADTAGE.
     """
     beginn = saison_beginn(heute)
     vorbeginn = _vorjahrestag(beginn)
@@ -177,12 +215,20 @@ def rueckblick(
     if any(vorbeginn <= tag < beginn for tag in verbrauch):
         ergebnis.verbrauch_vorsaison = round(summe(verbrauch, vorbeginn, beginn - timedelta(days=1)), 1)
         ergebnis.vorsaison_vollstaendig = ergebnis.daten_ab <= vorbeginn
-    if ergebnis.daten_ab > vorbeginn:
+    ab = vergleichsbeginn(ergebnis.daten_ab, beginn)
+    if (heute - ab).days + 1 < MINDEST_TAGE:
         return ergebnis
 
-    ergebnis.verbrauch_vorjahr_bis_heute = round(summe(verbrauch, vorbeginn, vorjahr_heute), 1)
-    tage = [beginn + timedelta(days=i) for i in range((heute - beginn).days + 1)]
-    vortage = [_vorjahrestag(tag) for tag in tage]
+    ergebnis.vergleich_ab = ab
+    ergebnis.verbrauch_vergleich = round(summe(verbrauch, ab, heute), 1)
+    ergebnis.verbrauch_vorjahr_bis_heute = round(
+        summe(verbrauch, _vorjahrestag(ab), vorjahr_heute), 1
+    )
+
+    def zeitraum(von: date, bis: date) -> list[date]:
+        return [von + timedelta(days=i) for i in range((bis - von).days + 1)]
+
+    tage, vortage = zeitraum(ab, heute), zeitraum(_vorjahrestag(ab), vorjahr_heute)
     if not all(tag in temperatur for tag in tage + vortage):
         return ergebnis
     gradtage = sum(heizgradtage(temperatur[tag]) for tag in tage)
@@ -191,7 +237,7 @@ def rueckblick(
     ergebnis.gradtage_vorjahr = round(gradtage_vorjahr, 1)
     if gradtage < MINDEST_GRADTAGE or gradtage_vorjahr < MINDEST_GRADTAGE:
         return ergebnis
-    je_gradtag = ergebnis.verbrauch / gradtage
+    je_gradtag = ergebnis.verbrauch_vergleich / gradtage
     je_gradtag_vorjahr = ergebnis.verbrauch_vorjahr_bis_heute / gradtage_vorjahr
     if je_gradtag_vorjahr <= 0:
         return ergebnis

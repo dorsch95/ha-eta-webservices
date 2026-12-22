@@ -201,12 +201,17 @@ const TEXTE = {
     saison_weniger: "{prozent} % weniger als in der Vorsaison bis zum selben Tag",
     saison_mehr: "{prozent} % mehr als in der Vorsaison bis zum selben Tag",
     saison_gleich: "Gleich viel wie in der Vorsaison bis zum selben Tag",
+    saison_weniger_ab: "Seit {datum} {prozent} % weniger als im selben Zeitraum der Vorsaison",
+    saison_mehr_ab: "Seit {datum} {prozent} % mehr als im selben Zeitraum der Vorsaison",
+    saison_gleich_ab: "Seit {datum} gleich viel wie im selben Zeitraum der Vorsaison",
     saison_verbrauch: "Pellets in kg",
     saison_aussen: "Außentemperatur, Mittel in °C",
     saison_bis_heute: "bis heute",
     saison_ganzer_monat: "ganzer Monat",
     saison_unvollstaendig: "nur teilweise aufgezeichnet",
     saison_vorjahr_heute: "Vorsaison bis zum selben Tag",
+    saison_jetzt_ab: "Diese Saison seit {datum}",
+    saison_vorjahr_ab: "Vorsaison im selben Zeitraum",
     saison_vorjahr: "Vorsaison gesamt",
     saison_bereinigt: "Witterungsbereinigt",
     saison_bereinigt_neben: "Pellets je Heizgradtag gegenüber der Vorsaison",
@@ -408,12 +413,17 @@ const TEXTE = {
     saison_weniger: "{prozent}% less than last season up to the same day",
     saison_mehr: "{prozent}% more than last season up to the same day",
     saison_gleich: "Same as last season up to the same day",
+    saison_weniger_ab: "{prozent}% less than in the same period last season, since {datum}",
+    saison_mehr_ab: "{prozent}% more than in the same period last season, since {datum}",
+    saison_gleich_ab: "Same as in the same period last season, since {datum}",
     saison_verbrauch: "Pellets in kg",
     saison_aussen: "Outside temperature, mean in °C",
     saison_bis_heute: "to date",
     saison_ganzer_monat: "whole month",
     saison_unvollstaendig: "only partly recorded",
     saison_vorjahr_heute: "Last season up to the same day",
+    saison_jetzt_ab: "This season since {datum}",
+    saison_vorjahr_ab: "Last season in the same period",
     saison_vorjahr: "Last season in total",
     saison_bereinigt: "Weather-adjusted",
     saison_bereinigt_neben: "Pellets per heating degree day compared with last season",
@@ -646,6 +656,7 @@ const STIL = `
   .eta-saison-tabelle th:first-child { text-align: left; }
   .eta-wertzeile { display: flex; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 14px; color: var(--text-2); }
   .eta-wertzeile b { color: var(--text); font-weight: 600; }
+  .eta-saison .eta-wertzeile b { text-align: right; }
   .eta-fehler { margin: 0; color: var(--error-color, #c62828); font-size: 13px; }
   .eta-formular label[hidden] { display: none; }
   .eta-wahlliste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -2445,12 +2456,15 @@ class EtaUebersichtKarte extends HTMLElement {
     const prozent = (neu, alt) => (da(neu) && da(alt) && alt > 0 ? (neu / alt - 1) * 100 : null);
     const vorzeichen = (n, stellen = 0) => {
       const rund = Math.round(n * 10 ** stellen) / 10 ** stellen || 0;
-      return `${rund > 0 ? "+" : ""}${rund.toLocaleString(sprache).replace("-", "−")} %`;
+      return `${rund > 0 ? "+" : ""}${rund.toLocaleString(sprache).replace("-", "−")}\u00a0%`;
     };
     const vergleich = monate.some((m) => da(m.vorjahr));
-    const mehr = prozent(daten.verbrauch, daten.vorjahr_bis_heute);
+    const datum = (tag, jahr = {}) => new Date(`${tag}T12:00:00`).toLocaleDateString(sprache, { day: "numeric", month: "long", ...jahr });
+    const teilweise = daten.vergleich_ab && !daten.vergleich_ab.endsWith("-07-01");
+    const text = (name) => (teilweise ? t[`${name}_ab`].replace("{datum}", datum(daten.vergleich_ab)) : t[name]);
+    const mehr = prozent(daten.verbrauch_vergleich, daten.vorjahr_bis_heute);
     const gerundet = mehr === null ? null : Math.round(mehr);
-    const satz = gerundet === null ? "" : gerundet === 0 ? t.saison_gleich : (gerundet < 0 ? t.saison_weniger : t.saison_mehr).replace("{prozent}", Math.abs(gerundet).toLocaleString(sprache));
+    const satz = gerundet === null ? "" : gerundet === 0 ? text("saison_gleich") : text(gerundet < 0 ? "saison_weniger" : "saison_mehr").replace("{prozent}", Math.abs(gerundet).toLocaleString(sprache));
     const wertzeile = (titel, wert, neben = "") => `<div class="eta-wertzeile"><span>${e(titel)}${neben ? `<br><small class="eta-neben">${e(neben)}</small>` : ""}</span><b>${e(wert)}</b></div>`;
     const legende = (name, jetzt) => `<span><i ${jetzt ? "data-jetzt" : ""}></i>${e(name)}</span>`;
     const spalten = [daten.saison, ...(vergleich ? [daten.vorsaison] : [])];
@@ -2460,10 +2474,11 @@ class EtaUebersichtKarte extends HTMLElement {
       ${vergleich ? `<div class="eta-legende">${legende(daten.saison, true)}${legende(daten.vorsaison, false)}</div>` : ""}
       ${saisonBild(daten, t, sprache)}
       <div class="eta-saison-monat" aria-live="polite"></div>
-      ${da(daten.vorjahr_bis_heute) ? wertzeile(t.saison_vorjahr_heute, menge(daten.vorjahr_bis_heute)) : ""}
+      ${teilweise ? wertzeile(t.saison_jetzt_ab.replace("{datum}", datum(daten.vergleich_ab)), menge(daten.verbrauch_vergleich)) : ""}
+      ${da(daten.vorjahr_bis_heute) ? wertzeile(teilweise ? t.saison_vorjahr_ab : t.saison_vorjahr_heute, menge(daten.vorjahr_bis_heute)) : ""}
       ${da(daten.verbrauch_vorsaison) && daten.vorsaison_vollstaendig ? wertzeile(t.saison_vorjahr, menge(daten.verbrauch_vorsaison)) : ""}
       ${da(daten.vergleich) ? wertzeile(t.saison_bereinigt, vorzeichen(daten.vergleich, 1), t.saison_bereinigt_neben) : ""}
-      ${!daten.vorsaison_vollstaendig && daten.daten_ab ? `<p class="eta-hinweis">${e(t.saison_ab.replace("{datum}", new Date(`${daten.daten_ab}T12:00:00`).toLocaleDateString(sprache, { day: "numeric", month: "long", year: "numeric" })))}</p>` : ""}
+      ${!daten.vorsaison_vollstaendig && daten.daten_ab ? `<p class="eta-hinweis">${e(t.saison_ab.replace("{datum}", datum(daten.daten_ab, { year: "numeric" })))}</p>` : ""}
       <details class="eta-saison-tabelle"><summary>${e(t.saison_tabelle)}</summary><table><thead><tr><th scope="col">${e(t.saison_monat)}</th>${spalten.map((name) => `<th scope="col">${e(name)}</th>`).join("")}</tr></thead><tbody>${monate.map((m) => `<tr><th scope="row">${e(monatsname(m.monat, sprache))}</th>${zelle(m.verbrauch)}${vergleich ? zelle(m.vorjahr) : ""}</tr>`).join("")}</tbody></table></details>`;
     const felder = [...inhalt.querySelectorAll("[data-monat]")];
     const tafel = inhalt.querySelector(".eta-saison-monat");

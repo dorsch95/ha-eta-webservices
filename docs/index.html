@@ -224,7 +224,9 @@ function saisonDaten() {
   return {
     bereit: true, saison: "2026/27", vorsaison: "2025/26", monate: art === "leer" ? [] : monate, preis: q.get("ohnepreis") === "1" ? null : 345,
     verbrauch: summe(jetzt), daten_ab: art === "zweite" ? "2025-10-14" : art === "erste" ? "2026-10-14" : "2025-07-01",
-    ...(art === "erste" || art === "zweite" ? { verbrauch_vorsaison: null, vorsaison_vollstaendig: false, vorjahr_bis_heute: null, vergleich: null } : { verbrauch_vorsaison: summe(alt), vorsaison_vollstaendig: true, vorjahr_bis_heute: 1741, vergleich: grad ? -3.4 : null }),
+    ...(art === "erste" ? { verbrauch_vorsaison: null, vorsaison_vollstaendig: false, vergleich_ab: null, verbrauch_vergleich: null, vorjahr_bis_heute: null, vergleich: null }
+      : art === "zweite" ? { verbrauch_vorsaison: null, vorsaison_vollstaendig: false, vergleich_ab: "2026-10-15", verbrauch_vergleich: 1275, vorjahr_bis_heute: 1338, vergleich: grad ? -4.1 : null }
+      : { verbrauch_vorsaison: summe(alt), vorsaison_vollstaendig: true, vergleich_ab: "2026-07-01", verbrauch_vergleich: summe(jetzt), vorjahr_bis_heute: 1741, vergleich: grad ? -3.4 : null }),
   };
 }
 const PROGRAMME = {};

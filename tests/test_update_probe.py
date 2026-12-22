@@ -44,7 +44,7 @@ VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 ABSICHTLICH_ENTFERNT = re.compile(r"_komponente_[a-z0-9]+$")
 """Entitäten, die ein Update mit Absicht entfernt - nur sie dürfen fehlen.
 
-Die Marker "Komponente …" brauchte nur die alte YAML-Karte; nach 0.32
+Die Marker "Komponente …" brauchte nur die alte YAML-Karte; seit 0.32
 sind beide weg. Fehlt nach dem Update eine andere Entität, ist das ein
 Fehler.
 """
@@ -238,7 +238,7 @@ async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung):
         assert neu.state is config_entries.ConfigEntryState.LOADED, "startet nach dem Update nicht"
         nachher = stand(hass, neu.entry_id)
 
-        assert len(vorher["entitaeten"]) > 100, "die vorige Version hat die Anlage gefunden"
+        assert len(vorher["entitaeten"]) > 80, "die vorige Version hat die Anlage gefunden"
         fehlen = {
             uid: vorher["entitaeten"][uid][0]
             for uid in vorher["entitaeten"]

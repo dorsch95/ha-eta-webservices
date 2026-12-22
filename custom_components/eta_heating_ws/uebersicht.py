@@ -385,6 +385,8 @@ def saison(coordinator) -> dict:
         "verbrauch": ergebnis.verbrauch,
         "verbrauch_vorsaison": ergebnis.verbrauch_vorsaison,
         "vorsaison_vollstaendig": ergebnis.vorsaison_vollstaendig,
+        "vergleich_ab": ergebnis.vergleich_ab.isoformat() if ergebnis.vergleich_ab else None,
+        "verbrauch_vergleich": ergebnis.verbrauch_vergleich,
         "vorjahr_bis_heute": ergebnis.verbrauch_vorjahr_bis_heute,
         "vergleich": ergebnis.vergleich,
         "daten_ab": ergebnis.daten_ab.isoformat() if ergebnis.daten_ab else None,
