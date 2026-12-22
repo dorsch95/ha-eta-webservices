@@ -1812,6 +1812,21 @@
       },
       "fwm8_pufferpumpe_drehzahl": {
         "name": "Pufferpumpe Drehzahl"
+      },
+      "pellet_verbrauch_saison": {
+        "name": "Pelletverbrauch diese Saison"
+      },
+      "pellet_verbrauch_vorsaison": {
+        "name": "Pelletverbrauch letzte Saison"
+      },
+      "pellet_kosten_saison": {
+        "name": "Pelletkosten diese Saison"
+      },
+      "pellet_kosten_vorsaison": {
+        "name": "Pelletkosten letzte Saison"
+      },
+      "pellet_saison_vergleich": {
+        "name": "Saisonvergleich"
       }
     },
     "switch": {

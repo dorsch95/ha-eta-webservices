@@ -308,6 +308,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """Der zuletzt geschriebene Vorrat: neuer Wert, Wert davor, Zeitpunkt nach time.monotonic()."""
         self._lieferung_schloss = asyncio.Lock()
         self.prognose = None
+        self.saison = None
+        """Der Heizsaison-Rückblick, siehe saison.py - nur mit Recorder und Gesamtverbrauch."""
         self.mit_prognose = True
         self.mit_zeitraeumen = True
         self.puffer_volumen_eingetragen: dict[str, float] = {}

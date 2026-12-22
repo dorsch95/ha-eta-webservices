@@ -25,6 +25,7 @@ from .geraete import geraete_zuordnen
 from . import prognose
 from . import weitere_werte as weitere
 from .prognose_koordinator import ETAPrognoseKoordinator
+from .saison import ETASaisonKoordinator
 
 
 async def async_setup_entry(
@@ -57,6 +58,13 @@ async def async_setup_entry(
             entities.append(ETAPelletZeitraumSensor(coordinator, zeitraum))
             if coordinator.pellet_preis > 0:
                 entities.append(ETAPelletZeitraumSensor(coordinator, zeitraum, kosten=True))
+    if coordinator.saison is not None:
+        entities.extend(
+            ETASaisonSensor(coordinator.saison, coordinator, key)
+            for key in SAISON
+            if (not SAISON[key].get("kosten") or coordinator.pellet_preis > 0)
+            and (not SAISON[key].get("gradtage") or coordinator.sensor_defs.get("aussentemperatur", {}).get("uri"))
+        )
     if "lager_vorrat" in coordinator.sensor_defs:
         entities.append(ETALagerFuellstandSensor(coordinator))
     if coordinator.prognose is not None:
@@ -809,6 +817,95 @@ PROGNOSE = {
     },
 }
 """Die Sensoren der Verbrauchsprognose; die mit lager_ nur, wenn es ein Lager gibt."""
+
+
+SAISON = {
+    "pellet_verbrauch_saison": {"wert": "verbrauch", "icon": "mdi:fire"},
+    "pellet_verbrauch_vorsaison": {"wert": "verbrauch_vorsaison", "icon": "mdi:fire", "vorsaison": True},
+    "pellet_kosten_saison": {"wert": "verbrauch", "icon": "mdi:cash", "kosten": True},
+    "pellet_kosten_vorsaison": {
+        "wert": "verbrauch_vorsaison",
+        "icon": "mdi:cash",
+        "kosten": True,
+        "vorsaison": True,
+    },
+    "pellet_saison_vergleich": {"wert": "vergleich", "icon": "mdi:scale-balance", "gradtage": True},
+}
+"""Die Sensoren des Heizsaison-Rückblicks, siehe saison.py.
+
+wert: das Feld des Rückblicks. kosten: der Verbrauch mal Pelletpreis,
+nur mit Pelletpreis. vorsaison: die Saison davor. gradtage: braucht die
+Außentemperatur.
+"""
+
+
+class ETASaisonSensor(CoordinatorEntity[ETASaisonKoordinator], SensorEntity):
+    """Ein Wert des Heizsaison-Rückblicks: Verbrauch, Kosten oder Vergleich zum Vorjahr.
+
+    Die Kosten rechnen mit dem heutigen Pelletpreis, auch für die
+    Vorsaison - welchen Preis jede einzelne Tonne damals hatte, weiß die
+    Integration nicht sicher. Die Attribute nennen die Saison und, wo es
+    passt, wie vollständig die Statistik ist und woraus der Vergleich
+    entsteht.
+    """
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self, saison: ETASaisonKoordinator, haupt: ETADataUpdateCoordinator, key: str
+    ) -> None:
+        super().__init__(saison)
+        self._haupt = haupt
+        self._art = SAISON[key]
+        self._attr_translation_key = key
+        self._attr_unique_id = f"eta_static_{haupt.config_entry.entry_id}_{key}"
+        self._attr_device_info = haupt.device_info
+        self._attr_icon = self._art["icon"]
+        if self._art.get("kosten"):
+            self._attr_device_class = SensorDeviceClass.MONETARY
+            self._attr_native_unit_of_measurement = "EUR"
+            self._attr_suggested_display_precision = 0
+        elif self._art.get("gradtage"):
+            self._attr_native_unit_of_measurement = "%"
+            self._attr_suggested_display_precision = 1
+        else:
+            self._attr_device_class = SensorDeviceClass.WEIGHT
+            self._attr_native_unit_of_measurement = "kg"
+            self._attr_suggested_display_precision = 0
+
+    @property
+    def native_value(self) -> float | None:
+        rueckblick = self.coordinator.data
+        if rueckblick is None:
+            return None
+        wert = getattr(rueckblick, self._art["wert"])
+        if wert is None or not self._art.get("kosten"):
+            return wert
+        return round(wert * self._haupt.pellet_preis / 1000, 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        rueckblick = self.coordinator.data
+        if rueckblick is None:
+            return None
+        attribute: dict[str, Any] = {
+            "saison": rueckblick.vorsaison if self._art.get("vorsaison") else rueckblick.saison
+        }
+        if self._art.get("vorsaison"):
+            attribute["vollstaendig"] = rueckblick.vorsaison_vollstaendig
+            if rueckblick.daten_ab is not None:
+                attribute["statistik_ab"] = rueckblick.daten_ab.isoformat()
+        if self._art.get("gradtage"):
+            attribute.update(
+                {
+                    "heizgradtage": rueckblick.gradtage,
+                    "heizgradtage_vorjahr": rueckblick.gradtage_vorjahr,
+                    "verbrauch": rueckblick.verbrauch,
+                    "verbrauch_vorjahr": rueckblick.verbrauch_vorjahr_bis_heute,
+                    **rueckblick.details,
+                }
+            )
+        return attribute
 
 
 class ETAPrognoseSensor(CoordinatorEntity[ETAPrognoseKoordinator], SensorEntity):

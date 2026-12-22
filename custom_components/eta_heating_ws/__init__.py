@@ -91,6 +91,7 @@ from .coordinator import (
 )
 from .entitaets_ids import feste_ids
 from .prognose_koordinator import ETAPrognoseKoordinator
+from .saison import ETASaisonKoordinator
 from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
 from .zeitplan import ZeitplanAbgleich
@@ -181,6 +182,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
             lambda: _puffer_quellen(hass, entry, coordinator),
         )
 
+    if _saison_moeglich(hass, coordinator):
+        coordinator.saison = ETASaisonKoordinator(
+            hass, entry, lambda: _statistik_ids(hass, entry)
+        )
+
     if _aschebox_moeglich(coordinator):
         coordinator.aschebox = AscheboxPlan(hass, coordinator)
         await coordinator.aschebox.laden()
@@ -223,6 +229,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     _verwaiste_entitaeten_entfernen(hass, entry, coordinator)
     if coordinator.prognose is not None:
         entry.async_on_unload(async_at_started(hass, _prognose_starten(coordinator)))
+    if coordinator.saison is not None:
+        entry.async_on_unload(async_at_started(hass, _saison_starten(coordinator)))
     _raumfuehler_starten(hass, entry, coordinator, config)
     _zeitplaene_starten(hass, entry, coordinator, config)
     _schnelle_abfrage_starten(hass, entry, coordinator)
@@ -438,6 +446,17 @@ def _prognose_moeglich(hass: HomeAssistant, coordinator: ETADataUpdateCoordinato
     )
 
 
+def _saison_moeglich(hass: HomeAssistant, coordinator: ETADataUpdateCoordinator) -> bool:
+    """Der Heizsaison-Rückblick rechnet aus der Langzeitstatistik des Gesamtverbrauchs.
+
+    Ohne Recorder oder Gesamtverbrauch gibt es ihn nicht. Die
+    Außentemperatur braucht nur der Vergleich zum Vorjahr, siehe saison.py.
+    """
+    if "recorder" not in getattr(hass.config, "components", set()):
+        return False
+    return bool(coordinator.sensor_defs.get("pellet_gesamtverbrauch", {}).get("uri"))
+
+
 def _statistik_ids(hass: HomeAssistant, entry: ETAConfigEntry) -> tuple[str | None, str | None]:
     """Unter welchen Entitäts-IDs Gesamtverbrauch und Außentemperatur gerade stehen.
 
@@ -479,6 +498,15 @@ def _puffer_quellen(
     return quellen
 
 
+def _saison_starten(coordinator: ETADataUpdateCoordinator):
+    """Rechnet den Heizsaison-Rückblick, wenn Home Assistant ganz gestartet ist - der Start wartet nicht auf die Statistik."""
+
+    async def starten(_hass: HomeAssistant) -> None:
+        await coordinator.saison.async_refresh()
+
+    return starten
+
+
 def _prognose_starten(coordinator: ETADataUpdateCoordinator):
     """Rechnet die Prognose erst, wenn Home Assistant ganz gestartet ist.
 
@@ -511,6 +539,8 @@ _PROGNOSE = {
     "lager_reichweite": "lager",
 }
 _ZEITRAUM = {"pellet_verbrauch_heute", "pellet_verbrauch_woche", "pellet_verbrauch_jahr"}
+_SAISON = {"pellet_verbrauch_saison", "pellet_verbrauch_vorsaison", "pellet_saison_vergleich"}
+_SAISON_KOSTEN = {"pellet_kosten_saison", "pellet_kosten_vorsaison"}
 _KOSTEN = {"pellet_kosten_heute", "pellet_kosten_woche", "pellet_kosten_jahr"}
 _ENTFALLEN = {"puffer_energieinhalt", *(f"{komponente}_volumen" for komponente in PUFFER_SPEICHER)}
 """Schlüssel früherer Entitäten, die es nicht mehr gibt.
@@ -575,6 +605,10 @@ def entitaet_vorgesehen(
         return mit_kosten and mit_zeitraeumen and "kessel" in aktiv
     if key in _PROGNOSE:
         return mit_prognose and _PROGNOSE[key] in aktiv
+    if key in _SAISON:
+        return "kessel" in aktiv
+    if key in _SAISON_KOSTEN:
+        return mit_kosten and "kessel" in aktiv
     if key == FREMDERZEUGER_SCHWELLE_ZAHL:
         return ofenfuehler and "fremderzeuger" in aktiv
     if key == FREMDERZEUGER_SCHALTER:
@@ -602,7 +636,7 @@ _HAENGT_AN = {
     "pellet_energie_gesamt": ("pellet_gesamtverbrauch",),
     "lager_niedrig": ("lager_vorrat",),
     "lager_fuellstand": ("lager_vorrat",),
-    **{key: ("pellet_gesamtverbrauch",) for key in sorted(_ZEITRAUM | _KOSTEN)},
+    **{key: ("pellet_gesamtverbrauch",) for key in sorted(_ZEITRAUM | _KOSTEN | _SAISON | _SAISON_KOSTEN)},
     **{
         key: (
             "pellet_gesamtverbrauch",

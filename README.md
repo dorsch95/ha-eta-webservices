@@ -187,6 +187,11 @@ Gut zu wissen:
 | `sensor.eta_heizung_pelletverbrauch_heute` | Pelletverbrauch seit Mitternacht | kg |
 | `sensor.eta_heizung_pelletverbrauch_diese_woche` | Pelletverbrauch seit Montag | kg |
 | `sensor.eta_heizung_pelletverbrauch_dieses_jahr` | Pelletverbrauch seit 1. Januar | kg |
+| `sensor.eta_heizung_pelletverbrauch_diese_saison` | Pelletverbrauch seit 1. Juli, aus der Langzeitstatistik | kg |
+| `sensor.eta_heizung_pelletverbrauch_letzte_saison` | Pelletverbrauch der Saison davor, 1. Juli bis 30. Juni | kg |
+| `sensor.eta_heizung_pelletkosten_diese_saison` | Kosten seit 1. Juli zum heutigen Pelletpreis | EUR |
+| `sensor.eta_heizung_pelletkosten_letzte_saison` | Kosten der Saison davor zum heutigen Pelletpreis | EUR |
+| `sensor.eta_heizung_saisonvergleich` | Pellets je Heizgradtag gegenüber denselben Tagen des Vorjahres | % |
 | `sensor.eta_heizung_pelletkosten_heute` … `_diese_woche`, `_dieses_jahr` | Kosten dazu, nur mit eingetragenem Pelletpreis | EUR |
 | `sensor.eta_heizung_pellet_inhalt_tagesbehalter` | Pellet Inhalt Tagesbehälter | kg |
 | `sensor.eta_heizung_pelletprognose_morgen` | Erwarteter Verbrauch morgen | kg |
@@ -448,6 +453,10 @@ Von diesen Anlagen liegt der Menübaum vor. Die Tests prüfen bei jeder Änderun
 Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN.
 
 **Je Zeitraum:** Die Integration zählt, was **heute**, **diese Woche** (ab Montag) und **dieses Jahr** verbrannt wurde, in kg und mit Pelletpreis auch in Euro. Gezählt wird ab dem Einrichten.
+
+**Heizsaison:** Eine Saison läuft vom 1. Juli bis zum 30. Juni. `sensor.eta_heizung_pelletverbrauch_diese_saison` und `…_letzte_saison` zeigen die Pellets je Saison, die Kosten-Sensoren dazu die Euro zum heutigen Pelletpreis. Gerechnet wird aus der Langzeitstatistik von Home Assistant, deshalb gibt es auch die vergangene Saison, sofern Home Assistant den Gesamtverbrauch damals schon aufgezeichnet hat; das Attribut `vollstaendig` sagt, ob die ganze Saison erfasst ist.
+
+`sensor.eta_heizung_saisonvergleich` rechnet die Kälte heraus: Er vergleicht die Pellets je Heizgradtag seit dem 1. Juli mit denselben Tagen des Vorjahres. Heizgradtage nach VDI 3807 zählen für jeden Tag unter 15 °C Tagesmittel die Differenz zu 20 °C. **+5 %** heißt: 5 % mehr Pellets je kalten Tag als im Vorjahr, unabhängig davon, wie kalt der Winter ist. Der Vergleich braucht die Außentemperatur, beide Zeiträume vollständig in der Statistik und je mindestens 100 Heizgradtage - im Sommer und Frühherbst bleibt er deshalb leer. Die Attribute nennen Heizgradtage und Verbrauch beider Zeiträume. Über das **Zahnrad** der Karte holst du die Werte zum Kessel.
 
 **Energie-Dashboard:** `sensor.eta_heizung_pellet_energieverbrauch_gesamt` ist der Gesamtverbrauch mal dem Heizwert, in kWh. Du wählst ihn unter **Einstellungen → Dashboards → Energie → Gasverbrauch hinzufügen**.
 

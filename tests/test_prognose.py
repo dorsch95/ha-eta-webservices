@@ -510,7 +510,10 @@ async def test_ohne_recorder_keine_prognose(hass, entry):
 async def test_prognose_sensoren_entstehen_mit_recorder(hass, entry, monkeypatch):
     coordinator, by_name, gestartet = await _mit_prognose(hass, entry, monkeypatch)
     assert coordinator.prognose is not None
-    assert len(gestartet) == 1, "gerechnet wird erst nach dem Start"
+    assert sorted(z.__qualname__.split(".")[0] for z in gestartet) == [
+        "_prognose_starten",
+        "_saison_starten",
+    ], "gerechnet wird erst nach dem Start"
     assert {"Pelletprognose morgen", "Pelletprognose Treffsicherheit", "Pelletprognose Status"} <= set(by_name)
     assert "Lager reicht bis" not in by_name, "ohne Lager keine Reichweite"
     status = by_name["Pelletprognose Status"]
@@ -783,7 +786,7 @@ async def test_prognose_laesst_sich_abwaehlen(hass, entry, monkeypatch):
         hass, entry, monkeypatch, ["kessel", "lager"]
     )
     assert coordinator.prognose is None
-    assert gestartet == []
+    assert [z.__qualname__.split(".")[0] for z in gestartet] == ["_saison_starten"]
     assert not [n for n in by_name if "prognose" in n.lower() or n.startswith("Lager reicht")]
 
 

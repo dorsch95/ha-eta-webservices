@@ -39,14 +39,18 @@ def entity_name(entity) -> str:
     Vorlauftemperatur". Seither steht jedes Teil als eigenes Gerät da, und
     der Name trägt das Teil nicht mehr - "Vorlauftemperatur" gäbe es dann
     an jedem Heizkreis. Siehe fixtures/namen_bis_0_32.json. Ein frei
-    gewählter Wert trägt seinen Namen selbst, siehe weitere_werte.py.
+    gewählter Wert trägt seinen Namen selbst, siehe weitere_werte.py. Was
+    nach 0.32 dazukam, heißt wie in de.json.
     """
     import json
 
     if entity.translation_key is None:
         return entity._attr_name
     namen = json.loads((FIXTURES / "namen_bis_0_32.json").read_text(encoding="utf-8"))
-    return namen["sensor"][entity.translation_key]
+    if entity.translation_key in namen["sensor"]:
+        return namen["sensor"][entity.translation_key]
+    neu = json.loads((UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8"))
+    return neu["entity"]["sensor"][entity.translation_key]["name"]
 
 
 def ohne_version(adresse: str) -> str:

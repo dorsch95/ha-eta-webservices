@@ -659,13 +659,18 @@ async def test_platzhalter_sind_was_keine_adresse_hat_und_was_daran_haengt(hass)
         "pellet_kosten_heute",
         "pellet_kosten_woche",
         "pellet_kosten_jahr",
+        "pellet_verbrauch_saison",
+        "pellet_verbrauch_vorsaison",
+        "pellet_kosten_saison",
+        "pellet_kosten_vorsaison",
+        "pellet_saison_vergleich",
         "pellet_prognose_morgen",
         "pellet_prognose_treffsicherheit",
         "pellet_prognose_status",
         "lager_reicht_bis",
         "lager_bestellen_bis",
         "lager_reichweite",
-    }, "Verbrauch je Zeitraum, Kosten und Prognose gibt es nur mit Gesamtverbrauch"
+    }, "Verbrauch je Zeitraum und Saison, Kosten und Prognose gibt es nur mit Gesamtverbrauch"
     assert "pellet_prognose_morgen" in abhaengige({"aussentemperatur"})
     assert abhaengige({"kessel_druck"}) == {"kessel_druck"}
 

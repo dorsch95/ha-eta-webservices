@@ -1812,6 +1812,21 @@
       },
       "fwm8_pufferpumpe_drehzahl": {
         "name": "Hot water buffer pump speed"
+      },
+      "pellet_verbrauch_saison": {
+        "name": "Pellet consumption this season"
+      },
+      "pellet_verbrauch_vorsaison": {
+        "name": "Pellet consumption last season"
+      },
+      "pellet_kosten_saison": {
+        "name": "Pellet cost this season"
+      },
+      "pellet_kosten_vorsaison": {
+        "name": "Pellet cost last season"
+      },
+      "pellet_saison_vergleich": {
+        "name": "Season comparison"
       }
     },
     "switch": {
