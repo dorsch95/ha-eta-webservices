@@ -4082,7 +4082,8 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     const daten = vorschau.inhalt.data;
     const anzahl = (n) => n.toLocaleString(this._sprache || "de");
-    const werte = Object.values(daten.messwerte).filter((x) => x.letzter_wert !== null).length + daten.weitere_werte.werte.length;
+    const unbenutzt = daten.weitere_werte.werte.filter((x) => x.nicht_verwendet).length;
+    const werte = Object.values(daten.messwerte).filter((x) => x.letzter_wert !== null).length + daten.weitere_werte.werte.length - unbenutzt;
     const feld = (name, text, eingabe, hilfe = "") => `<label><span>${e(text)}</span><span class="eta-eingabe">${eingabe}</span>${hilfe ? `<small>${e(hilfe)}</small>` : ""}</label>`;
     formular.innerHTML =
       bisher +
@@ -4094,7 +4095,7 @@ class EtaUebersichtKarte extends HTMLElement {
         t.melden_inhalt_menue.replace("{n}", anzahl(daten.menuebaum.length)),
         t.melden_inhalt_werte.replace("{n}", anzahl(werte)),
         t.melden_inhalt_anlage,
-        ...(daten.nicht_verwendet?.length ? [t.melden_inhalt_nicht_verwendet] : []),
+        ...(unbenutzt ? [t.melden_inhalt_nicht_verwendet] : []),
         ...(Object.keys(daten.schreibzugriff?.zeitprogramme || {}).length ? [t.melden_inhalt_zeiten] : []),
         t.melden_inhalt_version,
         t.melden_inhalt_angaben,

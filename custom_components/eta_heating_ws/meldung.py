@@ -186,6 +186,9 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
     Verbrauchsprognose, die übrigen Angaben zum Schreibzugriff und alle
     Werte zu Urlaub und Abwesenheit. Von den Zeitprogrammen fehlt nur, mit
     welchem Zeitplan aus Home Assistant sie verknüpft sind.
+
+    Die Fühler nicht eingerichteter Teile stehen bei den weiteren Werten,
+    erkennbar an "nicht_verwendet".
     """
 
     def teil(name: str, *felder: str) -> dict[str, Any]:
@@ -196,6 +199,14 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
         wert
         for wert in (diagnose.get("weitere_werte") or {}).get("werte") or []
         if not ABWESENHEIT.search(str(wert.get("name") or ""))
+    ]
+    nicht_verwendet = [
+        {
+            "name": f"{wert['block']} › {wert['messwert']}",
+            **{feld: wert[feld] for feld in ("adresse", "wert", "einheit")},
+            "nicht_verwendet": True,
+        }
+        for wert in diagnose.get("nicht_verwendet") or []
     ]
     zeiten = teil(
         "schreibzugriff",
@@ -213,10 +224,9 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
             "menuebaum": _ohne_verborgene(diagnose.get("menuebaum") or []),
             "messwerte": diagnose.get("messwerte") or {},
             "zustandstexte": diagnose.get("zustandstexte") or {},
-            "nicht_verwendet": diagnose.get("nicht_verwendet") or [],
             "konfiguration": teil("konfiguration", "components", "fub_names", "puffer_volumen"),
             "erkennung": teil("erkennung", "webservice_version", "von_hand_zugeordnet"),
-            "weitere_werte": {"werte": weitere},
+            "weitere_werte": {"werte": [*weitere, *nicht_verwendet]},
             "schreibzugriff": zeiten,
         },
     }

@@ -147,6 +147,7 @@ async def test_gesendet_wird_genau_die_gezeigte_fassung(hass, anlage, gegenstell
 
 async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
     diagnose = await async_get_config_entry_diagnostics(hass, anlage)
+    diagnose["nicht_verwendet"] = []
     diagnose["weitere_werte"]["werte"] = [
         {"name": "HK › Heizkreis › Urlaub › Beginn", "adresse": "/1", "wert": "24.12.2026"},
         {"name": "HK › Heizkreis › Zeitprogramm › Montag › Zeitfenster 1", "adresse": "/2", "wert": "06:00"},
@@ -164,7 +165,7 @@ async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
     assert set(fertig) == {"integration_version", "data"}
     assert set(fertig["data"]) == {
         "menuebaum", "messwerte", "zustandstexte", "konfiguration", "erkennung", "weitere_werte",
-        "schreibzugriff", "nicht_verwendet",
+        "schreibzugriff",
     }
     assert set(fertig["data"]["konfiguration"]) <= {"components", "fub_names", "puffer_volumen"}
     assert set(fertig["data"]["erkennung"]) <= {"webservice_version", "von_hand_zugeordnet"}
@@ -191,13 +192,14 @@ async def test_die_fuehler_nicht_eingerichteter_teile_gehen_mit(hass, anlage):
     hass.session.texte["/120/10103/0/11060/0"] = "---"
     daten = (await async_vorschau(hass, anlage))["inhalt"]["data"]
 
-    zeilen = {z["messwert"]: z for z in daten["nicht_verwendet"]}
-    assert {z["block"] for z in zeilen.values()} == {"Solar", "HK3", "HK4", "PVM"}
-    assert zeilen["heizkreis3_vorlauf"] == {
-        "block": "HK3", "messwert": "heizkreis3_vorlauf", "adresse": "/120/10103/0/11060/0",
-        "wert": "---", "einheit": "",
+    zeilen = {z["name"]: z for z in daten["weitere_werte"]["werte"] if z.get("nicht_verwendet")}
+    assert {name.split(" › ")[0] for name in zeilen} == {"Solar", "HK3", "HK4", "PVM"}
+    assert zeilen["HK3 › heizkreis3_vorlauf"] == {
+        "name": "HK3 › heizkreis3_vorlauf", "adresse": "/120/10103/0/11060/0",
+        "wert": "---", "einheit": "", "nicht_verwendet": True,
     }
-    assert (zeilen["solar_kollektor"]["wert"], zeilen["solar_kollektor"]["einheit"]) == (55.5, "°C")
+    solar = zeilen["Solar › solar_kollektor"]
+    assert (solar["wert"], solar["einheit"]) == (55.5, "°C")
     assert not {z["adresse"] for z in zeilen.values()} & {
         m["uri"] for m in daten["messwerte"].values()
     }, "was eingerichtet ist, steht bei den Messwerten"
