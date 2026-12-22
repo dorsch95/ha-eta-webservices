@@ -6,7 +6,7 @@
 [![Downloads](https://img.shields.io/github/downloads/dorsch95/ha-eta-webservices/total?label=Downloads)](https://github.com/dorsch95/ha-eta-webservices/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home Assistant ein: Pellet-, Hackgut- und Stückholzkessel samt Pufferspeichern, Warmwasser, Heizkreisen, Solaranlage, PV-Heizmodul, Pelletlager, zweitem Wärmeerzeuger, Fremdwärme und Fernleitung. Alles läuft lokal im Heimnetz, nichts geht ins Internet.
+Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home Assistant ein: Pellet-, Hackgut- und Stückholzkessel samt Pufferspeichern, Warmwasser, Heizkreisen, Solaranlage, PV-Heizmodul, Pelletlager, zweitem Wärmeerzeuger, Fremdwärme und Fernleitung. Alles läuft lokal im Heimnetz. Ins Internet geht nichts - außer einer Meldung über deine Anlage, wenn du sie selbst absendest, siehe [Anlage melden](#anlage-melden).
 
 - **Einrichten ohne Adressen:** Du gibst an, was deine Anlage hat. Die Werte findet die Integration selbst im Menübaum der Heizung.
 - **Fertige Dashboard-Karten:** „ETA Übersicht“ zeigt deine Anlage als Anlagenbild, als Kacheln oder kompakt, ohne YAML und mit eigenen Zeichnungen, für PC, Tablet und Handy.
@@ -406,7 +406,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 - **Heizsaison:** Am Kessel öffnet der Knopf mit den Balken ein Diagramm der Heizsaison: der Pelletverbrauch je Monat von Juli bis Juni, diese Saison neben der letzten, darunter die mittlere Außentemperatur. Ein Tipp auf einen Monat nennt Menge, Kosten und Temperatur. Den laufenden Monat vergleicht die Karte mit demselben Zeitraum des Vorjahres. Den Knopf gibt es an Anlagen mit Gesamtverbrauch, siehe [Pelletverbrauch](#-verbrauch-kosten-und-energie-dashboard).
 - **Pelletlieferungen:** Am Pelletlager öffnet der Knopf mit den Balken alle eingetragenen Lieferungen: Menge je Lieferung, darunter der Preis je Tonne, dazu der Durchschnittspreis und der niedrigste Preis. Ein Tipp auf eine Lieferung nennt Datum, Menge, Preis und Kosten. Den Knopf gibt es, sobald eine Lieferung eingetragen ist, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung). Frühere Lieferungen lassen sich nachtragen.
 - **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard). Nur mit Schreibzugriff.
-- **Anlage melden:** Unten im Fenster hinter dem Zahnrad. Lädt die Diagnose-Datei herunter und öffnet das GitHub-Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein, siehe [Fehlersuche](#-fehlersuche).
+- **Anlage melden:** Unten im Fenster hinter dem Zahnrad, direkt aus Home Assistant oder über GitHub, siehe [Anlage melden](#anlage-melden).
 - **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad, Uhr und die Diagramme - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte.
 - **Hinweise:** Eine Störung steht oben mit ihrer Meldung. Zusätzlich ist das Teil rot umrandet, dessen Funktionsblock sie meldet, zum Beispiel der Kessel oder ein Heizkreis. Betrifft die Meldung die ganze Anlage, steht sie nur oben. Antwortet die Heizung nicht, wird die Karte grau und nennt, seit wann. Niedriger Vorrat und fällige Aschebox sind farbig hervorgehoben. An der Aschebox steht, wann sie voraussichtlich voll ist, siehe [Verbrauchsprognose](#-verbrauchsprognose-und-reichweite-des-lagers).
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
@@ -724,7 +724,7 @@ Die Integration findet die Werte über die **Namen** im Menübaum deiner Anlage,
 
 **Eine ganze Komponente ohne Werte** meldet Home Assistant unter **Einstellungen → Reparaturen**. Der Hinweis führt zu **Konfigurieren → Anlage**, wo du im zweiten Schritt den tatsächlichen Funktionsblock-Namen einträgst.
 
-**Ein einzelner Wert fehlt oder stimmt nicht:** Am einfachsten über das **Zahnrad** der Karte „ETA Übersicht“ → **Anlage melden**. Das lädt die Diagnose-Datei herunter und öffnet GitHub mit einem ausgefüllten Formular, dort ziehst du die Datei hinein. Ohne Karte: **Einstellungen → Geräte & Dienste → ETA Web-Services → Gerät „ETA Heizung“ → Diagnose herunterladen** und die Datei an ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) hängen. Sie enthält den vollständigen Menübaum, die IP-Adresse ist geschwärzt. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.
+**Ein einzelner Wert fehlt oder stimmt nicht:** Über das **Zahnrad** der Karte „ETA Übersicht“ → [Anlage melden](#anlage-melden). Ohne Karte: **Einstellungen → Geräte & Dienste → ETA Web-Services → Gerät „ETA Heizung“ → Diagnose herunterladen** und die Datei an ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) hängen. Sie enthält den vollständigen Menübaum, die IP-Adresse ist geschwärzt. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.
 
 **Ein Schalter erscheint nicht,** obwohl der Schreibzugriff freigegeben ist: Das Debug-Protokoll nennt den Grund. Dafür in der `configuration.yaml`:
 
@@ -741,6 +741,22 @@ python3 eta_bericht.py <IP-der-Heizung>
 ```
 
 Heraus kommt `eta_bericht.txt` mit dem vollständigen Menübaum, die IP-Adresse ebenfalls geschwärzt. Das Skript liest nur.
+
+### Anlage melden
+
+Jede gemeldete Anlage hilft, die Integration an weitere Heizungen anzupassen. Unten im Fenster hinter dem **Zahnrad** der Karte „ETA Übersicht“ gibt es dafür zwei Wege:
+
+- **Anlage melden** sendet direkt aus Home Assistant, ohne Konto. Du gibst den Kesseltyp an und auf Wunsch Modell, Softwareversion und was fehlt.
+- **Über GitHub** lädt die Diagnose-Datei herunter und öffnet das Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto. Dort kannst du Rückfragen beantworten.
+
+Für das direkte Senden gilt:
+
+- **Nur auf Knopfdruck:** Gesendet wird ausschließlich, wenn ein Administrator den Inhalt gesehen, zugestimmt und auf **Senden** getippt hat. Es gibt keine automatischen Meldungen und keine Wiederholung im Hintergrund.
+- **Einmaliger Hinweis:** Einige Tage nach dem Einrichten weist die Karte Administratoren darauf hin, dass sich die Anlage melden lässt. Der Hinweis sendet nichts. Nach einer Meldung oder mit **Nicht mehr anzeigen** verschwindet er dauerhaft.
+- **Was gesendet wird:** der Menübaum der Heizung mit den Namen darin, die letzten Messwerte und die möglichen Zustandstexte, die eingerichteten Komponenten mit ihren Namen und dem Puffervolumen, deine Zuordnungen und weiteren Werte, die Version der Integration und der Webservices sowie deine Angaben. Das Fenster zeigt den vollständigen Inhalt.
+- **Was nicht gesendet wird:** die Adresse der Heizung, Zeitprogramme, Urlaubszeiten, die Verbrauchsprognose und alles Übrige aus Home Assistant.
+- **Wohin:** verschlüsselt an `eta-meldungen.eta-berichte.workers.dev`, einen Server bei Cloudflare, und von dort an den Entwickler dieser Integration. Die Meldung wird nicht veröffentlicht. Unter [dieser Adresse](https://eta-meldungen.eta-berichte.workers.dev) steht der Datenschutzhinweis mit Speicherdauer und Kontakt.
+- **Zurückziehen:** jederzeit über das **Zahnrad** → **Anlage melden**. Die Meldung wird dann gelöscht. Eine neue Meldung ersetzt die bisherige. Ziehe sie zurück, bevor du die Integration entfernst - danach geht es erst wieder, wenn du dieselbe Heizung neu eingerichtet hast.
 
 ---
 

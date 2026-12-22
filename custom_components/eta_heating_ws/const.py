@@ -2067,3 +2067,6 @@ def fub_role_default(role, roles_in_schema):
     übrigen Standardnamen ab.
     """
     return FUB_ROLE_DEFAULT_NAMES[role][0]
+
+GEAENDERT = f"{DOMAIN}_uebersicht_geaendert"
+"""Das Signal, auf das hin jede offene Karte neu nachfragt, siehe _ws_aenderungen."""

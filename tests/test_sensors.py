@@ -187,6 +187,10 @@ async def test_karten_werden_aus_der_integration_ausgeliefert():
         "eta_heating_ws/eigene_werte",
         "eta_heating_ws/aenderungen",
         "eta_heating_ws/saison",
+        "eta_heating_ws/meldung",
+        "eta_heating_ws/meldung_senden",
+        "eta_heating_ws/meldung_zurueckziehen",
+        "eta_heating_ws/meldung_hinweis",
     }
 
 

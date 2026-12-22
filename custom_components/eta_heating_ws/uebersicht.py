@@ -37,6 +37,7 @@ from .const import (
     DEFAULT_FREMDERZEUGER_NAME,
     DOMAIN,
     EIGENE_WERTE_HOECHSTENS,
+    GEAENDERT,
     HEIZKREISE,
     HEIZKREIS_NAMEN,
     KARTE_UEBERSICHT,
@@ -46,14 +47,12 @@ from .const import (
     WARMWASSER_SPEICHER,
     fremderzeuger_sperrt,
 )
+from .meldung import hinweis_offen
 from .uri_discovery import HEIZKURVE_TEILE
 from .verbindungen import ZIELE_MIT_WARMWASSER, verbindungen, ziele
 
 OHNE_KACHEL = ("twin", "brennwert")
 """Komponenten, die kein eigenes Teil der Anlage sind: Der TWIN gehört zum Kessel, und den Brennwert-Wärmetauscher zeigt die Karte klein an ihm."""
-
-GEAENDERT = f"{DOMAIN}_uebersicht_geaendert"
-"""Das Signal, auf das hin jede offene Karte neu nachfragt, siehe _ws_aenderungen."""
 
 BEIM_KESSEL = ("partikelabscheider",)
 """Teile, die am Kessel sitzen: Die Karte zeigt sie gleich hinter ihm, nicht an ihrer Stelle in COMPONENTS."""
@@ -323,7 +322,10 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     einem Update ohne Neustart fehlt es, die Karte bietet es dann nicht an.
 
     version: die Version der Integration - "Anlage melden" trägt sie ins
-    Formular auf GitHub ein.
+    Formular auf GitHub ein. direkt_melden: dass sich die Anlage auch ohne
+    GitHub melden lässt, siehe meldung.py. Auch das fehlt nach einem Update
+    ohne Neustart. melden_hinweis: ob die Karte darauf hinweist, siehe
+    meldung.hinweis_offen.
 
     Ein Teil, das die Anlage nicht führt, fehlt - und mit ihm die Leitung
     zu allem, was laut Auswahl an ihm hängt.
@@ -359,6 +361,8 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "vorrat_schreibbar": coordinator.vorrat_an_der_anlage,
         "nachtragen": True,
         "version": VERSION,
+        "direkt_melden": True,
+        "melden_hinweis": hinweis_offen(hass, eintrag),
         "teile": [
             _teil_mit_wegen(coordinator, komponente, wege, lade, gezeigt) for komponente in gezeigt
         ],

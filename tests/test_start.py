@@ -108,7 +108,7 @@ async def test_hinweise_ohne_zeitplan_verschwinden_beim_start(hass, entry, repar
 
 
 async def test_entfernen_loescht_die_gespeicherten_daten(hass, entry, monkeypatch):
-    from eta_heating_ws import aschebox, zeitplan
+    from eta_heating_ws import aschebox, meldung, zeitplan
 
     geloescht: list[str] = []
 
@@ -116,9 +116,13 @@ async def test_entfernen_loescht_die_gespeicherten_daten(hass, entry, monkeypatc
         def __init__(self, hass, version, schluessel):
             self.schluessel = schluessel
 
+        async def async_load(self):
+            return {"testeintrag": {"anlage": "192.0.2.1:8080"}}
+
         async def async_remove(self):
             geloescht.append(self.schluessel)
 
+    monkeypatch.setattr(meldung, "Store", Speicher)
     monkeypatch.setattr(aschebox, "Store", Speicher)
     monkeypatch.setattr(zeitplan, "Store", Speicher)
 
@@ -127,6 +131,7 @@ async def test_entfernen_loescht_die_gespeicherten_daten(hass, entry, monkeypatc
     assert geloescht == [
         "eta_heating_ws.aschebox_testeintrag",
         "eta_heating_ws.zeitplan_testeintrag",
+        "eta_heating_ws.meldung",
     ]
 
 

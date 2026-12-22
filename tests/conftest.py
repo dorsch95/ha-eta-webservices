@@ -562,6 +562,7 @@ class FakeConfigEntry:
 
     def __init__(self, data: dict, options: dict | None = None) -> None:
         from homeassistant.config_entries import ConfigEntryState
+        from homeassistant.util import dt as dt_util
 
         self.state = ConfigEntryState.SETUP_IN_PROGRESS
         self.pref_disable_polling = False
@@ -569,6 +570,8 @@ class FakeConfigEntry:
         self.options = options or {}
         self.entry_id = "testeintrag"
         self.title = "ETA Heizung"
+        self.unique_id = "192.0.2.1:8080"
+        self.created_at = dt_util.utcnow()
         self.runtime_data = None
         self._unload_callbacks: list = []
         self._bei_zustand: list = []
@@ -828,12 +831,13 @@ def hass(menu_xml, tmp_path, monkeypatch) -> FakeHass:
 def aschebox_ohne_hass(monkeypatch) -> SimpleNamespace:
     """Speicher, Meldungen und Zeitgeber des Aschebox-Plans ohne laufendes Home Assistant.
 
-    Derselbe Speicher dient dem Zeitplan-Abgleich für seine Freigaben.
+    Derselbe Speicher dient dem Zeitplan-Abgleich für seine Freigaben und
+    der Meldung einer Anlage.
 
     Der Speicher lebt nur im Arbeitsspeicher, bleibt aber über ein neues
     Einrichten hinweg erhalten - so lässt sich ein Neustart nachstellen.
     """
-    from eta_heating_ws import aschebox, zeitplan
+    from eta_heating_ws import aschebox, meldung, zeitplan
 
     stand = SimpleNamespace(speicher={}, meldungen=[], zeitgeber=[])
 
@@ -854,6 +858,7 @@ def aschebox_ohne_hass(monkeypatch) -> SimpleNamespace:
 
     monkeypatch.setattr(aschebox, "Store", Speicher)
     monkeypatch.setattr(zeitplan, "Store", Speicher)
+    monkeypatch.setattr(meldung, "Store", Speicher)
     monkeypatch.setattr(aschebox, "async_track_point_in_utc_time", zeitgeber)
     monkeypatch.setattr(
         aschebox,

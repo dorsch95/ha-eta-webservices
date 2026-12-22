@@ -31,6 +31,8 @@ const NACHTRAG_AB_TAGEN = 31;
 const NUR_LESEN = ["sensor", "binary_sensor", "weather", "sun"];
 /** Das Formular "Wert fehlt / meine Anlage ist anders" auf GitHub, siehe _melden. */
 const MELDEN_FORMULAR = "https://github.com/dorsch95/ha-eta-webservices/issues/new";
+/** Die Kesseltypen im Fenster "Anlage melden", wörtlich wie in der Meldung, dahinter der Text der Karte, falls er übersetzt wird. Dieselben wie meldung.KESSELTYPEN. */
+const MELDEN_KESSEL = [["Pellets"], ["Hackgut", "hackgut"], ["Stückholz", "stueckholz"], ["SH-TWIN"], ["kein Kessel", "kein"], ["anderer", "anderer"]];
 
 const TEXTE = {
   de: {
@@ -57,6 +59,56 @@ const TEXTE = {
     melden_text: "Fehlt ein Wert oder ist deine Anlage anders? Der Knopf lädt die Diagnose-Datei herunter - die Adresse der Heizung ist darin geschwärzt - und öffnet GitHub mit einem ausgefüllten Formular. Dort ziehst du die Datei hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.",
     melden_titel: "Meine Anlage: ",
     melden_fehler: "Die Diagnose-Datei ließ sich nicht herunterladen",
+    melden_wege: "Fehlt ein Wert oder ist deine Anlage anders? Melde sie hier, damit die Integration daran angepasst werden kann. Vor dem Senden siehst du den vollständigen Inhalt. Der Weg über GitHub ist öffentlich und braucht ein Konto.",
+    melden_github: "Über GitHub",
+    melden_laedt: "Die Meldung wird zusammengestellt …",
+    melden_kessel: "Kesseltyp",
+    melden_waehlen: "Bitte wählen",
+    melden_kessel_hackgut: "Hackgut",
+    melden_kessel_stueckholz: "Stückholz",
+    melden_kessel_kein: "kein Kessel",
+    melden_kessel_anderer: "anderer",
+    melden_modell: "Modell (freiwillig)",
+    melden_modell_beispiel: "z. B. ePE 20",
+    melden_software: "Softwareversion der Heizung (freiwillig)",
+    melden_software_hilfe: "An der Bedieneinheit der Heizung als „Software Version“ angegeben.",
+    melden_fehlt: "Was fehlt oder ist anders? (freiwillig)",
+    melden_fehlt_beispiel: "z. B. Solar Leistung zeigt „-“",
+    melden_inhalt: "Das wird gesendet",
+    melden_inhalt_menue: "der Menübaum der Heizung mit {n} Einträgen",
+    melden_inhalt_werte: "{n} Messwerte mit ihrem letzten Stand",
+    melden_inhalt_anlage: "die eingerichteten Komponenten mit ihren Namen und dem Puffervolumen",
+    melden_inhalt_version: "die Version der Integration und der Webservices",
+    melden_inhalt_angaben: "deine Angaben oben",
+    melden_inhalt_kennung: "eine zufällige Kennung, mit der sich die Meldung ersetzen und zurückziehen lässt",
+    melden_vollstaendig: "Vollständigen Inhalt ansehen",
+    melden_nicht: "Nicht enthalten sind die Adresse der Heizung, Zeitprogramme, Urlaubszeiten, die Verbrauchsprognose und alles Übrige aus Home Assistant. Namen, die im Menü der Heizung vergeben sind, zum Beispiel für einen Heizkreis, sind enthalten.",
+    melden_wohin: "Die Meldung geht verschlüsselt über einen Server bei Cloudflare an den Entwickler dieser Integration. Sie wird nicht veröffentlicht und dient nur dazu, die Integration anzupassen. Zurückziehen kannst du sie jederzeit über das Zahnrad der Karte.",
+    melden_datenschutz: "Datenschutzhinweis",
+    melden_zustimmen: "Ich stimme zu, dass dieser Inhalt gesendet wird.",
+    melden_senden: "Senden",
+    melden_sendet: "Wird gesendet …",
+    melden_danke: "Vielen Dank, die Meldung ist angekommen.",
+    melden_danke_mehr: "Zurückziehen kannst du sie jederzeit über das Zahnrad der Karte.",
+    melden_hinweis: "Mit einer freiwilligen Meldung deiner Anlage hilfst du, die Integration an weitere Heizungen anzupassen - auch wenn bei dir alles passt. Vor dem Senden siehst du den vollständigen Inhalt.",
+    melden_ansehen: "Ansehen",
+    melden_nie: "Nicht mehr anzeigen",
+    melden_zuletzt: "Gesendet am {datum}. Eine neue Meldung ersetzt die bisherige.",
+    melden_offen: "Beim letzten Senden ist die Verbindung abgebrochen. Ob die Meldung angekommen ist, ist nicht bekannt.",
+    melden_zurueckziehen: "Zurückziehen",
+    melden_zurueckgezogen: "Die Meldung wird gelöscht.",
+    melden_heizung: "Die Heizung antwortet gerade nicht. Eine Meldung ist erst möglich, wenn sie wieder erreichbar ist.",
+    melden_nicht_gesendet: "Nicht gesendet",
+    melden_nicht_zurueckgezogen: "Nicht zurückgezogen",
+    melden_grund_zu_gross: "Die Meldung ist zu groß. Bitte melde die Anlage über GitHub.",
+    melden_grund_unvollstaendig: "Die Meldung ist unvollständig. Bitte melde die Anlage über GitHub.",
+    melden_grund_zu_oft: "Zu viele Versuche. Bitte versuche es morgen noch einmal.",
+    melden_grund_geschlossen: "Zurzeit werden keine Meldungen angenommen. Bitte versuche es später oder melde die Anlage über GitHub.",
+    melden_grund_keine_verbindung: "Home Assistant erreicht den Server nicht. Bitte prüfe die Internetverbindung.",
+    melden_grund_ungewiss: "Die Verbindung ist abgebrochen. Ob die Meldung angekommen ist, ist nicht bekannt. Du kannst sie erneut senden oder zurückziehen.",
+    melden_grund_ungewiss_zurueck: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal.",
+    melden_grund_veraltet: "Der angezeigte Inhalt ist nicht mehr aktuell. Bitte öffne das Fenster noch einmal.",
+    zurueck: "Zurück",
     eigene_hinweis_wann: "„Beim Antippen“ zeigt einen Wert erst, wenn das Teil angetippt wird - erkennbar am Pfeil. „Als Kurve“ zeigt ihn dann zusätzlich mit seinem Verlauf der letzten 24 Stunden.",
     eigene_wann: "Anzeigen",
     eigene_wann_immer: "Immer",
@@ -290,6 +342,56 @@ const TEXTE = {
     melden_text: "Is a value missing or is your system different? The button downloads the diagnostics file - the heater's address is blanked out - and opens GitHub with a prefilled form. Drag the file in there. The issue is public, you need a GitHub account.",
     melden_titel: "My system: ",
     melden_fehler: "The diagnostics file could not be downloaded",
+    melden_wege: "Is a value missing or is your system different? Report it here so the integration can be adapted to it. You see the complete content before it is sent. The way via GitHub is public and needs an account.",
+    melden_github: "Via GitHub",
+    melden_laedt: "Preparing the report …",
+    melden_kessel: "Boiler type",
+    melden_waehlen: "Please select",
+    melden_kessel_hackgut: "Wood chips",
+    melden_kessel_stueckholz: "Logs",
+    melden_kessel_kein: "no boiler",
+    melden_kessel_anderer: "other",
+    melden_modell: "Model (optional)",
+    melden_modell_beispiel: "e.g. ePE 20",
+    melden_software: "Software version of the heater (optional)",
+    melden_software_hilfe: "Shown on the heater's control unit as “Software Version”.",
+    melden_fehlt: "What is missing or different? (optional)",
+    melden_fehlt_beispiel: "e.g. solar power shows “-”",
+    melden_inhalt: "This will be sent",
+    melden_inhalt_menue: "the menu tree of the heater with {n} entries",
+    melden_inhalt_werte: "{n} measured values with their latest reading",
+    melden_inhalt_anlage: "the configured components with their names and the buffer volume",
+    melden_inhalt_version: "the version of the integration and of the web services",
+    melden_inhalt_angaben: "your details above",
+    melden_inhalt_kennung: "a random identifier used to replace or withdraw the report",
+    melden_vollstaendig: "View the complete content",
+    melden_nicht: "Not included are the address of the heater, time programs, holiday times, the consumption forecast and everything else from Home Assistant. Names assigned in the heater's menu, for example for a heating circuit, are included.",
+    melden_wohin: "The report is sent encrypted via a server at Cloudflare to the developer of this integration. It is not published and is only used to adapt the integration. You can withdraw it at any time via the gear icon of the card.",
+    melden_datenschutz: "Privacy notice (German)",
+    melden_zustimmen: "I agree that this content is sent.",
+    melden_senden: "Send",
+    melden_sendet: "Sending …",
+    melden_danke: "Thank you, the report has arrived.",
+    melden_danke_mehr: "You can withdraw it at any time via the gear icon of the card.",
+    melden_hinweis: "By voluntarily reporting your system you help adapt the integration to more heaters - even if everything works for you. You see the complete content before it is sent.",
+    melden_ansehen: "View",
+    melden_nie: "Do not show again",
+    melden_zuletzt: "Sent on {datum}. A new report replaces the previous one.",
+    melden_offen: "The connection was lost during the last attempt. It is not known whether the report arrived.",
+    melden_zurueckziehen: "Withdraw",
+    melden_zurueckgezogen: "The report is being deleted.",
+    melden_heizung: "The heater is not responding at the moment. A report is only possible once it can be reached again.",
+    melden_nicht_gesendet: "Not sent",
+    melden_nicht_zurueckgezogen: "Not withdrawn",
+    melden_grund_zu_gross: "The report is too large. Please report the system via GitHub.",
+    melden_grund_unvollstaendig: "The report is incomplete. Please report the system via GitHub.",
+    melden_grund_zu_oft: "Too many attempts. Please try again tomorrow.",
+    melden_grund_geschlossen: "No reports are accepted at the moment. Please try again later or report the system via GitHub.",
+    melden_grund_keine_verbindung: "Home Assistant cannot reach the server. Please check the internet connection.",
+    melden_grund_ungewiss: "The connection was lost. It is not known whether the report arrived. You can send it again or withdraw it.",
+    melden_grund_ungewiss_zurueck: "The connection was lost. Please try again.",
+    melden_grund_veraltet: "The displayed content is no longer current. Please open the window again.",
+    zurueck: "Back",
     eigene_hinweis_wann: "“On tap” shows a value only once the part is tapped - marked by the arrow. “As chart” then also shows its history of the last 24 hours.",
     eigene_wann: "Show",
     eigene_wann_immer: "Always",
@@ -749,6 +851,30 @@ const STIL = `
   .eta-melden span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
   .eta-melden small { font-size: 12px; color: var(--text-2); line-height: 1.4; }
   .eta-melden .eta-textknopf { flex: none; }
+  .eta-melden[data-wege] { flex-wrap: wrap; }
+  .eta-melden[data-wege] > span { flex: 1 1 100%; }
+  .eta-melden[data-wege] > .eta-textknopf { flex: 1 1 auto; }
+  .eta-textknopf:disabled { opacity: .5; cursor: default; }
+  .eta-eingabe textarea { flex: 1; min-width: 0; min-height: 72px; padding: 12px 0; border: 0; outline: 0; resize: vertical; background: transparent; color: var(--text); font: inherit; font-size: 16px; line-height: 1.4; }
+  .eta-eingabe ::placeholder { color: var(--text-2); opacity: .8; }
+  .eta-bericht p, .eta-bericht ul { margin: 0; }
+  .eta-bericht small { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+  .eta-bericht-inhalt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: 12px; background: var(--flaeche); color: var(--text); font-size: 13px; line-height: 1.45; }
+  .eta-bericht-inhalt b { font-weight: 600; font-size: 14px; }
+  .eta-bericht-inhalt ul { padding-left: 18px; }
+  .eta-bericht-inhalt li { margin: 2px 0; }
+  .eta-bericht-inhalt summary { min-height: 40px; display: flex; align-items: center; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .eta-bericht-inhalt summary:focus-visible, .eta-bericht a:focus-visible { outline: 2px solid var(--akzent); }
+  .eta-bericht-inhalt pre { margin: 0; max-height: 45vh; overflow: auto; padding: 10px; border-radius: 8px; background: var(--karte); font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  .eta-bericht a { color: var(--text); }
+  .eta-bericht .eta-haken { grid-template-columns: none; align-items: center; }
+  .eta-bericht .eta-haken input { flex: none; }
+  .eta-melde-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--rund); background: var(--karte); border: 1px solid var(--rand); }
+  .eta-melde-hinweis > span { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .eta-melde-hinweis small { font-size: 13px; color: var(--text-2); line-height: 1.4; }
+  .eta-melde-hinweis > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .eta-kachel + .eta-melde-hinweis { margin-top: 16px; }
+  .eta-kompakt + .eta-melde-hinweis { max-width: 480px; box-sizing: border-box; margin: 16px auto 0; }
   .eta-textknopf { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .eta-messung { display: flex; flex-direction: column; gap: 6px; }
   .eta-messung-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -2545,7 +2671,7 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     for (const teil of anlage.teile) teil.eigene = eigeneWerte(this._hass, this._eigeneIds(teil.id), teil, this._eigeneAntippen(teil.id), this._eigeneKurve(teil.id));
     const inhalt = this._ansicht === "anlagenbild" ? this._bild(anlage) : this._ansicht === "kompakt" ? this._kompakt(anlage) : this._kacheln(anlage);
-    return `<div class="eta" ${anlage.ruhe || anlage.getrennt ? "data-ruhe" : ""} ${anlage.getrennt ? "data-getrennt" : ""}>${DEFS}${inhalt}</div>`;
+    return `<div class="eta" ${anlage.ruhe || anlage.getrennt ? "data-ruhe" : ""} ${anlage.getrennt ? "data-getrennt" : ""}>${DEFS}${inhalt}${this._meldeHinweis()}</div>`;
   }
 
   /**
@@ -2590,6 +2716,27 @@ class EtaUebersichtKarte extends HTMLElement {
     if (this._nurAnsehen || !this._hass?.user?.is_admin || !this._struktur?.teile?.length) return "";
     const name = this._t.eigene_werte;
     return `<button type="button" class="eta-rund eta-zeit" data-aktion="eigene-werte" title="${e(name)}" aria-label="${e(name)}">${ICON.zahnrad}</button>`;
+  }
+
+  /**
+   * Der Hinweis unten in der Karte, dass sich die Anlage freiwillig
+   * melden lässt. Er steht nur für Administratoren da, erst einige Tage
+   * nach dem Einrichten und nur, bis jemand gemeldet oder ihn weggetippt
+   * hat - danach nie wieder, siehe meldung.hinweis_offen.
+   */
+  _meldeHinweis() {
+    if (!this._struktur?.melden_hinweis || this._nurAnsehen || this._getrennt || !this._hass?.user?.is_admin) return "";
+    const t = this._t;
+    return `<div class="eta-melde-hinweis" role="note"><span><b>${e(t.melden)}</b><small>${e(t.melden_hinweis)}</small></span><div><button type="button" class="eta-textknopf" data-aktion="anlage-melden">${e(t.melden_ansehen)}</button><button type="button" class="eta-textknopf" data-aktion="melden-nie">${e(t.melden_nie)}</button></div></div>`;
+  }
+
+  /** Nimmt den Hinweis weg und lässt die Integration es sich merken. Scheitert das, erscheint er beim nächsten Laden wieder. */
+  _meldenNie() {
+    if (!this._struktur?.melden_hinweis) return;
+    this._struktur.melden_hinweis = false;
+    this._neuZeichnen = true;
+    this._zeichnen();
+    this._hass.callWS({ type: "eta_heating_ws/meldung_hinweis", eintrag: this._struktur.eintrag }).catch(() => {});
   }
 
   /** Die Knöpfe am Namen eines Teils: am Kessel die Heizsaison, am Heizkreis die Kurve, die Uhr für seine Zeiten, am Pelletlager Lieferungen, Plus und Stift. */
@@ -3602,9 +3749,12 @@ class EtaUebersichtKarte extends HTMLElement {
       `<label data-suche><span>${e(t.eigene_dazu)}</span><span class="eta-eingabe"><input type="search" name="suche" placeholder="${e(t.eigene_suchen)}" autocomplete="off" enterkeyhint="search"></span></label>` +
       `<div class="eta-wahlliste" data-treffer></div>` +
       `<p class="eta-hinweis">${e(kennt ? `${t.eigene_hinweis} ${t.eigene_hinweis_wann}` : t.eigene_hinweis)}</p>` +
-      `<div class="eta-melden"><span><b>${e(t.melden)}</b><small>${e(t.melden_text)}</small></span><button type="button" class="eta-textknopf" data-melden>${e(t.melden)}</button></div>` +
+      (this._struktur.direkt_melden
+        ? `<div class="eta-melden" data-wege><span><b>${e(t.melden)}</b><small>${e(t.melden_wege)}</small></span><button type="button" class="eta-textknopf" data-direkt>${e(t.melden)}</button><button type="button" class="eta-textknopf" data-melden>${e(t.melden_github)}</button></div>`
+        : `<div class="eta-melden"><span><b>${e(t.melden)}</b><small>${e(t.melden_text)}</small></span><button type="button" class="eta-textknopf" data-melden>${e(t.melden)}</button></div>`) +
       this._formularKnoepfe(t.speichern);
     formular.querySelector("[data-melden]").addEventListener("click", () => this._melden(formular));
+    formular.querySelector("[data-direkt]")?.addEventListener("click", () => this._meldenFenster(formular));
     const suche = formular.elements.suche;
     const gewaehlt = formular.querySelector("[data-gewaehlt]"), treffer = formular.querySelector("[data-treffer]");
     const treffen = (teil, ids) => {
@@ -3820,7 +3970,7 @@ class EtaUebersichtKarte extends HTMLElement {
    * herunter - über einen signierten Pfad, wie Home Assistant es auf
    * der Geräteseite tut, mit demselben unsichtbaren Verweis wie dort -
    * die Apps fangen genau den ab. Die Datei zieht der Nutzer selbst ins
-   * Formular: Ohne eigenen Server geht sie nirgends von allein hin.
+   * Formular. Der Weg ohne GitHub ist _meldenFenster.
    * GitHub öffnet zuerst, noch im Tipp - sonst hielte der Browser das
    * neue Fenster für ungebeten.
    */
@@ -3841,10 +3991,146 @@ class EtaUebersichtKarte extends HTMLElement {
       document.body.appendChild(verweis);
       verweis.dispatchEvent(new MouseEvent("click"));
       document.body.removeChild(verweis);
+      this._meldenNie();
     } catch (grund) {
       fehler.textContent = `${t.melden_fehler}: ${grund?.message || grund}`;
       fehler.hidden = false;
     }
+  }
+
+  /**
+   * "Anlage melden" ohne GitHub, siehe meldung.py: zeigt im selben
+   * Fenster, was gesendet würde - als Aufzählung und auf Wunsch jede
+   * Zeile -, fragt nach dem Kesseltyp und sendet erst, wenn der Haken
+   * zur Zustimmung gesetzt ist. Gesendet wird genau die gezeigte
+   * Fassung, die Karte schickt dafür nur deren Nummer. "Zurück" führt zu
+   * den eigenen Werten, eine dort begonnene Auswahl bleibt. Aus dem
+   * Hinweis unten in der Karte geöffnet, gibt es kein davor: Dann ist es
+   * ein eigenes Fenster und schließt.
+   *
+   * Liegt schon eine Meldung vor, steht sie oben und lässt sich
+   * zurückziehen - auch wenn die Heizung gerade nicht antwortet.
+   */
+  async _meldenFenster(davor) {
+    if (!davor && this._fensterOffen) return;
+    const t = this._t;
+    const rahmen = this._dialog.querySelector(".eta-dialog-inhalt"), kopf = this._dialog.querySelector("b"), titel = kopf.textContent;
+    const eintrag = this._struktur.eintrag;
+    const formular = document.createElement("form");
+    formular.className = "eta-formular eta-bericht";
+    formular.innerHTML = `<p class="eta-hinweis" role="status">${e(t.melden_laedt)}</p>`;
+    if (davor) {
+      kopf.textContent = t.melden;
+      rahmen.replaceChildren(formular);
+    } else {
+      this._fensterOeffnen(t.melden, formular);
+    }
+    const zurueck = () => {
+      if (!davor) {
+        this._zeitenSchliessen();
+        return;
+      }
+      kopf.textContent = titel;
+      rahmen.replaceChildren(davor);
+    };
+    const knoepfe = (senden) => `<p class="eta-fehler" role="alert" hidden></p><div class="eta-formular-knoepfe"><button type="button" data-zurueck>${e(davor ? t.zurueck : t.schliessen)}</button>${senden ? `<button type="submit">${e(t.melden_senden)}</button>` : ""}</div>`;
+    const grund = (fehler, art = "") => t[`melden_grund_${fehler?.code}${art}`] || t[`melden_grund_${fehler?.code}`] || fehler?.message || String(fehler);
+    const zeigen = (text) => {
+      const zeile = formular.querySelector(".eta-fehler");
+      zeile.textContent = text;
+      zeile.hidden = !text;
+      if (text) zeile.scrollIntoView({ block: "nearest" });
+    };
+    const zurueckziehbar = (text) => `<div class="eta-hinweis eta-letzte" data-bisher><span>${e(text)}</span><button type="button" class="eta-textknopf" data-zurueckziehen>${e(t.melden_zurueckziehen)}</button></div>`;
+    formular.addEventListener("click", async (ereignis) => {
+      if (ereignis.target.closest("[data-zurueck]")) {
+        zurueck();
+        return;
+      }
+      const knopf = ereignis.target.closest("[data-zurueckziehen]");
+      if (!knopf) return;
+      knopf.disabled = true;
+      zeigen("");
+      try {
+        await this._hass.callWS({ type: "eta_heating_ws/meldung_zurueckziehen", eintrag });
+        const bisher = formular.querySelector("[data-bisher]");
+        bisher.setAttribute("role", "status");
+        bisher.textContent = t.melden_zurueckgezogen;
+      } catch (fehler) {
+        zeigen(`${t.melden_nicht_zurueckgezogen}: ${grund(fehler, "_zurueck")}`);
+        knopf.disabled = false;
+      }
+    });
+    let vorschau;
+    try {
+      vorschau = await this._hass.callWS({ type: "eta_heating_ws/meldung", eintrag });
+    } catch (fehler) {
+      if (!formular.isConnected) return;
+      formular.innerHTML = knoepfe(false);
+      zeigen(grund(fehler));
+      return;
+    }
+    if (!formular.isConnected) return;
+    const datum = (text) => new Date(text).toLocaleString(this._sprache || "de", { dateStyle: "medium", timeStyle: "short" });
+    const bisher = vorschau.ungewiss ? zurueckziehbar(t.melden_offen) : vorschau.gesendet ? zurueckziehbar(t.melden_zuletzt.replace("{datum}", datum(vorschau.gesendet))) : "";
+    if (!vorschau.inhalt) {
+      formular.innerHTML = `${bisher}<p class="eta-hinweis">${e(t.melden_heizung)}</p>${knoepfe(false)}`;
+      return;
+    }
+    const daten = vorschau.inhalt.data;
+    const anzahl = (n) => n.toLocaleString(this._sprache || "de");
+    const werte = Object.values(daten.messwerte).filter((x) => x.letzter_wert !== null).length + daten.weitere_werte.werte.length;
+    const feld = (name, text, eingabe, hilfe = "") => `<label><span>${e(text)}</span><span class="eta-eingabe">${eingabe}</span>${hilfe ? `<small>${e(hilfe)}</small>` : ""}</label>`;
+    formular.innerHTML =
+      bisher +
+      feld("kessel", t.melden_kessel, `<select name="kessel" required><option value="">${e(t.melden_waehlen)}</option>${MELDEN_KESSEL.map(([wert, text]) => `<option value="${e(wert)}">${e(text ? t[`melden_kessel_${text}`] : wert)}</option>`).join("")}</select>`) +
+      feld("modell", t.melden_modell, `<input name="modell" maxlength="40" autocomplete="off" placeholder="${e(t.melden_modell_beispiel)}">`) +
+      feld("software", t.melden_software, `<input name="software" maxlength="20" autocomplete="off" placeholder="3.66.1">`, t.melden_software_hilfe) +
+      feld("fehlt", t.melden_fehlt, `<textarea name="fehlt" maxlength="500" rows="3" placeholder="${e(t.melden_fehlt_beispiel)}"></textarea>`) +
+      `<div class="eta-bericht-inhalt"><b>${e(t.melden_inhalt)}</b><ul>${[
+        t.melden_inhalt_menue.replace("{n}", anzahl(daten.menuebaum.length)),
+        t.melden_inhalt_werte.replace("{n}", anzahl(werte)),
+        t.melden_inhalt_anlage,
+        t.melden_inhalt_version,
+        t.melden_inhalt_angaben,
+        t.melden_inhalt_kennung,
+      ].map((zeile) => `<li>${e(zeile)}</li>`).join("")}</ul><details><summary>${e(t.melden_vollstaendig)}</summary><pre tabindex="0"></pre></details><p>${e(t.melden_nicht)}</p></div>` +
+      `<p class="eta-hinweis">${e(t.melden_wohin)} <a href="${e(vorschau.adresse)}" target="_blank" rel="noopener noreferrer">${e(t.melden_datenschutz)}</a></p>` +
+      `<label class="eta-haken"><input type="checkbox" name="zustimmen" required><span>${e(t.melden_zustimmen)}</span></label>` +
+      knoepfe(true);
+    const angaben = () => Object.fromEntries(["kessel", "modell", "software", "fehlt"].map((name) => [name, formular.elements[name].value.trim()]).filter(([, wert]) => wert));
+    const ganz = formular.querySelector("details");
+    const fuellen = () => {
+      if (ganz.open) ganz.querySelector("pre").textContent = JSON.stringify({ angaben: angaben(), ...vorschau.inhalt }, null, 1);
+    };
+    ganz.addEventListener("toggle", fuellen);
+    formular.addEventListener("input", fuellen);
+    formular.addEventListener("submit", async (ereignis) => {
+      ereignis.preventDefault();
+      const knopf = formular.querySelector('button[type="submit"]');
+      if (knopf.disabled) return;
+      const gesperrt = [knopf, ...formular.querySelectorAll("[data-zurueck], [data-zurueckziehen]")];
+      for (const x of gesperrt) x.disabled = true;
+      knopf.textContent = t.melden_sendet;
+      zeigen("");
+      try {
+        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer: vorschau.nummer, angaben: angaben() });
+        formular.innerHTML = zurueckziehbar(`${t.melden_danke} ${t.melden_danke_mehr}`) + knoepfe(false);
+        formular.querySelector("[data-bisher]").setAttribute("role", "status");
+        formular.querySelector("[data-zurueck]").focus();
+      } catch (fehler) {
+        for (const x of gesperrt) x.disabled = false;
+        knopf.textContent = t.melden_senden;
+        if (fehler?.code === "ungewiss") {
+          formular.querySelector("[data-bisher]")?.remove();
+          formular.insertAdjacentHTML("afterbegin", zurueckziehbar(t.melden_offen));
+          zeigen(t.melden_grund_ungewiss);
+          return;
+        }
+        zeigen(`${t.melden_nicht_gesendet}: ${grund(fehler)}`);
+      }
+    });
+    formular.elements.kessel.focus();
   }
 
   /**
@@ -3909,6 +4195,14 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "eigene-werte") {
       this._eigeneFenster();
+      return;
+    }
+    if (aktion === "anlage-melden") {
+      this._meldenFenster();
+      return;
+    }
+    if (aktion === "melden-nie") {
+      this._meldenNie();
       return;
     }
     if (aktion === "heizkurve") {

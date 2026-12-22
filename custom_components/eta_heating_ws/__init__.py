@@ -94,6 +94,8 @@ from .prognose_koordinator import ETAPrognoseKoordinator
 from .saison import ETASaisonKoordinator
 from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
+from .meldung import async_entfernt as meldung_entfernt
+from .meldung import async_hinweis_vorbereiten, async_meldung_anmelden
 from .seitenleiste import async_seitenleiste_anmelden
 from .zeitplan import ZeitplanAbgleich
 from .zeitplan import speicher as zeitplan_speicher
@@ -110,7 +112,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     Home Assistant liefert die Karten "ETA Übersicht" und "ETA Zeitprogramm"
     direkt aus dem Ordner der Integration aus, ohne Zwischenspeicher im
     Browser, damit eine geänderte Karte nach einem Update sofort ankommt.
-    Siehe zeitprogramm.py, uebersicht.py und seitenleiste.py.
+    Siehe zeitprogramm.py, uebersicht.py, seitenleiste.py und meldung.py.
     """
     await hass.http.async_register_static_paths(
         [StaticPathConfig(URL_OBERFLAECHE, str(OBERFLAECHE), cache_headers=False)]
@@ -119,6 +121,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_karte_anmelden(hass)
     async_uebersicht_anmelden(hass)
     async_seitenleiste_anmelden(hass)
+    async_meldung_anmelden(hass)
     return True
 
 
@@ -239,6 +242,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     _schnelle_abfrage_starten(hass, entry, coordinator)
     _weitere_abfrage_starten(hass, entry, coordinator)
     coordinator.zeitprogramme_im_hintergrund_pruefen()
+    await async_hinweis_vorbereiten(hass, entry)
     aenderungen_melden(hass, entry, coordinator)
     return True
 
@@ -781,10 +785,12 @@ async def async_remove_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> None
     """Löscht, was die Integration zu dieser Anlage gespeichert hat.
 
     Den gelernten Aschebox-Plan und welche Zeitpläne freigegeben sind - sonst
-    blieben ihre Dateien nach dem Entfernen für immer liegen.
+    blieben ihre Dateien nach dem Entfernen für immer liegen. Zu einer
+    gesendeten Meldung bleibt nur die Kennung, siehe meldung.async_entfernt.
     """
     await aschebox_speicher(hass, entry.entry_id).async_remove()
     await zeitplan_speicher(hass, entry.entry_id).async_remove()
+    await meldung_entfernt(hass, entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
