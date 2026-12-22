@@ -4,9 +4,10 @@ Zu einem Zeitplan gibt es zwei: Tage mit zu vielen Blöcken, und die
 Rückfrage, bevor ein frisch gewählter Zeitplan das Zeitprogramm der Anlage
 zum ersten Mal ändert. Die Rückfrage hat einen Knopf (ZeitplanBestaetigen).
 
-Heißt der Funktionsblock einer ausgewählten Komponente an der Anlage
-anders, bleiben ihre Werte leer. Der Hinweis führt direkt zu den
-Optionen, wo sich der tatsächliche Name eintragen lässt.
+Findet die Integration den Funktionsblock einer eingerichteten Komponente
+nicht, bleiben ihre Werte leer - etwa weil ihn jemand umbenannt hat. Der
+Hinweis führt direkt zu den Optionen, wo sich der richtige Block wählen
+lässt.
 """
 
 from __future__ import annotations
@@ -57,10 +58,7 @@ def async_check_components(
                 is_fixable=False,
                 severity=issue_registry.IssueSeverity.WARNING,
                 translation_key="component_not_found",
-                translation_placeholders={
-                    "component": COMPONENTS[component]["name"],
-                    "fub_names": ", ".join(COMPONENTS[component]["roles"]),
-                },
+                translation_placeholders={"component": COMPONENTS[component]["name"]},
             )
         else:
             issue_registry.async_delete_issue(hass, DOMAIN, issue_id)

@@ -199,14 +199,11 @@ async def test_takt_laeuft_nur_wenn_er_kuerzer_ist_als_das_abfrageintervall(hass
 
 
 def test_einstellung_steht_im_dialog():
-    from eta_heating_ws.config_flow import _connection_schema
-
     from .test_config_flow import _options_schema
     from eta_heating_ws.const import DEFAULT_SCHNELL_INTERVALL, MIN_SCAN_INTERVAL
 
-    for schema in (_connection_schema({}), _options_schema({})):
-        felder = {str(k): k for k in schema.schema}
-        assert felder["schnell_intervall"].default() == DEFAULT_SCHNELL_INTERVALL == 3
+    felder = {str(k): k for k in _options_schema({}).schema}
+    assert felder["schnell_intervall"].default() == DEFAULT_SCHNELL_INTERVALL == 3
 
     assert _options_schema({"schnell_intervall": 5}).schema, "baut mit gespeichertem Wert"
     assert MIN_SCAN_INTERVAL == 1

@@ -15,7 +15,8 @@ import pytest
 import voluptuous as vol
 
 from eta_heating_ws import config_flow as modul
-from eta_heating_ws.config_flow import ABSCHNITTE, FOLGESCHRITTE, _abschnitt_schema, _connection_schema
+from eta_heating_ws.bloecke import rolle
+from eta_heating_ws.config_flow import ABSCHNITTE, FOLGESCHRITTE, _abschnitt_schema, _einstellung_felder
 from eta_heating_ws.const import (
     CONF_EIGENE_ANTIPPEN,
     CONF_EIGENE_KURVE,
@@ -46,6 +47,7 @@ from eta_heating_ws.verbindungen import felder as verbindung_teile
 from eta_heating_ws.verbindungen import feld as verbindung_feld
 from eta_heating_ws.verbindungen import verbindungen
 
+from .conftest import BLOECKE_AB_WERK, menue_mit_teilen, unveraendert_abgeschickt
 from .test_config_flow import optionen, options_schritt
 
 TEXTE = Path(__file__).parent.parent / "custom_components" / "eta_heating_ws"
@@ -73,6 +75,11 @@ ALLES = {
     "pellet_preis": 289.0,
     "wetter": "weather.zuhause",
     "fub_names": {rolle: f"Block {rolle}" for rolle in fub_roles_for_components(KOMPONENTEN)},
+    "fub_adressen": {
+        rolle(teil): f"/120/{BLOECKE_AB_WERK[teil][0]}"
+        for teil in ("sys", *KOMPONENTEN)
+        if teil in BLOECKE_AB_WERK
+    },
     CONF_FREMDERZEUGER_NAME: "Kachelofen",
     CONF_FREMDERZEUGER_ENTITAET: None,
     CONF_FREMDERZEUGER_FUEHLER: FUEHLER,
@@ -108,7 +115,7 @@ ausdrücklich geleert, siehe config_flow._geleert.
 GESPEICHERT = {key: wert for key, wert in ALLES.items() if key not in ("host", "port")}
 
 
-async def anlage_mit_allem(hass, host, port, namen, komponenten, schreiben):
+async def anlage_mit_allem(hass, host, port, namen, komponenten, schreiben, adressen=None):
     """Die Anlage bietet für Heizkreis 1 einen Raumfühler und für beide ein Zeitprogramm."""
     if not schreiben:
         return [], {}, {}
@@ -156,14 +163,14 @@ def zeitprogramm_lesbar(monkeypatch):
 
 
 def test_jedes_feld_steht_in_genau_einem_menuepunkt():
-    """Zusammen sind es die Felder der Ersteinrichtung ohne die Adresse.
+    """Zusammen sind es alle Einstellungen.
 
     Was in keinem Formular steht - Pelletpreis, Fassungsvermögen des
     Lagers, Lieferungen -, bleibt beim Speichern trotzdem erhalten, siehe
     test_unveraendert_abgeschickt_aendert_kein_menuepunkt_etwas.
     """
     verteilt = [feld for felder in ABSCHNITTE.values() for feld in felder]
-    einrichtung = {str(feld) for feld in _connection_schema({}).schema} - {"host", "port"}
+    einrichtung = {str(feld) for feld in _einstellung_felder({})}
 
     assert len(verteilt) == len(set(verteilt))
     assert set(verteilt) == einrichtung
@@ -196,8 +203,9 @@ def test_menue_und_formulare_sind_beschriftet(datei):
     assert "einstellungen" not in schritte
     for abschnitt, felder in ABSCHNITTE.items():
         assert schritte[abschnitt]["title"]
-        assert list(schritte[abschnitt]["data"]) == list(felder)
-        assert set(schritte[abschnitt]["data_description"]) <= set(felder)
+        mehr = ["ohne_block"] if abschnitt == "anlage" else []
+        assert list(schritte[abschnitt]["data"]) == [*mehr, *felder]
+        assert set(schritte[abschnitt]["data_description"]) <= {*mehr, *felder}
 
 
 @pytest.mark.parametrize(
@@ -242,7 +250,7 @@ async def test_das_menue_zeigt_fremderzeuger_und_anlagenbild_nur_wo_es_sie_gibt(
 @pytest.mark.parametrize(
     ("abschnitt", "schritte"),
     [
-        ("anlage", ["fub_names"]),
+        ("anlage", []),
         ("abfrage", []),
         ("pellets", []),
         ("schalten", ["raumfuehler", "zeitplaene"]),
@@ -254,7 +262,12 @@ async def test_unveraendert_abgeschickt_aendert_kein_menuepunkt_etwas(
     monkeypatch, zeitprogramm_lesbar, abschnitt, schritte
 ):
     """Gespeichert wird die ganze Einrichtung - auch alles, was der Menüpunkt gar nicht zeigt."""
-    eingabe = unveraendert({"data_schema": _abschnitt_schema(abschnitt, ALLES, ALLES["wetter"])}) if abschnitt in ABSCHNITTE else None
+    eingabe = (
+        unveraendert({"data_schema": _abschnitt_schema(abschnitt, ALLES, ALLES["wetter"])})
+        if abschnitt in ABSCHNITTE
+        else {}
+    )
+    eingabe["components"] = KOMPONENTEN
     gezeigt = []
 
     flow, schritt = await options_schritt(monkeypatch, ALLES, eingabe, abschnitt, anlage_mit_allem)
@@ -266,7 +279,10 @@ async def test_unveraendert_abgeschickt_aendert_kein_menuepunkt_etwas(
 
 @pytest.mark.parametrize("abschnitt", ["anlage", "schalten"])
 async def test_antwortet_die_anlage_nicht_bleibt_auch_alles(monkeypatch, abschnitt):
-    eingabe = unveraendert({"data_schema": _abschnitt_schema(abschnitt, ALLES)})
+    eingabe = {
+        **unveraendert({"data_schema": _abschnitt_schema(abschnitt, ALLES)}),
+        "components": KOMPONENTEN,
+    }
     bisher = {**ALLES, "puffer2_volumen": None}
 
     flow, schritt = await options_schritt(monkeypatch, bisher, eingabe, abschnitt, nicht_lesbar)
@@ -318,6 +334,11 @@ async def test_formulare_der_menuepunkte_sind_mit_dem_bisherigen_vorbelegt(monke
         modul.ETAOptionsFlow, "async_show_form", lambda self, **angaben: {"type": "form", **angaben}
     )
     monkeypatch.setattr(modul, "wetter_vorschlag", lambda hass, current: current["wetter"])
+
+    async def menue(*_):
+        return menue_mit_teilen(BLOECKE_AB_WERK, ALLES["fub_names"])
+
+    monkeypatch.setattr(modul, "_menue_der_anlage", menue)
     flow = modul.ETAOptionsFlow()
     flow.hass = None
 
@@ -332,11 +353,18 @@ async def test_formulare_der_menuepunkte_sind_mit_dem_bisherigen_vorbelegt(monke
         "prognose": False,
         "wetter": "weather.zuhause",
     }
-    assert unveraendert(anlage) == {
-        "anzahl_puffer": "2",
-        "anzahl_warmwasser": "1",
-        "anzahl_heizkreise": "2",
-        "components": ["solar", "fremderzeuger"],
+    vorbelegt = unveraendert_abgeschickt(anlage)
+    assert set(vorbelegt.pop("weitere_bloecke").values()) == {"keins"}, "was es noch gibt"
+    assert vorbelegt == {
+        "Block kessel": "kessel",
+        "Block sys": "sys",
+        "Block pufferflex": "puffer",
+        "Block pufferflex2": "puffer2",
+        "Block fwm": "fwm",
+        "Block hk": "hk1",
+        "Block hk2": "hk2",
+        "Block solar": "solar",
+        "fremderzeuger": True,
         CONF_FEHLENDE_AUSBLENDEN: True,
     }
     assert unveraendert(abfrage) == {"scan_interval": 45, "schnell_intervall": 5, "enable_errors": False}
@@ -359,7 +387,7 @@ async def test_anlage_fragt_nach_einem_neu_gewaehlten_fremderzeuger(monkeypatch)
         gezeigt,
     )
 
-    assert gezeigt == ["fub_names", "fremderzeuger"]
+    assert gezeigt == ["fremderzeuger"]
     assert gespeichert[CONF_FREMDERZEUGER_ENTITAET] == OFEN
     assert gespeichert[CONF_FREMDERZEUGER_SPERRT] == ["kessel"]
     assert gespeichert["enable_switches"] is True, "der Schreibzugriff bleibt, wie er war"
@@ -376,7 +404,7 @@ async def test_anlage_fragt_nach_den_verbindungen_wenn_sich_die_komponenten_aend
         flow, schritt, {"verbindungen": {verbindung_feld("hk1"): "puffer"}}, gezeigt
     )
 
-    assert gezeigt == ["fub_names", "verbindungen"]
+    assert gezeigt == ["verbindungen"]
     assert gespeichert["verbindungen"]["hk1"] == "puffer"
 
 

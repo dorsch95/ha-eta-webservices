@@ -17,7 +17,7 @@ from eta_heating_ws.const import (
     SENSORS,
 )
 
-from .conftest import FIXTURES
+from .conftest import FIXTURES, unveraendert_abgeschickt
 from .test_config_flow import config_flow_fuer, optionen, options_schritt
 from .test_fehlende_werte import (
     FEHLT_AM_STUECKHOLZKESSEL,
@@ -391,26 +391,16 @@ async def test_konfigurieren_bricht_ab_wenn_die_anlage_nicht_antwortet_oder_nich
     assert await flow.async_step_fehlende_werte() == {"type": "abort", "reason": "nichts_zuzuordnen"}
 
 
-async def einstellungen_mit_haken(monkeypatch, hass, entry, namen=None):
-    """Speichert den Menüpunkt Anlage neu, mit dem Haken "Fehlende Werte ausblenden".
-
-    namen sind die Funktionsblock-Namen, die der Nutzer dabei einträgt -
-    ohne Angabe bleiben die vorbelegten.
-    """
-    bisher = {**entry.data, **optionen(components=["puffer"])}
-    flow, ergebnis = await options_schritt(
-        monkeypatch, bisher, optionen(components=["puffer"], **{CONF_FEHLENDE_AUSBLENDEN: True})
+async def einstellungen_mit_haken(monkeypatch, hass, entry):
+    """Speichert den Menüpunkt Anlage wie vorbelegt, nur mit dem Haken "Fehlende Werte ausblenden"."""
+    flow = konfigurieren(monkeypatch, hass, entry)
+    formular = await flow.async_step_anlage()
+    ergebnis = await flow.async_step_anlage(
+        {**unveraendert_abgeschickt(formular), CONF_FEHLENDE_AUSBLENDEN: True}
     )
-    flow.hass = hass
-    monkeypatch.setattr(modul.ETAOptionsFlow, "config_entry", property(lambda self: entry))
-    monkeypatch.setattr(modul, "async_get_clientsession", lambda _hass: hass.session)
-    for _ in range(4):
-        if ergebnis["type"] == "create_entry":
-            break
-        eingabe = {str(feld): feld.default() for feld in ergebnis["data_schema"].schema}
-        if ergebnis["step_id"] == "fub_names" and namen:
-            eingabe = namen
-        ergebnis = await getattr(flow, f"async_step_{ergebnis['step_id']}")(eingabe)
+    if ergebnis["type"] == "form":
+        assert ergebnis["step_id"] == "puffer"
+        ergebnis = await flow.async_step_puffer(unveraendert_abgeschickt(ergebnis))
     assert ergebnis["type"] == "create_entry"
     assert ergebnis["data"][CONF_FEHLENDE_AUSBLENDEN] is True
     return ergebnis
@@ -435,10 +425,10 @@ async def test_wer_fehlende_werte_ausblendet_wird_die_platzhalter_gleich_los(mon
 
 
 async def test_aufgeraeumt_wird_nach_den_neuen_einstellungen(monkeypatch, hass):
-    """Der Nutzer berichtigt im selben Durchlauf den Namen des Kessels und setzt den Haken.
+    """Der Dialog findet im selben Durchlauf den umbenannten Kessel wieder, und der Nutzer setzt den Haken.
 
     Bisher fand die Integration den Kessel nicht, alle seine Sensoren
-    zeigten "-". Mit dem richtigen Namen findet sie ihn - diese Sensoren
+    zeigten "-". Mit dem richtigen Block findet sie ihn - diese Sensoren
     bleiben, samt ihren Anpassungen. Weg kommt nur, was auch danach fehlt.
     """
     hass.session.menu = STUECKHOLZ
@@ -448,7 +438,9 @@ async def test_aufgeraeumt_wird_nach_den_neuen_einstellungen(monkeypatch, hass):
     assert by_name["Kesseltemperatur"].native_value == "-"
     eintragen(hass, entry, "kessel_druck", "kessel_temperatur", "ruecklauf_temperatur")
 
-    await einstellungen_mit_haken(monkeypatch, hass, entry, {**falsch, "kessel": "Kessel"})
+    ergebnis = await einstellungen_mit_haken(monkeypatch, hass, entry)
+
+    assert ergebnis["data"]["fub_names"]["kessel"] == "Kessel"
 
     assert set(hass.entity_registry.eintraege) == {
         "sensor.eta_kessel_temperatur",

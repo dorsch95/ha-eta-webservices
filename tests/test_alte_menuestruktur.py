@@ -14,18 +14,16 @@ from __future__ import annotations
 import pytest
 
 from eta_heating_ws.api import ETAApiClient
-from eta_heating_ws.const import FUB_ROLE_DEFAULT_NAMES
+from eta_heating_ws.const import COMPONENTS
 from eta_heating_ws.uri_discovery import (
     ANZEIGEWERTE,
     DISCOVERY_PATHS,
     KENNUNGEN,
     SWITCH_ROLES,
     async_discover_uris,
-    fub_namen_im_menue,
-    fub_namen_vorschlagen,
 )
 
-from .conftest import FIXTURES, ohne_objekt
+from .conftest import FIXTURES, namen_wie_im_dialog, ohne_objekt
 from .test_sensors import setup_integration
 
 MENU = (FIXTURES / "menu_alt.xml").read_text(encoding="utf-8")
@@ -119,13 +117,13 @@ async def test_block_mit_leerzeichen_am_ende_wird_gefunden(hass, eingetragen):
     assert fub_namen["sys"] == "Sys " and fub_namen["pufferflex"] == "Puffer "
 
 
-async def test_formular_schlaegt_die_bloecke_der_anlage_vor(hass):
-    hass.session.menu = MENU
-    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
-    namen = fub_namen_im_menue(await client.async_get_menu())
-    vorschlag = fub_namen_vorschlagen(["kessel", "sys", "pufferflex", "lager"], namen)
-
-    assert vorschlag == {"kessel": "Kessel", "sys": "Sys ", "pufferflex": "Puffer ", "lager": "Lager"}
+def test_formular_schlaegt_die_bloecke_der_anlage_vor():
+    assert namen_wie_im_dialog(MENU, ["kessel", "puffer", "lager"]) == {
+        "kessel": "Kessel",
+        "sys": "Sys",
+        "pufferflex": "Puffer",
+        "lager": "Lager",
+    }
 
 
 async def test_nur_die_beiden_pufferfuehler_zaehlen(hass):
@@ -166,9 +164,7 @@ async def test_neuere_anlagen_brauchen_keine_anzeigewerte(hass, datei):
     text = (FIXTURES / datei).read_text(encoding="utf-8")
     hass.session.menu = text
     client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
-    namen = fub_namen_vorschlagen(
-        list(FUB_ROLE_DEFAULT_NAMES), fub_namen_im_menue(await client.async_get_menu())
-    )
+    namen = namen_wie_im_dialog(text, list(COMPONENTS))
     ueber_kennung: set = set()
     await async_discover_uris(client, namen, ueber_kennung)
 

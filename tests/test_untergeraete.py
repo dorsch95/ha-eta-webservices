@@ -191,6 +191,21 @@ async def test_entitaeten_haengen_am_geraet_ihres_teils(hass, entry):
     assert coordinator.geraet(None) == coordinator.device_info
 
 
+async def test_ein_umbenannter_heizkreis_heisst_wie_am_display(hass, entry):
+    """Aus "HK" wurde am Display "HK Bernd" - so heißt auch sein Gerät. "HK2" bleibt "Heizkreis 2"."""
+    menue = hass.session.menu.replace('name="HK"', 'name="HK Bernd"')
+    assert menue != hass.session.menu
+    hass.session.menu = menue
+    entry.data["components"] = ["kessel", "hk1", "hk2"]
+    entry.data["fub_names"] = {"hk": "HK Bernd"}
+    coordinator, _ = await setup_integration(hass, entry)
+
+    erster, zweiter = coordinator.geraet("hk1"), coordinator.geraet("hk2")
+    assert feld(erster, "name") == "HK Bernd"
+    assert feld(erster, "identifiers") == {("eta_heating_ws", f"{entry.entry_id}_hk1")}
+    assert feld(zweiter, "translation_key") == "heizkreis"
+
+
 async def test_der_fremderzeuger_heisst_wie_gewaehlt(hass, entry):
     entry.data["components"] = ["kessel", "fremderzeuger"]
     entry.data["fremderzeuger_name"] = "Kaminofen"

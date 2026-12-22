@@ -161,14 +161,10 @@ def test_solar_ohne_puffer_laedt_den_warmwasserspeicher():
     assert ziele(["kessel", "fwm", "solar"]) == {"solar": []}
 
 
-FUB_NAMEN = {"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex", "pufferflex2": "PufferFlex 2"}
-
-
 async def test_dialog_fragt_bei_zwei_puffern(monkeypatch):
-    flow, _ = await options_schritt(
+    flow, schritt = await options_schritt(
         monkeypatch, {}, optionen(components=["puffer", "puffer2", "hk1", "fernleitung"])
     )
-    schritt = await flow.async_step_fub_names({**FUB_NAMEN, "hk": "HK", "fernleitung": "Fernl"})
 
     assert schritt["step_id"] == "verbindungen"
     vorbelegt = {str(k): k.default() for k in schritt["data_schema"].schema}
@@ -186,8 +182,9 @@ async def test_dialog_fragt_bei_zwei_puffern(monkeypatch):
 
 
 async def test_dialog_nimmt_keinen_kreis_an(monkeypatch):
-    flow, _ = await options_schritt(monkeypatch, {}, optionen(components=["puffer", "puffer2"]))
-    schritt = await flow.async_step_fub_names(FUB_NAMEN)
+    flow, schritt = await options_schritt(
+        monkeypatch, {}, optionen(components=["puffer", "puffer2"])
+    )
 
     nochmal = await flow.async_step_verbindungen(
         {feld("puffer"): "puffer2", feld("puffer2"): "puffer"}
@@ -202,9 +199,9 @@ async def test_dialog_nimmt_keinen_kreis_an(monkeypatch):
 
 async def test_dialog_zeigt_die_bisherige_auswahl(monkeypatch):
     bisher = {"verbindungen": {"puffer2": "kessel"}}
-    flow, _ = await options_schritt(monkeypatch, bisher, optionen(components=["puffer", "puffer2"]))
-
-    schritt = await flow.async_step_fub_names(FUB_NAMEN)
+    _, schritt = await options_schritt(
+        monkeypatch, bisher, optionen(components=["puffer", "puffer2"])
+    )
 
     assert {str(k): k.default() for k in schritt["data_schema"].schema}[feld("puffer2")] == "kessel"
 
@@ -212,9 +209,9 @@ async def test_dialog_zeigt_die_bisherige_auswahl(monkeypatch):
 async def test_ohne_aenderung_an_den_komponenten_bleibt_die_auswahl(monkeypatch):
     """Der Schritt kommt dann nicht - geändert wird die Auswahl über den Menüpunkt Anlagenbild."""
     bisher = {"components": ["kessel", "puffer", "puffer2"], "verbindungen": {"puffer2": "kessel"}}
-    flow, _ = await options_schritt(monkeypatch, bisher, optionen(components=["puffer", "puffer2"]))
-
-    fertig = await flow.async_step_fub_names(FUB_NAMEN)
+    _, fertig = await options_schritt(
+        monkeypatch, bisher, optionen(components=["puffer", "puffer2"])
+    )
 
     assert fertig["type"] == "create_entry"
     assert fertig["data"]["verbindungen"] == {"puffer2": "kessel"}
@@ -237,9 +234,7 @@ async def test_der_menuepunkt_anlagenbild_zeigt_und_aendert_die_auswahl(monkeypa
 async def test_ohne_schritt_bleibt_die_letzte_auswahl(monkeypatch):
     """Konfigurieren ersetzt die Optionen im Ganzen - die Auswahl darf dabei nicht verloren gehen."""
     bisher = {"verbindungen": {"hk1": "kessel"}}
-    flow, _ = await options_schritt(monkeypatch, bisher, optionen(components=["puffer", "hk1"]))
-
-    fertig = await flow.async_step_fub_names({**FUB_NAMEN, "hk": "HK"})
+    _, fertig = await options_schritt(monkeypatch, bisher, optionen(components=["puffer", "hk1"]))
 
     assert fertig["type"] == "create_entry"
     assert fertig["data"]["verbindungen"] == {"hk1": "kessel"}
@@ -752,6 +747,47 @@ async def test_offene_karten_erfahren_von_neuen_einstellungen(hass, entry):
     verbindung.subscriptions.pop(7)()
     entry.zustand_setzen(ConfigEntryState.LOADED)
     assert len(verbindung.nachrichten) == 2, "eine geschlossene Karte bekommt nichts mehr"
+
+
+async def test_heizkreis_heisst_in_der_karte_wie_sein_geraet(hass, entry):
+    """Umbenannt am Display oder in Home Assistant - dessen Name geht vor, und offene Karten erfahren davon."""
+    from types import SimpleNamespace
+
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
+
+    hass.session.menu = hass.session.menu.replace('name="HK"', 'name="HK Bernd"')
+    entry.data["components"] = ["kessel", "puffer", "hk1", "hk2"]
+    entry.data["fub_names"] = {"hk": "HK Bernd"}
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    await entry.runtime_data.zeitprogramme_bereit()
+    entry.state = ConfigEntryState.LOADED
+    hass.config_entries.geladen.append(entry)
+
+    async def namen():
+        [anlage] = await uebersicht(hass)
+        return {t["id"]: t.get("bezeichnung") for t in anlage["teile"] if t["art"] == "heizkreis"}
+
+    assert await namen() == {"hk1": "HK Bernd", "hk2": None}
+
+    for kreis, name in (("hk1", None), ("hk2", "Einliegerwohnung")):
+        hass.untergeraete[("eta_heating_ws", f"{entry.entry_id}_{kreis}")] = SimpleNamespace(
+            id=f"geraet_{kreis}", name_by_user=name
+        )
+    assert await namen() == {"hk1": "HK Bernd", "hk2": "Einliegerwohnung"}
+
+    verbindung = Verbindung()
+    verbindung.subscriptions = {}
+    verbindung.nachrichten = []
+    verbindung.send_message = verbindung.nachrichten.append
+    _ws_aenderungen(hass, verbindung, {"id": 7, "type": "eta_heating_ws/aenderungen"})
+    umbenannt = {"action": "update", "device_id": "geraet_hk2", "changes": {"name_by_user": None}}
+    hass.melden(EVENT_DEVICE_REGISTRY_UPDATED, umbenannt)
+    assert len(verbindung.nachrichten) == 1
+    hass.melden(EVENT_DEVICE_REGISTRY_UPDATED, {**umbenannt, "changes": {"area_id": None}})
+    hass.melden(EVENT_DEVICE_REGISTRY_UPDATED, {**umbenannt, "device_id": "ein_anderes"})
+    hass.melden(EVENT_DEVICE_REGISTRY_UPDATED, {"action": "create", "device_id": "geraet_hk2"})
+    assert len(verbindung.nachrichten) == 1
 
 
 async def test_nach_den_zeitprogrammen_fragt_die_karte_noch_einmal(hass, entry):

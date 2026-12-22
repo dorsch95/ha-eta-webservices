@@ -17,6 +17,7 @@ from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ETAApiClient, ETAApiError, ETAError, ETANotFoundError, ETAValue
+from .bloecke import eigener_name
 from .const import (
     BETRIEBSART_AUS,
     BETRIEBSART_TASTEN,
@@ -415,7 +416,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             identifiers={(DOMAIN, entry.entry_id)},
             name="ETA Heizung",
             manufacturer="ETA",
-            model=" + ".join(self.components),
+            model=None,
             configuration_url=client.base_url,
         )
 
@@ -442,8 +443,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         Siehe geraete.py. Ohne Teil, ohne angelegtes Hauptgerät (geraet_id)
         oder wenn das Teil nicht gewählt ist, das Hauptgerät. Der
-        Fremderzeuger heißt, wie der Nutzer ihn genannt hat; die übrigen
-        Teile tragen übersetzte Namen.
+        Fremderzeuger heißt, wie der Nutzer ihn genannt hat, ein am Display
+        umbenannter Heizkreis wie dort; die übrigen Teile tragen übersetzte
+        Namen.
         """
         if teil is None or self.geraet_id is None:
             return self.device_info
@@ -457,6 +459,10 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 identifiers=kennung,
                 name=einstellungen.get(CONF_FREMDERZEUGER_NAME) or DEFAULT_FREMDERZEUGER_NAME,
                 parent_device_id=self.geraet_id,
+            )
+        if name := self.heizkreisname(teil):
+            return ChildDeviceInfo(
+                identifiers=kennung, name=name, parent_device_id=self.geraet_id
             )
         schluessel, platzhalter = geraetename(
             teil, teil in WARMWASSER_SPEICHER and self.frischwassermodul(teil)
@@ -1589,7 +1595,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             return None
         return zustaende.get(wert.text.strip().casefold())
 
-    async def async_discover(self, fub_name_overrides: dict[str, str]) -> None:
+    async def async_discover(
+        self, fub_name_overrides: dict[str, str], fub_adressen: dict[str, str] | None = None
+    ) -> None:
         """Ermittelt einmalig die URIs aller Messwerte dieser Anlage.
 
         Ohne Menübaum gibt es nichts abzufragen; Home Assistant bekommt
@@ -1608,6 +1616,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 self.zeitprogramm_namen,
                 zuordnungen=await self._zuordnungen_pruefen(),
                 von_hand=self.von_hand,
+                fub_adressen=fub_adressen,
             )
         except ETAApiError as err:
             raise ConfigEntryNotReady(
@@ -1708,6 +1717,13 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """
         rollen = COMPONENTS[komponente]["roles"]
         return (self.fub_namen.get(rollen[0]) if rollen else None) or COMPONENTS[komponente]["name"]
+
+    def heizkreisname(self, komponente: str) -> str | None:
+        """Der Name eines am Display umbenannten Heizkreises, etwa "HK Bernd", sonst None."""
+        if komponente not in HEIZKREISE:
+            return None
+        name = self.fub_namen.get(COMPONENTS[komponente]["roles"][0])
+        return name.strip() if eigener_name(name) else None
 
     def _volumen_der_anlage(self, komponente: str) -> float | None:
         """Das Gesamtvolumen, wie die Anlage es meldet, in Litern.

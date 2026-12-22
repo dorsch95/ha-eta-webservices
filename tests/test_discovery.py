@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from eta_heating_ws.api import ETAApiClient
-from eta_heating_ws.const import SENSORS, fub_role_default
+from eta_heating_ws.const import SENSORS
 from eta_heating_ws.uri_discovery import async_discover_uris
 
 from .conftest import ohne_objekt
@@ -128,12 +128,6 @@ async def test_twin_auswahl_ohne_twin_block_nimmt_den_kessel(hass):
     assert uris["pellet_gesamtverbrauch"] == "/264/10891/0/0/12016"
 
 
-def test_standardnamen_je_rolle():
-    assert fub_role_default("kessel", ["kessel"]) == "Kessel"
-    assert fub_role_default("hk", ["kessel", "hk", "hk2"]) == "HK"
-    assert fub_role_default("hk", ["kessel", "hk"]) == "HK"
-
-
 SOLAR_ERTRAG = """<object uri="/120/10221/0/0/12379" name="Leistung">
 <object uri="/120/10221/0/0/12349" name="Wärmemenge"/>
 <object uri="/120/10221/0/0/12350" name="Ertrag heute"/>
@@ -228,7 +222,6 @@ async def test_waerme_und_strom_am_kessel_werden_gefunden(hass, menu_xml):
     defs = build_sensor_defs(uris, fuehler, ["kessel"])
     for key in ("kessel_waermeleistung", "kessel_waermemenge", "kessel_ertrag_heute", "kessel_strom", "umfeld_strom"):
         assert key in defs, key
-
 
 
 async def test_strom_und_waerme_nehmen_eine_passende_einheit_der_anlage(hass, entry):

@@ -13,14 +13,10 @@ from eta_heating_ws import weitere_werte as weitere
 from eta_heating_ws.api import ETAApiClient
 from eta_heating_ws.const import SELECTS, SENSORS, SWITCHES, ZAHLEN
 from eta_heating_ws.uebersicht import anlage
-from eta_heating_ws.uri_discovery import (
-    async_discover_uris,
-    fub_namen_im_menue,
-    fub_namen_vorschlagen,
-)
+from eta_heating_ws.uri_discovery import async_discover_uris
 from eta_heating_ws.verbindungen import vorgabe
 
-from .conftest import FIXTURES, FakeConfigEntry, load_menu
+from .conftest import FIXTURES, FakeConfigEntry, load_menu, namen_wie_im_dialog
 from .test_sensors import setup_integration
 
 TAUSCHER = (FIXTURES / "fub_brennwert.xml").read_text(encoding="utf-8")
@@ -66,11 +62,8 @@ async def test_ohne_tauscher_bleibt_der_zustand_weg(hass):
     assert "brennwert_zustand" not in uris
 
 
-async def test_formular_schlaegt_den_block_vor(hass):
-    hass.session.menu = menu_mit_tauscher()
-    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
-    namen = fub_namen_im_menue(await client.async_get_menu())
-    assert fub_namen_vorschlagen(["brennwert"], namen) == {"brennwert": "Brennwert-WT"}
+def test_formular_schlaegt_den_block_vor():
+    assert namen_wie_im_dialog(menu_mit_tauscher(), ["brennwert"])["brennwert"] == "Brennwert-WT"
 
 
 def test_es_gibt_nur_den_zustand_und_nichts_zu_schreiben():

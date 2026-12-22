@@ -70,6 +70,8 @@ DEFAULT_ENABLE_SWITCHES = False
 
 DEFAULT_ENABLE_ERRORS = True
 CONF_FUB_NAMES = "fub_names"
+CONF_FUB_ADRESSEN = "fub_adressen"
+"""Je Rolle die Adresse ihres Funktionsblocks, etwa "/120/10101". Fehlt bei Einrichtungen bis 0.32."""
 CONF_ZUORDNUNGEN = "zuordnungen"
 """Je Messwert die Adresse, die der Nutzer ihm von Hand zugeordnet hat, siehe zuordnung.py."""
 CONF_FEHLENDE_AUSBLENDEN = "fehlende_ausblenden"
@@ -1990,51 +1992,6 @@ def normalize_components(components):
     return [key for key in COMPONENTS if key in gewaehlt]
 
 
-CONF_ANZAHL_PUFFER = "anzahl_puffer"
-CONF_ANZAHL_WARMWASSER = "anzahl_warmwasser"
-CONF_ANZAHL_HEIZKREISE = "anzahl_heizkreise"
-
-GEZAEHLTE_KOMPONENTEN = {
-    CONF_ANZAHL_PUFFER: list(PUFFER_SPEICHER),
-    CONF_ANZAHL_WARMWASSER: list(WARMWASSER_SPEICHER),
-    CONF_ANZAHL_HEIZKREISE: HEIZKREISE,
-}
-"""Komponenten, von denen der Einrichtungsdialog nur die Anzahl fragt.
-
-Gespeichert werden weiter die einzelnen Komponenten - die Anzahl ist nur
-die bequemere Eingabe.
-"""
-
-
-def anzahl_komponenten(komponenten, feld):
-    """Wie viele Komponenten eines gezählten Feldes in der Auswahl stehen."""
-    return sum(key in GEZAEHLTE_KOMPONENTEN[feld] for key in komponenten)
-
-
-def komponenten_aus_formular(eingabe, bisher=()):
-    """Die Komponenten aus Auswahl und Anzahlen des Formulars.
-
-    Die bisherigen Plätze bleiben: Wer etwa Heizkreis 3 und 4 hatte und
-    auf drei erhöht, bekommt Heizkreis 1 dazu; senkt er auf einen, bleibt
-    Heizkreis 3. Sonst gingen Entitäten samt Verlauf verloren. Fehlt ein
-    Anzahl-Feld, zählen die Komponenten dieser Art aus der Auswahl selbst,
-    so wie vor den Anzahl-Feldern.
-    """
-    auswahl = list(eingabe.get(CONF_COMPONENTS) or [])
-    gewaehlt = set()
-    for feld, plaetze in GEZAEHLTE_KOMPONENTEN.items():
-        if eingabe.get(feld) is None:
-            gewaehlt |= {key for key in auswahl if key in plaetze}
-            continue
-        anzahl = int(eingabe[feld])
-        vorher = [key for key in plaetze if key in bisher]
-        frei = [key for key in plaetze if key not in vorher]
-        gewaehlt |= {*vorher[:anzahl], *frei[: max(anzahl - len(vorher), 0)]}
-    gezaehlt = {key for plaetze in GEZAEHLTE_KOMPONENTEN.values() for key in plaetze}
-    gewaehlt |= {key for key in auswahl if key not in gezaehlt}
-    return normalize_components(gewaehlt)
-
-
 def components_from_config(config):
     """Ermittelt die Komponenten eines Config Entry.
 
@@ -2058,15 +2015,6 @@ def fub_roles_for_components(components):
                 rollen.append(rolle)
     return rollen
 
-
-def fub_role_default(role, roles_in_schema):
-    """Liefert den sinnvollsten Standardnamen für ein Formularfeld.
-
-    Auch bei mehreren Heizkreisen heißt der erste am Display "HK". Ob die
-    Anlage "HK", "HK1" oder "HK 1" liefert, fängt die Erkennung über die
-    übrigen Standardnamen ab.
-    """
-    return FUB_ROLE_DEFAULT_NAMES[role][0]
 
 GEAENDERT = f"{DOMAIN}_uebersicht_geaendert"
 """Das Signal, auf das hin jede offene Karte neu nachfragt, siehe _ws_aenderungen."""

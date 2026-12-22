@@ -53,6 +53,81 @@ def entity_name(entity) -> str:
     return neu["entity"]["sensor"][entity.translation_key]["name"]
 
 
+BLOECKE_AB_WERK = {
+    "kessel": ("10391", "Kessel"),
+    "sys": ("10241", "Sys"),
+    "lager": ("10201", "Lager"),
+    "solar": ("10221", "Solar"),
+    "pvm": ("10961", "PVM"),
+    "partikelabscheider": ("10571", "Part.-Absch."),
+    "brennwert": ("10851", "Brennwert-WT"),
+    "brenner": ("10281", "Brenner"),
+    "fremdwaerme": ("10291", "F.Wärme"),
+    "fernleitung": ("10331", "Fernl"),
+    "twin": ("10990", "Twin"),
+    **{f"hk{n}": (f"1010{n}", "HK" if n == 1 else f"HK{n}") for n in range(1, 5)},
+    **{
+        f"{teil}{n if n > 1 else ''}": (f"{gruppe}{n}", name if n == 1 else f"{name} {n}")
+        for teil, gruppe, name in (("puffer", "1060", "PufferFlex"), ("fwm", "1053", "FWM"))
+        for n in range(1, 9)
+    },
+}
+"""Je Teil die Nummer und der Name, den sein Funktionsblock ab Werk hat."""
+
+
+def menue_mit_teilen(teile, namen=None) -> dict:
+    """Ein gelesener Menübaum, der nur die Funktionsblöcke dieser Teile führt.
+
+    namen sind abweichende Blocknamen je Rolle, wie sie eine Einrichtung
+    speichert.
+    """
+    from eta_heating_ws.bloecke import rolle
+
+    return {
+        "eta": {
+            "menu": {
+                "fub": [
+                    {"@uri": f"/120/{nummer}", "@name": (namen or {}).get(rolle(teil)) or name}
+                    for teil, (nummer, name) in BLOECKE_AB_WERK.items()
+                    if teil in teile
+                ]
+            }
+        }
+    }
+
+
+def namen_wie_im_dialog(menu: str, komponenten) -> dict[str, str]:
+    """Die Blocknamen je Rolle, die der Dialog zu diesem Menübaum für die Komponenten speichert."""
+    import xmltodict
+
+    from eta_heating_ws.bloecke import bloecke_im_menue, einrichtung, vorschlagen
+
+    bloecke = bloecke_im_menue(xmltodict.parse(menu))
+    zuordnung = {
+        uri: teil
+        for uri, teil in vorschlagen(bloecke).items()
+        if teil == "sys" or teil in komponenten
+    }
+    return einrichtung(bloecke, zuordnung)[1]
+
+
+def unveraendert_abgeschickt(formular) -> dict:
+    """Was Home Assistant schickt, wenn jemand ein Formular nur bestätigt - auch mit eingeklappten Bereichen."""
+    from homeassistant.data_entry_flow import section
+
+    def vorbelegt(schema) -> dict:
+        eingabe = {}
+        for feld, wahl in schema.schema.items():
+            vorschlag = (feld.description or {}).get("suggested_value")
+            if isinstance(wahl, section):
+                eingabe[str(feld)] = vorbelegt(wahl.schema)
+            elif vorschlag is not None:
+                eingabe[str(feld)] = vorschlag
+        return eingabe
+
+    return formular["data_schema"](vorbelegt(formular["data_schema"]))
+
+
 def ohne_version(adresse: str) -> str:
     """Adresse einer Karte ohne den Versionsanhang ?v=..."""
     return adresse.split("?", 1)[0]
@@ -747,7 +822,22 @@ class FakeHass:
             self.ereignisse.append((art, daten or {}))
             self.kontexte.append(context)
 
-        self.bus = SimpleNamespace(async_fire=feuern)
+        self.zuhoerer: list = []
+        """Wer auf Ereignisse hört, als (Ereignis, Funktion) - ein Test ruft sie über melden auf."""
+        self.untergeraete: dict[tuple[str, str], Any] = {}
+        """Die Untergeräte in Home Assistant, je Kennung."""
+
+        def zuhoeren(art, funktion, **_):
+            self.zuhoerer.append((art, funktion))
+            return lambda: self.zuhoerer.remove((art, funktion))
+
+        self.bus = SimpleNamespace(async_fire=feuern, async_listen=zuhoeren)
+
+    def melden(self, art: str, daten: dict) -> None:
+        """Ruft auf, wer auf dieses Ereignis hört, wie Home Assistant."""
+        for gesucht, funktion in list(self.zuhoerer):
+            if gesucht == art:
+                funktion(SimpleNamespace(data=daten))
 
     async def async_add_executor_job(self, func, *args):
         return func(*args)
@@ -804,7 +894,10 @@ def hass(menu_xml, tmp_path, monkeypatch) -> FakeHass:
     monkeypatch.setattr(
         "eta_heating_ws.dr.async_get",
         lambda _hass: SimpleNamespace(
-            async_get_or_create=lambda **daten: SimpleNamespace(id="hauptgeraet", **daten)
+            async_get_or_create=lambda **daten: SimpleNamespace(id="hauptgeraet", **daten),
+            async_get_child_device_by_identifier=lambda kennung, _eintrag: (
+                instance.untergeraete.get(kennung)
+            ),
         ),
     )
     monkeypatch.setattr(

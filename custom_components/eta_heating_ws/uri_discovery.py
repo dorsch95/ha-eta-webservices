@@ -28,7 +28,7 @@ from .const import (
     absenkwert_schluessel,
     zeitfenster_schluessel,
 )
-from .weitere_werte import gesperrt, verborgen
+from .weitere_werte import gesperrt
 from .zuordnung import zuordenbar
 
 _LOGGER = logging.getLogger(__name__)
@@ -1047,8 +1047,13 @@ def _find_fub(fubs, fub_name):
     return None
 
 
-def _resolve_fubs_by_role(fubs, fub_name_overrides):
+def _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen=None):
     """Ordnet jeder FUB-Rolle einmalig den passenden FUB-Knoten zu.
+
+    Zuerst gilt die gespeicherte Adresse des Blocks, siehe bloecke.py. Sie
+    bleibt, wenn jemand den Block am Display umbenennt, und trennt zwei
+    Blöcke desselben Namens. Ältere Einrichtungen kennen nur Namen, für
+    sie gilt alles Folgende.
 
     Ein vom Nutzer im Setup angegebener Name hat immer Vorrang vor den
     ETA-Standardnamen, da FUBs am Gerät umbenannt werden können.
@@ -1068,8 +1073,17 @@ def _resolve_fubs_by_role(fubs, fub_name_overrides):
     overrides = fub_name_overrides or {}
     resolved = {}
     vergeben = set()
+    nach_adresse = {fub.get("@uri"): fub for fub in fubs}
+
+    for role, adresse in (fub_adressen or {}).items():
+        fub = nach_adresse.get(adresse) if adresse else None
+        if fub is not None and id(fub) not in vergeben:
+            resolved[role] = fub
+            vergeben.add(id(fub))
 
     for role in FUB_ROLE_DEFAULT_NAMES:
+        if role in resolved:
+            continue
         fub = _find_fub(fubs, overrides[role]) if overrides.get(role) else None
         if fub is not None and id(fub) not in vergeben:
             resolved[role] = fub
@@ -1090,104 +1104,6 @@ def _resolve_fubs_by_role(fubs, fub_name_overrides):
                 break
 
     return resolved
-
-
-FUB_GRUPPEN = (
-    ([_rolle(k) for k in PUFFER_SPEICHER], ("pufferflex", "puffer")),
-    ([_rolle(k) for k in WARMWASSER_SPEICHER], ("fwm", "ww")),
-)
-"""Rollen, die ihre Blöcke der Reihe nach bekommen, je mit den Namensanfängen in dieser Folge."""
-
-
-def _nummer(name: str) -> float:
-    """Die Nummer im Namen eines Funktionsblocks, ohne Nummer 0 - "Puffer" vor "Puffer 2"."""
-    treffer = re.search(r"\d+(?:\.\d+)?", name)
-    return float(treffer.group()) if treffer else 0.0
-
-
-def fub_namen_vorschlagen(rollen, namen_der_anlage, gespeichert=None):
-    """Womit das Formular der Funktionsblock-Namen vorbelegt wird.
-
-    Gespeicherte Namen bleiben. Pufferspeicher und Warmwasser bekommen der
-    Reihe nach die noch freien passenden Blöcke der Anlage: zuerst
-    PufferFlex, dann die älteren Puffer, beim Warmwasser zuerst FWM, dann
-    WW - an einer Testanlage mit PufferFlex, PufferFlex 2, Puffer,
-    Puffer 2, WW und WW 2 also genau diese Folge. Jede übrige Rolle bekommt
-    den ersten ihrer Standardnamen, den die Anlage kennt, sonst den ersten
-    Standardnamen.
-    """
-    gespeichert = gespeichert or {}
-    vorschlag = {rolle: gespeichert[rolle] for rolle in rollen if gespeichert.get(rolle)}
-    vergeben = {_vergleichsname(name) for name in vorschlag.values()}
-    vorhanden = {_vergleichsname(name): name for name in namen_der_anlage}
-
-    for gruppe, anfaenge in FUB_GRUPPEN:
-        offen = [rolle for rolle in rollen if rolle in gruppe and rolle not in vorschlag]
-        frei = []
-        for anfang in anfaenge:
-            passend = [
-                name
-                for name in namen_der_anlage
-                if next((a for a in anfaenge if name.casefold().startswith(a)), None) == anfang
-                and _vergleichsname(name) not in vergeben
-            ]
-            frei.extend(sorted(passend, key=_nummer))
-        for rolle, name in zip(offen, frei):
-            vorschlag[rolle] = name
-            vergeben.add(_vergleichsname(name))
-
-    for rolle in rollen:
-        if rolle in vorschlag:
-            continue
-        standard = FUB_ROLE_DEFAULT_NAMES[rolle]
-        vorschlag[rolle] = next(
-            (
-                vorhanden[name.casefold()]
-                for name in standard
-                if name.casefold() in vorhanden and name.casefold() not in vergeben
-            ),
-            standard[0],
-        )
-        vergeben.add(_vergleichsname(vorschlag[rolle]))
-    return vorschlag
-
-
-def fub_namen_im_menue(parsed) -> list[str]:
-    """Die Namen der Funktionsblöcke eines gelesenen Menübaums.
-
-    Ohne den Block Diagnose, siehe weitere_werte.VERBORGEN: Die
-    Einrichtung zählt diese Namen auf, und zu einer Komponente gehört er
-    nie.
-    """
-    fubs = _as_list(parsed.get("eta", {}).get("menu", {}).get("fub"))
-    return [
-        fub["@name"]
-        for fub in fubs
-        if isinstance(fub, dict) and fub.get("@name") and not verborgen(fub)
-    ]
-
-
-def fub_namen_abgleich(rollen, namen_der_anlage):
-    """Der Vorschlag für die Funktionsblock-Namen und die Rollen, deren Block die Anlage nicht meldet.
-
-    Meldet die Anlage zu jeder Rolle einen eigenen Block unter dem
-    vorgeschlagenen Namen, gibt es nichts zu bestätigen: Die
-    Ersteinrichtung überspringt dann den Schritt der Funktionsblock-Namen.
-    Fehlt einer - weil der Block an der Steuerung umbenannt ist oder die
-    Anlage nicht antwortet -, zeigt sie ihn. Ebenso, wenn zwei Rollen
-    denselben Block bekämen: Drei Puffer an einer Anlage, die nur zwei
-    meldet, ließen sonst einen ohne Block zurück.
-    """
-    vorschlag = fub_namen_vorschlagen(rollen, namen_der_anlage)
-    vorhanden = {_vergleichsname(name) for name in namen_der_anlage}
-    vergeben: set[str] = set()
-    fehlende = []
-    for rolle in rollen:
-        name = _vergleichsname(vorschlag[rolle])
-        if name not in vorhanden or name in vergeben:
-            fehlende.append(rolle)
-        vergeben.add(name)
-    return vorschlag, fehlende
 
 
 def _block_eintraege(fub) -> list[tuple[tuple[str, ...], str]]:
@@ -1272,17 +1188,17 @@ def _block_des_messwerts(key, fubs_by_role, twin):
     return fubs_by_role.get(eintrag[0])
 
 
-def _bloecke(parsed, fub_name_overrides):
+def _bloecke(parsed, fub_name_overrides, fub_adressen=None):
     """Die Funktionsblöcke eines gelesenen Menübaums je Rolle und der Block "Twin", wenn er gewählt ist."""
     wurzel = parsed.get("eta", {}).get("menu", {}) if isinstance(parsed, dict) else {}
     fubs = _as_list(wurzel.get("fub") if isinstance(wurzel, dict) else None)
-    fubs_by_role = _resolve_fubs_by_role(fubs, fub_name_overrides)
+    fubs_by_role = _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen)
     twin = fubs_by_role.get("twin") if "twin" in (fub_name_overrides or {}) else None
     return fubs_by_role, twin
 
 
 def kandidaten_fuer_zuordnung(
-    parsed, schluessel, fub_name_overrides=None
+    parsed, schluessel, fub_name_overrides=None, fub_adressen=None
 ) -> dict[str, dict[str, str]]:
     """Je Messwert die Einträge seines Funktionsblocks, die sich ihm von Hand zuordnen lassen.
 
@@ -1297,7 +1213,7 @@ def kandidaten_fuer_zuordnung(
     verschiedenen Adressen, bekommt das zweite eine Nummer - wie bei den
     weiteren Werten, siehe weitere_werte.menue_werte.
     """
-    fubs_by_role, twin = _bloecke(parsed, fub_name_overrides)
+    fubs_by_role, twin = _bloecke(parsed, fub_name_overrides, fub_adressen)
     ergebnis: dict[str, dict[str, str]] = {}
     for key in schluessel:
         fub = _block_des_messwerts(key, fubs_by_role, twin)
@@ -1314,14 +1230,16 @@ def kandidaten_fuer_zuordnung(
     return ergebnis
 
 
-def vorschlaege_fuer_zuordnung(parsed, schluessel, fub_name_overrides=None) -> dict[str, str]:
+def vorschlaege_fuer_zuordnung(
+    parsed, schluessel, fub_name_overrides=None, fub_adressen=None
+) -> dict[str, str]:
     """Je Messwert die Adresse, die FLEXIBLE_PFAD_MUSTER für ihn vermutet.
 
     Nur ein Vorschlag für die Zuordnung von Hand, nie von selbst
     übernommen - siehe FLEXIBLE_PFAD_MUSTER. Messwerte ohne Vermutung
     fehlen.
     """
-    fubs_by_role, twin = _bloecke(parsed, fub_name_overrides)
+    fubs_by_role, twin = _bloecke(parsed, fub_name_overrides, fub_adressen)
     vorschlaege: dict[str, str] = {}
     for key in schluessel:
         fub = _block_des_messwerts(key, fubs_by_role, twin)
@@ -1509,6 +1427,7 @@ async def async_discover_uris(
     zuordnungen=None,
     von_hand=None,
     menue=None,
+    fub_adressen=None,
 ):
     """Ruft /user/menu ab und ermittelt die URIs anhand der Namenspfade.
 
@@ -1532,13 +1451,15 @@ async def async_discover_uris(
     Suche vor, siehe _zugeordnet; in von_hand, falls übergeben, landen die
     Schlüssel, bei denen sie gegriffen hat. Ist der Menübaum schon gelesen,
     kommt er als menue mit und wird nicht noch einmal geholt.
+    fub_adressen sind die gespeicherten Adressen der Funktionsblöcke je
+    Rolle; sie gehen den Namen vor, siehe _resolve_fubs_by_role.
     """
     discovered = {}
 
     parsed = menue if menue is not None else await client.async_get_menu()
 
     fubs = _as_list(parsed.get("eta", {}).get("menu", {}).get("fub"))
-    fubs_by_role = _resolve_fubs_by_role(fubs, fub_name_overrides)
+    fubs_by_role = _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen)
     if fub_namen is not None:
         fub_namen.update(
             {rolle: fub["@name"] for rolle, fub in fubs_by_role.items() if fub.get("@name")}

@@ -1,0 +1,290 @@
+"""Welcher Funktionsblock welches Teil ist - erkannt an Nummer und Name, ohne den Nutzer zu fragen.
+
+Die Menübäume stammen von gemeldeten Anlagen und Testaufbauten. Eigene
+Namen am Display sind darin so häufig wie die ab Werk.
+"""
+
+from __future__ import annotations
+
+import pytest
+import xmltodict
+
+from eta_heating_ws.bloecke import (
+    ALLE_TEILE,
+    KEINS,
+    NUMMERN,
+    TEILE_JE_ART,
+    async_ohne_messwerte,
+    bloecke_im_menue,
+    einrichtung,
+    mehrfach_vergeben,
+    moegliche_teile,
+    vorschlagen,
+    wiederfinden,
+    zugeordnete,
+)
+from eta_heating_ws.api import ETAApiClient
+from eta_heating_ws.const import COMPONENTS
+
+from .conftest import FIXTURES
+
+
+def menue(*bloecke: tuple[str, str]) -> dict:
+    """Ein Menübaum aus bloßen Funktionsblöcken: Nummer und Name."""
+    return {
+        "eta": {"menu": {"fub": [{"@uri": f"/120/{nr}", "@name": name} for nr, name in bloecke]}}
+    }
+
+
+def erkannt(*bloecke: tuple[str, str]) -> dict[str, str]:
+    """Je Name eines Blocks das vorgeschlagene Teil."""
+    gelesen = bloecke_im_menue(menue(*bloecke))
+    teile = vorschlagen(gelesen)
+    return {block.name: teile.get(block.uri, KEINS) for block in gelesen}
+
+
+def test_jedes_teil_mit_eigenem_block_laesst_sich_zuordnen():
+    assert set(ALLE_TEILE) == {"sys", *(k for k, v in COMPONENTS.items() if v["roles"])}
+    assert len(set(ALLE_TEILE)) == len(ALLE_TEILE)
+    assert {art for art, _ in NUMMERN.values()} <= set(TEILE_JE_ART)
+
+
+@pytest.mark.parametrize(
+    ("datei", "erwartet"),
+    [
+        (
+            "menu_alt.xml",
+            {
+                "Kessel": "kessel",
+                "Sys": "sys",
+                "Puffer": "puffer",
+                "Boiler 2": "fwm",
+                "Boiler 1": "fwm2",
+                "HK Wohnung 2": "hk1",
+                "HK Wohnung 1": "hk2",
+                "Fbh": "hk3",
+                "Solar": "solar",
+                "F.Wärme": "fremdwaerme",
+                "Lager": "lager",
+            },
+        ),
+        (
+            "menu_epe.xml",
+            {
+                "Kessel": "kessel",
+                "Sys": "sys",
+                "FWM": "fwm",
+                "PufferFlex": "puffer",
+                "HK": "hk1",
+                "Lager": "lager",
+                "Solar": "solar",
+                "Part.-Absch.": "partikelabscheider",
+                "Brennwert-WT": "brennwert",
+            },
+        ),
+        (
+            "menu_mehrfach.xml",
+            {
+                "PufferFlex": "puffer",
+                "PufferFlex 2": "puffer2",
+                "Puffer": "puffer3",
+                "Puffer 2": "puffer4",
+                "WW": "fwm",
+                "WW 2": "fwm2",
+            },
+        ),
+        ("menu_stueckholz.xml", {"Kessel": "kessel", "Sys": "sys", "Puffer": "puffer"}),
+        (
+            "menu_zweitanlage.xml",
+            {
+                "PufferFlex": "puffer",
+                "PufferFlex 2": "puffer2",
+                "Puffer": "puffer3",
+                "WW": "fwm",
+                "HK 1": "hk1",
+                "HK 2": "hk2",
+                "Brenner": "brenner",
+                "Fernl": "fernleitung",
+            },
+        ),
+    ],
+)
+def test_echte_anlagen_werden_vollstaendig_erkannt(datei, erwartet):
+    """Auch die Anlage, an der "HK Wohnung 2" der erste Heizkreis ist: Die Nummer zählt, nicht der Name."""
+    bloecke = bloecke_im_menue(
+        xmltodict.parse((FIXTURES / datei).read_text(encoding="utf-8"))
+    )
+    teile = vorschlagen(bloecke)
+
+    assert {block.name: teile.get(block.uri) for block in bloecke} == erwartet
+
+
+def test_ein_umbenannter_block_wird_an_seiner_nummer_erkannt():
+    assert erkannt(
+        ("10101", "HK Bernd"), ("10102", "Fußboden"), ("10201", "Silo"), ("10291", "Kachelofen")
+    ) == {"HK Bernd": "hk1", "Fußboden": "hk2", "Silo": "lager", "Kachelofen": "fremdwaerme"}
+
+
+def test_eine_unbekannte_nummer_entscheidet_der_name():
+    assert erkannt(("10990", "Twin"), ("20001", "WW 2"), ("20002", "STM")) == {
+        "Twin": "twin",
+        "WW 2": "fwm",
+        "STM": KEINS,
+    }
+
+
+def test_heizkreise_behalten_ihre_nummer():
+    """Sonst hieße der dritte Heizkreis am Display in Home Assistant "Heizkreis 2"."""
+    assert erkannt(("10101", "HK"), ("10103", "HK3")) == {"HK": "hk1", "HK3": "hk3"}
+    assert erkannt(("10102", "Oben"), ("10101", "Unten")) == {"Oben": "hk2", "Unten": "hk1"}
+
+
+def test_ein_block_ohne_freien_platz_bleibt_uebrig():
+    assert erkannt(("10221", "Solar"), ("10222", "Solar 2")) == {"Solar": "solar", "Solar 2": KEINS}
+
+
+def test_der_block_diagnose_steht_nicht_zur_wahl():
+    assert erkannt(("10911", "Service"), ("10912", "Diagnose"), ("10021", "Kessel")) == {
+        "Kessel": "kessel"
+    }
+
+
+def test_ohne_menuebaum_gibt_es_keine_bloecke():
+    for leer in (None, {}, {"eta": None}, {"eta": {"menu": None}}, menue()):
+        assert bloecke_im_menue(leer) == []
+
+
+def wahl(name: str, *bloecke: tuple[str, str], vergeben=()) -> list[str]:
+    gelesen = bloecke_im_menue(menue(*bloecke))
+    [block] = [b for b in gelesen if b.name == name]
+    return moegliche_teile(block, gelesen, {*vorschlagen(gelesen).values(), *vergeben})
+
+
+def test_zur_wahl_steht_so_wenig_wie_moeglich():
+    zwei = (("10101", "HK Bernd"), ("10102", "HK Anna"), ("10021", "Kessel"), ("10241", "Sys"))
+
+    assert wahl("HK Bernd", *zwei) == ["hk1", "hk2", KEINS]
+    assert wahl("Kessel", *zwei) == ["kessel"], "ein Kessel gehört zu jeder Anlage"
+    assert wahl("Sys", *zwei) == ["sys"]
+    assert wahl("HK Bernd", *zwei, vergeben=["hk4"]) == ["hk1", "hk2", "hk3", "hk4", KEINS]
+
+
+def test_ein_unbekannter_block_kann_alles_sein():
+    bloecke = (("10101", "HK"), ("10021", "Kessel"), ("20002", "Modul"))
+
+    moeglich = wahl("Modul", *bloecke)
+    assert moeglich[0] == KEINS
+    assert {"kessel", "puffer", "fwm", "hk1", "hk2", "solar", "sys"} <= set(moeglich)
+    assert "hk3" not in moeglich and "puffer2" not in moeglich
+    assert wahl("HK", *bloecke) == ["hk1", "hk2", KEINS], "der unbekannte könnte der erste sein"
+
+
+def test_ein_teil_gibt_es_nur_einmal():
+    assert mehrfach_vergeben({"/a": "hk1", "/b": "hk1", "/c": "hk2"}) == ["/a", "/b"]
+    assert mehrfach_vergeben({"/a": KEINS, "/b": KEINS, "/c": "hk2"}) == []
+
+
+def test_gespeichert_werden_komponenten_namen_und_adressen():
+    bloecke = bloecke_im_menue(menue(("10021", "Ofen unten"), ("10102", "HK Bernd"), ("10201", "Silo")))
+    komponenten, namen, adressen = einrichtung(
+        bloecke, {"/120/10021": "kessel", "/120/10102": "hk1", "/120/10201": KEINS}, ["fremderzeuger"]
+    )
+
+    assert komponenten == ["kessel", "hk1", "fremderzeuger"]
+    assert namen == {"kessel": "Ofen unten", "sys": "Sys", "hk": "HK Bernd"}
+    assert adressen == {"kessel": "/120/10021", "hk": "/120/10102"}
+
+
+def test_ein_teil_ohne_block_behaelt_was_gespeichert_ist():
+    komponenten, namen, adressen = einrichtung(
+        bloecke_im_menue(menue(("10021", "Kessel"))),
+        {"/120/10021": "kessel"},
+        ["solar"],
+        {"solar": "Dach", "hk": "Weg"},
+        {"solar": "/120/10221"},
+    )
+    assert komponenten == ["kessel", "solar"]
+    assert namen["solar"] == "Dach" and "hk" not in namen
+    assert adressen == {"kessel": "/120/10021", "solar": "/120/10221"}
+
+
+def test_die_gespeicherte_adresse_geht_dem_namen_vor():
+    """Der Block wurde umbenannt, und ein anderer trägt jetzt seinen alten Namen."""
+    gelesen = menue(("10101", "Oben"), ("10102", "HK Bernd"))
+
+    assert zugeordnete(gelesen, ["kessel", "hk1"], {"hk": "HK Bernd"}, None) == {"/120/10102": "hk1"}
+    assert zugeordnete(gelesen, ["kessel", "hk1"], {"hk": "HK Bernd"}, {"hk": "/120/10101"}) == {
+        "/120/10101": "hk1"
+    }
+    assert zugeordnete(gelesen, ["kessel", "hk1"], {"hk": "HK Bernd"}, {"hk": "/120/99999"}) == {
+        "/120/10102": "hk1"
+    }, "eine Adresse, die es nicht gibt, zählt nicht"
+
+
+def test_ein_umbenannter_block_wird_wiedergefunden():
+    bloecke = bloecke_im_menue(menue(("10101", "HK"), ("10102", "HK Bernd"), ("10201", "Silo")))
+
+    assert wiederfinden(bloecke, {"/120/10101": "hk1"}, ["hk2", "lager"]) == {
+        "/120/10102": "hk2",
+        "/120/10201": "lager",
+    }
+    assert wiederfinden(bloecke, {"/120/10101": "hk1"}, ["hk3", "solar"]) == {}
+
+
+def test_ist_offen_welcher_block_es_ist_entscheidet_der_nutzer():
+    bloecke = bloecke_im_menue(menue(("10601", "Keller"), ("10602", "Scheune")))
+    assert wiederfinden(bloecke, {}, ["puffer2"]) == {}
+    assert wiederfinden(bloecke, {}, ["puffer", "puffer2"]) == {
+        "/120/10601": "puffer",
+        "/120/10602": "puffer2",
+    }
+
+
+MEHRFACH = (FIXTURES / "menu_mehrfach.xml").read_text(encoding="utf-8")
+
+
+async def ohne_messwerte(hass, menu=MEHRFACH) -> set[str]:
+    hass.session.menu = menu
+    gelesen = xmltodict.parse(menu)
+    bloecke = bloecke_im_menue(gelesen)
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    leer = await async_ohne_messwerte(client, gelesen, bloecke)
+    return {block.name for block in bloecke if block.uri in leer}
+
+
+def fuehler_melden(hass, text: str, *anfaenge: str) -> None:
+    """Jede Adresse dieser Blöcke meldet diesen Text."""
+    import re
+
+    for uri in re.findall(r'uri="([^"]+)"', MEHRFACH):
+        if uri.startswith(anfaenge):
+            hass.session.texte[uri] = text
+
+
+@pytest.mark.parametrize("text", ["---", "xxx"])
+async def test_ein_block_ohne_messenden_fuehler_gilt_als_nicht_vorhanden(hass, text):
+    """Das Menü führt "WW 2" und "Puffer" auch dann, wenn dort nichts angeschlossen ist."""
+    fuehler_melden(hass, text, "/120/10112/", "/120/10251/", "/120/10252/")
+
+    assert await ohne_messwerte(hass) == {"WW 2", "Puffer", "Puffer 2"}
+
+
+async def test_ein_einziger_messender_fuehler_genuegt(hass):
+    fuehler_melden(hass, "---", "/120/10112/")
+    del hass.session.texte["/120/10112/0/11129/0"]
+
+    assert await ohne_messwerte(hass) == set()
+
+
+async def test_misst_die_ganze_anlage_nichts_gelten_alle_als_vorhanden(hass):
+    """Dann liegt es nicht am einzelnen Block."""
+    fuehler_melden(hass, "---", "/120/")
+
+    assert await ohne_messwerte(hass) == set()
+
+
+async def test_ein_nicht_lesbarer_fuehler_macht_keinen_block_zum_leeren(hass):
+    fuehler_melden(hass, "---", "/120/10112/")
+    hass.session.fail_uris = {"/120/10112/0/11129/0"}
+
+    assert await ohne_messwerte(hass) == set()

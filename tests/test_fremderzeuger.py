@@ -504,11 +504,6 @@ def test_schritt_fragt_mit_schreibzugriff_auch_nach_den_kesseln():
 async def test_konfigurieren_fragt_nach_dem_fremderzeuger_und_speichert_ihn(monkeypatch):
     eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
     flow, ergebnis = await options_schritt(monkeypatch, {**eingabe}, eingabe)
-    assert ergebnis["step_id"] == "fub_names"
-    ergebnis = await flow.async_step_fub_names(
-        {str(feld): feld.default() for feld in ergebnis["data_schema"].schema}
-    )
-
     assert ergebnis["step_id"] == "fremderzeuger"
     angaben = {
         CONF_FREMDERZEUGER_NAME: "Kachelofen",
@@ -783,9 +778,6 @@ def test_entitaeten_des_fremderzeugers_bleiben_nur_solange_es_sie_gibt():
 async def test_schritt_verlangt_entitaet_oder_fuehler(monkeypatch):
     eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
     flow, ergebnis = await options_schritt(monkeypatch, {**eingabe}, eingabe)
-    ergebnis = await flow.async_step_fub_names(
-        {str(feld): feld.default() for feld in ergebnis["data_schema"].schema}
-    )
     assert ergebnis["step_id"] == "fremderzeuger"
 
     ergebnis = await flow.async_step_fremderzeuger({CONF_FREMDERZEUGER_NAME: "Ofen"})

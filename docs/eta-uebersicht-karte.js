@@ -1889,13 +1889,14 @@ const EIN = { kessel: [0.015, 0.82], puffer: [0, 0.14], fernleitung: [0.025, 0.3
 /**
  * Wie ein Teil in der Karte heißt. Gibt es mehrere Puffer oder mehrere
  * Warmwasser, steht der Name des Funktionsblocks da - so heißen sie auch
- * am Display der Anlage.
+ * am Display der Anlage. Ebenso ein Heizkreis, den jemand dort umbenannt
+ * hat.
  */
 function teilName(teil, teile, t) {
   const mehrere = teile.filter((x) => x.art === teil.art).length > 1;
   if (teil.art === "puffer") return mehrere ? teil.block : t.puffer;
   if (teil.art === "warmwasser") return mehrere ? teil.block : teil.bauart === "fwm" ? t.fwm : t.warmwasser;
-  if (teil.art === "heizkreis") return `${t.heizkreis} ${teil.nummer}`;
+  if (teil.art === "heizkreis") return teil.bezeichnung || `${t.heizkreis} ${teil.nummer}`;
   if (teil.art === "fremderzeuger") return teil.bezeichnung || t.fremderzeuger;
   return t[teil.art] || teil.block || teil.id;
 }

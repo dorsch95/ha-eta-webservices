@@ -10,31 +10,14 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-import pytest
-import voluptuous as vol
 
-from eta_heating_ws.const import (
-    CONF_ANZAHL_HEIZKREISE,
-    CONF_ANZAHL_PUFFER,
-    CONF_ANZAHL_WARMWASSER,
-    fub_roles_for_components,
-    komponenten_aus_formular,
-)
-from eta_heating_ws.uri_discovery import fub_namen_im_menue, fub_namen_vorschlagen
-
-from .conftest import FIXTURES
+from .conftest import FIXTURES, namen_wie_im_dialog
 from .test_sensors import setup_integration
 
 MENU = (FIXTURES / "menu_mehrfach.xml").read_text(encoding="utf-8")
 NS = "{http://www.eta.co.at/rest/v1}"
 KOMPONENTEN = ["kessel", "puffer", "puffer2", "puffer3", "puffer4", "fwm", "fwm2"]
 ZIRKULATION_WW2 = "/120/10112/0/0/12273"
-
-
-def namen_der_anlage() -> list[str]:
-    import xmltodict
-
-    return fub_namen_im_menue(xmltodict.parse(MENU))
 
 
 def fenster_der_anlage() -> dict[str, tuple[int, int, int | None]]:
@@ -63,18 +46,14 @@ async def aufbauen(hass, entry):
     hass.session.zeitfenster.update(fenster_der_anlage())
     hass.session.texte[ZIRKULATION_WW2] = "xxx"
     entry.data["components"] = KOMPONENTEN
-    entry.data["fub_names"] = fub_namen_vorschlagen(
-        fub_roles_for_components(KOMPONENTEN), namen_der_anlage()
-    )
+    entry.data["fub_names"] = namen_wie_im_dialog(MENU, KOMPONENTEN)
     coordinator, _ = await setup_integration(hass, entry)
     hass.config_entries.geladen.append(entry)
     return coordinator
 
 
 def test_namen_kommen_der_reihe_nach_aus_der_anlage():
-    vorschlag = fub_namen_vorschlagen(fub_roles_for_components(KOMPONENTEN), namen_der_anlage())
-
-    assert vorschlag == {
+    assert namen_wie_im_dialog(MENU, KOMPONENTEN) == {
         "kessel": "Kessel",
         "sys": "Sys",
         "pufferflex": "PufferFlex",
@@ -84,14 +63,6 @@ def test_namen_kommen_der_reihe_nach_aus_der_anlage():
         "fwm": "WW",
         "fwm2": "WW 2",
     }
-
-
-def test_gespeicherte_namen_bleiben_neue_bekommen_freie():
-    rollen = ["pufferflex", "pufferflex2", "pufferflex3"]
-    vorschlag = fub_namen_vorschlagen(
-        rollen, namen_der_anlage(), {"pufferflex": "Puffer 2", "pufferflex2": "PufferFlex"}
-    )
-    assert vorschlag == {"pufferflex": "Puffer 2", "pufferflex2": "PufferFlex", "pufferflex3": "PufferFlex 2"}
 
 
 async def test_jeder_speicher_bekommt_seine_werte(hass, entry):
@@ -135,93 +106,6 @@ async def test_zeitprogramme_aller_speicher(hass, entry):
     assert coordinator.zeitprogramm_name("puffer4_12235") == "Puffer 2 › Warmwasser › Ladezeiten"
 
 
-def test_anzahl_wird_zu_komponenten():
-    eingabe = {
-        CONF_ANZAHL_PUFFER: "4",
-        CONF_ANZAHL_WARMWASSER: "2",
-        CONF_ANZAHL_HEIZKREISE: "1",
-        "components": ["lager"],
-    }
-    assert komponenten_aus_formular(eingabe) == [
-        "kessel", "puffer", "puffer2", "puffer3", "puffer4", "fwm", "fwm2", "hk1", "lager",
-    ]
-
-
-def test_gleiche_anzahl_behaelt_die_bisherigen_plaetze():
-    bisher = ["kessel", "puffer", "hk1", "hk3"]
-    eingabe = {CONF_ANZAHL_PUFFER: 1, CONF_ANZAHL_WARMWASSER: 0, CONF_ANZAHL_HEIZKREISE: 2}
-    assert komponenten_aus_formular(eingabe, bisher) == ["kessel", "puffer", "hk1", "hk3"]
-
-    eingabe[CONF_ANZAHL_HEIZKREISE] = 3
-    assert komponenten_aus_formular(eingabe, bisher) == ["kessel", "puffer", "hk1", "hk2", "hk3"]
-
-
-def test_ohne_anzahl_zaehlt_die_auswahl():
-    """So kamen die Komponenten vor den Anzahl-Feldern - etwa aus älteren Aufrufen."""
-    assert komponenten_aus_formular({"components": ["puffer", "puffer2", "fwm", "hk2"]}) == [
-        "kessel", "puffer", "puffer2", "fwm", "hk2",
-    ]
-
-
-def test_formular_begrenzt_die_anzahl():
-    from eta_heating_ws.config_flow import _connection_schema
-
-    gueltig = {"host": "192.0.2.10", "port": 8080, "components": []}
-    schema = _connection_schema({})
-    ergebnis = schema({**gueltig, CONF_ANZAHL_PUFFER: "8", CONF_ANZAHL_WARMWASSER: "8"})
-    assert (ergebnis[CONF_ANZAHL_PUFFER], ergebnis[CONF_ANZAHL_HEIZKREISE]) == ("8", "0")
-    for falsch in (
-        {CONF_ANZAHL_PUFFER: "9"},
-        {CONF_ANZAHL_WARMWASSER: "9"},
-        {CONF_ANZAHL_HEIZKREISE: "5"},
-        {CONF_ANZAHL_PUFFER: "-1"},
-        {"components": ["puffer"]},
-    ):
-        with pytest.raises(vol.Invalid):
-            schema({**gueltig, **falsch})
-
-
-def test_formular_zeigt_die_bisherige_anzahl():
-    from .test_config_flow import _options_schema
-
-    schema = _options_schema({"components": ["kessel", "puffer", "puffer2", "fwm", "hk1", "hk3", "solar"]})
-    vorgaben = {str(k): k.default() for k in schema.schema if callable(k.default)}
-    assert vorgaben[CONF_ANZAHL_PUFFER] == "2"
-    assert vorgaben[CONF_ANZAHL_WARMWASSER] == "1"
-    assert vorgaben[CONF_ANZAHL_HEIZKREISE] == "2"
-    assert vorgaben["components"] == ["solar"]
-
-
-async def test_namensformular_ist_aus_der_anlage_vorbelegt(monkeypatch):
-    from eta_heating_ws import config_flow as modul
-
-    async def namen(*_):
-        return namen_der_anlage()
-
-    monkeypatch.setattr(modul, "_fub_namen_der_anlage", namen)
-    monkeypatch.setattr(
-        modul.ETAConfigFlow, "async_show_form", lambda self, **kwargs: {"type": "form", **kwargs}
-    )
-    flow = modul.ETAConfigFlow()
-    flow._data = {"host": "192.0.2.10", "port": 8080, "components": KOMPONENTEN}
-    formular = await flow.async_step_fub_names()
-
-    vorgaben = {str(k): k.default() for k in formular["data_schema"].schema}
-    assert vorgaben["pufferflex3"] == "Puffer"
-    assert vorgaben["fwm2"] == "WW 2"
-
-
-def test_andere_anzahl_behaelt_die_bisherigen_plaetze():
-    """Sonst verschwänden Entitäten samt Verlauf, nur weil ein Platz dazukommt."""
-    bisher = ["kessel", "hk3", "hk4"]
-    anzahl = {CONF_ANZAHL_PUFFER: 0, CONF_ANZAHL_WARMWASSER: 0}
-    assert komponenten_aus_formular({**anzahl, CONF_ANZAHL_HEIZKREISE: 3}, bisher) == [
-        "kessel", "hk1", "hk3", "hk4",
-    ]
-    assert komponenten_aus_formular({**anzahl, CONF_ANZAHL_HEIZKREISE: 1}, bisher) == ["kessel", "hk3"]
-    assert komponenten_aus_formular({**anzahl, CONF_ANZAHL_HEIZKREISE: 0}, bisher) == ["kessel"]
-
-
 async def test_karte_liest_nur_was_sie_zeigt(hass, entry):
     """Jedes Programm kostet rund 30 Anfragen - die Karte fragt nur nach ihren."""
     from eta_heating_ws.zeitprogramm import _ws_zeitprogramme
@@ -242,24 +126,3 @@ async def test_karte_liest_nur_was_sie_zeigt(hass, entry):
     vorher = hass.session.count
     await befehl(hass, _ws_zeitprogramme, type="eta_heating_ws/zeitprogramme")
     assert gelesen < (hass.session.count - vorher) / 2
-
-
-def test_anzahl_bleibt_nach_einem_verbindungsfehler_stehen():
-    """Das Formular kommt mit der Eingabe noch einmal - samt der gewählten Anzahl."""
-    from eta_heating_ws.config_flow import _connection_schema
-
-    eingabe = {
-        "host": "192.0.2.10",
-        "port": 8080,
-        "components": ["solar"],
-        CONF_ANZAHL_PUFFER: "2",
-        CONF_ANZAHL_WARMWASSER: "1",
-        CONF_ANZAHL_HEIZKREISE: "3",
-    }
-    schema = _connection_schema(eingabe)
-    vorgaben = {str(k): k.default() for k in schema.schema if callable(k.default)}
-    assert (
-        vorgaben[CONF_ANZAHL_PUFFER],
-        vorgaben[CONF_ANZAHL_WARMWASSER],
-        vorgaben[CONF_ANZAHL_HEIZKREISE],
-    ) == ("2", "1", "3")

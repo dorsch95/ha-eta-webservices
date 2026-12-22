@@ -15,70 +15,68 @@
       },
       "user": {
         "title": "ETA Heizung verbinden",
+        "description": "Gib die Adresse deiner Heizung ein. Was an ihr angeschlossen ist, liest die Integration selbst aus. Voraussetzung: Die Webservices sind am Display der Heizung aktiviert.",
         "data": {
           "host": "IP-Adresse der Heizung",
-          "port": "Port (Standard: 8080)",
-          "anzahl_puffer": "Pufferspeicher",
-          "anzahl_warmwasser": "Frischwassermodule und Warmwasserspeicher",
-          "anzahl_heizkreise": "Heizkreise",
-          "components": "Weitere Komponenten an deiner Anlage",
-          "scan_interval": "Abfrageintervall (Sekunden)",
-          "schnell_intervall": "Schnelle Abfrage (Sekunden, 0 = aus)",
-          "pellet_kwh_per_kg": "Heizwert der Pellets (kWh/kg)",
-          "enable_errors": "Störungsmeldungen der Anlage auslesen",
-          "fehlende_ausblenden": "Fehlende Werte ausblenden",
-          "enable_switches": "Kessel und Heizkreise schalten dürfen",
-          "kessel_sperre": "Schalter „Kessel sperren“ anlegen",
-          "verbrauch_zeitraeume": "Pelletverbrauch je Zeitraum (heute, Woche, Jahr)",
-          "prognose": "Pelletprognose und Reichweite des Lagers",
-          "wetter": "Wettervorhersage für die Pelletprognose"
+          "port": "Port (Standard: 8080)"
         },
         "data_description": {
-          "components": "Fremdwärme oder Fremderzeuger? Steht dein Ofen am Display der Heizung als eigener Block (ab Werk „F.Wärme“, manchmal umbenannt, etwa „Ofen“), wähle Fremdwärme: Die ETA-Regelung misst und lädt selbst, Home Assistant zeigt es an. Steht er dort nicht, wähle Fremderzeuger: Dann erkennt Home Assistant an einer Entität oder einem Temperaturfühler, ob er heizt, und er kann den Kessel sperren.",
-          "fehlende_ausblenden": "Was deine Heizung nicht führt, bekommt keinen Sensor - etwa der Pelletverbrauch an einem Stückholzkessel. Ohne Haken entsteht dafür ein Sensor, der „-“ zeigt.",
-          "verbrauch_zeitraeume": "Drei Sensoren für den Verbrauch. Mit einem Pelletpreis kommen drei für die Kosten dazu: Den Preis gibst du mit einer Lieferung an, über das Plus am Pelletlager in der Karte „ETA Übersicht“. Ohne Pelletlager stellst du ihn am Gerät im Feld „Pelletpreis“.",
-          "prognose": "Lernt aus dem Verlauf, wie viel dein Haus bei welcher Außentemperatur verbrennt, und sagt, wie lange das Lager reicht. Bis zu sechs Sensoren.",
-          "wetter": "Leer lassen, wenn du keine Vorhersage nutzen willst. Die Prognose rechnet dann mit dem langjährigen Temperaturmittel.",
-          "scan_interval": "1 bis 600. Je kürzer, desto öfter muss die Anlage antworten.",
-          "schnell_intervall": "Liest alles Schaltbare, den Kessel-Zustand, die Raumtemperatur und am Frischwassermodul Warmwassertemperatur, Durchfluss, Drehzahl der Pufferpumpe und Zirkulation öfter als den Rest. Wirkt nur, wenn der Wert kleiner ist als das Abfrageintervall.",
-          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Braucht den Schreibzugriff. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
+          "host": "Zum Beispiel 192.168.178.50. Sie steht in der Geräteliste deines Routers."
         }
       },
-      "fub_names": {
-        "title": "Funktionsblock-Namen bestätigen",
-        "description": "Die Felder sind mit den Namen vorausgefüllt, die deine Anlage meldet, sonst mit den ETA-Standardnamen. Falls du einen Funktionsblock (FUB) an der Steuerung umbenannt hast, trage hier den tatsächlichen Namen ein.\n\nDeine Anlage meldet diese Funktionsblöcke: {vorhanden}",
+      "anlage": {
+        "title": "Deine Anlage",
+        "description": "Diese Teile hat die Integration an deiner Heizung gefunden. Jedes Feld heißt wie am Display der Heizung und zeigt, was es ist. Stimmt alles, geht es mit **Weiter** weiter. Sonst wähle im Feld das richtige Teil aus.",
         "data": {
-          "kessel": "FUB-Name: Kessel",
-          "twin": "FUB-Name: Pelletteil des SH TWIN (Twin)",
-          "sys": "FUB-Name: Sys (für Außentemperatur)",
-          "pufferflex": "FUB-Name: Pufferspeicher (Standard PufferFlex, ältere Anlagen: Puffer)",
-          "fwm": "FUB-Name: Frischwassermodul/Warmwasser (FWM oder WW)",
-          "fwm2": "FUB-Name: Warmwasser 2 (FWM 2 oder WW 2)",
-          "fwm3": "FUB-Name: Warmwasser 3 (FWM 3 oder WW 3)",
-          "fwm4": "FUB-Name: Warmwasser 4 (FWM 4 oder WW 4)",
-          "fwm5": "FUB-Name: Warmwasser 5 (FWM 5 oder WW 5)",
-          "fwm6": "FUB-Name: Warmwasser 6 (FWM 6 oder WW 6)",
-          "fwm7": "FUB-Name: Warmwasser 7 (FWM 7 oder WW 7)",
-          "fwm8": "FUB-Name: Warmwasser 8 (FWM 8 oder WW 8)",
-          "hk": "FUB-Name: Heizkreis 1 (HK oder HK1)",
-          "hk2": "FUB-Name: Heizkreis 2 (HK2)",
-          "solar": "FUB-Name: Solaranlage (Solar)",
-          "pvm": "FUB-Name: PV-Heizmodul (PVM)",
-          "partikelabscheider": "FUB-Name: Partikelabscheider (Part.-Absch.)",
-          "brennwert": "FUB-Name: Brennwert-Wärmetauscher (Brennwert-WT)",
-          "hk3": "FUB-Name: Heizkreis 3 (HK3)",
-          "hk4": "FUB-Name: Heizkreis 4 (HK4)",
-          "lager": "FUB-Name: Pelletlager (Lager)",
-          "pufferflex2": "FUB-Name: Pufferspeicher 2 (PufferFlex 2)",
-          "pufferflex3": "FUB-Name: Pufferspeicher 3 (PufferFlex 3)",
-          "pufferflex4": "FUB-Name: Pufferspeicher 4 (PufferFlex 4 oder Puffer 4)",
-          "pufferflex5": "FUB-Name: Pufferspeicher 5 (PufferFlex 5 oder Puffer 5)",
-          "pufferflex6": "FUB-Name: Pufferspeicher 6 (PufferFlex 6 oder Puffer 6)",
-          "pufferflex7": "FUB-Name: Pufferspeicher 7 (PufferFlex 7 oder Puffer 7)",
-          "pufferflex8": "FUB-Name: Pufferspeicher 8 (PufferFlex 8 oder Puffer 8)",
-          "brenner": "FUB-Name: Brenner (Brenner)",
-          "fremdwaerme": "FUB-Name: Fremdwärme (F.Wärme)",
-          "fernleitung": "FUB-Name: Fernleitung (Fernl)"
+          "fremderzeuger": "Fremderzeuger (Ofen ohne Anschluss an die ETA-Regelung)"
+        },
+        "data_description": {
+          "fremderzeuger": "Für einen Ofen oder eine andere Wärmequelle, die nicht am Display der Heizung steht. Home Assistant erkennt an einer Entität oder einem Temperaturfühler, ob sie heizt, und kann währenddessen den Kessel sperren."
+        },
+        "sections": {
+          "weitere_bloecke": {
+            "name": "Nicht verwendet: {uebrige}",
+            "description": "Diese Einträge stehen im Menü deiner Heizung, gehören aber vermutlich zu keinem vorhandenen Teil: Entweder misst dort kein Fühler etwas, oder die Integration kennt den Eintrag nicht. Ist das Teil an deiner Anlage vorhanden, wähle es hier aus."
+          },
+          "schalten": {
+            "name": "Schalten",
+            "description": "Ab Werk liest die Integration nur. Hier gibst du frei, was Home Assistant an deiner Heizung schalten darf. Mit Schreibzugriff folgen Raumfühler und Zeitplan, wenn deine Heizkreise dafür eingerichtet sind.",
+            "data": {
+              "enable_switches": "Kessel und Heizkreise schalten dürfen",
+              "kessel_sperre": "Schalter „Kessel sperren“ anlegen"
+            },
+            "data_description": {
+              "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Braucht den Schreibzugriff. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
+            }
+          },
+          "pellets": {
+            "name": "Pellets",
+            "description": "Heizwert deiner Pellets und was die Integration daraus berechnet.",
+            "data": {
+              "pellet_kwh_per_kg": "Heizwert der Pellets (kWh/kg)",
+              "verbrauch_zeitraeume": "Pelletverbrauch je Zeitraum (heute, Woche, Jahr)",
+              "prognose": "Pelletprognose und Reichweite des Lagers",
+              "wetter": "Wettervorhersage für die Pelletprognose"
+            },
+            "data_description": {
+              "verbrauch_zeitraeume": "Drei Sensoren für den Verbrauch. Mit einem Pelletpreis kommen drei für die Kosten dazu: Den Preis gibst du mit einer Lieferung an, über das Plus am Pelletlager in der Karte „ETA Übersicht“. Ohne Pelletlager stellst du ihn am Gerät im Feld „Pelletpreis“.",
+              "prognose": "Lernt aus dem Verlauf, wie viel dein Haus bei welcher Außentemperatur verbrennt, und sagt, wie lange das Lager reicht. Bis zu sechs Sensoren.",
+              "wetter": "Leer lassen, wenn du keine Vorhersage nutzen willst. Die Prognose rechnet dann mit dem langjährigen Temperaturmittel."
+            }
+          },
+          "abfrage": {
+            "name": "Abfrage",
+            "description": "Wie oft Home Assistant deine Heizung fragt.",
+            "data": {
+              "scan_interval": "Abfrageintervall (Sekunden)",
+              "schnell_intervall": "Schnelle Abfrage (Sekunden, 0 = aus)",
+              "enable_errors": "Störungsmeldungen der Anlage auslesen"
+            },
+            "data_description": {
+              "scan_interval": "1 bis 600. Je kürzer, desto öfter muss die Anlage antworten.",
+              "schnell_intervall": "Liest alles Schaltbare, den Kessel-Zustand, die Raumtemperatur und am Frischwassermodul Warmwassertemperatur, Durchfluss, Drehzahl der Pufferpumpe und Zirkulation öfter als den Rest. Wirkt nur, wenn der Wert kleiner ist als das Abfrageintervall."
+            }
+          }
         }
       },
       "fremderzeuger": {
@@ -233,7 +231,8 @@
       "werte_nicht_lesbar": "Diese Werte liefert die Heizung nicht lesbar: {ohne}. Sie sind wieder abgewählt.",
       "zu_viele_schnelle_werte": "Für die schnelle Abfrage sind das zu viele Werte. Wähle höchstens {schnell_hoechstens}.",
       "ohne_passenden_eintrag": "Zu diesen Werten führt deine Heizung keinen passenden Eintrag: {ohne}.",
-      "doppelt_zugeordnet": "Derselbe Eintrag ist zwei Werten zugeordnet. Wähle für jeden Wert einen eigenen."
+      "doppelt_zugeordnet": "Derselbe Eintrag ist zwei Werten zugeordnet. Wähle für jeden Wert einen eigenen.",
+      "teil_doppelt": "Mehrere Einträge sind demselben Teil zugeordnet: {bloecke}. Wähle für jeden ein eigenes Teil oder „Nicht verwenden“."
     },
     "abort": {
       "already_configured": "Diese ETA Heizung (IP-Adresse + Port) ist bereits eingerichtet.",
@@ -273,17 +272,22 @@
       },
       "anlage": {
         "title": "Anlage",
-        "description": "Was an deiner Heizung vorhanden ist. Im nächsten Schritt stehen die Namen der Funktionsblöcke.",
+        "description": "Jedes Feld heißt wie am Display deiner Heizung und zeigt, als was die Integration es verwendet. Wähle im Feld ein anderes Teil aus, um das zu ändern.",
         "data": {
-          "anzahl_puffer": "Pufferspeicher",
-          "anzahl_warmwasser": "Frischwassermodule und Warmwasserspeicher",
-          "anzahl_heizkreise": "Heizkreise",
-          "components": "Weitere Komponenten an deiner Anlage",
+          "ohne_block": "Eingerichtet, aber zurzeit nicht im Menü der Heizung",
+          "fremderzeuger": "Fremderzeuger (Ofen ohne Anschluss an die ETA-Regelung)",
           "fehlende_ausblenden": "Fehlende Werte ausblenden"
         },
         "data_description": {
-          "components": "Fremdwärme oder Fremderzeuger? Steht dein Ofen am Display der Heizung als eigener Block (ab Werk „F.Wärme“, manchmal umbenannt, etwa „Ofen“), wähle Fremdwärme: Die ETA-Regelung misst und lädt selbst, Home Assistant zeigt es an. Steht er dort nicht, wähle Fremderzeuger: Dann erkennt Home Assistant an einer Entität oder einem Temperaturfühler, ob er heizt, und er kann den Kessel sperren.",
-          "fehlende_ausblenden": "Was deine Heizung nicht führt, bekommt keinen Sensor - etwa der Pelletverbrauch an einem Stückholzkessel. Ohne Haken entsteht dafür ein Sensor, der „-“ zeigt. Setzt du den Haken, verschwinden diese Sensoren sofort. Nutzt du die ältere Dashboard-Karte aus der Aktion, erzeuge sie danach neu."
+          "ohne_block": "Bleibt eingerichtet, solange der Haken gesetzt ist. Ohne Haken entfernt die Integration das Teil mit seinen Entitäten.",
+          "fremderzeuger": "Für einen Ofen oder eine andere Wärmequelle, die nicht am Display der Heizung steht. Home Assistant erkennt an einer Entität oder einem Temperaturfühler, ob sie heizt, und kann währenddessen den Kessel sperren.",
+          "fehlende_ausblenden": "Was deine Heizung nicht führt, bekommt keinen Sensor - etwa der Pelletverbrauch an einem Stückholzkessel. Ohne Haken entsteht dafür ein Sensor, der „-“ zeigt. Setzt du den Haken, verschwinden diese Sensoren sofort."
+        },
+        "sections": {
+          "weitere_bloecke": {
+            "name": "Nicht verwendet: {uebrige}",
+            "description": "Diese Einträge stehen im Menü deiner Heizung, die Integration verwendet sie aber nicht. Um ein Teil zu ergänzen, wähle es hier aus."
+          }
         }
       },
       "abfrage": {
@@ -323,43 +327,6 @@
         },
         "data_description": {
           "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Braucht den Schreibzugriff. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
-        }
-      },
-      "fub_names": {
-        "title": "Funktionsblock-Namen bestätigen",
-        "description": "Die Felder sind mit deinen bisherigen Angaben vorausgefüllt, neue mit den Namen, die deine Anlage meldet. Falls du einen Funktionsblock (FUB) an der Steuerung umbenannt hast, trage hier den tatsächlichen Namen ein.",
-        "data": {
-          "kessel": "FUB-Name: Kessel",
-          "twin": "FUB-Name: Pelletteil des SH TWIN (Twin)",
-          "sys": "FUB-Name: Sys (für Außentemperatur)",
-          "pufferflex": "FUB-Name: Pufferspeicher (Standard PufferFlex, ältere Anlagen: Puffer)",
-          "fwm": "FUB-Name: Frischwassermodul/Warmwasser (FWM oder WW)",
-          "fwm2": "FUB-Name: Warmwasser 2 (FWM 2 oder WW 2)",
-          "fwm3": "FUB-Name: Warmwasser 3 (FWM 3 oder WW 3)",
-          "fwm4": "FUB-Name: Warmwasser 4 (FWM 4 oder WW 4)",
-          "fwm5": "FUB-Name: Warmwasser 5 (FWM 5 oder WW 5)",
-          "fwm6": "FUB-Name: Warmwasser 6 (FWM 6 oder WW 6)",
-          "fwm7": "FUB-Name: Warmwasser 7 (FWM 7 oder WW 7)",
-          "fwm8": "FUB-Name: Warmwasser 8 (FWM 8 oder WW 8)",
-          "hk": "FUB-Name: Heizkreis 1 (HK oder HK1)",
-          "hk2": "FUB-Name: Heizkreis 2 (HK2)",
-          "solar": "FUB-Name: Solaranlage (Solar)",
-          "pvm": "FUB-Name: PV-Heizmodul (PVM)",
-          "partikelabscheider": "FUB-Name: Partikelabscheider (Part.-Absch.)",
-          "brennwert": "FUB-Name: Brennwert-Wärmetauscher (Brennwert-WT)",
-          "hk3": "FUB-Name: Heizkreis 3 (HK3)",
-          "hk4": "FUB-Name: Heizkreis 4 (HK4)",
-          "lager": "FUB-Name: Pelletlager (Lager)",
-          "pufferflex2": "FUB-Name: Pufferspeicher 2 (PufferFlex 2)",
-          "pufferflex3": "FUB-Name: Pufferspeicher 3 (PufferFlex 3)",
-          "pufferflex4": "FUB-Name: Pufferspeicher 4 (PufferFlex 4 oder Puffer 4)",
-          "pufferflex5": "FUB-Name: Pufferspeicher 5 (PufferFlex 5 oder Puffer 5)",
-          "pufferflex6": "FUB-Name: Pufferspeicher 6 (PufferFlex 6 oder Puffer 6)",
-          "pufferflex7": "FUB-Name: Pufferspeicher 7 (PufferFlex 7 oder Puffer 7)",
-          "pufferflex8": "FUB-Name: Pufferspeicher 8 (PufferFlex 8 oder Puffer 8)",
-          "brenner": "FUB-Name: Brenner (Brenner)",
-          "fremdwaerme": "FUB-Name: Fremdwärme (F.Wärme)",
-          "fernleitung": "FUB-Name: Fernleitung (Fernl)"
         }
       },
       "fremderzeuger": {
@@ -497,7 +464,8 @@
       "zu_viele_schnelle_werte": "Für die schnelle Abfrage sind das zu viele Werte. Wähle höchstens {schnell_hoechstens}.",
       "ohne_passenden_eintrag": "Zu diesen Werten führt deine Heizung keinen passenden Eintrag: {ohne}.",
       "cannot_connect": "Die Heizung antwortet gerade nicht. Versuch es noch einmal.",
-      "doppelt_zugeordnet": "Derselbe Eintrag ist zwei Werten zugeordnet. Wähle für jeden Wert einen eigenen."
+      "doppelt_zugeordnet": "Derselbe Eintrag ist zwei Werten zugeordnet. Wähle für jeden Wert einen eigenen.",
+      "teil_doppelt": "Mehrere Einträge sind demselben Teil zugeordnet: {bloecke}. Wähle für jeden ein eigenes Teil oder „Nicht verwenden“."
     },
     "abort": {
       "cannot_connect": "Die Heizung ist gerade nicht erreichbar. Versuch es später noch einmal.",
@@ -506,18 +474,40 @@
     }
   },
   "selector": {
-    "components": {
+    "anlagenteil": {
       "options": {
-        "twin": "TWIN (Pelletteil am Stückholzkessel)",
+        "keins": "Nicht verwenden",
+        "kessel": "Kessel",
+        "sys": "Außentemperatur",
+        "puffer": "Pufferspeicher",
+        "puffer2": "Pufferspeicher 2",
+        "puffer3": "Pufferspeicher 3",
+        "puffer4": "Pufferspeicher 4",
+        "puffer5": "Pufferspeicher 5",
+        "puffer6": "Pufferspeicher 6",
+        "puffer7": "Pufferspeicher 7",
+        "puffer8": "Pufferspeicher 8",
+        "fwm": "Warmwasser",
+        "fwm2": "Warmwasser 2",
+        "fwm3": "Warmwasser 3",
+        "fwm4": "Warmwasser 4",
+        "fwm5": "Warmwasser 5",
+        "fwm6": "Warmwasser 6",
+        "fwm7": "Warmwasser 7",
+        "fwm8": "Warmwasser 8",
+        "hk1": "Heizkreis 1",
+        "hk2": "Heizkreis 2",
+        "hk3": "Heizkreis 3",
+        "hk4": "Heizkreis 4",
         "solar": "Solaranlage",
-        "pvm": "PV-Heizmodul (PVM)",
+        "pvm": "PV-Heizmodul",
         "partikelabscheider": "Partikelabscheider",
-        "brennwert": "Brennwert-Wärmetauscher (ePE-BW, PC)",
+        "brennwert": "Brennwert-Wärmetauscher",
         "lager": "Pelletlager",
-        "brenner": "Brenner (zweiter Wärmeerzeuger, z. B. Gastherme)",
-        "fremdwaerme": "Fremdwärme (Ofen, der an der ETA-Regelung angeschlossen ist: am Display ein eigener Block, ab Werk „F.Wärme“)",
-        "fremderzeuger": "Fremderzeuger (Ofen ohne Anschluss an die ETA-Regelung: steht nicht am Display)",
-        "fernleitung": "Fernleitung (zu einem Nebengebäude)"
+        "brenner": "Brenner (zweiter Wärmeerzeuger)",
+        "fremdwaerme": "Fremdwärme (Ofen an der ETA-Regelung)",
+        "fernleitung": "Fernleitung",
+        "twin": "TWIN (Pelletteil am Stückholzkessel)"
       }
     },
     "waermequelle": {
@@ -558,7 +548,7 @@
   "issues": {
     "component_not_found": {
       "title": "Komponente \"{component}\" nicht gefunden",
-      "description": "Im Menü deiner ETA-Heizung stehen keine Werte für die Komponente \"{component}\". Vermutlich heißt ihr Funktionsblock an deiner Steuerung anders (erwartete Rollen: {fub_names}).\n\nÖffne **Einstellungen -> Geräte & Dienste -> ETA Web-Services -> Konfigurieren -> Anlage**. Im zweiten Schritt trägst du den tatsächlichen Namen ein - oder du wählst die Komponente im ersten ab, falls deine Anlage sie nicht hat."
+      "description": "Im Menü deiner ETA-Heizung stehen keine Werte für die Komponente \"{component}\". Vermutlich heißt ihr Eintrag am Display inzwischen anders, oder deine Anlage hat dieses Teil nicht.\n\nÖffne **Einstellungen -> Geräte & Dienste -> ETA Web-Services -> Konfigurieren -> Anlage**. Dort wählst du aus, welcher Eintrag der Heizung es ist, oder entfernst das Teil."
     },
     "raumfuehler_stumm": {
       "title": "Thermometer {raumfuehler} meldet sich seit {stunden} Stunden nicht",

@@ -20,6 +20,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import ETAApiClient
 from .const import (
     CONF_FEHLENDE_AUSBLENDEN,
+    CONF_FUB_ADRESSEN,
     CONF_FUB_NAMES,
     CONF_ZUORDNUNGEN,
     CONF_ENABLE_ERRORS,
@@ -174,7 +175,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     coordinator.mit_prognose = config.get(CONF_PROGNOSE, DEFAULT_PROGNOSE)
     coordinator.mit_zeitraeumen = config.get(CONF_ZEITRAEUME, DEFAULT_ZEITRAEUME)
     coordinator.feste_ids = await hass.async_add_executor_job(feste_ids)
-    await coordinator.async_discover(fub_name_overrides)
+    await coordinator.async_discover(fub_name_overrides, config.get(CONF_FUB_ADRESSEN))
     await coordinator.async_config_entry_first_refresh()
 
     if coordinator.mit_prognose and _prognose_moeglich(hass, coordinator):

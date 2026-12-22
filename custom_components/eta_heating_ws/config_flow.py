@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -17,6 +18,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.translation import async_get_translations
@@ -37,15 +39,25 @@ from . import uebernahme
 from . import weitere_werte as weitere
 from . import zuordnung
 from .api import ETAApiClient, ETAApiError, ETAValue
+from .bloecke import (
+    ALLE_TEILE,
+    KEINS,
+    Block,
+    async_ohne_messwerte,
+    bloecke_im_menue,
+    einrichtung,
+    mehrfach_vergeben,
+    moegliche_teile,
+    vorschlagen,
+    wiederfinden,
+    zugeordnete,
+)
 from .coordinator import build_sensor_defs
 from .geraete import geraet_des_teils, geraetename, teil_der_entitaet
 from .prognose_koordinator import einzige_wetter_entitaet
 from .seitenleiste import seitenleiste_gewaehlt
 from .uri_discovery import (
     async_discover_uris,
-    fub_namen_abgleich,
-    fub_namen_im_menue,
-    fub_namen_vorschlagen,
     kandidaten_fuer_zuordnung,
     vorschlaege_fuer_zuordnung,
 )
@@ -76,6 +88,7 @@ from .const import (
     CONF_FREMDERZEUGER_SPERREN_NACH,
     CONF_FREMDERZEUGER_SPERRT,
     CONF_FEHLENDE_AUSBLENDEN,
+    CONF_FUB_ADRESSEN,
     CONF_FUB_NAMES,
     CONF_KESSEL_GESPERRT,
     CONF_KESSEL_SPERRE,
@@ -124,13 +137,9 @@ from .const import (
     WARMWASSER_SPEICHER,
     WOCHENTAGE,
     ZEITFENSTER_JE_TAG,
-    GEZAEHLTE_KOMPONENTEN,
-    anzahl_komponenten,
     components_from_config,
-    fub_role_default,
     kessel_sperre_gewaehlt,
     fub_roles_for_components,
-    komponenten_aus_formular,
     puffer_volumen_schluessel,
     raumfuehler_schluessel,
     zeitfenster_schluessel,
@@ -142,22 +151,34 @@ from .const import (
 FELD_WERTE = "werte"
 """Das Feld, in dem der Nutzer die fehlenden Messwerte wählt, die er zuordnen will."""
 
+FELD_FREMDERZEUGER = "fremderzeuger"
+"""Der Haken für eine Wärmequelle ohne Funktionsblock. Alle anderen Teile nennt die Heizung selbst."""
+
+FELD_OHNE_BLOCK = "ohne_block"
+"""Eingerichtete Teile, deren Funktionsblock die Heizung gerade nicht meldet."""
+
+ABSCHNITT_WEITERE_BLOECKE = "weitere_bloecke"
+"""Der eingeklappte Bereich mit den Blöcken, die nichts messen oder die niemand zuordnen konnte."""
+
 ABSCHNITTE: dict[str, tuple[str, ...]] = {
-    "anlage": (*GEZAEHLTE_KOMPONENTEN, CONF_COMPONENTS, CONF_FEHLENDE_AUSBLENDEN),
+    "anlage": (FELD_FREMDERZEUGER, CONF_FEHLENDE_AUSBLENDEN),
     "abfrage": (CONF_SCAN_INTERVAL, CONF_SCHNELL_INTERVALL, CONF_ENABLE_ERRORS),
     "pellets": (CONF_PELLET_KWH_PER_KG, CONF_ZEITRAEUME, CONF_PROGNOSE, CONF_WETTER),
     "schalten": (CONF_ENABLE_SWITCHES, CONF_KESSEL_SPERRE),
 }
 """Die Menüpunkte von Konfigurieren mit eigenem Formular, je mit ihren Feldern.
 
-Zusammen sind es die Felder der Ersteinrichtung ohne die Adresse, siehe
-_einstellung_felder. Jedes Feld steht in genau einem Abschnitt. Wer das
-Abfrageintervall ändern will, sieht so nur die drei Felder zur Abfrage
-und nicht mehr alle Schritte der Anlage.
+Zusammen sind es alle Einstellungen, siehe _einstellung_felder. Jedes
+Feld steht in genau einem Abschnitt. Wer das Abfrageintervall ändern will,
+sieht so nur die drei Felder zur Abfrage. Die Anlage hat davor noch je
+Funktionsblock ein Feld, siehe _Anlagenschritte._bloecke_felder.
 """
 
+ABSCHNITTE_BEIM_EINRICHTEN = ("schalten", "pellets", "abfrage")
+"""Diese Abschnitte stehen beim Einrichten eingeklappt unter der Anlage - alle haben brauchbare Vorgaben."""
+
 FOLGESCHRITTE: dict[str, tuple[str, ...]] = {
-    "anlage": ("fub_names", "fremderzeuger", "puffer", "verbindungen"),
+    "anlage": ("fremderzeuger", "puffer", "verbindungen"),
     "abfrage": (),
     "pellets": (),
     "schalten": ("switch_warning", "fremderzeuger", "raumfuehler", "zeitplaene"),
@@ -218,25 +239,24 @@ async def _sensor_namen(hass: HomeAssistant, schluessel) -> dict[str, str]:
     return namen
 
 
-async def _fub_namen_der_anlage(hass: HomeAssistant, host: str | None, port: int) -> list[str]:
-    """Die Namen der Funktionsblöcke, wie die Anlage sie meldet - leer, wenn sie nicht antwortet."""
-    if not host:
-        return []
-    client = ETAApiClient(hass, async_get_clientsession(hass), host, port)
+def _adresse_lesen(host: str, port: int) -> tuple[str, int]:
+    """IP-Adresse und Port aus der Eingabe, auch wenn jemand die ganze Adresse aus dem Browser einfügt."""
+    host = host.strip()
     try:
-        return fub_namen_im_menue(await client.async_get_menu())
-    except ETAApiError:
-        return []
+        teile = urlsplit(host if "://" in host else f"//{host}")
+        return teile.hostname or host, teile.port or port
+    except ValueError:
+        return host, port
 
 
-def _einstellungen(eingabe: dict[str, Any], bisher: list[str]) -> dict[str, Any]:
-    """Was vom Formular gespeichert wird: die Komponenten statt der Anzahlen.
+def _einstellungen(eingabe: dict[str, Any]) -> dict[str, Any]:
+    """Was von den Feldern aus _einstellung_felder gespeichert wird.
 
-    Die beiden Abfrageintervalle sind ganze Sekunden - das Zahlenfeld
-    liefert sie als Kommazahl, siehe _zahlenfeld.
+    Der Haken Fremderzeuger ist keine Einstellung, er steht für die
+    Komponente. Die beiden Abfrageintervalle sind ganze Sekunden - das
+    Zahlenfeld liefert sie als Kommazahl, siehe _zahlenfeld.
     """
-    daten = {key: wert for key, wert in eingabe.items() if key not in GEZAEHLTE_KOMPONENTEN}
-    daten[CONF_COMPONENTS] = komponenten_aus_formular(eingabe, bisher)
+    daten = {key: wert for key, wert in eingabe.items() if key != FELD_FREMDERZEUGER}
     for feld in (CONF_SCAN_INTERVAL, CONF_SCHNELL_INTERVALL):
         if feld in daten:
             daten[feld] = int(daten[feld])
@@ -250,6 +270,7 @@ async def _anlage_pruefen(
     fub_names: dict[str, str],
     komponenten: list[str],
     schreiben: bool,
+    fub_adressen: dict[str, str] | None = None,
 ) -> tuple[list[str], dict[str, dict], dict[str, dict[tuple[str, int], str]]] | None:
     """Liest einmal den Menübaum und sagt, welche Schritte noch folgen.
 
@@ -274,7 +295,7 @@ async def _anlage_pruefen(
         return None
     client = ETAApiClient(hass, async_get_clientsession(hass), host, port)
     try:
-        gefunden, _ = await async_discover_uris(client, fub_names)
+        gefunden, _ = await async_discover_uris(client, fub_names, fub_adressen=fub_adressen)
     except ETAApiError:
         return None
     ohne_volumen = [
@@ -396,7 +417,7 @@ def _bisherige_angaben(daten: dict[str, Any], bisher: dict[str, Any]) -> dict[st
 
     Ein Menüpunkt von Konfigurieren zeigt nur wenige Schritte. Was die
     übrigen bisher gespeichert haben, bleibt für die weiter gewählten
-    Komponenten stehen: die Namen der Funktionsblöcke, der Fremderzeuger,
+    Komponenten stehen: Namen und Adressen der Funktionsblöcke, der Fremderzeuger,
     Puffervolumen, Raumfühler und Zeitpläne - beide nur mit Schreibzugriff
     - und die Verbindungen. Was in daten schon steht, gilt. Auch ein
     ausdrücklich geleertes Feld bleibt geleert, siehe _geleert.
@@ -410,11 +431,12 @@ def _bisherige_angaben(daten: dict[str, Any], bisher: dict[str, Any]) -> dict[st
     schluessel.append(CONF_VERBINDUNGEN)
     bleibt = {k: bisher[k] for k in schluessel if k in bisher}
     rollen = fub_roles_for_components(komponenten)
-    namen = {
-        rolle: name for rolle, name in (bisher.get(CONF_FUB_NAMES) or {}).items() if rolle in rollen
-    }
-    if namen:
-        bleibt[CONF_FUB_NAMES] = namen
+    for feld in (CONF_FUB_NAMES, CONF_FUB_ADRESSEN):
+        je_rolle = {
+            rolle: wert for rolle, wert in (bisher.get(feld) or {}).items() if rolle in rollen
+        }
+        if je_rolle:
+            bleibt[feld] = je_rolle
     return {**bleibt, **daten}
 
 
@@ -583,17 +605,6 @@ def _puffer_schema(komponenten: list[str], current: dict[str, Any]) -> vol.Schem
     )
 
 
-_WAEHLBARE_KOMPONENTEN = [
-    key
-    for key, info in COMPONENTS.items()
-    if not info.get("required")
-    and not any(key in plaetze for plaetze in GEZAEHLTE_KOMPONENTEN.values())
-]
-"""Die Komponenten zum Ankreuzen - Puffer, Warmwasser und Heizkreise fragt das Formular als Anzahl."""
-
-_HOECHSTENS = {feld: len(plaetze) for feld, plaetze in GEZAEHLTE_KOMPONENTEN.items()}
-
-
 def _verbindung_felder(current: dict[str, Any]) -> dict:
     """Die Felder, über die die Anlage erreicht wird."""
     return {
@@ -635,55 +646,28 @@ def _zahlenfeld(kleinste: float, groesste: float, ganz: bool = True) -> NumberSe
     )
 
 
-def _einstellung_felder(
-    current: dict[str, Any], wetter: str | None = None, neu: bool = False
-) -> dict:
-    """Komponenten, Abfrageintervall, Freigaben, Zusatzfunktionen, Heizwert, Wetter.
+def _einstellung_felder(current: dict[str, Any], wetter: str | None = None) -> dict:
+    """Fremderzeuger, Abfrageintervall, Freigaben, Zusatzfunktionen, Heizwert, Wetter.
 
     Der Pelletpreis steht in keinem Formular. Er kommt mit der
     eingetragenen Lieferung, siehe coordinator.pellet_preis_merken. Wer
     kein Pelletlager hat oder ihn berichtigen will, stellt ihn im
     Zahlenfeld "Pelletpreis" am Gerät.
 
-    Eine neue Einrichtung (neu) schlägt vor, fehlende Werte auszublenden.
-    Eine bestehende behält ihre Platzhalter, bis der Nutzer den Haken
-    setzt, siehe CONF_FEHLENDE_AUSBLENDEN.
+    Eine neue Einrichtung blendet fehlende Werte aus. Eine bestehende
+    behält ihre Platzhalter, bis der Nutzer den Haken setzt, siehe
+    CONF_FEHLENDE_AUSBLENDEN.
 
     Verbrauch je Zeitraum und Prognose sind abwählbar - wer nur die
     Messwerte will, bekommt dann auch nur die.
 
-    Statt einer Liste fertiger Anlagenschemata wird hier angegeben, was an
-    der Anlage vorhanden ist: wie viele Pufferspeicher, Warmwasser und
-    Heizkreise, dazu angekreuzt der Rest. Der Kessel steht nicht zur Wahl,
-    den hat jede Anlage. Steht eine Anzahl schon in current - das Formular
-    kommt nach einem Verbindungsfehler noch einmal -, bleibt sie stehen.
+    Welche Teile die Anlage hat, steht nicht hier: Das sagt sie selbst,
+    siehe bloecke.py. Nur vom Fremderzeuger weiß sie nichts.
     """
-    komponenten = components_from_config(current)
-    vorauswahl = [key for key in komponenten if key in _WAEHLBARE_KOMPONENTEN]
-
-    def anzahl(feld: str) -> str:
-        if current.get(feld) is not None:
-            return str(current[feld])
-        return str(anzahl_komponenten(komponenten, feld))
-
     return {
-        **{
-            vol.Required(feld, default=anzahl(feld)): SelectSelector(
-                SelectSelectorConfig(
-                    options=[str(zahl) for zahl in range(hoechstens + 1)],
-                    mode=SelectSelectorMode.DROPDOWN,
-                )
-            )
-            for feld, hoechstens in _HOECHSTENS.items()
-        },
-        vol.Required(CONF_COMPONENTS, default=vorauswahl): SelectSelector(
-            SelectSelectorConfig(
-                options=_WAEHLBARE_KOMPONENTEN,
-                multiple=True,
-                mode=SelectSelectorMode.LIST,
-                translation_key="components",
-            )
-        ),
+        vol.Required(
+            FELD_FREMDERZEUGER, default="fremderzeuger" in components_from_config(current)
+        ): cv.boolean,
         vol.Required(
             CONF_SCAN_INTERVAL,
             default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
@@ -698,9 +682,7 @@ def _einstellung_felder(
         ): cv.boolean,
         vol.Required(
             CONF_FEHLENDE_AUSBLENDEN,
-            default=bool(
-                current.get(CONF_FEHLENDE_AUSBLENDEN, neu or DEFAULT_FEHLENDE_AUSBLENDEN)
-            ),
+            default=bool(current.get(CONF_FEHLENDE_AUSBLENDEN, DEFAULT_FEHLENDE_AUSBLENDEN)),
         ): cv.boolean,
         vol.Required(
             CONF_ENABLE_SWITCHES,
@@ -728,15 +710,8 @@ def _einstellung_felder(
     }
 
 
-def _connection_schema(current: dict[str, Any], wetter: str | None = None) -> vol.Schema:
-    """Das vollständige Formular beim ersten Einrichten."""
-    return vol.Schema(
-        {**_verbindung_felder(current), **_einstellung_felder(current, wetter, neu=True)}
-    )
-
-
-def _reconfigure_schema(current: dict[str, Any]) -> vol.Schema:
-    """Neu konfigurieren ändert nur, wo die Anlage zu erreichen ist."""
+def _adresse_schema(current: dict[str, Any]) -> vol.Schema:
+    """Der erste Schritt beim Einrichten und Neu konfigurieren: nur, wo die Anlage zu erreichen ist."""
     return vol.Schema(_verbindung_felder(current))
 
 
@@ -831,22 +806,6 @@ def _takt_schema(
     )
 
 
-def _fub_names_schema(roles: list[str], defaults: dict[str, str]) -> vol.Schema:
-    """Formular zur Bestätigung/Änderung der Funktionsblock-Namen.
-
-    Jeder FUB kann an der Steuerung umbenannt werden - die Felder sind mit
-    den ETA-Standardnamen vorbelegt und können überschrieben werden.
-    """
-    return vol.Schema(
-        {
-            vol.Required(
-                role, default=defaults.get(role) or fub_role_default(role, roles)
-            ): cv.string
-            for role in roles
-        }
-    )
-
-
 def _fehlende_schema(namen: dict[str, str], vorgabe: list[str]) -> vol.Schema:
     """Die fehlenden Messwerte zur Wahl, mit ihren Namen, mehrere wählbar."""
     return vol.Schema({vol.Optional(FELD_WERTE, default=vorgabe): _werte_feld(namen)})
@@ -877,7 +836,7 @@ def _zuordnung_schema(
 
 
 class _Anlagenschritte:
-    """Die Formulare nach den Funktionsblock-Namen, gleich für Einrichten und Konfigurieren.
+    """Die Formulare zur Anlage und was darauf folgt, gleich für Einrichten und Konfigurieren.
 
     In welcher Folge sie kommen, bestimmt die Unterklasse: Jedes Formular
     ruft nach dem Absenden _nach(schritt). Die Ersteinrichtung geht alle
@@ -901,6 +860,77 @@ class _Anlagenschritte:
     """Je gewähltem Messwert die gelesenen passenden Einträge, siehe _passende_lesen."""
     _verfallen: frozenset[str] = frozenset()
     """Gewählte Messwerte, deren bisherige Zuordnung gelesen wurde und nicht mehr passt."""
+    _bloecke: list[Block] | None = None
+    """Die Funktionsblöcke der Anlage, gelesen beim Öffnen des Schritts Anlage."""
+    _teile: dict[str, str] = {}
+    """Je Adresse eines Blocks das Teil, mit dem sein Feld vorbelegt ist. Die übrigen stehen auf KEINS."""
+    _ohne_block: list[str] = []
+    """Eingerichtete Teile ohne Block, siehe FELD_OHNE_BLOCK. Beim Einrichten gibt es sie nicht."""
+
+    def _feldname(self, block: Block) -> str:
+        """Das Feld eines Blocks heißt wie der Block - Home Assistant zeigt den Namen, wenn es keine Übersetzung gibt.
+
+        Heißen zwei Blöcke gleich oder einer wie ein anderes Feld des
+        Formulars, steht seine Adresse dahinter.
+        """
+        belegt = {
+            FELD_OHNE_BLOCK,
+            ABSCHNITT_WEITERE_BLOECKE,
+            *ABSCHNITTE["anlage"],
+            *ABSCHNITTE_BEIM_EINRICHTEN,
+        }
+        doppelt = sum(b.name == block.name for b in self._bloecke or []) > 1
+        if doppelt or block.name in belegt:
+            return f"{block.name} ({block.uri.strip('/')})"
+        return block.name
+
+    def _bloecke_felder(self, wahl: dict[str, str], eingeklappt: bool) -> dict:
+        """Je Funktionsblock ein Feld: links sein Name an der Heizung, zur Wahl steht, was er ist.
+
+        Oben stehen die Blöcke mit einem vorbelegten Teil, in der
+        Reihenfolge der Einrichtung. Alle anderen stehen darunter in einem
+        eigenen Bereich: Mit ihnen hat der Nutzer meist nichts zu tun.
+        """
+        bloecke = self._bloecke or []
+        vergeben = {*self._teile.values(), *self._ohne_block}
+
+        def feld(block: Block) -> tuple[vol.Required, SelectSelector]:
+            auswahl = SelectSelector(
+                SelectSelectorConfig(
+                    options=moegliche_teile(block, bloecke, vergeben),
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key="anlagenteil",
+                )
+            )
+            return vol.Required(self._feldname(block), default=wahl.get(block.uri, KEINS)), auswahl
+
+        oben = sorted(
+            (block for block in bloecke if block.uri in self._teile),
+            key=lambda block: ALLE_TEILE.index(self._teile[block.uri]),
+        )
+        unten = [block for block in bloecke if block.uri not in self._teile]
+        felder: dict = dict(feld(block) for block in oben)
+        if unten:
+            felder[vol.Required(ABSCHNITT_WEITERE_BLOECKE)] = section(
+                vol.Schema(dict(feld(block) for block in unten)), {"collapsed": eingeklappt}
+            )
+        return felder
+
+    def _bloecke_lesen(self, user_input: dict[str, Any]) -> dict[str, str]:
+        """Je Adresse eines Blocks das gewählte Teil."""
+        eingabe = {**user_input, **(user_input.get(ABSCHNITT_WEITERE_BLOECKE) or {})}
+        return {
+            block.uri: eingabe.get(self._feldname(block), KEINS) for block in self._bloecke or []
+        }
+
+    def _uebrige(self) -> str:
+        """Die Namen der Blöcke im eingeklappten Bereich - sein Titel nennt sie, damit niemand sie übersieht."""
+        return ", ".join(b.name for b in self._bloecke or [] if b.uri not in self._teile)
+
+    def _doppelte(self, wahl: dict[str, str]) -> str:
+        """Die Namen der Blöcke, die demselben Teil zugeordnet sind - leer, wenn alles stimmt."""
+        doppelt = mehrfach_vergeben(wahl)
+        return ", ".join(block.name for block in self._bloecke or [] if block.uri in doppelt)
 
     async def async_step_fremderzeuger(
         self, user_input: dict[str, Any] | None = None
@@ -952,6 +982,7 @@ class _Anlagenschritte:
             self._einrichtung().get(CONF_FUB_NAMES),
             zuordnungen=self._zuordnungen() if zuordnungen is None else zuordnungen,
             menue=self._menue,
+            fub_adressen=self._einrichtung().get(CONF_FUB_ADRESSEN),
         )
         return gefunden
 
@@ -964,13 +995,14 @@ class _Anlagenschritte:
         """
         if await self._menue_lesen() is None:
             return None
-        einrichtung = self._einrichtung()
+        angaben = self._einrichtung()
         kandidaten = kandidaten_fuer_zuordnung(
             self._menue,
             zuordnung.fehlende(
                 self._komponenten(), await self._gefunden_lesen(), self._zuordnungen()
             ),
-            einrichtung.get(CONF_FUB_NAMES),
+            angaben.get(CONF_FUB_NAMES),
+            angaben.get(CONF_FUB_ADRESSEN),
         )
         return {key: eintraege for key, eintraege in kandidaten.items() if eintraege}
 
@@ -987,6 +1019,7 @@ class _Anlagenschritte:
                 self._menue,
                 [key for key in self._kandidaten or {} if key not in bisher],
                 self._einrichtung().get(CONF_FUB_NAMES),
+                self._einrichtung().get(CONF_FUB_ADRESSEN),
             )
         return self._vorschlaege
 
@@ -1394,7 +1427,7 @@ class _Anlagenschritte:
 
 
 class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
-    """Einrichtung der Integration in zwei Schritten.
+    """Einrichtung der Integration: die Adresse eingeben, das Gefundene bestätigen.
 
     Ab Unterversion 2 stehen IP-Adresse und Port nur noch in den Daten des
     Eintrags, alle übrigen Einstellungen in seinen Optionen. Vorher konnten
@@ -1412,7 +1445,7 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
         self._weitere_eintraege: list[dict[str, Any]] = []
         """Die im Schritt der weiteren Werte gewählten, bis ihr Takt feststeht."""
         self._online = False
-        """Ob die Anlage beim Einrichten geantwortet hat, siehe _nach_fub_namen."""
+        """Ob die Anlage beim Einrichten geantwortet hat, siehe _anlage_lesen."""
         self._neu_gewaehlt = False
 
     _bisher: dict[str, Any] = {}
@@ -1432,25 +1465,24 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
     async def _nach(self, schritt: str) -> ConfigFlowResult:
         """Die Ersteinrichtung geht die Schritte der Anlage der Reihe nach durch."""
         return await {
-            "fub_names": self._nach_namen,
-            "fremderzeuger": self._nach_fub_namen,
+            "fremderzeuger": self._anlage_lesen,
             "puffer": self._nach_puffer,
             "raumfuehler": self._nach_raumfuehler,
             "zeitplaene": self._nach_zeitplaene,
             "verbindungen": self._abschluss,
         }[schritt]()
 
-    async def _nach_namen(self) -> ConfigFlowResult:
-        """Nach den Funktionsblock-Namen: der Fremderzeuger, wenn er gewählt ist.
+    async def _nach_anlage(self) -> ConfigFlowResult:
+        """Nach der Anlage: der Fremderzeuger, wenn er gewählt ist.
 
         Er steht nicht im Menübaum - gefragt wird deshalb auch dann, wenn
         die Anlage gerade nicht erreichbar ist.
         """
         if "fremderzeuger" in self._data[CONF_COMPONENTS]:
             return await self.async_step_fremderzeuger()
-        return await self._nach_fub_namen()
+        return await self._anlage_lesen()
 
-    async def _nach_fub_namen(self) -> ConfigFlowResult:
+    async def _anlage_lesen(self) -> ConfigFlowResult:
         """Liest die Anlage und fragt, was sie nicht selbst meldet.
 
         Antwortet sie nicht, entfallen Puffervolumen, Raumfühler,
@@ -1464,6 +1496,7 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
             self._data[CONF_FUB_NAMES],
             self._data[CONF_COMPONENTS],
             bool(self._data.get(CONF_ENABLE_SWITCHES)),
+            self._data[CONF_FUB_ADRESSEN],
         )
         if geprueft is None:
             self._online = False
@@ -1502,8 +1535,7 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            host = user_input[CONF_HOST]
-            port = user_input[CONF_PORT]
+            host, port = _adresse_lesen(user_input[CONF_HOST], user_input[CONF_PORT])
             neue_id = f"{host}:{port}"
             if (
                 neue_id != eintrag.unique_id
@@ -1523,7 +1555,7 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_reconfigure_schema(user_input or dict(eintrag.data)),
+            data_schema=_adresse_schema(user_input or dict(eintrag.data)),
             errors=errors,
         )
 
@@ -1606,27 +1638,111 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            host = user_input[CONF_HOST]
-            port = user_input[CONF_PORT]
-
-            await self.async_set_unique_id(f"{host}:{port}")
+            host, port = _adresse_lesen(user_input[CONF_HOST], user_input[CONF_PORT])
+            await self.async_set_unique_id(f"{host}:{port}", raise_on_progress=False)
             self._abort_if_unique_id_configured()
 
-            if await _test_connection(self.hass, host, port):
-                self._data = _einstellungen(user_input, [])
-                if self._data.get(CONF_ENABLE_SWITCHES):
-                    return await self.async_step_switch_warning()
-                return await self.async_step_fub_names()
+            self._data = {CONF_HOST: host, CONF_PORT: port}
+            self._menue = await _menue_der_anlage(self.hass, host, port)
+            if bloecke_im_menue(self._menue):
+                return await self.async_step_anlage()
             errors["base"] = "cannot_connect"
 
-        eingabe = user_input or {}
         return self.async_show_form(
             step_id="user",
-            data_schema=_connection_schema(
-                eingabe, eingabe.get(CONF_WETTER) or wetter_vorschlag(self.hass, {})
-            ),
+            data_schema=_adresse_schema(user_input or {}),
             errors=errors,
+            last_step=False,
         )
+
+    async def async_step_anlage(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Zeigt, was die Heizung meldet, und lässt es bestätigen.
+
+        Jeder Funktionsblock ist schon mit dem Teil vorbelegt, das er ist,
+        siehe bloecke.py. Meist genügt es, das Formular abzuschicken. Alle
+        übrigen Einstellungen haben brauchbare Vorgaben und stehen
+        eingeklappt darunter - es sind dieselben wie unter Konfigurieren.
+        """
+        if self._bloecke is None:
+            await self._bloecke_erkennen()
+        wahl = dict(self._teile)
+        errors: dict[str, str] = {}
+        doppelte = ""
+        if user_input is not None:
+            wahl = self._bloecke_lesen(user_input)
+            doppelte = self._doppelte(wahl)
+            if not doppelte:
+                self._anlage_uebernehmen(wahl, user_input)
+                if self._data[CONF_ENABLE_SWITCHES]:
+                    return await self.async_step_switch_warning()
+                return await self._nach_anlage()
+            errors["base"] = "teil_doppelt"
+        return self.async_show_form(
+            step_id="anlage",
+            data_schema=self._anlage_schema(wahl, user_input or {}),
+            errors=errors,
+            description_placeholders={"bloecke": doppelte, "uebrige": self._uebrige()},
+            last_step=False,
+        )
+
+    async def _bloecke_erkennen(self) -> None:
+        """Ordnet die Funktionsblöcke zu - ohne die, von denen kein Fühler etwas misst."""
+        host, port = self._adresse()
+        self._bloecke = bloecke_im_menue(self._menue)
+        client = ETAApiClient(self.hass, async_get_clientsession(self.hass), host, port)
+        leer = await async_ohne_messwerte(client, self._menue, self._bloecke)
+        self._teile = vorschlagen([block for block in self._bloecke if block.uri not in leer])
+
+    def _anlage_schema(self, wahl: dict[str, str], eingabe: dict[str, Any]) -> vol.Schema:
+        """Je Funktionsblock ein Feld, der Haken Fremderzeuger und die eingeklappten Einstellungen.
+
+        eingabe ist, was der Nutzer schon abgeschickt hat, wenn das
+        Formular wegen eines Fehlers noch einmal kommt.
+        """
+        bisher = {
+            schluessel: wert
+            for abschnitt in ABSCHNITTE_BEIM_EINRICHTEN
+            for schluessel, wert in (eingabe.get(abschnitt) or {}).items()
+        }
+        wetter = (
+            bisher.get(CONF_WETTER) if "pellets" in eingabe else wetter_vorschlag(self.hass, {})
+        )
+        fremderzeuger = vol.Required(
+            FELD_FREMDERZEUGER, default=bool(eingabe.get(FELD_FREMDERZEUGER, False))
+        )
+        return vol.Schema(
+            {
+                **self._bloecke_felder(wahl, eingeklappt=True),
+                fremderzeuger: cv.boolean,
+                **{
+                    vol.Required(abschnitt): section(
+                        _abschnitt_schema(abschnitt, bisher, wetter), {"collapsed": True}
+                    )
+                    for abschnitt in ABSCHNITTE_BEIM_EINRICHTEN
+                },
+            }
+        )
+
+    def _anlage_uebernehmen(self, wahl: dict[str, str], eingabe: dict[str, Any]) -> None:
+        """Macht aus dem Formular der Anlage die Einrichtung, wie sie gespeichert wird."""
+        fremd = ["fremderzeuger"] if eingabe.get(FELD_FREMDERZEUGER) else []
+        komponenten, namen, adressen = einrichtung(self._bloecke or [], wahl, fremd)
+        einstellungen = {
+            schluessel: wert
+            for abschnitt in ABSCHNITTE_BEIM_EINRICHTEN
+            for schluessel, wert in (eingabe.get(abschnitt) or {}).items()
+        }
+        self._data = {
+            CONF_HOST: self._data[CONF_HOST],
+            CONF_PORT: self._data[CONF_PORT],
+            **_einstellungen({**_unveraendert({}, "anlage"), **einstellungen}),
+            CONF_FEHLENDE_AUSBLENDEN: True,
+            CONF_COMPONENTS: komponenten,
+            CONF_FUB_NAMES: namen,
+            CONF_FUB_ADRESSEN: adressen,
+        }
 
     async def async_step_switch_warning(
         self, user_input: dict[str, Any] | None = None
@@ -1636,30 +1752,8 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
         Erscheint nur, wenn Schalter eingeschaltet werden.
         """
         if user_input is not None:
-            return await self.async_step_fub_names()
-        return self.async_show_form(step_id="switch_warning")
-
-    async def async_step_fub_names(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        roles = fub_roles_for_components(self._data[CONF_COMPONENTS])
-
-        if user_input is not None:
-            self._data[CONF_FUB_NAMES] = {role: user_input[role] for role in roles}
-            return await self._nach("fub_names")
-
-        host, port = self._adresse()
-        namen = await _fub_namen_der_anlage(self.hass, host, port)
-        vorschlag, fehlende = fub_namen_abgleich(roles, namen)
-        if not fehlende:
-            self._data[CONF_FUB_NAMES] = vorschlag
-            return await self._nach("fub_names")
-        sichtbar = [name for name in namen if name.strip() not in weitere.NIE_GENANNT]
-        return self.async_show_form(
-            step_id="fub_names",
-            data_schema=_fub_names_schema(roles, vorschlag),
-            description_placeholders={"vorhanden": ", ".join(sichtbar) or "-"},
-        )
+            return await self._nach_anlage()
+        return self.async_show_form(step_id="switch_warning", last_step=False)
 
     async def _abschluss(self) -> ConfigFlowResult:
         """Nach den Schritten der Anlage: die Auswahl zum Schluss, wenn die Anlage antwortet.
@@ -1890,7 +1984,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
 
         Weg kommt nur, was bisher ein Platzhalter war und auch mit den
         neuen Einstellungen keine Adresse hat. Korrigiert der Nutzer im
-        selben Durchlauf etwa den Namen eines Funktionsblocks, bleiben die
+        selben Durchlauf etwa, welcher Funktionsblock der Kessel ist, bleiben die
         Sensoren, die die Erkennung danach findet - samt ihren
         Anpassungen. Läuft die Integration gerade nicht oder antwortet die
         Anlage nicht, bleibt alles stehen.
@@ -1903,6 +1997,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             self._data.get(CONF_FUB_NAMES),
             zuordnungen=self._zuordnungen(),
             menue=self._menue,
+            fub_adressen=self._data.get(CONF_FUB_ADRESSEN),
         )
         kuenftig = build_sensor_defs(
             gefunden, fuehler, self._data[CONF_COMPONENTS], fehlende_ausblenden=True
@@ -1995,7 +2090,12 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             last_step=True,
         )
 
-    def _beginnen(self, abschnitt: str, eingabe: dict[str, Any] | None = None) -> None:
+    def _beginnen(
+        self,
+        abschnitt: str,
+        eingabe: dict[str, Any] | None = None,
+        anlage: dict[str, Any] | None = None,
+    ) -> None:
         """Beginnt den Durchlauf eines Menüpunkts mit dessen Eingabe.
 
         self._data ist danach die ganze Einrichtung, wie sie gespeichert
@@ -2003,7 +2103,8 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         überlagert von der Eingabe, dazu alles, was die Folgeschritte
         bisher gespeichert haben, siehe _bisherige_angaben. Ein
         Folgeschritt, der in diesem Durchlauf gezeigt wird, überschreibt
-        seinen Teil.
+        seinen Teil. anlage sind die Komponenten samt Namen und Adressen
+        ihrer Funktionsblöcke, wenn der Menüpunkt Anlage sie neu bestimmt.
 
         Das Wetter stellt nur der Menüpunkt Pellets: Ein leeres Feld heißt
         dort ausdrücklich keine Vorhersage. In den anderen bleibt es, wie
@@ -2013,9 +2114,11 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         bisher = self._current
         eingabe = eingabe or {}
         self._abschnitt = abschnitt
-        daten = _einstellungen(
-            {**_unveraendert(bisher, abschnitt), **eingabe}, components_from_config(bisher)
-        )
+        daten = {
+            **_einstellungen({**_unveraendert(bisher, abschnitt), **eingabe}),
+            CONF_COMPONENTS: components_from_config(bisher),
+            **(anlage or {}),
+        }
         if abschnitt == "pellets":
             daten[CONF_WETTER] = eingabe.get(CONF_WETTER, "")
         elif CONF_WETTER in bisher:
@@ -2036,8 +2139,6 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
     async def _noetig(self, schritt: str) -> bool:
         """Ob ein Folgeschritt in diesem Durchlauf etwas zu fragen hat.
 
-        - Die Namen der Funktionsblöcke kommen nach dem Formular der Anlage
-          immer: Dort lässt sich auch ein Name berichtigen.
         - Die Warnung kommt, wenn der Schreibzugriff neu eingeschaltet wird.
         - Der Fremderzeuger kommt über seinen eigenen Menüpunkt. Sonst
           nur, wenn er noch nicht weiß, woran er erkennt, dass geheizt
@@ -2054,8 +2155,6 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         komponenten = self._data[CONF_COMPONENTS]
         schreiben = bool(self._data.get(CONF_ENABLE_SWITCHES))
         neu_schreiben = schreiben and not bisher.get(CONF_ENABLE_SWITCHES)
-        if schritt == "fub_names":
-            return True
         if schritt == "switch_warning":
             return neu_schreiben
         if schritt == "fremderzeuger":
@@ -2103,7 +2202,13 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             return
         host, port = self._adresse()
         geprueft = await _anlage_pruefen(
-            self.hass, host, port, self._data.get(CONF_FUB_NAMES, {}), komponenten, schreiben
+            self.hass,
+            host,
+            port,
+            self._data.get(CONF_FUB_NAMES, {}),
+            komponenten,
+            schreiben,
+            self._data.get(CONF_FUB_ADRESSEN),
         )
         if geprueft is None:
             return
@@ -2127,18 +2232,115 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             data_schema=_abschnitt_schema(
                 abschnitt, self._current, wetter_vorschlag(self.hass, self._current)
             ),
-            last_step=False if abschnitt == "anlage" else None if abschnitt == "schalten" else True,
+            last_step=None if abschnitt == "schalten" else True,
         )
 
     async def async_step_anlage(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Was an der Anlage vorhanden ist: Puffer, Warmwasser, Heizkreise und weitere Komponenten.
+        """Welcher Funktionsblock welches Teil ist, dazu der Fremderzeuger und fehlende Werte.
 
-        Danach die Namen der Funktionsblöcke, siehe FOLGESCHRITTE. Hier
-        steht auch der Haken, fehlende Werte auszublenden.
+        Vorbelegt ist, was eingerichtet ist. Findet die Integration einen
+        Block nicht wieder, weil ihn jemand umbenannt hat, schlägt sie den
+        passenden freien vor, siehe bloecke.wiederfinden. Blöcke, die sie
+        nicht verwendet, stehen darunter - so lässt sich ein Teil ergänzen.
+        Antwortet die Heizung nicht, gibt es nichts zuzuordnen.
         """
-        return await self._abschnitt_schritt("anlage", user_input)
+        if self._bloecke is None:
+            if await self._menue_lesen() is None:
+                return self.async_abort(reason="cannot_connect")
+            self._bloecke_vergleichen()
+        wahl = dict(self._teile)
+        behalten = list(self._ohne_block)
+        errors: dict[str, str] = {}
+        doppelte = ""
+        if user_input is not None:
+            wahl = self._bloecke_lesen(user_input)
+            behalten = user_input.get(FELD_OHNE_BLOCK, [])
+            doppelte = self._doppelte(wahl)
+            if not doppelte:
+                self._anlage_uebernehmen(wahl, behalten, user_input)
+                return await self._weiter(FOLGESCHRITTE["anlage"])
+            errors["base"] = "teil_doppelt"
+        ohne_block: dict = {}
+        if self._ohne_block:
+            ohne_block[vol.Required(FELD_OHNE_BLOCK, default=behalten)] = SelectSelector(
+                SelectSelectorConfig(
+                    options=self._ohne_block,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                    translation_key="anlagenteil",
+                )
+            )
+        einstellungen = _abschnitt_schema("anlage", {**self._current, **self._haken(user_input)})
+        return self.async_show_form(
+            step_id="anlage",
+            data_schema=vol.Schema(
+                {
+                    **self._bloecke_felder(wahl, eingeklappt=False),
+                    **ohne_block,
+                    **einstellungen.schema,
+                }
+            ),
+            errors=errors,
+            description_placeholders={"bloecke": doppelte, "uebrige": self._uebrige()},
+            last_step=False,
+        )
+
+    def _haken(self, eingabe: dict[str, Any] | None) -> dict[str, Any]:
+        """Die beiden Haken des Formulars, wie der Nutzer sie schon gesetzt hat - nach einem Fehler."""
+        if eingabe is None:
+            return {}
+        komponenten = [k for k in self._komponenten() if k != "fremderzeuger"]
+        if eingabe.get(FELD_FREMDERZEUGER):
+            komponenten.append("fremderzeuger")
+        return {
+            CONF_COMPONENTS: komponenten,
+            CONF_FEHLENDE_AUSBLENDEN: bool(eingabe.get(CONF_FEHLENDE_AUSBLENDEN)),
+        }
+
+    def _bloecke_vergleichen(self) -> None:
+        """Legt die Funktionsblöcke der Heizung neben das, was eingerichtet ist."""
+        bisher = self._current
+        komponenten = self._komponenten()
+        self._bloecke = bloecke_im_menue(self._menue)
+        self._teile = zugeordnete(
+            self._menue, komponenten, bisher.get(CONF_FUB_NAMES), bisher.get(CONF_FUB_ADRESSEN)
+        )
+        fehlend = [
+            teil
+            for teil in ALLE_TEILE
+            if (teil == "sys" or teil in komponenten) and teil not in self._teile.values()
+        ]
+        self._teile |= wiederfinden(self._bloecke, self._teile, fehlend)
+        self._ohne_block = [
+            teil
+            for teil in fehlend
+            if teil not in ("kessel", "sys") and teil not in self._teile.values()
+        ]
+
+    def _anlage_uebernehmen(
+        self, wahl: dict[str, str], behalten: list[str], eingabe: dict[str, Any]
+    ) -> None:
+        """Beginnt den Durchlauf der Anlage mit der Zuordnung aus dem Formular."""
+        bisher = self._current
+        fremd = ["fremderzeuger"] if eingabe.get(FELD_FREMDERZEUGER) else []
+        komponenten, namen, adressen = einrichtung(
+            self._bloecke or [],
+            wahl,
+            [*(teil for teil in self._ohne_block if teil in behalten), *fremd],
+            bisher.get(CONF_FUB_NAMES),
+            bisher.get(CONF_FUB_ADRESSEN),
+        )
+        self._beginnen(
+            "anlage",
+            {feld: eingabe[feld] for feld in (CONF_FEHLENDE_AUSBLENDEN,) if feld in eingabe},
+            {
+                CONF_COMPONENTS: komponenten,
+                CONF_FUB_NAMES: namen,
+                CONF_FUB_ADRESSEN: adressen,
+            },
+        )
 
     async def async_step_abfrage(
         self, user_input: dict[str, Any] | None = None
@@ -2286,23 +2488,3 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         if user_input is not None:
             return await self._nach("switch_warning")
         return self.async_show_form(step_id="switch_warning", last_step=False)
-
-    async def async_step_fub_names(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        roles = fub_roles_for_components(self._data[CONF_COMPONENTS])
-
-        if user_input is not None:
-            self._data[CONF_FUB_NAMES] = {role: user_input[role] for role in roles}
-            return await self._nach("fub_names")
-
-        host, port = self._adresse()
-        vorschlag = fub_namen_vorschlagen(
-            roles,
-            await _fub_namen_der_anlage(self.hass, host, port),
-            self._current.get(CONF_FUB_NAMES, {}),
-        )
-        return self.async_show_form(
-            step_id="fub_names",
-            data_schema=_fub_names_schema(roles, vorschlag),
-        )

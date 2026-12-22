@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import voluptuous as vol
 
-from eta_heating_ws.config_flow import _connection_schema, _fub_names_schema
+from eta_heating_ws.config_flow import _adresse_lesen, _adresse_schema
 from eta_heating_ws.const import (
     COMPONENTS,
     DEFAULT_SCAN_INTERVAL,
@@ -16,6 +16,8 @@ from eta_heating_ws.const import (
     fub_roles_for_components,
     normalize_components,
 )
+
+from .conftest import menue_mit_teilen
 
 
 def gueltige_eingabe(**overrides):
@@ -29,28 +31,43 @@ def gueltige_eingabe(**overrides):
     return daten
 
 
-def test_verbindungsformular_akzeptiert_gueltige_eingabe():
-    assert _connection_schema({})(gueltige_eingabe())
+def test_die_einrichtung_beginnt_mit_der_adresse_und_sonst_nichts():
+    assert feldnamen(_adresse_schema({})) == {"host", "port"}
+
+
+@pytest.mark.parametrize(
+    ("eingabe", "erwartet"),
+    [
+        ("192.0.2.10", ("192.0.2.10", 8080)),
+        (" 192.0.2.10 ", ("192.0.2.10", 8080)),
+        ("192.0.2.10:8081", ("192.0.2.10", 8081)),
+        ("http://192.0.2.10:8080/user/menu", ("192.0.2.10", 8080)),
+        ("http://192.0.2.10/", ("192.0.2.10", 8080)),
+        ("eta-heizung.local", ("eta-heizung.local", 8080)),
+        ("192.0.2.10:abc", ("192.0.2.10:abc", 8080)),
+    ],
+)
+def test_die_adresse_darf_auch_aus_dem_browser_kopiert_sein(eingabe, erwartet):
+    assert _adresse_lesen(eingabe, 8080) == erwartet
 
 
 @pytest.mark.parametrize(
     "intervall", [MIN_SCAN_INTERVAL - 1, MAX_SCAN_INTERVAL + 1, 0]
 )
-def test_verbindungsformular_lehnt_ungueltiges_intervall_ab(intervall):
+def test_formular_lehnt_ungueltiges_intervall_ab(intervall):
     with pytest.raises(vol.Invalid):
-        _connection_schema({})(gueltige_eingabe(scan_interval=intervall))
+        _options_schema({})({"scan_interval": intervall})
 
 
 def test_einstellungen_haben_kein_blosses_zahlen_oder_textfeld():
     """Home Assistant setzt beim Öffnen die Schreibmarke ins erste bloße Zahlen- oder Textfeld und rollt dorthin.
 
-    Unter Konfigurieren stehen die Anzahlen als Auswahlfelder ganz oben -
-    mit einem bloßen Zahlenfeld weiter unten öffnete sich der Dialog schon
-    nach unten gerollt, die Anzahlen standen oberhalb des Bildes.
+    Unter Konfigurieren stehen Auswahlfelder ganz oben - mit einem bloßen
+    Zahlenfeld weiter unten öffnete sich der Dialog schon nach unten
+    gerollt, die Auswahl stand oberhalb des Bildes.
     """
     import homeassistant.helpers.config_validation as cv
     from homeassistant.helpers.selector import Selector
-
 
     bloss = [
         str(feld)
@@ -67,7 +84,7 @@ def test_abfrageintervalle_werden_als_ganze_sekunden_gespeichert():
     eingabe = _options_schema({})(
         {"scan_interval": 45, "schnell_intervall": 2, "pellet_kwh_per_kg": 4.85}
     )
-    daten = _einstellungen(eingabe, [])
+    daten = _einstellungen(eingabe)
 
     assert (daten["scan_interval"], type(daten["scan_interval"])) == (45, int)
     assert (daten["schnell_intervall"], type(daten["schnell_intervall"])) == (2, int)
@@ -88,11 +105,6 @@ def test_zahlenfelder_lehnen_werte_ausserhalb_ihrer_grenzen_ab(eingabe):
 
     with pytest.raises(vol.Invalid):
         _options_schema({})(eingabe)
-
-
-def test_verbindungsformular_lehnt_unbekannte_komponente_ab():
-    with pytest.raises(vol.Invalid):
-        _connection_schema({})(gueltige_eingabe(components=["gibt_es_nicht"]))
 
 
 def test_kessel_ist_nicht_abwaehlbar():
@@ -121,7 +133,7 @@ def test_neue_auswahl_schlaegt_altes_schema():
 
 
 def test_verbindungsformular_uebernimmt_bisherige_werte():
-    schema = _connection_schema({"host": "192.0.2.20", "port": 8081})
+    schema = _adresse_schema({"host": "192.0.2.20", "port": 8081})
     markers = {str(key): key for key in schema.schema}
     assert markers["host"].default() == "192.0.2.20"
     assert markers["port"].default() == 8081
@@ -132,37 +144,15 @@ def test_jede_komponente_hat_fub_rollen(komponente):
     assert fub_roles_for_components([komponente])
 
 
-def test_twin_steht_in_der_auswahl_am_ende():
-    """Nur wenige Anlagen sind ein SH TWIN - Puffer, Warmwasser und Heizkreise stehen als Anzahl davor."""
-    from eta_heating_ws.config_flow import _WAEHLBARE_KOMPONENTEN
-
-    assert _WAEHLBARE_KOMPONENTEN[0] == "lager"
-    assert _WAEHLBARE_KOMPONENTEN[-1] == "twin"
-
-
-def test_fub_formular_ist_mit_standardnamen_vorbelegt():
-    schema = _fub_names_schema(["kessel", "sys", "hk", "hk2"], {})
-    defaults = {str(key): key.default() for key in schema.schema}
-    assert defaults["kessel"] == "Kessel"
-    assert defaults["hk"] == "HK"
-    assert defaults["hk2"] == "HK2"
-
-
-def test_fub_formular_uebernimmt_eigene_namen():
-    schema = _fub_names_schema(["kessel"], {"kessel": "Pelletskessel"})
-    defaults = {str(key): key.default() for key in schema.schema}
-    assert defaults["kessel"] == "Pelletskessel"
-
-
 def test_formular_hat_beide_freigaben():
-    felder = [str(k) for k in _connection_schema({}).schema]
+    felder = [str(k) for k in _options_schema({}).schema]
     assert "enable_switches" in felder
     assert "enable_errors" in felder
 
 
 def test_schalter_sind_standardmaessig_aus():
     """Ein Update darf niemandem ungefragt Schreibzugriff geben."""
-    marker = {str(k): k for k in _connection_schema({}).schema}
+    marker = {str(k): k for k in _options_schema({}).schema}
     assert marker["enable_switches"].default() is False
     assert marker["enable_errors"].default() is True
 
@@ -170,7 +160,7 @@ def test_schalter_sind_standardmaessig_aus():
 def test_bestehende_einstellung_bleibt_erhalten():
     marker = {
         str(k): k
-        for k in _connection_schema({"enable_switches": True}).schema
+        for k in _options_schema({"enable_switches": True}).schema
     }
     assert marker["enable_switches"].default() is True
 
@@ -322,7 +312,6 @@ async def test_neu_konfigurieren_auf_vergebene_adresse_bricht_ab(monkeypatch):
 
 def test_kein_formular_fragt_nach_dem_pelletpreis():
     """Dafür gibt es das Zahlenfeld am Gerät und die Lieferung - eine Stelle, nicht zwei."""
-    assert "pellet_preis" not in feldnamen(_connection_schema({}))
     assert "pellet_preis" not in feldnamen(_options_schema({"pellet_preis": 310.0}))
 
 
@@ -331,15 +320,11 @@ def test_optionen_fragen_nicht_nach_der_adresse():
     felder = feldnamen(_options_schema({}))
     assert "host" not in felder
     assert "port" not in felder
-    assert {"components", "enable_switches", "enable_errors"} <= felder
+    assert {"fremderzeuger", "enable_switches", "enable_errors"} <= felder
 
 
 async def _keiner_ohne_volumen(*_):
     return [], {}, {}
-
-
-async def _keine_namen(*_):
-    return []
 
 
 def _options_schema(current, wetter=None):
@@ -359,7 +344,9 @@ async def options_schritt(
 
     eingabe darf alle Einstellungen nennen - abgeschickt werden die Felder
     des Menüpunkts. Fremderzeuger und Verbindungen haben kein eigenes
-    Formular: Dort ist das Ergebnis ihr Schritt, noch ohne Eingabe.
+    Formular: Dort ist das Ergebnis ihr Schritt, noch ohne Eingabe. Unter
+    Anlage meldet die Heizung die Blöcke aller bisherigen und aller unter
+    components genannten Teile, abgeschickt werden die genannten.
     pruefung steht für das, was die Anlage zu Puffern, Raumfühlern und
     Zeitprogrammen meldet.
     """
@@ -368,7 +355,6 @@ async def options_schritt(
     flow = modul.ETAOptionsFlow()
     monkeypatch.setattr(modul.ETAOptionsFlow, "_current", property(lambda self: bisher))
     monkeypatch.setattr(modul, "_anlage_pruefen", pruefung)
-    monkeypatch.setattr(modul, "_fub_namen_der_anlage", _keine_namen)
     monkeypatch.setattr(
         modul.ETAOptionsFlow,
         "async_show_form",
@@ -383,7 +369,47 @@ async def options_schritt(
     if abschnitt not in modul.ABSCHNITTE:
         return flow, await schritt()
     felder = modul.ABSCHNITTE[abschnitt]
-    return flow, await schritt({feld: eingabe[feld] for feld in felder if feld in eingabe})
+    if abschnitt != "anlage":
+        return flow, await schritt({feld: eingabe[feld] for feld in felder if feld in eingabe})
+
+    gewaehlt = normalize_components((eingabe or {}).get("components", []))
+    menue = menue_mit_teilen(
+        {"sys", *components_from_config(bisher), *gewaehlt}, bisher.get("fub_names")
+    )
+
+    async def lesen(*_):
+        return menue
+
+    monkeypatch.setattr(modul, "_menue_der_anlage", lesen)
+    formular = await schritt()
+    if eingabe is None:
+        return flow, formular
+    return flow, await schritt(anlage_eingabe(flow, formular, gewaehlt, eingabe))
+
+
+def anlage_eingabe(flow, formular, komponenten, einstellungen=None) -> dict:
+    """Das ausgefüllte Formular der Anlage: jeder Block mit seinem Teil, wenn es gewählt ist."""
+    from eta_heating_ws.bloecke import vorschlagen
+
+    teile = vorschlagen(flow._bloecke)
+    wahl = {
+        flow._feldname(block): teile[block.uri]
+        if teile.get(block.uri) in ("sys", *komponenten)
+        else "keins"
+        for block in flow._bloecke
+    }
+    felder = {str(feld): feld for feld in formular["data_schema"].schema}
+    eingabe = {name: teil for name, teil in wahl.items() if name in felder}
+    if "weitere_bloecke" in felder:
+        eingabe["weitere_bloecke"] = {n: teil for n, teil in wahl.items() if n not in felder}
+    eingabe["fremderzeuger"] = "fremderzeuger" in komponenten
+    if "ohne_block" in felder:
+        eingabe["ohne_block"] = felder["ohne_block"].default()
+    if "fehlende_ausblenden" in felder:
+        eingabe["fehlende_ausblenden"] = (einstellungen or {}).get(
+            "fehlende_ausblenden", felder["fehlende_ausblenden"].default()
+        )
+    return formular["data_schema"](eingabe)
 
 
 async def verbindungen_bestaetigen(flow, schritt):
@@ -421,8 +447,7 @@ async def test_bereits_freigegebener_schreibzugriff_warnt_nicht_erneut(monkeypat
 
 
 async def test_konfigurieren_speichert_keine_adresse(monkeypatch):
-    flow, _ = await options_schritt(monkeypatch, {}, optionen())
-    ergebnis = await flow.async_step_fub_names({"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex"})
+    _, ergebnis = await options_schritt(monkeypatch, {}, optionen())
 
     assert ergebnis["type"] == "create_entry"
     assert "host" not in ergebnis["data"]
@@ -512,18 +537,16 @@ async def test_gewaehltes_wetter_wird_gespeichert(monkeypatch):
 @pytest.mark.parametrize("bisher", [{}, {"wetter": ""}, {"wetter": "weather.zuhause"}])
 async def test_das_wetter_stellt_nur_der_menuepunkt_pellets(monkeypatch, abschnitt, bisher):
     """In den anderen bleibt es, wie es ist - ungespeichert nimmt die Prognose die einzige Wetter-Entität."""
-    flow, ergebnis = await options_schritt(monkeypatch, bisher, optionen(), abschnitt)
-    if ergebnis["type"] != "create_entry":
-        ergebnis = await flow.async_step_fub_names({"kessel": "Kessel", "sys": "Sys"})
+    _, ergebnis = await options_schritt(monkeypatch, bisher, optionen(), abschnitt)
 
     assert ergebnis["type"] == "create_entry"
     assert {k: v for k, v in ergebnis["data"].items() if k == "wetter"} == bisher
 
 
 def test_wetter_ist_freiwillig():
-    felder = {str(k): k for k in _connection_schema({}).schema}
+    felder = {str(k): k for k in _options_schema({}).schema}
     assert isinstance(felder["wetter"], vol.Optional)
-    assert _connection_schema({})(gueltige_eingabe())
+    assert _options_schema({})({})
 
 
 def test_wetter_vorschlag():
@@ -542,13 +565,9 @@ def test_wetter_vorschlag():
     assert wetter_vorschlag(hass("weather.zuhause"), {"wetter": "weather.a"}) == "weather.a"
 
 
-
 async def test_puffer_mit_eigenem_volumen_wird_nicht_gefragt(monkeypatch):
     """PufferFlex meldet sein effektives Volumen - dann gibt es keinen Schritt dafür."""
-    flow, _ = await options_schritt(monkeypatch, {}, optionen(components=["puffer", "puffer2"]))
-    schritt = await flow.async_step_fub_names(
-        {"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex", "pufferflex2": "PufferFlex 2"}
-    )
+    flow, schritt = await options_schritt(monkeypatch, {}, optionen(components=["puffer", "puffer2"]))
     fertig = await verbindungen_bestaetigen(flow, schritt)
     assert fertig["type"] == "create_entry"
     assert "puffer_volumen" not in fertig["data"]
@@ -560,14 +579,11 @@ async def test_alter_puffer_fragt_nach_seinen_litern(monkeypatch):
     async def nur_puffer2(*_):
         return ["puffer2"], {}, {}
 
-    bisher = {"host": "192.0.2.10", "port": 8080}
-    flow, _ = await options_schritt(
+    bisher = {"host": "192.0.2.10", "port": 8080, "fub_names": {"pufferflex2": "Puffer"}}
+    flow, schritt = await options_schritt(
         monkeypatch, bisher, optionen(components=["puffer", "puffer2"]), pruefung=nur_puffer2
     )
 
-    schritt = await flow.async_step_fub_names(
-        {"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex", "pufferflex2": "Puffer"}
-    )
     assert schritt["step_id"] == "puffer"
     felder = {str(k): k.default() for k in schritt["data_schema"].schema}
     assert felder == {"puffer2_volumen": 0}
@@ -595,12 +611,8 @@ async def test_nach_den_litern_eines_puffers_wird_nur_einmal_gefragt(monkeypatch
         "puffer_volumen": 1000,
         "puffer2_volumen": 650,
     }
-    flow, _ = await options_schritt(
+    _, fertig = await options_schritt(
         monkeypatch, bisher, optionen(components=["puffer", "puffer2"]), pruefung=nur_puffer2
-    )
-
-    fertig = await flow.async_step_fub_names(
-        {"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex", "pufferflex2": "Puffer"}
     )
 
     assert fertig["type"] == "create_entry"
@@ -612,7 +624,7 @@ async def test_erkennung_der_puffer_ohne_volumen(monkeypatch):
     """Fühler gefunden, Volumen nicht: der ältere Funktionsblock "Puffer"."""
     from eta_heating_ws import config_flow as modul
 
-    async def menue(client, fub_names):
+    async def menue(client, fub_names, **_):
         return {
             "puffer_fuehler_1": "/1/2/0/11327/0",
             "puffer_volumen": "/1/2/0/0/13520",
@@ -625,7 +637,7 @@ async def test_erkennung_der_puffer_ohne_volumen(monkeypatch):
     assert await modul._anlage_pruefen(None, "h", 8080, {}, komponenten, False) == (["puffer2"], {}, {})
     assert await modul._anlage_pruefen(None, "h", 8080, {}, ["kessel", "puffer"], False) == ([], {}, {})
 
-    async def kaputt(client, fub_names):
+    async def kaputt(client, fub_names, **_):
         raise modul.ETAApiError("kein Menübaum")
 
     monkeypatch.setattr(modul, "async_discover_uris", kaputt)
@@ -637,7 +649,7 @@ async def test_erkennung_der_heizkreise_mit_externer_schnittstelle(monkeypatch):
     from eta_heating_ws import config_flow as modul
     from eta_heating_ws.api import ETAApiClient, ETAValue
 
-    async def menue(client, fub_names):
+    async def menue(client, fub_names, **_):
         return {
             "heizkreis_raum_extern": "/1/5/0/0/13046",
             "heizkreis_zeitueberwachung": "/1/5/0/0/13168",
@@ -734,21 +746,11 @@ async def test_zeitueberwachung_nicht_geschrieben_zeigt_einen_fehler(monkeypatch
     assert ergebnis["errors"] == {"base": "zeitueberwachung_nicht_geschrieben"}
 
 
-async def test_weitere_puffer_brenner_und_fernleitung_fragen_ihren_fub_namen(monkeypatch):
-    _, ergebnis = await options_schritt(
-        monkeypatch, {}, optionen(components=["puffer", "puffer2", "brenner", "fernleitung"])
-    )
-    felder = {str(k): k.default() for k in ergebnis["data_schema"].schema}
-    assert felder["pufferflex2"] == "PufferFlex 2"
-    assert felder["brenner"] == "Brenner"
-    assert felder["fernleitung"] == "Fernl"
-
-
 def test_zusatzfunktionen_sind_waehlbar_und_anfangs_an():
-    marker = {str(k): k for k in _connection_schema({}).schema}
+    marker = {str(k): k for k in _options_schema({}).schema}
     assert marker["prognose"].default() is True
     assert marker["verbrauch_zeitraeume"].default() is True
-    abgewaehlt = {str(k): k for k in _connection_schema({"prognose": False}).schema}
+    abgewaehlt = {str(k): k for k in _options_schema({"prognose": False}).schema}
     assert abgewaehlt["prognose"].default() is False
 
 
@@ -809,7 +811,7 @@ async def test_zeitprogramm_nur_mit_schreibzugriff_im_dialog(monkeypatch):
         for nummer in (1, 2, 3)
     }
 
-    async def menue(client, fub_names):
+    async def menue(client, fub_names, **_):
         return gefunden, []
 
     beschreibung = {"writable": True, "zeitfenster": {"mit_wert": True}}
@@ -844,7 +846,6 @@ async def test_zeitprogramm_nur_mit_schreibzugriff_im_dialog(monkeypatch):
 
 async def test_ohne_menuebaum_bleiben_die_bisherigen_angaben(monkeypatch):
     """Antwortet die Anlage beim Speichern nicht, gehen Zeitplan, Raumfühler und Volumen nicht verloren."""
-    from eta_heating_ws import config_flow as modul
     from eta_heating_ws.const import puffer_volumen_schluessel
 
     bisher = {
@@ -856,16 +857,15 @@ async def test_ohne_menuebaum_bleiben_die_bisherigen_angaben(monkeypatch):
         "hk2_zeitplan": "schedule.weg",
         puffer_volumen_schluessel("puffer"): 800,
     }
-    flow, _ = await options_schritt(
-        monkeypatch, bisher, optionen(components=["puffer", "hk1"], enable_switches=True)
-    )
 
     async def nicht_lesbar(*_):
         return None
 
-    monkeypatch.setattr(modul, "_anlage_pruefen", nicht_lesbar)
-    fertig = await flow.async_step_fub_names(
-        {"kessel": "Kessel", "sys": "Sys", "pufferflex": "PufferFlex", "hk": "HK"}
+    _, fertig = await options_schritt(
+        monkeypatch,
+        bisher,
+        optionen(components=["puffer", "hk1"], enable_switches=True),
+        pruefung=nicht_lesbar,
     )
 
     assert fertig["type"] == "create_entry"
@@ -877,18 +877,17 @@ async def test_ohne_menuebaum_bleiben_die_bisherigen_angaben(monkeypatch):
 
 async def test_ohne_menuebaum_bleibt_ein_geleertes_feld_geleert(monkeypatch):
     """Das Thermometer stammt aus der Ersteinrichtung und wurde später entfernt - das bleibt so."""
-    from eta_heating_ws import config_flow as modul
-
     bisher = {"host": "192.0.2.10", "port": 8080, "enable_switches": True, "hk1_raumfuehler": None}
-    flow, _ = await options_schritt(
-        monkeypatch, bisher, optionen(components=["hk1"], enable_switches=True)
-    )
 
     async def nicht_lesbar(*_):
         return None
 
-    monkeypatch.setattr(modul, "_anlage_pruefen", nicht_lesbar)
-    fertig = await flow.async_step_fub_names({"kessel": "Kessel", "sys": "Sys", "hk": "HK"})
+    _, fertig = await options_schritt(
+        monkeypatch,
+        bisher,
+        optionen(components=["hk1"], enable_switches=True),
+        pruefung=nicht_lesbar,
+    )
 
     assert fertig["type"] == "create_entry"
     assert fertig["data"]["hk1_raumfuehler"] is None, (
@@ -939,7 +938,7 @@ def _hk1_mit_allem():
 
     fenster = {(tag, n): f"/{tag}/{n}" for tag in WOCHENTAGE for n in (1, 2, 3)}
 
-    async def pruefung(hass, host, port, namen, komponenten, schreiben):
+    async def pruefung(hass, host, port, namen, komponenten, schreiben, adressen=None):
         if not schreiben:
             return [], {}, {}
         return [], {"hk1": {"uri": None, "sekunden": None}}, {"hk1": fenster}
@@ -999,15 +998,12 @@ async def test_ein_neu_gewaehlter_wert_ersetzt_das_none(monkeypatch):
     assert zweite["hk1_zeitplan"] is None
 
 
-def test_eine_neue_einrichtung_schlaegt_vor_fehlende_werte_auszublenden():
-    """Eine bestehende behält ihre Platzhalter, bis der Nutzer den Haken setzt."""
+def test_eine_bestehende_einrichtung_behaelt_ihre_platzhalter_bis_zum_haken():
     from eta_heating_ws.const import CONF_FEHLENDE_AUSBLENDEN
 
     def vorgabe(schema) -> bool:
         return {str(feld): feld for feld in schema.schema}[CONF_FEHLENDE_AUSBLENDEN].default()
 
-    assert vorgabe(_connection_schema({})) is True
-    assert vorgabe(_connection_schema({CONF_FEHLENDE_AUSBLENDEN: False})) is False
     assert vorgabe(_options_schema({})) is False
     assert vorgabe(_options_schema({CONF_FEHLENDE_AUSBLENDEN: True})) is True
 
@@ -1048,46 +1044,3 @@ def config_flow_fuer(monkeypatch, hass=None):
             lambda self, _art=art, **angaben: {"type": _art, **angaben},
         )
     return flow
-
-
-async def test_meldet_die_anlage_alle_funktionsbloecke_entfaellt_der_schritt_der_namen(monkeypatch):
-    from eta_heating_ws import config_flow as modul
-
-    flow = config_flow_fuer(monkeypatch)
-    flow._data = {"host": "192.0.2.10", "port": 8080, "components": ["kessel"]}
-
-    async def passende_namen(hass, host, port):
-        return ["Kessel", "Sys"]
-
-    monkeypatch.setattr(modul, "_fub_namen_der_anlage", passende_namen)
-    monkeypatch.setattr(modul, "_anlage_pruefen", _keiner_ohne_volumen)
-
-    ergebnis = await flow.async_step_fub_names()
-
-    assert ergebnis["type"] == "create_entry"
-    assert ergebnis["data"]["fub_names"] == {"kessel": "Kessel", "sys": "Sys"}
-
-
-async def test_fehlt_ein_funktionsblock_zeigt_der_schritt_was_die_anlage_meldet(monkeypatch):
-    from eta_heating_ws import config_flow as modul
-
-    flow = config_flow_fuer(monkeypatch)
-    flow._data = {"host": "192.0.2.10", "port": 8080, "components": ["kessel"]}
-
-    async def umbenannt(hass, host, port):
-        return ["Holzkessel", "Sys", "Diagnose"]
-
-    monkeypatch.setattr(modul, "_fub_namen_der_anlage", umbenannt)
-    schritt = await flow.async_step_fub_names()
-
-    assert schritt["type"] == "form"
-    assert schritt["step_id"] == "fub_names"
-    assert schritt["description_placeholders"] == {"vorhanden": "Holzkessel, Sys"}, (
-        "der Block Diagnose wird nirgends gezeigt"
-    )
-
-    monkeypatch.setattr(modul, "_fub_namen_der_anlage", _keine_namen)
-    offline = await flow.async_step_fub_names()
-
-    assert offline["step_id"] == "fub_names"
-    assert offline["description_placeholders"] == {"vorhanden": "-"}

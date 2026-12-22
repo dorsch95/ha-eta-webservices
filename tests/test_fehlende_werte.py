@@ -20,6 +20,7 @@ from eta_heating_ws import abhaengige, entitaeten_abmelden, ohne_adresse, platzh
 from eta_heating_ws import weitere_werte as weitere
 from eta_heating_ws import zuordnung
 from eta_heating_ws.api import ETAApiClient, ETAValue
+from eta_heating_ws.bloecke import bloecke_im_menue
 from eta_heating_ws.const import CONF_FEHLENDE_AUSBLENDEN, CONF_ZUORDNUNGEN, SENSORS, ZAHLEN
 from eta_heating_ws.sensor import ETAWeitererWert
 from eta_heating_ws.uri_discovery import (
@@ -27,8 +28,6 @@ from eta_heating_ws.uri_discovery import (
     FLEXIBLE_PFAD_MUSTER,
     PUMPEN,
     async_discover_uris,
-    fub_namen_abgleich,
-    fub_namen_im_menue,
     kandidaten_fuer_zuordnung,
     vorschlaege_fuer_zuordnung,
 )
@@ -402,31 +401,6 @@ def test_anzeige_zeigt_was_die_anlage_anzeigt():
     assert zuordnung.anzeige(None) == ""
 
 
-def test_funktionsblock_namen_gelten_als_bestaetigt_wenn_die_anlage_alle_meldet():
-    rollen = ["kessel", "pufferflex", "sys"]
-
-    vorschlag, fehlende = fub_namen_abgleich(rollen, ["Puffer", "Kessel", "Sys"])
-    assert fehlende == []
-    assert vorschlag == {"kessel": "Kessel", "pufferflex": "Puffer", "sys": "Sys"}
-
-    assert fub_namen_abgleich(rollen, ["Puffer", "Holzkessel", "Sys"])[1] == ["kessel"]
-    assert fub_namen_abgleich(rollen, ["Puffer", "Kessel"])[1] == ["sys"]
-    assert fub_namen_abgleich(rollen, [])[1] == rollen
-    assert fub_namen_abgleich(["kessel", "pufferflex", "pufferflex2"], ["Kessel", "Puffer"])[1] == [
-        "pufferflex2"
-    ], "ein Block für zwei Puffer"
-
-
-def test_bekaemen_zwei_rollen_denselben_block_fehlt_einer():
-    """Drei Puffer gewählt, die Anlage meldet zwei: Der Schritt der Namen muss erscheinen."""
-    puffer = ["pufferflex", "pufferflex2", "pufferflex3"]
-    vorschlag, fehlende = fub_namen_abgleich(puffer, ["PufferFlex", "PufferFlex 3"])
-
-    assert vorschlag["pufferflex2"] == vorschlag["pufferflex3"] == "PufferFlex 3"
-    assert fehlende == ["pufferflex3"]
-    assert fub_namen_abgleich(puffer, ["PufferFlex", "PufferFlex 2", "PufferFlex 3"])[1] == []
-
-
 async def test_der_block_diagnose_wird_auch_unter_anderem_namen_nicht_genannt(hass):
     menu = """<eta xmlns="http://www.eta.co.at/rest/v1" version="1.0"><menu uri="/user/menu">
     <fub uri="/48/10391" name="Kessel"/>
@@ -435,7 +409,7 @@ async def test_der_block_diagnose_wird_auch_unter_anderem_namen_nicht_genannt(ha
     <fub uri="/264/10571" name="Part.-Absch."/>
     </menu></eta>"""
 
-    assert fub_namen_im_menue(await menuebaum(hass, menu)) == ["Kessel", "Part.-Absch."]
+    assert [b.name for b in bloecke_im_menue(await menuebaum(hass, menu))] == ["Kessel", "Part.-Absch."]
 
 
 async def test_ohne_ausblenden_steht_ein_platzhalter(hass):

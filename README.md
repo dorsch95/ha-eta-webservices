@@ -73,29 +73,30 @@ Oder von Hand: **Marketplace** (ab 2026.11) oder **HACS** (ältere Versionen) ö
 
 Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** die Integration **ETA Web-Services** wählen.
 
-**1. Verbindung und Anlage**
+**1. Adresse der Heizung**
 
-| Feld | Vorgabe | Bedeutung |
-|---|---|---|
-| IP-Adresse, Port | `8080` | Adresse der Heizung im Heimnetz |
-| Pufferspeicher | 1 | Anzahl, PufferFlex und ältere Puffer zusammen, bis 8 |
-| Frischwassermodule und Warmwasserspeicher | 0 | Anzahl zusammen, bis 8 |
-| Heizkreise | 0 | Anzahl, bis 4 |
-| Weitere Komponenten | keine | Solaranlage, Pelletlager, PV-Heizmodul, Brenner, Fremdwärme, Fremderzeuger, Fernleitung, TWIN, siehe [Was deine Anlage liefert](#-was-deine-anlage-liefert) |
-| Abfrageintervall | 30 Sekunden | 1 bis 600. Bei wenigen Sekunden die Auslastung am Display der Anlage im Auge behalten |
-| Schnelle Abfrage | 3 Sekunden | 0 = aus. Liest öfter, was sich schnell ändert: alles Schaltbare, Kessel-Zustand, Raumtemperatur und das Zapfen am Frischwassermodul |
-| Heizwert der Pellets | 4,8 kWh/kg | Richtwert für ENplus A1 |
-| Störungsmeldungen auslesen | an | siehe [Störungen](#-störungen) |
-| Kessel und Heizkreise schalten dürfen | aus | der Schreibzugriff, siehe [Schalten und Einstellen](#-schalten-und-einstellen) |
-| Schalter „Kessel sperren“ anlegen | aus | siehe [Kessel sperren](#kessel-sperren) |
-| Pelletverbrauch je Zeitraum | an | heute, Woche und Jahr |
-| Pelletprognose und Reichweite des Lagers | an | siehe [Verbrauchsprognose](#-verbrauchsprognose-und-reichweite-des-lagers) |
-| Wettervorhersage | automatisch | für die Prognose |
-| Fehlende Werte ausblenden | an | was deine Heizung nicht führt, bekommt keinen Sensor, siehe [Fehlende Werte](#fehlende-werte) |
+Trag die IP-Adresse der Heizung ein. Sie steht in der Geräteliste deines Routers. Der Port ist ab Werk `8080`.
 
-**2. Funktionsblock-Namen bestätigen**
+**2. Deine Anlage bestätigen**
 
-Der Schritt erscheint nur, wenn die Integration einen Funktionsblock nicht unter seinem üblichen Namen findet oder die Heizung gerade nicht antwortet. Die Felder sind dann mit den Namen vorausgefüllt, die deine Anlage meldet, siehe [Funktionsblock-Namen](#funktionsblock-namen).
+Die Integration liest aus, was an deiner Heizung vorhanden ist, und ordnet es selbst zu. Jedes Feld heißt wie am Display der Heizung und zeigt, was es ist, zum Beispiel „HK Bernd“ → **Heizkreis 1**. Das gelingt auch mit eigenen Namen. Stimmt alles, genügt **Weiter**. Sonst wählst du im Feld das richtige Teil aus.
+
+- **Nicht verwendet:** Manche Heizung führt im Menü einen Puffer oder ein Warmwasser, das es an der Anlage nicht gibt. Misst dort kein Fühler etwas, steht der Eintrag in diesem zugeklappten Bereich und bekommt keine Sensoren. Ist das Teil doch vorhanden, wählst du es dort aus.
+- **Fremderzeuger:** für einen Ofen, der nicht am Display der Heizung steht, siehe [Fremderzeuger](#fremderzeuger).
+
+Darunter liegen zugeklappt die übrigen Einstellungen. Die Vorgaben passen für die meisten Anlagen:
+
+| Bereich | Feld | Vorgabe | Bedeutung |
+|---|---|---|---|
+| Schalten | Kessel und Heizkreise schalten dürfen | aus | der Schreibzugriff, siehe [Schalten und Einstellen](#-schalten-und-einstellen) |
+| Schalten | Schalter „Kessel sperren“ anlegen | aus | siehe [Kessel sperren](#kessel-sperren) |
+| Pellets | Heizwert der Pellets | 4,8 kWh/kg | Richtwert für ENplus A1 |
+| Pellets | Pelletverbrauch je Zeitraum | an | heute, Woche und Jahr |
+| Pellets | Pelletprognose und Reichweite des Lagers | an | siehe [Verbrauchsprognose](#-verbrauchsprognose-und-reichweite-des-lagers) |
+| Pellets | Wettervorhersage | automatisch | für die Prognose |
+| Abfrage | Abfrageintervall | 30 Sekunden | 1 bis 600. Bei wenigen Sekunden die Auslastung am Display der Anlage im Auge behalten |
+| Abfrage | Schnelle Abfrage | 3 Sekunden | 0 = aus. Liest öfter, was sich schnell ändert: alles Schaltbare, Kessel-Zustand, Raumtemperatur und das Zapfen am Frischwassermodul |
+| Abfrage | Störungsmeldungen auslesen | an | siehe [Störungen](#-störungen) |
 
 **3. Puffervolumen**
 
@@ -111,15 +112,17 @@ Der Schritt erscheint nur beim älteren Funktionsblock „Puffer“: Trag die Li
 
 Die Einrichtung endet mit einer Auswahl: **Einrichtung abschließen**, **Weitere Werte auswählen** oder **Fehlende Werte zuordnen**, siehe [Weitere Werte](#weitere-werte) und [Fehlende Werte](#fehlende-werte). Beides geht auch später unter **Konfigurieren**.
 
+Danach zeigt Home Assistant die gefundenen Teile und fragt nach ihren Namen und Räumen. Trägt ein Heizkreis am Display einen eigenen Namen, steht er dort schon. Der Name des Heizkreises gilt auch in der Karte „ETA Übersicht“, siehe [Namen der Heizkreise](#namen-der-heizkreise).
+
 Alles lässt sich später unter **Einstellungen → Geräte & Dienste → ETA Web-Services → Konfigurieren** ändern. Dort wählst du, was du ändern willst, alles andere bleibt, wie es ist:
 
 | Menüpunkt | Was dort steht |
 |---|---|
-| Anlage | Puffer, Warmwasser, Heizkreise, weitere Komponenten, fehlende Werte ausblenden, danach die Funktionsblock-Namen |
+| Anlage | welcher Eintrag der Heizung welches Teil ist, Fremderzeuger, [fehlende Werte](#fehlende-werte) ausblenden. Dafür muss die Heizung erreichbar sein |
 | Abfrage | Abfrageintervall, schnelle Abfrage, Störungsmeldungen |
 | Pellets | Heizwert, Verbrauch je Zeitraum, Prognose, Wettervorhersage |
 | Schalten | Schreibzugriff, Schalter „Kessel sperren“, danach Raumfühler und Zeitplan |
-| Fremderzeuger | Name, Erkennung und was er sperrt, nur mit der Komponente Fremderzeuger |
+| Fremderzeuger | Name, Erkennung und was er sperrt, nur wenn er unter **Anlage** angekreuzt ist |
 | Anlagenbild | wer woran hängt, nur mit mehreren Pufferspeichern, einer Fernleitung oder Solar neben einem Warmwasserspeicher |
 | Seitenleiste | wer den Eintrag „ETA“ in der Seitenleiste sieht, siehe [Seite „ETA“](#seite-eta-in-der-seitenleiste) |
 | Weitere Werte auswählen | siehe [Weitere Werte](#weitere-werte) |
@@ -127,9 +130,13 @@ Alles lässt sich später unter **Einstellungen → Geräte & Dienste → ETA We
 
 Die IP-Adresse steht im Drei-Punkte-Menü unter **Neu konfigurieren**. Den Pelletpreis stellst du nicht hier. Du gibst ihn mit einer Lieferung an, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung).
 
+### Namen der Heizkreise
+
+Ein Heizkreis heißt in Home Assistant und in der Karte wie am Display der Heizung, wenn er dort umbenannt wurde, sonst „Heizkreis 1“ bis „Heizkreis 4“. Du kannst ihn auch in Home Assistant umbenennen: **Einstellungen → Geräte & Dienste → ETA Web-Services**, das Gerät des Heizkreises öffnen und den Stift oben rechts antippen. Dieser Name geht vor, und die Karte übernimmt ihn sofort. Am Display der Heizung ändert sich dadurch nichts.
+
 ### Funktionsblock-Namen
 
-Funktionsblöcke (FUB) lassen sich an der Steuerung umbenennen. Die Felder sind deshalb mit den Namen vorbelegt, die deine Anlage meldet. Antwortet sie nicht, stehen dort die Standardnamen:
+Funktionsblöcke (FUB) sind die Einträge im Menü der Heizung. Sie lassen sich an der Steuerung umbenennen. Die Integration erkennt sie deshalb an ihrer Nummer im Menübaum und erst danach am Namen. Ab Werk heißen sie so:
 
 | Komponente | Standardname |
 |---|---|
@@ -522,7 +529,7 @@ Ab Werk liest die Integration nur. Was in die Heizung schreibt, entsteht erst, w
 
 Ein Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**, etwa ein Kaminofen mit eigener Regelung. Home Assistant erkennt, ob er heizt, und kann solange den Kessel sperren. Steht dein Ofen am Display als eigener Block, nimm stattdessen Fremdwärme, siehe [Was deine Anlage liefert](#-was-deine-anlage-liefert).
 
-**Einrichten:** Unter **Weitere Komponenten** den **Fremderzeuger** ankreuzen. Im Schritt **Fremderzeuger** gibst du an, woran Home Assistant erkennt, dass er heizt:
+**Einrichten:** Beim Einrichten oder unter **Konfigurieren → Anlage** den **Fremderzeuger** ankreuzen. Im Schritt **Fremderzeuger** gibst du an, woran Home Assistant erkennt, dass er heizt:
 
 | Du gibst an | Er gilt als heizend | Gesperrt wird |
 |---|---|---|
@@ -561,7 +568,7 @@ Was der Schalter sich gemerkt hat, übersteht einen Neustart. Nimmst du das Häk
 Findet die Integration die **Entaschentaste** (am Display unter *Sonstiges*), gibt es:
 
 - **`button.eta_heizung_kessel_entaschen`** drückt die Entaschentaste. Der Kessel geht in den Glutabbrand und entascht danach.
-- **Den Aschebox-Plan**, wenn deine Heizung eine Aschebox führt. Ein Stückholzkessel hat keine, nur sein angebauter Pelletteil (SH TWIN, mit der Komponente TWIN). Die Aschebox darf nur bei ausgeschaltetem Kessel abgenommen werden. Unter `datetime.eta_heizung_aschebox_leeren_um` stellst du ein, wann du leeren willst. Home Assistant
+- **Den Aschebox-Plan**, wenn deine Heizung eine Aschebox führt. Ein Stückholzkessel hat keine, nur sein angebauter Pelletteil (SH TWIN). Die Aschebox darf nur bei ausgeschaltetem Kessel abgenommen werden. Unter `datetime.eta_heizung_aschebox_leeren_um` stellst du ein, wann du leeren willst. Home Assistant
   1. schaltet den Kessel rechtzeitig aus - beim ersten Mal 30 Minuten vorher, danach nach der gemessenen Dauer plus 5 Minuten,
   2. drückt die Entaschentaste, sobald der Kessel *Bereit* oder *Ausgeschaltet* meldet,
   3. meldet, wenn die Aschebox geleert werden kann,
@@ -722,7 +729,7 @@ Die Dateien liegen unter [`blueprints/automation/eta_webservices`](blueprints/au
 
 Die Integration findet die Werte über die **Namen** im Menübaum deiner Anlage, nicht über feste Adressen. Fehlt etwas, ist es an deiner Anlage meist nicht verbaut.
 
-**Eine ganze Komponente ohne Werte** meldet Home Assistant unter **Einstellungen → Reparaturen**. Der Hinweis führt zu **Konfigurieren → Anlage**, wo du im zweiten Schritt den tatsächlichen Funktionsblock-Namen einträgst.
+**Eine ganze Komponente ohne Werte** meldet Home Assistant unter **Einstellungen → Reparaturen**. Der Hinweis führt zu **Konfigurieren → Anlage**, wo du dem Teil den richtigen Eintrag deiner Heizung zuordnest.
 
 **Ein einzelner Wert fehlt oder stimmt nicht:** Über das **Zahnrad** der Karte „ETA Übersicht“ → [Anlage melden](#anlage-melden). Ohne Karte: **Einstellungen → Geräte & Dienste → ETA Web-Services → Gerät „ETA Heizung“ → Diagnose herunterladen** und die Datei an ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) hängen. Sie enthält den vollständigen Menübaum, die IP-Adresse ist geschwärzt. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.
 

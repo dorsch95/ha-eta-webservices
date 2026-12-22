@@ -49,13 +49,25 @@ def test_keine_leeren_texte(path):
     walk(data)
 
 
-def test_fub_felder_sind_uebersetzt():
-    from eta_heating_ws.const import FUB_ROLE_DEFAULT_NAMES
+def test_jedes_teil_zum_auswaehlen_ist_uebersetzt():
+    from eta_heating_ws.bloecke import ALLE_TEILE, KEINS
 
-    erwartet = flatten(json.loads(STRINGS.read_text(encoding="utf-8")))
-    for role in FUB_ROLE_DEFAULT_NAMES:
-        assert f"config.step.fub_names.data.{role}" in erwartet
-        assert f"options.step.fub_names.data.{role}" in erwartet
+    for pfad in TRANSLATIONS:
+        namen = json.loads(pfad.read_text(encoding="utf-8"))["selector"]["anlagenteil"]["options"]
+        assert set(namen) == {KEINS, *ALLE_TEILE}, pfad.name
+        assert len(set(namen.values())) == len(namen), "sonst sind zwei Teile nicht zu unterscheiden"
+
+
+def test_die_einrichtung_beschriftet_ihre_einstellungen_wie_konfigurieren():
+    """Dieselben Felder stehen an zwei Stellen - mit denselben Worten."""
+    for pfad in TRANSLATIONS:
+        daten = json.loads(pfad.read_text(encoding="utf-8"))
+        bereiche = daten["config"]["step"]["anlage"]["sections"]
+        for abschnitt in ("abfrage", "pellets", "schalten"):
+            schritt = daten["options"]["step"][abschnitt]
+            assert bereiche[abschnitt] == {
+                "name" if feld == "title" else feld: text for feld, text in schritt.items()
+            }, (pfad.name, abschnitt)
 
 
 def test_jede_entitaet_ist_in_allen_sprachen_benannt():

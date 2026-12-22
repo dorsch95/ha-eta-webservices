@@ -17,14 +17,10 @@ from __future__ import annotations
 import pytest
 
 from eta_heating_ws.api import ETAApiClient
-from eta_heating_ws.uri_discovery import (
-    async_discover_uris,
-    fub_namen_im_menue,
-    fub_namen_vorschlagen,
-)
+from eta_heating_ws.uri_discovery import async_discover_uris
 from eta_heating_ws.verbindungen import ERZEUGER, moegliche_quellen, vorgabe
 
-from .conftest import FIXTURES, FakeConfigEntry, load_menu
+from .conftest import FIXTURES, FakeConfigEntry, load_menu, namen_wie_im_dialog
 from .test_sensors import setup_integration
 
 OFEN = (FIXTURES / "fub_ofen.xml").read_text(encoding="utf-8")
@@ -77,23 +73,17 @@ async def test_ohne_ofen_bleiben_die_werte_weg(hass):
     assert not set(ERWARTET) & set(uris)
 
 
-async def test_formular_schlaegt_den_ofen_vor(hass):
-    hass.session.menu = menu_mit_ofen()
-    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
-    namen = fub_namen_im_menue(await client.async_get_menu())
-
-    assert fub_namen_vorschlagen(["fremdwaerme"], namen) == {"fremdwaerme": "Ofen"}
+def test_formular_schlaegt_den_ofen_vor():
+    assert namen_wie_im_dialog(menu_mit_ofen(), ["fremdwaerme"])["fremdwaerme"] == "Ofen"
 
 
 async def test_block_heisst_ab_werk_f_waerme(hass):
     """Der Werksname wird ohne Eintrag gefunden und im Formular vorgeschlagen."""
     ab_werk = OFEN.replace('name="Ofen"', 'name="F.Wärme"')
     uris = await suchen(hass, menu_mit_ofen(ab_werk))
-    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
-    namen = fub_namen_im_menue(await client.async_get_menu())
 
     assert {key: uris.get(key) for key in ERWARTET} == ERWARTET
-    assert fub_namen_vorschlagen(["fremdwaerme"], namen) == {"fremdwaerme": "F.Wärme"}
+    assert namen_wie_im_dialog(menu_mit_ofen(ab_werk), ["fremdwaerme"])["fremdwaerme"] == "F.Wärme"
 
 
 async def test_aeltere_regelung_fuehrt_die_werte_auf_der_funktionsebene(hass):

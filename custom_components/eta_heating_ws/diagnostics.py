@@ -23,7 +23,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from .api import ETAApiError
-from .const import CONF_COMPONENTS, CONF_FUB_NAMES, PUFFER_SPEICHER
+from .const import CONF_COMPONENTS, CONF_FUB_ADRESSEN, CONF_FUB_NAMES, PUFFER_SPEICHER
 from . import weitere_werte
 from .coordinator import ETAConfigEntry, puffer_fuehler_schluessel
 from .zeitplan import als_text
@@ -232,6 +232,9 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
                 CONF_COMPONENTS: coordinator.components,
                 CONF_FUB_NAMES: {**entry.data, **entry.options}.get(
                     CONF_FUB_NAMES, {}
+                ),
+                CONF_FUB_ADRESSEN: {**entry.data, **entry.options}.get(
+                    CONF_FUB_ADRESSEN, {}
                 ),
                 "puffer_volumen": {
                     k: coordinator.volumen(k) for k in sorted(coordinator.puffer_mit_volumen)

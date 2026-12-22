@@ -13,7 +13,6 @@ from __future__ import annotations
 from eta_heating_ws import weitere_werte as weitere
 from eta_heating_ws.api import ETAApiClient
 from eta_heating_ws.const import (
-    COMPONENTS,
     PARTIKEL_BEIWERTE,
     PARTIKEL_NETZTEILE,
     SELECTS,
@@ -22,14 +21,10 @@ from eta_heating_ws.const import (
     ZAHLEN,
 )
 from eta_heating_ws.uebersicht import anlage
-from eta_heating_ws.uri_discovery import (
-    async_discover_uris,
-    fub_namen_im_menue,
-    fub_namen_vorschlagen,
-)
+from eta_heating_ws.uri_discovery import async_discover_uris
 from eta_heating_ws.verbindungen import vorgabe
 
-from .conftest import FIXTURES, FakeConfigEntry, load_menu
+from .conftest import FIXTURES, FakeConfigEntry, load_menu, namen_wie_im_dialog
 from .test_sensors import setup_integration
 
 ABSCHEIDER = (FIXTURES / "fub_partikelabscheider.xml").read_text(encoding="utf-8")
@@ -118,11 +113,8 @@ async def test_ohne_abscheider_bleiben_die_werte_weg(hass):
     assert not [key for key in uris if key.startswith("partikelabscheider")]
 
 
-async def test_formular_schlaegt_den_block_vor(hass):
-    hass.session.menu = menu_mit_abscheider()
-    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
-    namen = fub_namen_im_menue(await client.async_get_menu())
-    assert fub_namen_vorschlagen(["partikelabscheider"], namen) == {"partikelabscheider": "Part.-Absch."}
+def test_formular_schlaegt_den_block_vor():
+    assert namen_wie_im_dialog(menu_mit_abscheider(), ["partikelabscheider"])["partikelabscheider"] == "Part.-Absch."
 
 
 def test_es_gibt_nur_spannung_strom_und_leistung():

@@ -21,8 +21,8 @@ from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_RESTORED
-from homeassistant.core import HomeAssistant, callback, valid_entity_id
-from homeassistant.helpers import entity_registry as er
+from homeassistant.core import Event, HomeAssistant, callback, valid_entity_id
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .const import (
@@ -82,7 +82,8 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
     dieses Zeichen zeigte die Karte die alte Einrichtung, bis sie nach
     einigen Minuten von selbst nachfragt. Ein zweites Mal kommt es, wenn
     die Zeitprogramme geprüft sind: Erst dann steht fest, welche Teile
-    den Knopf für ihre Zeiten bekommen.
+    den Knopf für ihre Zeiten bekommen. Und jedes Mal, wenn jemand einen
+    Heizkreis in Home Assistant umbenennt, siehe _heizkreisname.
     """
 
     @callback
@@ -92,6 +93,20 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
 
     eintrag.async_on_unload(eintrag.async_on_state_change(geladen))
     coordinator.nach_erstpruefung(geladen)
+
+    @callback
+    def geraet_geaendert(ereignis: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
+        daten = ereignis.data
+        if daten["action"] != "update" or "name_by_user" not in daten["changes"]:
+            return
+        kreise = [k for k in coordinator.components if k in HEIZKREIS_NAMEN]
+        geraete = (_untergeraet(coordinator, kreis) for kreis in kreise)
+        if daten["device_id"] in {geraet.id for geraet in geraete if geraet}:
+            geladen()
+
+    eintrag.async_on_unload(
+        hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, geraet_geaendert)
+    )
 
 
 def art(komponente: str) -> str:
@@ -126,6 +141,24 @@ def _stoerbloecke(coordinator, komponente: str) -> list[str]:
     return list(dict.fromkeys(namen))
 
 
+def _untergeraet(coordinator, komponente: str) -> dr.ChildDeviceEntry | None:
+    """Das Gerät dieses Teils in Home Assistant oder None, solange es keines gibt."""
+    entry_id = coordinator.config_entry.entry_id
+    return dr.async_get(coordinator.hass).async_get_child_device_by_identifier(
+        (DOMAIN, f"{entry_id}_{komponente}"), entry_id
+    )
+
+
+def _heizkreisname(coordinator, komponente: str) -> str | None:
+    """Wie der Heizkreis in der Karte heißt, oder None für "Heizkreis 1".
+
+    Zuerst gilt der Name, den der Nutzer seinem Gerät in Home Assistant
+    gegeben hat, dann der vom Display der Heizung.
+    """
+    geraet = _untergeraet(coordinator, komponente)
+    return (geraet.name_by_user if geraet else None) or coordinator.heizkreisname(komponente)
+
+
 def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | None = None) -> dict:
     """Ein Teil der Anlage, wie die Karte es braucht.
 
@@ -149,7 +182,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     beim Heizkreis, soweit die Anlage sie führt - Vorlauf bei -10 °C und
     +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
     die Kurve auch ohne Schreibzugriff; mit ihm stellt sie sie über die
-    Zahlenfelder, siehe const.HEIZKURVE_ZAHLEN.
+    Zahlenfelder, siehe const.HEIZKURVE_ZAHLEN. bezeichnung: der eigene
+    Name eines Heizkreises, siehe _heizkreisname.
 
     Der Fremderzeuger steht nicht im Menübaum: Statt Messwerten bekommt
     die Karte seinen Namen, die Entität, die sagt, ob er heizt, seinen
@@ -174,6 +208,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     if komponente == "kessel" and coordinator.saison is not None:
         teil["saison"] = True
     if komponente in HEIZKREIS_NAMEN:
+        if name := _heizkreisname(coordinator, komponente):
+            teil["bezeichnung"] = name
         praefix = HEIZKREIS_NAMEN[komponente][0]
         kurve = {
             stueck: coordinator.zahl(f"{praefix}_{stueck}")
