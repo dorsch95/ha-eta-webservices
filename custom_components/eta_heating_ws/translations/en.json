@@ -280,7 +280,7 @@
       },
       "schalten": {
         "title": "Switching",
-        "description": "The boiler and the heating circuits can be operated in Home Assistant as far as your heating system allows it. This page holds extras that not everyone needs. Room sensor and schedule follow if your heating circuits are set up for them.",
+        "description": "The boiler and the heating circuits can be operated directly in Home Assistant. Additional functions are set up here: a lock for the boiler and, in the next steps, room sensor and schedule if your heating circuits support them.",
         "data": {
           "kessel_sperre": "Create the switch \"Lock boiler\""
         },

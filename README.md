@@ -163,7 +163,7 @@ Jedes Teil der Anlage ist ein eigenes Gerät unter **ETA Heizung**: Kessel, Puff
 - **Nur gewählte Komponenten** bekommen Entitäten.
 - **Führt deine Anlage einen Wert nicht, gibt es keinen Sensor dafür**, siehe [Fehlende Werte](#fehlende-werte).
 - **Die Entitäts-IDs sind in jeder Sprache gleich**, nur der angezeigte Name ist übersetzt.
-- **Was an die Heizung schreibt**, entsteht nur, wenn deine Anlage es zulässt, siehe [Schalten und Einstellen](#-schalten-und-einstellen).
+- **Schalter, Tasten und Einstellwerte** gibt es nur, soweit deine Anlage sie zum Ändern freigibt, siehe [Schalten und Einstellen](#-schalten-und-einstellen).
 
 Gut zu wissen:
 
@@ -411,7 +411,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 - **Pelletlieferungen:** Am Pelletlager öffnet der Knopf mit den Balken alle eingetragenen Lieferungen: Menge je Lieferung, darunter der Preis je Tonne, dazu der Durchschnittspreis und der niedrigste Preis. Ein Tipp auf eine Lieferung nennt Datum, Menge, Preis und Kosten. Den Knopf gibt es, sobald eine Lieferung eingetragen ist, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung). Frühere Lieferungen lassen sich nachtragen.
 - **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard).
 - **Anlage melden:** Unten im Fenster hinter dem Zahnrad, direkt aus Home Assistant oder über GitHub, siehe [Anlage melden](#anlage-melden).
-- **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad, Uhr und die Diagramme - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte. Wer in Home Assistant angemeldet ist, kann die Schalter auf anderen Seiten weiterhin bedienen.
+- **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Bedienelemente aus, auch Zahnrad, Uhr und die Diagramme - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte. Wer in Home Assistant angemeldet ist, kann die Schalter auf anderen Seiten weiterhin bedienen.
 - **Hinweise:** Eine Störung steht oben mit ihrer Meldung. Zusätzlich ist das Teil rot umrandet, dessen Funktionsblock sie meldet, zum Beispiel der Kessel oder ein Heizkreis. Betrifft die Meldung die ganze Anlage, steht sie nur oben. Antwortet die Heizung nicht, wird die Karte grau und nennt, seit wann. Niedriger Vorrat und fällige Aschebox sind farbig hervorgehoben. An der Aschebox steht, wann sie voraussichtlich voll ist, siehe [Verbrauchsprognose](#-verbrauchsprognose-und-reichweite-des-lagers).
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
 - **An den Geräten:** Am Gerät *ETA Heizung* unter *Konfiguration* schaltet `switch.eta_heizung_animationen` die Bewegung aus, etwa für ein Wandtablet. An den Geräten von Brenner, Fremdwärme und Fremderzeuger wählst du das Bild (Gastherme, Ölkessel, Kaminofen oder Allgemein), an jedem Heizkreis Heizkörper oder Fußbodenheizung.
@@ -437,7 +437,7 @@ Welche Werte ankommen, entscheidet die Anlage.
 - **TWIN:** für einen Stückholzkessel mit angebautem Pelletteil (SH TWIN). Dann erscheinen Pelletverbrauch, Tagesbehälter und Aschebox wie bei einem Pelletkessel.
 - **Abgastemperatur:** nur, wenn der Kessel einen Abgasfühler im Menübaum führt.
 - **Pelletlager:** Vorrat, Warngrenze und Fassungsvermögen kommen von der Anlage, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung).
-- **Ältere Regelungen** (Webservices 1.1): Die Integration liest Pelletkessel, älteren Puffer, Warmwasserspeicher, Heizkreise, Pelletlager, Außentemperatur und Solaranlage. Den Ladezustand des Puffers rechnet sie selbst, das Fassungsvermögen des Lagers trägst du ein. Schalten und Einstellen geht erst ab Webservices 1.2.
+- **Ältere Regelungen** (Webservices 1.1): Die Integration liest Pelletkessel, älteren Puffer, Warmwasserspeicher, Heizkreise, Pelletlager, Außentemperatur und Solaranlage. Den Ladezustand des Puffers rechnet sie selbst, das Fassungsvermögen des Lagers trägst du ein. Bedienen lässt sich die Heizung erst ab Webservices 1.2.
 - **Solaranlage:** Die Kollektortemperatur gibt es immer, Leistung, Wärmemenge und Erträge nur mit Wärmemengenmessung. Dazu kommen der Zustand, so wie die Heizung ihn nennt, etwa „In Betrieb“ oder „Kollektortemperatur zu niedrig“, und die Kollektorpumpe mit „Ein“ oder „Aus“ - beide nur, wenn die Anlage sie führt. Die Karte „ETA Übersicht“ nennt bei Solar den Zustand und leuchtet, solange die Pumpe läuft; ohne Wärmemengenmessung zeigt sie die Kollektortemperatur groß. Die Pumpe selbst steht nicht in der Kachel, du holst sie dir bei Bedarf über das Zahnrad als eigenen Wert dazu - fest in der Kachel oder erst beim Antippen. Fürs Energie-Dashboard eignet sich die Wärmemenge nicht.
 - **Partikelabscheider:** je Netzteil Hochspannung, Strom und Leistung, sonst nichts aus diesem Block. Die Integration liest dort nur und schreibt nie, er arbeitet mit Hochspannung. Das erste Netzteil ist von Anfang an da. Die Sensoren der übrigen (`_netzteil_2_`, dann `_netzteil_3_` bis `_netzteil_6_` und `_netzteil_rechts_`) sind ausgeschaltet, weil der Menübaum alle aufführt, gleich wie viele eingebaut sind: Schalte in Home Assistant die ein, die deine Anlage hat. Die Karte „ETA Übersicht“ zeichnet die Elektrode und lässt ihre Zacken umso heller leuchten, je mehr Leistung fließt. Am Hackgutkessel ist sie lang, an Pellet- und Stückholzkesseln kurz. Liegt die Karte daneben, etwa bei einem großen Pelletkessel, wählst du die Form am Gerät mit `select.eta_heizung_partikelabscheider_bild`. Ist der Abscheider verriegelt, leuchtet nichts - eine Störung ist das nicht.
 - **Brennwert-Wärmetauscher:** an ePE-BW und PC. Die Integration führt seinen Zustand, so wie die Heizung ihn nennt, etwa „Bereit“, „Heizen“ oder „Spülen“. Die Karte „ETA Übersicht“ zeigt ihn als zweites Sichtfenster im Kessel, nennt seinen Zustand bei den Werten des Kessels und lässt beim Spülen Wasser laufen. Weitere Werte des Blocks, etwa die Spülwassermenge, holst du dir bei Bedarf über [Weitere Werte](#weitere-werte).
@@ -514,11 +514,11 @@ Die Prognose rechnet nur in Home Assistant und schreibt nichts in die Heizung.
 
 ## 🔌 Schalten und Einstellen
 
-Bedienen lässt sich alles, was die Anlage selbst als beschreibbar meldet. Dafür braucht sie Webservices **1.2** oder neuer. Von sich aus ändert die Integration nichts: Geschrieben wird erst, wenn jemand etwas bedient oder du es einrichtest, etwa einen Zeitplan, einen Raumfühler oder die Sperre durch einen Fremderzeuger.
+In Home Assistant lässt sich alles bedienen, was deine Anlage zum Ändern freigibt. Voraussetzung sind Webservices **1.2** oder neuer. Von sich aus verändert die Integration nichts an der Heizung. Das geschieht erst, wenn jemand etwas bedient oder du eine Funktion dafür einrichtest, zum Beispiel einen Zeitplan, einen Raumfühler oder die Sperre durch einen Fremderzeuger.
 
-Jede Person mit Zugang zu deinem Home Assistant kann die Heizung bedienen. Eine Karte ohne Knöpfe, etwa für ein Tablet im Flur, bekommst du mit **Nur ansehen**, siehe [Karte „ETA Übersicht“](#karte-eta-übersicht).
+Alle Personen mit Zugang zu deinem Home Assistant können die Heizung bedienen. Für eine Karte ohne Bedienelemente, zum Beispiel auf einem Tablet im Flur, gibt es die Einstellung **Nur ansehen**, siehe [Karte „ETA Übersicht“](#karte-eta-übersicht).
 
-> ⚠️ Schalten greift direkt in die Heizung ein. Im Winter einen Heizkreis oder den Kessel per Automation abzuschalten kann Räume auskühlen lassen. Für den Frostschutz bleibt die Anlage selbst zuständig.
+> ⚠️ Änderungen wirken direkt auf die Heizung. Schaltet eine Automation im Winter den Kessel oder einen Heizkreis ab, können Räume auskühlen. Für den Frostschutz bleibt die Anlage selbst zuständig.
 
 ### Kessel ein und aus
 
@@ -552,7 +552,7 @@ In der Karte [ETA Übersicht](#karte-eta-übersicht) hat er eine eigene Kachel. 
 
 ### Kessel sperren
 
-`switch.eta_heizung_kessel_sperren` lässt den Kessel pausieren, etwa per Automation. Du legst ihn unter **Konfigurieren → Schalten** mit **Schalter „Kessel sperren“ anlegen** an. Mit der Komponente [Fremderzeuger](#fremderzeuger) entsteht er von selbst.
+`switch.eta_heizung_kessel_sperren` hält den Kessel ausgeschaltet, zum Beispiel per Automation. Angelegt wird der Schalter unter **Konfigurieren → Schalten** mit **Schalter „Kessel sperren“ anlegen**. Mit der Komponente [Fremderzeuger](#fremderzeuger) geschieht das automatisch.
 
 - **Ein** schaltet den Kessel über seine Ein/Aus-Taste aus.
 - **Aus** schaltet ihn wieder ein, aber nur, wenn der Schalter ihn ausgeschaltet hat. War der Kessel beim Sperren schon aus, bleibt er aus.

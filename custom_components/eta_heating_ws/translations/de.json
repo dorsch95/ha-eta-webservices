@@ -70,7 +70,7 @@
       },
       "fremderzeuger": {
         "title": "Fremderzeuger",
-        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren; danach gibt es ihn wieder frei.",
+        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren. Danach wird der Kessel wieder freigegeben.",
         "data": {
           "fremderzeuger_name": "Name in der Karte",
           "fremderzeuger_entitaet": "Entität, die an ist, solange er heizt",
@@ -82,7 +82,7 @@
         "data_description": {
           "fremderzeuger_entitaet": "Ein Schalter, ein Helfer oder ein Binärsensor. Die Karte zeigt ihren Zustand nur an.",
           "fremderzeuger_fuehler": "Mit Fühler zählt die Sperrtemperatur: Du stellst sie in der Karte oder mit dem Zahlenfeld „Fremderzeuger Sperrtemperatur“ (ab Werk 60 °C). Sie ersetzt die Wartezeit „Sperren nach“.",
-          "fremderzeuger_sperrt": "Der Kessel wird über seine Ein/Aus-Taste ausgeschaltet und danach wieder eingeschaltet - nie, wenn er vorher von Hand aus war. Im Notfall schaltest du ihn am Display der Heizung wieder ein. Ohne Auswahl wird nichts gesperrt.",
+          "fremderzeuger_sperrt": "Der Kessel wird ausgeschaltet und danach wieder eingeschaltet. War er schon vorher ausgeschaltet, bleibt er aus. Am Display der Heizung lässt er sich jederzeit von Hand einschalten. Ohne Auswahl wird nichts gesperrt.",
           "fremderzeuger_sperren_nach": "Ohne Temperaturfühler: So lange muss er an sein, bevor gesperrt wird.",
           "fremderzeuger_freigeben_nach": "So lange muss er aus sein - oder mit Fühler 5 °C unter die Sperrtemperatur gefallen -, bevor der Kessel wieder frei ist."
         }
@@ -280,17 +280,17 @@
       },
       "schalten": {
         "title": "Schalten",
-        "description": "Kessel und Heizkreise lassen sich in Home Assistant bedienen, soweit deine Anlage es zulässt. Hier stehen Zusätze, die nicht jeder braucht. Danach folgen Raumfühler und Zeitplan, wenn deine Heizkreise dafür eingerichtet sind.",
+        "description": "Kessel und Heizkreise lassen sich direkt in Home Assistant bedienen. Hier richtest du zusätzliche Funktionen ein: eine Sperre für den Kessel und in den nächsten Schritten Raumfühler und Zeitplan, sofern deine Heizkreise sie unterstützen.",
         "data": {
           "kessel_sperre": "Schalter „Kessel sperren“ anlegen"
         },
         "data_description": {
-          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
+          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt. Solange die Sperre eingeschaltet ist, bleibt der Kessel aus. Danach schaltet Home Assistant ihn wieder ein. Am Display der Heizung lässt er sich jederzeit von Hand einschalten. Gedacht für eigene Automationen und den Blueprint. Mit der Komponente Fremderzeuger wird der Schalter automatisch angelegt."
         }
       },
       "fremderzeuger": {
         "title": "Fremderzeuger",
-        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren; danach gibt es ihn wieder frei.",
+        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren. Danach wird der Kessel wieder freigegeben.",
         "data": {
           "fremderzeuger_name": "Name in der Karte",
           "fremderzeuger_entitaet": "Entität, die an ist, solange er heizt",
@@ -302,7 +302,7 @@
         "data_description": {
           "fremderzeuger_entitaet": "Ein Schalter, ein Helfer oder ein Binärsensor. Die Karte zeigt ihren Zustand nur an.",
           "fremderzeuger_fuehler": "Mit Fühler zählt die Sperrtemperatur: Du stellst sie in der Karte oder mit dem Zahlenfeld „Fremderzeuger Sperrtemperatur“ (ab Werk 60 °C). Sie ersetzt die Wartezeit „Sperren nach“.",
-          "fremderzeuger_sperrt": "Der Kessel wird über seine Ein/Aus-Taste ausgeschaltet und danach wieder eingeschaltet - nie, wenn er vorher von Hand aus war. Im Notfall schaltest du ihn am Display der Heizung wieder ein. Ohne Auswahl wird nichts gesperrt.",
+          "fremderzeuger_sperrt": "Der Kessel wird ausgeschaltet und danach wieder eingeschaltet. War er schon vorher ausgeschaltet, bleibt er aus. Am Display der Heizung lässt er sich jederzeit von Hand einschalten. Ohne Auswahl wird nichts gesperrt.",
           "fremderzeuger_sperren_nach": "Ohne Temperaturfühler: So lange muss er an sein, bevor gesperrt wird.",
           "fremderzeuger_freigeben_nach": "So lange muss er aus sein - oder mit Fühler 5 °C unter die Sperrtemperatur gefallen -, bevor der Kessel wieder frei ist."
         }
