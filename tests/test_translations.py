@@ -63,7 +63,7 @@ def test_die_einrichtung_beschriftet_ihre_einstellungen_wie_konfigurieren():
     for pfad in TRANSLATIONS:
         daten = json.loads(pfad.read_text(encoding="utf-8"))
         bereiche = daten["config"]["step"]["anlage"]["sections"]
-        for abschnitt in ("abfrage", "pellets", "schalten"):
+        for abschnitt in ("abfrage", "pellets"):
             schritt = daten["options"]["step"][abschnitt]
             assert bereiche[abschnitt] == {
                 "name" if feld == "title" else feld: text for feld, text in schritt.items()

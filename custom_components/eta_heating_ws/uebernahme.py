@@ -29,7 +29,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .aschebox import speicher
-from .const import ALTE_DOMAIN, CONF_COMPONENTS, DOMAIN
+from .const import ALTE_DOMAIN, CONF_COMPONENTS, DOMAIN, ohne_eigenes_schreiben
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -74,13 +74,15 @@ def daten_und_optionen(alt: ConfigEntry) -> tuple[dict[str, Any], dict[str, Any]
 
     IP-Adresse und Port gehören in die Daten. Bei Einträgen von vor 0.21
     standen sie mitunter noch in den Optionen, siehe async_migrate_entry.
+    Ebenso wie dort bleibt weg, was ohne Freigabe zum Schalten wirkungslos
+    gespeichert war und jetzt von selbst schriebe.
     """
     daten = dict(alt.data)
     optionen = dict(alt.options)
     for schluessel in (CONF_HOST, CONF_PORT):
         if schluessel in optionen:
             daten[schluessel] = optionen.pop(schluessel)
-    return daten, optionen
+    return daten, {**optionen, **ohne_eigenes_schreiben({**daten, **optionen})}
 
 
 async def async_uebernehmen(hass: HomeAssistant, neu: ConfigEntry) -> None:

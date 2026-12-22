@@ -99,8 +99,8 @@ async def test_unbekannte_betriebsart_wird_abgelehnt(hass, entry):
         await auswahl["heizkreis_betriebsart"].async_select_option("party")
 
 
-async def test_ohne_schreibzugriff_keine_betriebsart(hass, entry):
-    entry.data["enable_switches"] = False
+async def test_nicht_beschreibbar_keine_betriebsart(hass, entry):
+    hass.session.nur_lesen = True
     coordinator, auswahl = await aufbauen(hass, entry)
 
     assert coordinator.select_defs == {}

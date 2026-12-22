@@ -97,10 +97,7 @@ async def test_fehler_bei_der_pruefung_kostet_nur_die_zeitprogramme(hass, entry,
 
 
 async def test_hinweise_ohne_zeitplan_verschwinden_beim_start(hass, entry, reparaturen):
-    """Ohne Zeitplan oder ohne Schreibzugriff läuft kein Abgleich, der sie entfernen könnte."""
-    entry.data["enable_switches"] = False
-    entry.data["hk1_zeitplan"] = "schedule.heizen"
-
+    """Ohne Zeitplan läuft kein Abgleich, der sie entfernen könnte."""
     await setup_integration(hass, entry)
 
     assert "testeintrag_hk1_zeitplan_bestaetigen" in reparaturen["entfernt"]

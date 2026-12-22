@@ -33,10 +33,10 @@ TASTE = "/264/10891/0/0/12080"
 EIN, AUS = "950", "949"
 
 
-async def schalter_von(hass, entry, angekreuzt=True, schreibzugriff=True, kessel_ein=True):
+async def schalter_von(hass, entry, angekreuzt=True, beschreibbar=True, kessel_ein=True):
     """Richtet ein und gibt Koordinator, "Kessel sperren" und den Schalter "Kessel" zurück."""
     entry.data[CONF_KESSEL_SPERRE] = angekreuzt
-    entry.data["enable_switches"] = schreibzugriff
+    hass.session.nur_lesen = not beschreibbar
     if not kessel_ein:
         hass.session.geschrieben[TASTE] = AUS
     coordinator, _ = await setup_integration(hass, entry)
@@ -50,7 +50,7 @@ async def schalter_von(hass, entry, angekreuzt=True, schreibzugriff=True, kessel
     return coordinator, sperre, kessel
 
 
-async def test_schalter_entsteht_angekreuzt_und_mit_schreibzugriff(hass, entry):
+async def test_schalter_entsteht_angekreuzt_und_mit_taste(hass, entry):
     coordinator, sperre, kessel = await schalter_von(hass, entry)
 
     assert isinstance(sperre, switch_platform.ETAKesselSperre)
@@ -62,27 +62,26 @@ async def test_schalter_entsteht_angekreuzt_und_mit_schreibzugriff(hass, entry):
 
 
 @pytest.mark.parametrize(
-    "angekreuzt, schreibzugriff", [(False, True), (True, False), (False, False)]
+    "angekreuzt, beschreibbar", [(False, True), (True, False), (False, False)]
 )
-async def test_kein_schalter_ohne_haekchen_oder_ohne_schreibzugriff(
-    hass, entry, angekreuzt, schreibzugriff
+async def test_kein_schalter_ohne_haekchen_oder_ohne_taste(
+    hass, entry, angekreuzt, beschreibbar
 ):
-    _, sperre, _ = await schalter_von(hass, entry, angekreuzt, schreibzugriff)
+    _, sperre, _ = await schalter_von(hass, entry, angekreuzt, beschreibbar)
     assert sperre is None
 
 
-def test_schalter_bleibt_nur_mit_haekchen_schreibzugriff_und_kessel():
+def test_schalter_bleibt_nur_mit_haekchen_und_kessel():
     """Danach räumt die Integration auf, wenn das Häkchen wieder abgewählt wird."""
-    def vorgesehen(schreibzugriff, angekreuzt, komponenten=("kessel",)):
+    def vorgesehen(angekreuzt, komponenten=("kessel",)):
         return entitaet_vorgesehen(
-            "kessel_sperre", list(komponenten), schreibzugriff, True, kessel_sperre=angekreuzt
+            "kessel_sperre", list(komponenten), True, kessel_sperre=angekreuzt
         )
 
-    assert vorgesehen(True, True) is True
-    assert vorgesehen(True, False) is False
-    assert vorgesehen(False, True) is False
-    assert vorgesehen(True, True, komponenten=("puffer",)) is False
-    assert entitaet_vorgesehen("kessel_schalter", ["kessel"], True, True) is True, (
+    assert vorgesehen(True) is True
+    assert vorgesehen(False) is False
+    assert vorgesehen(True, komponenten=("puffer",)) is False
+    assert entitaet_vorgesehen("kessel_schalter", ["kessel"], True) is True, (
         "der Ein/Aus-Schalter braucht das Häkchen nicht"
     )
 
@@ -303,12 +302,12 @@ async def test_geschrieben_wird_nur_die_ein_aus_taste_des_kessels(hass, entry):
 
 
 async def test_ankreuzen_braucht_keinen_eigenen_warnschritt(monkeypatch):
-    """Die Ein/Aus-Taste deckt schon die Warnung zum Schreibzugriff ab."""
-    bisher = {**optionen(), "enable_switches": True, CONF_KESSEL_SPERRE: False}
+    """Der Haken allein schreibt nichts - erst der Schalter, der dadurch entsteht."""
+    bisher = {**optionen(), CONF_KESSEL_SPERRE: False}
     _, ergebnis = await options_schritt(
         monkeypatch,
         bisher,
-        {**optionen(), "enable_switches": True, CONF_KESSEL_SPERRE: True},
+        {**optionen(), CONF_KESSEL_SPERRE: True},
         "schalten",
     )
 
@@ -331,7 +330,7 @@ async def speichern(monkeypatch, bisher, eingabe, abschnitt="schalten"):
 
 async def test_konfigurieren_behaelt_die_sperre(monkeypatch):
     """Die Optionen werden beim Speichern ersetzt - der Kessel bliebe sonst für immer aus."""
-    gewaehlt = {**optionen(), "enable_switches": True, CONF_KESSEL_SPERRE: True}
+    gewaehlt = {**optionen(), CONF_KESSEL_SPERRE: True}
     bisher = {**gewaehlt, CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET}
 
     for abschnitt in ("schalten", "anlage", "abfrage", "pellets"):
@@ -340,29 +339,20 @@ async def test_konfigurieren_behaelt_die_sperre(monkeypatch):
         assert daten[CONF_KESSEL_GESPERRT] == KESSEL_GESPERRT_AUSGESCHALTET, abschnitt
 
 
-@pytest.mark.parametrize(
-    "neu",
-    [
-        {"enable_switches": True, CONF_KESSEL_SPERRE: False},
-        {"enable_switches": False, CONF_KESSEL_SPERRE: True},
-    ],
-    ids=["abgewählt", "ohne Schreibzugriff"],
-)
-async def test_konfigurieren_behaelt_das_gemerkte_auch_ohne_den_schalter(monkeypatch, neu):
+async def test_konfigurieren_behaelt_das_gemerkte_auch_ohne_den_schalter(monkeypatch):
     """Das Formular weiß nicht, ob es danach noch eine Sperre gibt - etwa durch den Fremderzeuger.
 
     Aufgeräumt wird beim Einrichten, siehe die folgenden Prüfungen.
     """
     bisher = {
         **optionen(),
-        "enable_switches": True,
         CONF_KESSEL_SPERRE: True,
         CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET,
     }
 
-    daten = await speichern(monkeypatch, bisher, {**optionen(), **neu})
+    daten = await speichern(monkeypatch, bisher, {**optionen(), CONF_KESSEL_SPERRE: False})
 
-    assert {feld: daten[feld] for feld in neu} == neu
+    assert daten[CONF_KESSEL_SPERRE] is False
     assert daten[CONF_KESSEL_GESPERRT] == KESSEL_GESPERRT_AUSGESCHALTET
 
 
@@ -371,7 +361,6 @@ async def test_abgewaehlt_waehrend_gesperrt_geht_der_kessel_wieder_an(hass, entr
     entry.options = {CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET}
     hass.session.geschrieben[TASTE] = AUS
     entry.data[CONF_KESSEL_SPERRE] = False
-    entry.data["enable_switches"] = True
 
     coordinator, _ = await setup_integration(hass, entry)
 
@@ -384,7 +373,6 @@ async def test_abgewaehlt_waehrend_gesperrt_geht_der_kessel_wieder_an(hass, entr
 async def test_abgewaehlt_und_schon_wieder_ein_schreibt_nichts(hass, entry, sperre_meldungen):
     entry.options = {CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET}
     entry.data[CONF_KESSEL_SPERRE] = False
-    entry.data["enable_switches"] = True
 
     await setup_integration(hass, entry)
 
@@ -393,11 +381,11 @@ async def test_abgewaehlt_und_schon_wieder_ein_schreibt_nichts(hass, entry, sper
     assert sperre_meldungen == []
 
 
-async def test_ohne_schreibzugriff_waehrend_gesperrt_wird_gemeldet(hass, entry, sperre_meldungen):
+async def test_ohne_taste_waehrend_gesperrt_wird_gemeldet(hass, entry, sperre_meldungen):
     entry.options = {CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET}
     hass.session.geschrieben[TASTE] = AUS
-    entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = False
+    entry.data[CONF_KESSEL_SPERRE] = False
+    hass.session.nur_lesen = True
 
     await setup_integration(hass, entry)
 
@@ -415,7 +403,6 @@ async def test_war_der_kessel_schon_aus_verfaellt_das_gemerkte_still(hass, entry
     entry.options = {CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_WAR_AUS}
     hass.session.geschrieben[TASTE] = AUS
     entry.data[CONF_KESSEL_SPERRE] = False
-    entry.data["enable_switches"] = True
 
     await setup_integration(hass, entry)
 
@@ -433,7 +420,6 @@ async def test_bestaetigt_die_anlage_die_taste_nicht_bleibt_das_gemerkte(
     entry.options = {CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET}
     hass.session.geschrieben[TASTE] = AUS
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
 
     async def keine_antwort(self, uri):
         return None
@@ -511,7 +497,6 @@ async def gesperrt_mit_plan(hass, entry):
     from .test_aschebox import aufbauen
 
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     coordinator, plan = await aufbauen(hass, entry)
     await coordinator.kesselsperre.async_sperren()
     await coordinator.async_refresh()
@@ -586,7 +571,6 @@ async def test_im_aschebox_plan_gesperrt_schaltet_das_freigeben_danach_ein(
     from .test_aschebox import abfrage, aufbauen
 
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     coordinator, plan = await aufbauen(hass, entry)
     await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
     await coordinator.kesselsperre.async_sperren()
@@ -675,7 +659,6 @@ async def test_nach_dem_neustart_hebt_ein_von_hand_eingeschalteter_kessel_die_sp
 
     entry.options = {CONF_KESSEL_GESPERRT: KESSEL_GESPERRT_AUSGESCHALTET}
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     monkeypatch.setattr(switch_platform, "SPERRE_VERWERFEN_FRUEHESTENS", 0)
     coordinator, _ = await setup_integration(hass, entry)
     hass.session.gesetzte_werte.clear()
@@ -696,7 +679,6 @@ async def test_sperrt_der_ofen_waehrend_der_plan_gerade_einschaltet_bleibt_der_k
     from .test_aschebox import abfrage, aufbauen
 
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     coordinator, plan = await aufbauen(hass, entry)
     await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
     await abfrage(coordinator, plan, "Aschebox fehlt")
@@ -728,7 +710,6 @@ async def test_nimmt_die_anlage_das_einschalten_des_plans_nicht_an_zaehlt_wieder
     from .test_aschebox import abfrage, aufbauen
 
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     coordinator, plan = await aufbauen(hass, entry)
     await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
     await abfrage(coordinator, plan, "Aschebox fehlt")
@@ -750,7 +731,6 @@ async def test_scheitert_das_einschalten_des_plans_bleibt_ein_inzwischen_gesperr
     from .test_aschebox import abfrage, aufbauen
 
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     coordinator, plan = await aufbauen(hass, entry)
     await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
     await abfrage(coordinator, plan, "Aschebox fehlt")
@@ -798,7 +778,6 @@ async def test_scheitert_das_ausschalten_des_plans_schaltet_die_sperre_selbst_au
     from .test_aschebox import aufbauen
 
     entry.data[CONF_KESSEL_SPERRE] = True
-    entry.data["enable_switches"] = True
     coordinator, plan = await aufbauen(hass, entry)
     await plan.planen(uhr.jetzt + timedelta(minutes=40))
     uhr.jetzt = plan.abschalten_um

@@ -6,8 +6,8 @@ blueprint:
 
 
     Voraussetzung: der Schalter "Kessel sperren". Du legst ihn in den
-    Einstellungen der Integration an; er braucht den Schreibzugriff. Er
-    schaltet den Kessel über dessen Ein/Aus-Taste aus und wieder ein.
+    Einstellungen der Integration unter "Schalten" an. Er schaltet den
+    Kessel über dessen Ein/Aus-Taste aus und wieder ein.
 
 
     Fällt Home Assistant aus, während der Kessel gesperrt ist, bleibt er

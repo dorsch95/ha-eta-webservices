@@ -3,9 +3,9 @@
 Der PufferFlex führt sein Gesamtvolumen an der Anlage (Einstellungen >
 Gesamtvolumen). Eine echte Anlage meldet es als beschreibbar, in Litern
 ohne Skalierung, von 50 bis 500000 l - so antwortet hier auch die
-Testanlage, mit 1200 l. Mit Schreibzugriff stellt das Feld den Wert dort,
-und Home Assistant meldet die Änderung eigens. Ohne Schreibzugriff und
-beim älteren Funktionsblock "Puffer", der kein Gesamtvolumen führt, merkt
+Testanlage, mit 1200 l. Das Feld stellt den Wert dort, und Home Assistant
+meldet die Änderung eigens. Meldet die Anlage ihn nicht als beschreibbar,
+und beim älteren Funktionsblock "Puffer", der kein Gesamtvolumen führt, merkt
 sich das Feld die Liter in Home Assistant.
 """
 
@@ -26,7 +26,7 @@ SCHLUESSEL = "puffer_volumen"
 """Unter diesem Schlüssel stehen die Liter des ersten Puffers in der Einrichtung."""
 
 
-async def mit_puffer(hass, entry, schreibzugriff=True, gemerkt=None, feld="puffer_volumen_stellen"):
+async def mit_puffer(hass, entry, beschreibbar=True, gemerkt=None, feld="puffer_volumen_stellen"):
     """Richtet Kessel und Puffer ein und gibt Koordinator, Sensoren nach Namen und das Zahlenfeld zurück.
 
     gemerkt: was das Zahlenfeld vor diesem Start in Home Assistant
@@ -35,7 +35,7 @@ async def mit_puffer(hass, entry, schreibzugriff=True, gemerkt=None, feld="puffe
     """
     if "puffer" not in entry.data["components"] or "puffer2" not in entry.data["components"]:
         entry.data["components"] = ["kessel", "puffer"]
-    entry.data["enable_switches"] = schreibzugriff
+    hass.session.nur_lesen = not beschreibbar
     if gemerkt is not None:
         entry.options = {SCHLUESSEL: gemerkt}
     coordinator, by_name = await setup_integration(hass, entry)
@@ -47,7 +47,7 @@ async def mit_puffer(hass, entry, schreibzugriff=True, gemerkt=None, feld="puffe
 
 
 async def aelterer_puffer(hass, entry, menu_xml, liter=None, gemerkt=None):
-    """Der ältere Funktionsblock "Puffer" als einziger Puffer, mit Schreibzugriff."""
+    """Der ältere Funktionsblock "Puffer" als einziger Puffer."""
     hass.session.menu = mit_fub(menu_xml, ALTER_PUFFER).replace('name="PufferFlex"', 'name="PufferFlex alt"')
     entry.data["fub_names"] = {"pufferflex": "Puffer"}
     if liter is not None:
@@ -124,9 +124,9 @@ async def test_lehnt_die_anlage_ab_bleibt_es_beim_alten(hass, entry, puffer_meld
 
 
 async def test_schreiben_an_die_anlage_verwirft_den_wert_aus_home_assistant(hass, entry):
-    """Sonst gälte er wieder, sobald der Schreibzugriff einmal fehlt."""
+    """Sonst gälte er wieder, sobald die Anlage den Wert einmal nicht als beschreibbar meldet."""
     coordinator, _, zahl = await mit_puffer(hass, entry, gemerkt=900)
-    assert zahl.native_value == 1200, "mit Schreibzugriff zählt nur die Anlage"
+    assert zahl.native_value == 1200, "beschreibbar zählt nur die Anlage"
 
     await zahl.async_set_native_value(2000)
 
@@ -135,8 +135,8 @@ async def test_schreiben_an_die_anlage_verwirft_den_wert_aus_home_assistant(hass
     assert getattr(hass.config_entries, "neu_laden_bestellt", 0) == 0
 
 
-async def test_ohne_schreibzugriff_zeigt_das_feld_den_wert_der_anlage(hass, entry):
-    coordinator, _, zahl = await mit_puffer(hass, entry, schreibzugriff=False)
+async def test_nicht_beschreibbar_zeigt_das_feld_den_wert_der_anlage(hass, entry):
+    coordinator, _, zahl = await mit_puffer(hass, entry, beschreibbar=False)
 
     assert isinstance(zahl, number_platform.ETAPuffervolumenEigen)
     assert coordinator.zahl_defs == {}
@@ -149,8 +149,8 @@ async def test_ohne_schreibzugriff_zeigt_das_feld_den_wert_der_anlage(hass, entr
     assert coordinator.volumen_quelle("puffer") == "Anlage"
 
 
-async def test_ohne_schreibzugriff_merkt_sich_home_assistant_den_wert(hass, entry, puffer_meldungen):
-    coordinator, by_name, zahl = await mit_puffer(hass, entry, schreibzugriff=False)
+async def test_nicht_beschreibbar_merkt_sich_home_assistant_den_wert(hass, entry, puffer_meldungen):
+    coordinator, by_name, zahl = await mit_puffer(hass, entry, beschreibbar=False)
     hass.session.gesetzte_werte.clear()
 
     await zahl.async_set_native_value(900)
@@ -166,7 +166,7 @@ async def test_ohne_schreibzugriff_merkt_sich_home_assistant_den_wert(hass, entr
 
 
 async def test_null_verwirft_den_eigenen_wert(hass, entry):
-    coordinator, _, zahl = await mit_puffer(hass, entry, schreibzugriff=False, gemerkt=900)
+    coordinator, _, zahl = await mit_puffer(hass, entry, beschreibbar=False, gemerkt=900)
     assert zahl.native_value == 900, "nach dem Neustart wieder da"
 
     await zahl.async_set_native_value(0)
@@ -191,7 +191,7 @@ async def test_meldet_die_anlage_es_nicht_als_beschreibbar_bleibt_der_wert_in_ho
 
 @pytest.mark.parametrize("liter", [-1, 100001])
 async def test_eigener_wert_ausserhalb_der_grenzen_wird_nicht_gemerkt(hass, entry, liter):
-    _, _, zahl = await mit_puffer(hass, entry, schreibzugriff=False)
+    _, _, zahl = await mit_puffer(hass, entry, beschreibbar=False)
 
     with pytest.raises(HomeAssistantError, match="Nur zwischen 0 und 100000 L"):
         await zahl.async_set_native_value(liter)
@@ -200,7 +200,7 @@ async def test_eigener_wert_ausserhalb_der_grenzen_wird_nicht_gemerkt(hass, entr
 
 
 async def test_aelterer_puffer_ohne_liter_zeigt_nichts(hass, entry, menu_xml):
-    """Er führt kein Gesamtvolumen - auch mit Schreibzugriff merkt sich das Feld den Wert in Home Assistant."""
+    """Er führt kein Gesamtvolumen - deshalb merkt sich das Feld den Wert in Home Assistant."""
     coordinator, by_name, zahl = await aelterer_puffer(hass, entry, menu_xml)
 
     assert isinstance(zahl, number_platform.ETAPuffervolumenEigen)
@@ -283,17 +283,16 @@ async def test_konfigurieren_behaelt_das_volumen_eines_puffers_ohne_eigenen_schr
     assert "puffer2_volumen" not in ergebnis["data"], "der zweite Puffer ist nicht mehr gewählt"
 
 
-def test_zahlenfeld_gibt_es_mit_puffer_auch_ohne_schreibzugriff():
+def test_zahlenfeld_gibt_es_nur_mit_puffer():
     """Danach räumt die Integration auf, wenn eine Komponente wegfällt."""
-    assert entitaet_vorgesehen("puffer_volumen_stellen", ["kessel", "puffer"], True, True) is True
-    assert entitaet_vorgesehen("puffer_volumen_stellen", ["kessel", "puffer"], False, True) is True
-    assert entitaet_vorgesehen("puffer_volumen_stellen", ["kessel"], True, True) is False
-    assert entitaet_vorgesehen("puffer3_volumen_stellen", ["kessel", "puffer"], False, True) is False
-    assert entitaet_vorgesehen("puffer3_volumen_stellen", ["kessel", "puffer3"], False, True) is True
+    assert entitaet_vorgesehen("puffer_volumen_stellen", ["kessel", "puffer"], True) is True
+    assert entitaet_vorgesehen("puffer_volumen_stellen", ["kessel"], True) is False
+    assert entitaet_vorgesehen("puffer3_volumen_stellen", ["kessel", "puffer"], True) is False
+    assert entitaet_vorgesehen("puffer3_volumen_stellen", ["kessel", "puffer3"], True) is True
 
 
 @pytest.mark.parametrize("schluessel", ["puffer_volumen", "puffer2_volumen", "puffer8_volumen"])
 def test_fruehere_sensoren_zum_volumen_werden_aufgeraeumt(schluessel):
     """Die Sensoren "Puffer effektives Volumen" gibt es nicht mehr, auch nicht mit gewähltem Puffer."""
     komponenten = ["kessel", "puffer", "puffer2", "puffer8"]
-    assert entitaet_vorgesehen(schluessel, komponenten, True, True) is False
+    assert entitaet_vorgesehen(schluessel, komponenten, True) is False

@@ -101,8 +101,8 @@ async def test_karte_liest_das_zeitprogramm(hass, entry, menu_xml):
     assert set(heizkreis["tage"]) == set(WERKTAGE) | {"saturday", "sunday"}
 
 
-async def test_ohne_schreibzugriff_nichts_zu_bearbeiten(hass, entry, menu_xml):
-    entry.data["enable_switches"] = False
+async def test_nicht_beschreibbar_nichts_zu_bearbeiten(hass, entry, menu_xml):
+    hass.session.nur_lesen = True
     await aufbauen(hass, entry, menu_xml)
 
     verbindung = await befehl(hass, _ws_zeitprogramme, type="eta_heating_ws/zeitprogramme")

@@ -159,7 +159,7 @@ def build_sensor_defs(
     Partikelabscheider: Sie stehen als Attribute an seinen Sensoren der
     Leistung, Vermerk "platform": "attribut", siehe PARTIKEL_BEIWERTE.
     Die Heizkurve eines Heizkreises - Vorlauf bei -10 °C und +10 °C, die
-    Vorlauf Absenkung, die Heizgrenzen - ebenso: Sie steht in der Karte und, mit Schreibzugriff,
+    Vorlauf Absenkung, die Heizgrenzen - ebenso: Sie steht in der Karte und, wo sie sich stellen lässt,
     in Zahlenfeldern, Vermerk "platform": "heizkurve", siehe
     uri_discovery.HEIZKURVE_TEILE.
     """
@@ -288,7 +288,6 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         scan_interval: int,
         components: list[str],
         pellet_kwh_per_kg: float,
-        enable_switches: bool = False,
         enable_errors: bool = True,
     ) -> None:
         super().__init__(
@@ -315,7 +314,6 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.mit_prognose = True
         self.mit_zeitraeumen = True
         self.puffer_volumen_eingetragen: dict[str, float] = {}
-        self.enable_switches = enable_switches
         self.enable_errors = enable_errors
         self.fehlende_ausblenden = False
         """Ob Messwerte, die die Anlage nicht führt, keinen Sensor bekommen, siehe CONF_FEHLENDE_AUSBLENDEN."""
@@ -696,9 +694,6 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Vermerk "platform": "switch" - so wird ihr Zustand im selben
         Abfragezyklus mitgelesen.
         """
-        if not self.enable_switches:
-            return
-
         aktiv = set(self.components)
         for key, definition in SWITCHES.items():
             if definition["component"] not in aktiv:
@@ -738,7 +733,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """
         self.entaschen_def = None
         uri = self.discovered_uris.get("kessel_entaschen")
-        if not self.enable_switches or "kessel" not in self.components or not uri:
+        if "kessel" not in self.components or not uri:
             return
         geprueft = await self._zweizustand_pruefen("kessel_entaschen", uri)
         if geprueft is None:
@@ -796,9 +791,6 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         vierte Eintrag "Aus" hängt an der Ein/Aus-Taste desselben
         Heizkreises. Ohne diese Taste entsteht keine Auswahl.
         """
-        if not self.enable_switches:
-            return
-
         aktiv = set(self.components)
         for key, definition in SELECTS.items():
             if definition["component"] not in aktiv:
@@ -835,19 +827,15 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     async def _thermostate_pruefen(self) -> None:
         """Prüft je Heizkreis mit externer Schnittstelle, ob sich ein Thermostat bedienen lässt.
 
-        Nur mit freigegebenem Schreibzugriff. Das Ziel des Raumwerts und
-        "Raum Soll" müssen beide als beschreibbar gemeldet sein; Skalierung
-        und Grenzen kommen aus /user/varinfo. Die Zeitüberwachung ist
-        Zugabe - ohne sie gibt es den Thermostat trotzdem, nur ohne Feld im
-        Dialog.
+        Das Ziel des Raumwerts und "Raum Soll" müssen beide als beschreibbar
+        gemeldet sein; Skalierung und Grenzen kommen aus /user/varinfo. Die
+        Zeitüberwachung ist Zugabe - ohne sie gibt es den Thermostat
+        trotzdem, nur ohne Feld im Dialog.
 
         "Raum Soll" und die Zeitüberwachung kommen mit "platform":
         "climate" in die Sensordefinitionen, damit sie im selben
         Abfragezyklus mitgelesen werden.
         """
-        if not self.enable_switches:
-            return
-
         for heizkreis, definition in THERMOSTATE.items():
             if heizkreis not in self.components:
                 continue
@@ -884,13 +872,10 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     async def _zahlen_pruefen(self) -> None:
         """Prüft die Zahlen, die sich an der Anlage einstellen lassen, siehe ZAHLEN.
 
-        Nur mit freigegebenem Schreibzugriff, und nur, was die Anlage selbst
-        als beschreibbar meldet. Skalierung und Grenzen kommen aus
-        /user/varinfo.
+        Nur, was die Anlage selbst als beschreibbar meldet. Skalierung und
+        Grenzen kommen aus /user/varinfo.
         """
         self.zahl_defs = {}
-        if not self.enable_switches:
-            return
         for key, definition in ZAHLEN.items():
             uri = self.discovered_uris.get(definition["quelle"])
             if definition["component"] not in self.components or not uri:
@@ -996,18 +981,14 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """Prüft je Zeitprogramm, ob es sich beschreiben lässt.
 
         Das sind die Heizzeiten jedes Heizkreises und die Lade- und
-        Bereitschaftszeiten von Puffer und Frischwassermodul. Nur mit
-        freigegebenem Schreibzugriff, und nur, wenn alle Zeitfenster der
-        Woche gefunden und als beschreibbar gemeldet sind - ein halb
-        beschreibbares Programm bleibt besser unangetastet. Ob ein Fenster
+        Bereitschaftszeiten von Puffer und Frischwassermodul. Nur, wenn alle
+        Zeitfenster der Woche gefunden und als beschreibbar gemeldet sind -
+        ein halb beschreibbares Programm bleibt besser unangetastet. Ob ein Fenster
         eine Temperatur trägt und in welchen Grenzen, sagt /user/varinfo.
         Bleibt eine Antwort aus, wird einmal nachgefragt. Die Fenster werden
         nicht mit abgefragt; gelesen werden sie erst, wenn jemand sie
         braucht. nur: bloß diese Programme prüfen.
         """
-        if not self.enable_switches:
-            return
-
         programme = [
             (heizkreis, definition["praefix"])
             for heizkreis, definition in THERMOSTATE.items()
@@ -1301,9 +1282,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def lager_maximum_an_der_anlage(self) -> bool:
         """Schreibt das Zahlenfeld "Lager Fassungsvermögen" an die Anlage?
 
-        Nur mit Schreibzugriff und wenn sie den Wert als beschreibbar
-        meldet, siehe _zahlen_pruefen. Sonst merkt es sich seinen Wert in
-        Home Assistant.
+        Nur, wenn sie den Wert als beschreibbar meldet, siehe
+        _zahlen_pruefen. Sonst merkt es sich seinen Wert in Home Assistant.
         """
         return "lager_maximum_stellen" in self.zahl_defs
 
@@ -1741,9 +1721,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def puffer_volumen_an_der_anlage(self, komponente: str) -> bool:
         """Schreibt das Zahlenfeld "Puffervolumen" dieses Puffers an die Anlage?
 
-        Nur mit Schreibzugriff und wenn sie das Gesamtvolumen als
-        beschreibbar meldet, siehe _zahlen_pruefen. Sonst merkt es sich
-        seinen Wert in Home Assistant.
+        Nur, wenn sie das Gesamtvolumen als beschreibbar meldet, siehe
+        _zahlen_pruefen. Sonst merkt es sich seinen Wert in Home Assistant.
         """
         return puffer_volumen_zahl(komponente) in self.zahl_defs
 

@@ -24,7 +24,6 @@ from .const import (
     CONF_FUB_NAMES,
     CONF_ZUORDNUNGEN,
     CONF_ENABLE_ERRORS,
-    CONF_ENABLE_SWITCHES,
     CONF_PELLET_KWH_PER_KG,
     CONF_LAGER_MAXIMUM,
     CONF_PELLET_PREIS,
@@ -52,7 +51,6 @@ from .const import (
     CONF_ZEITRAEUME,
     DEFAULT_ENABLE_ERRORS,
     DEFAULT_FEHLENDE_AUSBLENDEN,
-    DEFAULT_ENABLE_SWITCHES,
     DEFAULT_PELLET_KWH_PER_KG,
     DEFAULT_PELLET_PREIS,
     DEFAULT_PROGNOSE,
@@ -72,6 +70,7 @@ from .const import (
     fremderzeuger_eingerichtet,
     fremderzeuger_sperrt,
     kessel_sperre_gewaehlt,
+    ohne_eigenes_schreiben,
     puffer_volumen_schluessel,
     raumfuehler_schluessel,
     zeitplan_schluessel,
@@ -148,7 +147,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
         scan_interval,
         components,
         pellet_kwh_per_kg,
-        enable_switches=config.get(CONF_ENABLE_SWITCHES, DEFAULT_ENABLE_SWITCHES),
         enable_errors=config.get(CONF_ENABLE_ERRORS, DEFAULT_ENABLE_ERRORS),
     )
     coordinator.fehlende_ausblenden = bool(
@@ -197,9 +195,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
         coordinator.aschebox = AscheboxPlan(hass, coordinator)
         await coordinator.aschebox.laden()
     else:
-        await verwaisten_plan_melden(
-            hass, entry.entry_id, endgueltig=not coordinator.enable_switches
-        )
+        await verwaisten_plan_melden(hass, entry.entry_id)
         if _plan_bestaetigt(coordinator):
             entitaeten_abmelden(hass, entry, ASCHEBOX_PLAN_ENTITAETEN)
 
@@ -388,8 +384,8 @@ def _raumfuehler_starten(
     """Startet je Heizkreis mit gewähltem Thermometer den Sender.
 
     Nur für Heizkreise, deren Thermostat die Anlage bestätigt hat - also
-    mit freigegebenem Schreibzugriff und externer Schnittstelle. Für alle
-    anderen verschwindet ein Hinweis zu einem stummen Thermometer.
+    mit externer Schnittstelle. Für alle anderen verschwindet ein Hinweis
+    zu einem stummen Thermometer.
     """
     for heizkreis in THERMOSTATE:
         if heizkreis not in coordinator.thermostat_defs or not config.get(
@@ -415,13 +411,13 @@ def _zeitplaene_starten(
     """Startet je Heizkreis mit gewähltem Zeitplan den Abgleich.
 
     Nur für Heizkreise, deren Zeitprogramm die Anlage als beschreibbar
-    gemeldet hat - also mit freigegebenem Schreibzugriff. Wird einer erst
-    später beschreibbar (siehe zeitprogramme_nachpruefen), startet sein
-    Abgleich dann. Hinweise zu Heizkreisen ohne Zeitplan oder ohne
-    Schreibzugriff verschwinden gleich - zu ihnen läuft kein Abgleich mehr.
+    gemeldet hat. Wird einer erst später beschreibbar (siehe
+    zeitprogramme_nachpruefen), startet sein Abgleich dann. Hinweise zu
+    Heizkreisen ohne Zeitplan verschwinden gleich - zu ihnen läuft kein
+    Abgleich mehr.
     """
     for heizkreis in THERMOSTATE:
-        if not config.get(CONF_ENABLE_SWITCHES) or not config.get(zeitplan_schluessel(heizkreis)):
+        if not config.get(zeitplan_schluessel(heizkreis)):
             async_zeitplan_hinweise_entfernen(hass, entry.entry_id, heizkreis)
 
     def starten(heizkreis: str) -> None:
@@ -565,7 +561,6 @@ _STOERUNG = {"aktive_fehler", "stoerung"}
 def entitaet_vorgesehen(
     key: str,
     components: list[str],
-    enable_switches: bool,
     enable_errors: bool,
     mit_kosten: bool = False,
     mit_prognose: bool = True,
@@ -593,22 +588,15 @@ def entitaet_vorgesehen(
         return SENSORS[key]["component"] in aktiv
     if key in SWITCHES:
         definition = SWITCHES[key]
-        return (
-            enable_switches
-            and definition["component"] in aktiv
-            and not definition.get("nur_fuer_auswahl")
-        )
+        return definition["component"] in aktiv and not definition.get("nur_fuer_auswahl")
     if key == KESSEL_SPERRE["translation_key"]:
-        return enable_switches and kessel_sperre and KESSEL_SPERRE["component"] in aktiv
+        return kessel_sperre and KESSEL_SPERRE["component"] in aktiv
     if key in SELECTS:
-        return enable_switches and SELECTS[key]["component"] in aktiv
+        return SELECTS[key]["component"] in aktiv
     if key in ZAHLEN:
-        definition = ZAHLEN[key]
-        return (
-            enable_switches or bool(definition.get("sonst_in_home_assistant"))
-        ) and definition["component"] in aktiv
+        return ZAHLEN[key]["component"] in aktiv
     if key in ASCHEBOX_ENTITAETEN:
-        return enable_switches and "kessel" in aktiv
+        return "kessel" in aktiv
     if key in _STOERUNG:
         return enable_errors
     if key in _ZEITRAUM:
@@ -633,7 +621,7 @@ def entitaet_vorgesehen(
         (hk for hk, d in THERMOSTATE.items() if key == f"{d['praefix']}_thermostat"), None
     )
     if thermostat:
-        return enable_switches and thermostat in aktiv
+        return thermostat in aktiv
     fuehler = re.fullmatch(r"(puffer\d?)_fuehler_\d+", key)
     if fuehler:
         return fuehler.group(1) in aktiv
@@ -720,8 +708,8 @@ def _verwaiste_entitaeten_entfernen(
 ) -> None:
     """Entfernt Entitäten, die diese Einrichtung nicht mehr hervorbringt.
 
-    Wird eine Komponente abgewählt oder der Schreibzugriff entzogen, blieben
-    ihre Entitäten sonst dauerhaft als "Nicht verfügbar" stehen.
+    Wird eine Komponente abgewählt, blieben ihre Entitäten sonst dauerhaft
+    als "Nicht verfügbar" stehen.
     """
     registry = er.async_get(hass)
     praefixe = (f"eta_static_{entry.entry_id}_", f"eta_switch_{entry.entry_id}_")
@@ -733,7 +721,6 @@ def _verwaiste_entitaeten_entfernen(
         vorgesehen = entitaet_vorgesehen(
             key,
             coordinator.components,
-            coordinator.enable_switches,
             coordinator.enable_errors,
             coordinator.pellet_preis > 0,
             coordinator.mit_prognose,
@@ -751,7 +738,13 @@ def _verwaiste_entitaeten_entfernen(
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
-    """Holt IP-Adresse und Port aus den Optionen in die Daten des Eintrags.
+    """Stellt eine Einrichtung aus einer älteren Version um.
+
+    Unterversion 2 holt IP-Adresse und Port aus den Optionen in die Daten
+    des Eintrags. Unterversion 3 leert bei Einrichtungen, die nicht
+    schalten durften, was sonst von selbst in die Anlage schriebe, siehe
+    const.ohne_eigenes_schreiben. Der alte Schlüssel bleibt stehen: Wer zur
+    älteren Version zurückkehrt, findet seine Wahl wieder vor.
 
     Bis Version 0.20 ließen sich beide sowohl über Konfigurieren (landet in
     den Optionen) als auch über Neu konfigurieren (landet in den Daten)
@@ -761,24 +754,26 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> boo
     """
     if entry.version > 1:
         return False
-    if entry.minor_version >= 2:
-        return True
+    if entry.minor_version < 2:
+        daten = dict(entry.data)
+        optionen = dict(entry.options)
+        for schluessel in (CONF_HOST, CONF_PORT):
+            if schluessel in optionen:
+                daten[schluessel] = optionen.pop(schluessel)
 
-    daten = dict(entry.data)
-    optionen = dict(entry.options)
-    for schluessel in (CONF_HOST, CONF_PORT):
-        if schluessel in optionen:
-            daten[schluessel] = optionen.pop(schluessel)
+        unique_id = entry.unique_id
+        neue_id = f"{daten[CONF_HOST]}:{daten[CONF_PORT]}"
+        vergeben = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, neue_id)
+        if vergeben is None or vergeben.entry_id == entry.entry_id:
+            unique_id = neue_id
 
-    unique_id = entry.unique_id
-    neue_id = f"{daten[CONF_HOST]}:{daten[CONF_PORT]}"
-    vergeben = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, neue_id)
-    if vergeben is None or vergeben.entry_id == entry.entry_id:
-        unique_id = neue_id
-
-    hass.config_entries.async_update_entry(
-        entry, data=daten, options=optionen, unique_id=unique_id, minor_version=2
-    )
+        hass.config_entries.async_update_entry(
+            entry, data=daten, options=optionen, unique_id=unique_id, minor_version=2
+        )
+    if entry.minor_version < 3:
+        optionen = dict(entry.options)
+        optionen.update(ohne_eigenes_schreiben({**entry.data, **optionen}))
+        hass.config_entries.async_update_entry(entry, options=optionen, minor_version=3)
     return True
 
 

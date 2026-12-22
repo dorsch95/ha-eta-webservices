@@ -196,6 +196,19 @@ async def test_uebernahme_behaelt_entitaeten_geraet_und_einstellungen(echtes_has
     assert not Path(hass.config.path("custom_components", "eta_webservices")).exists()
 
 
+@pytest.mark.parametrize("schalten, plan", [(False, None), (True, "schedule.heizen")])
+async def test_uebernommen_schreibt_nichts_von_selbst(echtes_hass, schalten, plan):
+    """Ohne Freigabe zum Schalten war ein gespeicherter Zeitplan wirkungslos - und bleibt es."""
+    hass = echtes_hass
+    await alte_einrichtung(hass, options={"enable_switches": schalten, "hk1_zeitplan": "schedule.heizen"})
+
+    assert (await uebernehmen(hass))["type"] == "create_entry"
+
+    (neu,) = hass.config_entries.async_entries("eta_heating_ws")
+    assert neu.options["hk1_zeitplan"] == plan
+    assert neu.minor_version == 3
+
+
 async def test_alter_ordner_schon_weg(echtes_hass):
     """Ohne den Code von 0.25 lädt die alte Einrichtung nicht mehr; übernommen wird trotzdem."""
     hass = echtes_hass

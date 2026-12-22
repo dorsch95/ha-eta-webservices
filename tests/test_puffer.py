@@ -132,9 +132,9 @@ async def test_schreibt_das_feld_an_die_anlage_zaehlt_nur_ihr_wert(hass, entry):
     assert coordinator.volumen_quelle("puffer") == "Anlage"
 
 
-async def test_ohne_schreibzugriff_gehen_eingetragene_liter_vor(hass, entry):
+async def test_nicht_beschreibbar_gehen_eingetragene_liter_vor(hass, entry):
     entry.data["puffer_volumen"] = 1000
-    entry.data["enable_switches"] = False
+    hass.session.nur_lesen = True
     coordinator, _ = await setup_integration(hass, entry)
     assert not coordinator.puffer_volumen_an_der_anlage("puffer")
     assert coordinator.puffer_volumen == 1000
@@ -159,7 +159,7 @@ def test_der_energieinhalt_wird_aufgeraeumt():
     """Den Sensor "Puffer Energieinhalt" gibt es nicht mehr, auch nicht mit bekanntem Volumen."""
     from eta_heating_ws import entitaet_vorgesehen
 
-    assert entitaet_vorgesehen("puffer_energieinhalt", ["kessel", "puffer"], True, True) is False
+    assert entitaet_vorgesehen("puffer_energieinhalt", ["kessel", "puffer"], True) is False
 
 
 async def test_kein_sensor_rechnet_mit_dem_volumen(hass, entry):

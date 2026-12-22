@@ -254,7 +254,7 @@ const TEXTE = {
     grenze_absenken: "Absenken",
     kurve_jetzt: "Bei {aussen} Außentemperatur ergibt die Heizkurve {vorlauf} Vorlauftemperatur.",
     kurve_ueber_grenze: "Die Außentemperatur von {aussen} liegt über der Heizgrenze. Im Heizbetrieb ist der Heizkreis abgeschaltet.",
-    kurve_ansehen: "Nur Anzeige. Die Heizkurve lässt sich am Display der Heizung oder mit freigegebenem Schreibzugriff einstellen.",
+    kurve_ansehen: "Nur Anzeige. Die Heizkurve lässt sich am Display der Heizung einstellen.",
     kurve_aussen: "Außentemperatur in °C",
     kurve_vorlauf: "Vorlauftemperatur in °C",
     saison: "Heizsaison",
@@ -538,7 +538,7 @@ const TEXTE = {
     grenze_absenken: "Setback",
     kurve_jetzt: "At an outside temperature of {aussen}, the heating curve gives a flow temperature of {vorlauf}.",
     kurve_ueber_grenze: "The outside temperature of {aussen} is above the heating limit. In comfort mode the heating circuit is switched off.",
-    kurve_ansehen: "Display only. The heating curve can be set at the heater's display or with write access enabled.",
+    kurve_ansehen: "Display only. The heating curve can be set at the heater's display.",
     kurve_aussen: "Outside temperature in °C",
     kurve_vorlauf: "Flow temperature in °C",
     saison: "Heating season",
@@ -2313,7 +2313,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
   const verbindung = stand("verbindung");
   return {
     teile,
-    schreiben: struktur.schreiben,
+    schreiben: true,
     aussen: wert("aussentemperatur"),
     stoerung: stoerung?.state === "on",
     meldungen,
@@ -2702,8 +2702,7 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /**
    * Der Knopf, der die Zeiten eines Teils öffnet - Heizzeiten, Ladezeiten,
-   * Zirkulation. Nur, wo die Anlage beschreibbare Zeitprogramme führt;
-   * die nennt die Integration nur mit Schreibzugriff.
+   * Zirkulation. Nur, wo die Anlage beschreibbare Zeitprogramme führt.
    */
   _zeitKnopf(teil) {
     if (!teil.programme?.length) return "";
@@ -2901,9 +2900,9 @@ class EtaUebersichtKarte extends HTMLElement {
   /**
    * Das Fenster "Heizkurve" eines Heizkreises: oben die Kurve als Bild,
    * darunter Vorlauf bei -10 °C und +10 °C und die Heizgrenzen für Heizen
-   * und Absenken. Stellen lässt sich, wofür es ein Zahlenfeld gibt - mit
-   * Schreibzugriff und wenn die Anlage den Wert als beschreibbar meldet,
-   * siehe const.HEIZKURVE_ZAHLEN. Das Bild folgt der Eingabe schon vor dem
+   * und Absenken. Stellen lässt sich, wofür es ein Zahlenfeld gibt - also
+   * wenn die Anlage den Wert als beschreibbar meldet, siehe
+   * const.HEIZKURVE_ZAHLEN. Das Bild folgt der Eingabe schon vor dem
    * Speichern. Ohne Zahlenfeld steht der Wert, den die Anlage zuletzt
    * gemeldet hat, nur zum Ansehen da.
    */
@@ -3111,9 +3110,9 @@ class EtaUebersichtKarte extends HTMLElement {
   /**
    * Die Sperrtemperatur des Fremderzeugers mit zwei Tasten - nur mit
    * Temperaturfühler - und sein Ein/Aus-Schalter, wo die Integration ihn
-   * mitbringt. Beides steht in Home Assistant, es braucht keinen
-   * Schreibzugriff auf die Anlage. Die Zahl zwischen den Tasten öffnet
-   * das Zahlenfeld, für größere Sprünge. Beschriftet ist sie kurz, damit
+   * mitbringt. Beides steht in Home Assistant, nicht an der Anlage. Die
+   * Zahl zwischen den Tasten öffnet das Zahlenfeld, für größere Sprünge.
+   * Beschriftet ist sie kurz, damit
    * sie auch in die schmale Kachel passt: "Sperrt ab", und "Heizt ab",
    * wenn der Fremderzeuger nichts sperrt.
    */
@@ -3144,7 +3143,7 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<div class="eta-soll" role="group" aria-label="${e(ansage)} ${e(name)}" ${hinweis ? `title="${e(hinweis)}"` : ""}><span>${e(titel)}</span>${taste(wert - schritt, "minus", weniger)}<b ${info ? `data-info="${e(id)}" tabindex="0" role="button"` : ""}>${e(text)}</b>${taste(wert + schritt, "plus", mehr)}</div>`;
   }
 
-  /** Die Tasten am Kessel - nur mit Schreibzugriff und nur, was die Anlage hat. */
+  /** Die Tasten am Kessel - nur, was die Anlage hat, und nicht bei „Nur ansehen“. */
   _bedienung(kessel, anlage) {
     const t = this._t;
     if (!anlage.schreiben || !kessel) return "";
@@ -3168,8 +3167,7 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
-   * Raum Soll mit zwei Tasten - nur mit Schreibzugriff und Thermostat,
-   * siehe _stufen.
+   * Raum Soll mit zwei Tasten - nur mit Thermostat, siehe _stufen.
    */
   _raumSoll(h, anlage) {
     const t = this._t;

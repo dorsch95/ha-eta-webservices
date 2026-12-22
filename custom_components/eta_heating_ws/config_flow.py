@@ -79,7 +79,6 @@ from .const import (
     CONF_EIGENE_KURVE,
     CONF_EIGENE_WERTE,
     CONF_ENABLE_ERRORS,
-    CONF_ENABLE_SWITCHES,
     CONF_FREMDERZEUGER_ENTITAET,
     CONF_FREMDERZEUGER_FREIGEBEN_NACH,
     CONF_FREMDERZEUGER_FUEHLER,
@@ -110,7 +109,6 @@ from .const import (
     CONF_ZEITRAEUME,
     CONF_ZUORDNUNGEN,
     DEFAULT_ENABLE_ERRORS,
-    DEFAULT_ENABLE_SWITCHES,
     DEFAULT_FREMDERZEUGER_FREIGEBEN_NACH,
     DEFAULT_FREMDERZEUGER_NAME,
     DEFAULT_FREMDERZEUGER_SPERREN_NACH,
@@ -164,7 +162,7 @@ ABSCHNITTE: dict[str, tuple[str, ...]] = {
     "anlage": (FELD_FREMDERZEUGER, CONF_FEHLENDE_AUSBLENDEN),
     "abfrage": (CONF_SCAN_INTERVAL, CONF_SCHNELL_INTERVALL, CONF_ENABLE_ERRORS),
     "pellets": (CONF_PELLET_KWH_PER_KG, CONF_ZEITRAEUME, CONF_PROGNOSE, CONF_WETTER),
-    "schalten": (CONF_ENABLE_SWITCHES, CONF_KESSEL_SPERRE),
+    "schalten": (CONF_KESSEL_SPERRE,),
 }
 """Die Menüpunkte von Konfigurieren mit eigenem Formular, je mit ihren Feldern.
 
@@ -174,14 +172,19 @@ sieht so nur die drei Felder zur Abfrage. Die Anlage hat davor noch je
 Funktionsblock ein Feld, siehe _Anlagenschritte._bloecke_felder.
 """
 
-ABSCHNITTE_BEIM_EINRICHTEN = ("schalten", "pellets", "abfrage")
-"""Diese Abschnitte stehen beim Einrichten eingeklappt unter der Anlage - alle haben brauchbare Vorgaben."""
+ABSCHNITTE_BEIM_EINRICHTEN = ("pellets", "abfrage")
+"""Diese Abschnitte stehen beim Einrichten eingeklappt unter der Anlage - beide haben brauchbare Vorgaben.
+
+Der Menüpunkt Schalten fehlt dort: Kessel sperren, Raumfühler und
+Zeitplan brauchen wenige, und wer sie braucht, findet sie unter
+Konfigurieren.
+"""
 
 FOLGESCHRITTE: dict[str, tuple[str, ...]] = {
     "anlage": ("fremderzeuger", "puffer", "verbindungen"),
     "abfrage": (),
     "pellets": (),
-    "schalten": ("switch_warning", "fremderzeuger", "raumfuehler", "zeitplaene"),
+    "schalten": ("raumfuehler", "zeitplaene"),
     "fremderzeuger": ("fremderzeuger",),
     "verbindungen": ("verbindungen",),
 }
@@ -269,7 +272,7 @@ async def _anlage_pruefen(
     port: int,
     fub_names: dict[str, str],
     komponenten: list[str],
-    schreiben: bool,
+    mit_helfern: bool,
     fub_adressen: dict[str, str] | None = None,
 ) -> tuple[list[str], dict[str, dict], dict[str, dict[tuple[str, int], str]]] | None:
     """Liest einmal den Menübaum und sagt, welche Schritte noch folgen.
@@ -279,11 +282,11 @@ async def _anlage_pruefen(
     uri_discovery.PUFFER_VOLUMEN. Gefragt wird nur für Puffer, deren Fühler
     gefunden wurden.
 
-    Zweitens - nur mit Schreibzugriff - die Heizkreise mit Raumfühler über
-    die externe Schnittstelle, je mit URI und aktuellem Wert ihrer
+    Zweitens - nur mit_helfern - die Heizkreise mit Raumfühler über die
+    externe Schnittstelle, je mit URI und aktuellem Wert ihrer
     Zeitüberwachung in Sekunden.
 
-    Drittens - ebenfalls nur mit Schreibzugriff - die Heizkreise, deren
+    Drittens - ebenfalls nur mit_helfern - die Heizkreise, deren
     Zeitprogramm mit allen Zeitfenstern im Menübaum steht, je mit den URIs
     der Fenster. Meldet die Anlage schon das erste Fenster als nicht
     beschreibbar, fehlt der Heizkreis - ein Zeitplan bliebe dort wirkungslos.
@@ -306,7 +309,7 @@ async def _anlage_pruefen(
         and any(key.startswith(f"{komponente}_fuehler_") for key in gefunden)
     ]
     thermostate: dict[str, dict] = {}
-    if not schreiben:
+    if not mit_helfern:
         return ohne_volumen, thermostate, {}
     zeitprogramme = {}
     for heizkreis, definition in THERMOSTATE.items():
@@ -417,18 +420,16 @@ def _bisherige_angaben(daten: dict[str, Any], bisher: dict[str, Any]) -> dict[st
 
     Ein Menüpunkt von Konfigurieren zeigt nur wenige Schritte. Was die
     übrigen bisher gespeichert haben, bleibt für die weiter gewählten
-    Komponenten stehen: Namen und Adressen der Funktionsblöcke, der Fremderzeuger,
-    Puffervolumen, Raumfühler und Zeitpläne - beide nur mit Schreibzugriff
-    - und die Verbindungen. Was in daten schon steht, gilt. Auch ein
-    ausdrücklich geleertes Feld bleibt geleert, siehe _geleert.
+    Komponenten stehen: Namen und Adressen der Funktionsblöcke, der
+    Fremderzeuger, Puffervolumen, Raumfühler, Zeitpläne und die
+    Verbindungen. Was in daten schon steht, gilt. Auch ein ausdrücklich
+    geleertes Feld bleibt geleert, siehe _geleert.
     """
     komponenten = daten.get(CONF_COMPONENTS, [])
     schluessel = [puffer_volumen_schluessel(k) for k in PUFFER_SPEICHER if k in komponenten]
     if "fremderzeuger" in komponenten:
         schluessel += FREMDERZEUGER_FELDER
-    if daten.get(CONF_ENABLE_SWITCHES):
-        schluessel += _schreibende_helfer(komponenten)
-    schluessel.append(CONF_VERBINDUNGEN)
+    schluessel += [*_schreibende_helfer(komponenten), CONF_VERBINDUNGEN]
     bleibt = {k: bisher[k] for k in schluessel if k in bisher}
     rollen = fub_roles_for_components(komponenten)
     for feld in (CONF_FUB_NAMES, CONF_FUB_ADRESSEN):
@@ -532,64 +533,58 @@ def _verbindungen_lesen(
     return gewaehlt
 
 
-def _fremderzeuger_schema(current: dict[str, Any], schreiben: bool) -> vol.Schema:
-    """Name, Entität und Temperaturfühler des Fremderzeugers, mit Schreibzugriff auch, welche Kessel er sperrt.
+def _fremderzeuger_schema(current: dict[str, Any]) -> vol.Schema:
+    """Name, Entität und Temperaturfühler des Fremderzeugers und welche Kessel er sperrt.
 
     Entität und Fühler sind beide freiwillig - eines von beiden muss
-    angegeben sein, das prüft der Schritt selbst. Die Auswahl der Kessel
-    und die Wartezeiten fehlen ohne Schreibzugriff: Dann zeigt die Karte
-    den Fremderzeuger nur an.
+    angegeben sein, das prüft der Schritt selbst.
     """
     wartezeit = vol.All(vol.Coerce(float), vol.Range(min=0, max=MAX_FREMDERZEUGER_WARTEZEIT))
-    felder: dict = {
-        vol.Required(
-            CONF_FREMDERZEUGER_NAME,
-            default=current.get(CONF_FREMDERZEUGER_NAME) or DEFAULT_FREMDERZEUGER_NAME,
-        ): cv.string,
-        vol.Optional(
-            CONF_FREMDERZEUGER_ENTITAET,
-            description={"suggested_value": current.get(CONF_FREMDERZEUGER_ENTITAET)},
-        ): EntitySelector(
-            EntitySelectorConfig(domain=["binary_sensor", "switch", "input_boolean"])
-        ),
-        vol.Optional(
-            CONF_FREMDERZEUGER_FUEHLER,
-            description={"suggested_value": current.get(CONF_FREMDERZEUGER_FUEHLER)},
-        ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="temperature")),
-    }
-    if schreiben:
-        felder.update(
-            {
-                vol.Optional(
-                    CONF_FREMDERZEUGER_SPERRT,
-                    default=[
-                        kessel
-                        for kessel in SPERRBARE_KESSEL
-                        if kessel in (current.get(CONF_FREMDERZEUGER_SPERRT) or [])
-                    ],
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=SPERRBARE_KESSEL,
-                        multiple=True,
-                        mode=SelectSelectorMode.LIST,
-                        translation_key="sperrbare_kessel",
-                    )
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_FREMDERZEUGER_NAME,
+                default=current.get(CONF_FREMDERZEUGER_NAME) or DEFAULT_FREMDERZEUGER_NAME,
+            ): cv.string,
+            vol.Optional(
+                CONF_FREMDERZEUGER_ENTITAET,
+                description={"suggested_value": current.get(CONF_FREMDERZEUGER_ENTITAET)},
+            ): EntitySelector(
+                EntitySelectorConfig(domain=["binary_sensor", "switch", "input_boolean"])
+            ),
+            vol.Optional(
+                CONF_FREMDERZEUGER_FUEHLER,
+                description={"suggested_value": current.get(CONF_FREMDERZEUGER_FUEHLER)},
+            ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="temperature")),
+            vol.Optional(
+                CONF_FREMDERZEUGER_SPERRT,
+                default=[
+                    kessel
+                    for kessel in SPERRBARE_KESSEL
+                    if kessel in (current.get(CONF_FREMDERZEUGER_SPERRT) or [])
+                ],
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=SPERRBARE_KESSEL,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                    translation_key="sperrbare_kessel",
+                )
+            ),
+            vol.Required(
+                CONF_FREMDERZEUGER_SPERREN_NACH,
+                default=current.get(
+                    CONF_FREMDERZEUGER_SPERREN_NACH, DEFAULT_FREMDERZEUGER_SPERREN_NACH
                 ),
-                vol.Required(
-                    CONF_FREMDERZEUGER_SPERREN_NACH,
-                    default=current.get(
-                        CONF_FREMDERZEUGER_SPERREN_NACH, DEFAULT_FREMDERZEUGER_SPERREN_NACH
-                    ),
-                ): wartezeit,
-                vol.Required(
-                    CONF_FREMDERZEUGER_FREIGEBEN_NACH,
-                    default=current.get(
-                        CONF_FREMDERZEUGER_FREIGEBEN_NACH, DEFAULT_FREMDERZEUGER_FREIGEBEN_NACH
-                    ),
-                ): wartezeit,
-            }
-        )
-    return vol.Schema(felder)
+            ): wartezeit,
+            vol.Required(
+                CONF_FREMDERZEUGER_FREIGEBEN_NACH,
+                default=current.get(
+                    CONF_FREMDERZEUGER_FREIGEBEN_NACH, DEFAULT_FREMDERZEUGER_FREIGEBEN_NACH
+                ),
+            ): wartezeit,
+        }
+    )
 
 
 def _puffer_schema(komponenten: list[str], current: dict[str, Any]) -> vol.Schema:
@@ -683,10 +678,6 @@ def _einstellung_felder(current: dict[str, Any], wetter: str | None = None) -> d
         vol.Required(
             CONF_FEHLENDE_AUSBLENDEN,
             default=bool(current.get(CONF_FEHLENDE_AUSBLENDEN, DEFAULT_FEHLENDE_AUSBLENDEN)),
-        ): cv.boolean,
-        vol.Required(
-            CONF_ENABLE_SWITCHES,
-            default=current.get(CONF_ENABLE_SWITCHES, DEFAULT_ENABLE_SWITCHES),
         ): cv.boolean,
         vol.Required(
             CONF_KESSEL_SPERRE,
@@ -958,9 +949,7 @@ class _Anlagenschritte:
             errors["base"] = "fremderzeuger_ohne_quelle"
         return self.async_show_form(
             step_id="fremderzeuger",
-            data_schema=_fremderzeuger_schema(
-                user_input or self._bisher, bool(self._data.get(CONF_ENABLE_SWITCHES))
-            ),
+            data_schema=_fremderzeuger_schema(user_input or self._bisher),
             errors=errors,
         )
 
@@ -1338,37 +1327,6 @@ class _Anlagenschritte:
         """
         return []
 
-    async def async_step_zeitplaene(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Je Heizkreis ein Zeitplan-Helfer, der sein Zeitprogramm vorgibt (siehe zeitplan.py)."""
-        if user_input is not None:
-            self._data.update(
-                {
-                    zeitplan_schluessel(hk): user_input[zeitplan_schluessel(hk)]
-                    for hk in self._zeitprogramme
-                    if user_input.get(zeitplan_schluessel(hk))
-                }
-            )
-            self._data.update(
-                _geleert(
-                    user_input,
-                    self._bisher,
-                    [zeitplan_schluessel(hk) for hk in self._zeitprogramme],
-                )
-            )
-            return await self._nach("zeitplaene")
-        host, port = self._adresse()
-        return self.async_show_form(
-            step_id="zeitplaene",
-            data_schema=_zeitplaene_schema(self._zeitprogramme, self._bisher),
-            description_placeholders={
-                "programm": await _programm_der_anlage(
-                    self.hass, host, port, self._zeitprogramme
-                )
-            },
-        )
-
     async def async_step_puffer(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -1378,51 +1336,6 @@ class _Anlagenschritte:
             return await self._nach("puffer")
         return self.async_show_form(
             step_id="puffer", data_schema=_puffer_schema(self._ohne_volumen, self._bisher)
-        )
-
-    async def async_step_raumfuehler(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Thermometer als Raumfühler und Zeitüberwachung je Heizkreis mit externer Schnittstelle.
-
-        Die Zeitüberwachung ist eine Einstellung der Anlage. Sie wird nur
-        geschrieben, wenn der Wert im Formular von dem der Anlage abweicht,
-        und nicht in der Integration gespeichert.
-        """
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            host, port = self._adresse()
-            try:
-                for heizkreis, info in self._thermostate.items():
-                    feld = zeitueberwachung_schluessel(heizkreis)
-                    if feld not in user_input or not info.get("uri"):
-                        continue
-                    sekunden = int(user_input[feld]) * 60
-                    if sekunden != info.get("sekunden"):
-                        await _zeitueberwachung_schreiben(self.hass, host, port, info["uri"], sekunden)
-                        info["sekunden"] = sekunden
-            except ETAApiError:
-                errors["base"] = "zeitueberwachung_nicht_geschrieben"
-            else:
-                self._data.update(
-                    {
-                        raumfuehler_schluessel(hk): user_input[raumfuehler_schluessel(hk)]
-                        for hk in self._thermostate
-                        if user_input.get(raumfuehler_schluessel(hk))
-                    }
-                )
-                self._data.update(
-                    _geleert(
-                        user_input,
-                        self._bisher,
-                        [raumfuehler_schluessel(hk) for hk in self._thermostate],
-                    )
-                )
-                return await self._nach("raumfuehler")
-        return self.async_show_form(
-            step_id="raumfuehler",
-            data_schema=_raumfuehler_schema(self._thermostate, user_input or self._bisher),
-            errors=errors,
         )
 
 
@@ -1435,13 +1348,11 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
     """
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
         self._ohne_volumen: list[str] = []
-        self._thermostate: dict[str, dict] = {}
-        self._zeitprogramme: dict[str, dict[tuple[str, int], str]] = {}
         self._weitere_eintraege: list[dict[str, Any]] = []
         """Die im Schritt der weiteren Werte gewählten, bis ihr Takt feststeht."""
         self._online = False
@@ -1467,8 +1378,6 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
         return await {
             "fremderzeuger": self._anlage_lesen,
             "puffer": self._nach_puffer,
-            "raumfuehler": self._nach_raumfuehler,
-            "zeitplaene": self._nach_zeitplaene,
             "verbindungen": self._abschluss,
         }[schritt]()
 
@@ -1485,8 +1394,9 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
     async def _anlage_lesen(self) -> ConfigFlowResult:
         """Liest die Anlage und fragt, was sie nicht selbst meldet.
 
-        Antwortet sie nicht, entfallen Puffervolumen, Raumfühler,
-        Zeitpläne und Verbindungen, und die Einrichtung ist fertig.
+        Antwortet sie nicht, entfallen Puffervolumen und Verbindungen, und
+        die Einrichtung ist fertig. Raumfühler und Zeitpläne gibt es unter
+        Konfigurieren.
         """
         host, port = self._adresse()
         geprueft = await _anlage_pruefen(
@@ -1495,29 +1405,19 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
             port,
             self._data[CONF_FUB_NAMES],
             self._data[CONF_COMPONENTS],
-            bool(self._data.get(CONF_ENABLE_SWITCHES)),
+            False,
             self._data[CONF_FUB_ADRESSEN],
         )
         if geprueft is None:
             self._online = False
             return self._fertig(self._data)
         self._online = True
-        self._ohne_volumen, self._thermostate, self._zeitprogramme = geprueft
+        self._ohne_volumen = geprueft[0]
         if self._ohne_volumen:
             return await self.async_step_puffer()
         return await self._nach_puffer()
 
     async def _nach_puffer(self) -> ConfigFlowResult:
-        if self._thermostate:
-            return await self.async_step_raumfuehler()
-        return await self._nach_raumfuehler()
-
-    async def _nach_raumfuehler(self) -> ConfigFlowResult:
-        if self._zeitprogramme:
-            return await self.async_step_zeitplaene()
-        return await self._nach_zeitplaene()
-
-    async def _nach_zeitplaene(self) -> ConfigFlowResult:
         """Fragt nach den Verbindungen, wenn es etwas zu wählen gibt."""
         if braucht_auswahl(self._data[CONF_COMPONENTS], self._warmwasserspeicher()):
             return await self.async_step_verbindungen()
@@ -1675,8 +1575,6 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
             doppelte = self._doppelte(wahl)
             if not doppelte:
                 self._anlage_uebernehmen(wahl, user_input)
-                if self._data[CONF_ENABLE_SWITCHES]:
-                    return await self.async_step_switch_warning()
                 return await self._nach_anlage()
             errors["base"] = "teil_doppelt"
         return self.async_show_form(
@@ -1743,17 +1641,6 @@ class ETAConfigFlow(_Anlagenschritte, ConfigFlow, domain=DOMAIN):
             CONF_FUB_NAMES: namen,
             CONF_FUB_ADRESSEN: adressen,
         }
-
-    async def async_step_switch_warning(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Lässt den Schreibzugriff ausdrücklich bestätigen.
-
-        Erscheint nur, wenn Schalter eingeschaltet werden.
-        """
-        if user_input is not None:
-            return await self._nach_anlage()
-        return self.async_show_form(step_id="switch_warning", last_step=False)
 
     async def _abschluss(self) -> ConfigFlowResult:
         """Nach den Schritten der Anlage: die Auswahl zum Schluss, wenn die Anlage antwortet.
@@ -1923,9 +1810,8 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         siehe switch.verwaiste_sperre_aufloesen.
 
         Auch jedes ausdrücklich geleerte Feld (None, siehe _geleert) bleibt
-        geleert, wenn dieser Durchlauf seinen Schritt gar nicht gezeigt hat
-        - etwa weil der Schreibzugriff gerade aus ist. Sonst gälte danach
-        wieder der Wert aus der Ersteinrichtung.
+        geleert, wenn dieser Durchlauf seinen Schritt gar nicht gezeigt hat.
+        Sonst gälte danach wieder der Wert aus der Ersteinrichtung.
         """
         for schluessel, wert in self._current.items():
             if wert is None and schluessel not in daten:
@@ -2139,31 +2025,24 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
     async def _noetig(self, schritt: str) -> bool:
         """Ob ein Folgeschritt in diesem Durchlauf etwas zu fragen hat.
 
-        - Die Warnung kommt, wenn der Schreibzugriff neu eingeschaltet wird.
         - Der Fremderzeuger kommt über seinen eigenen Menüpunkt. Sonst
           nur, wenn er noch nicht weiß, woran er erkennt, dass geheizt
-          wird - also neu gewählt ist -, oder wenn der Schreibzugriff neu
-          dazukommt: Erst dann lässt sich wählen, welche Kessel er sperrt.
+          wird - also neu gewählt ist.
         - Die Verbindungen kommen über ihren eigenen Menüpunkt. Sonst nur,
           wenn sich an den Komponenten etwas geändert hat.
         - Nach dem Volumen eines Puffers wird einmal gefragt. Danach steht
           es im Zahlenfeld "Puffervolumen".
-        - Raumfühler und Zeitpläne kommen mit Schreibzugriff, wenn die
-          Anlage sie anbietet.
+        - Raumfühler und Zeitpläne kommen, wenn die Anlage sie anbietet.
         """
         bisher = self._current
         komponenten = self._data[CONF_COMPONENTS]
-        schreiben = bool(self._data.get(CONF_ENABLE_SWITCHES))
-        neu_schreiben = schreiben and not bisher.get(CONF_ENABLE_SWITCHES)
-        if schritt == "switch_warning":
-            return neu_schreiben
         if schritt == "fremderzeuger":
             if "fremderzeuger" not in komponenten:
                 return False
             ohne_quelle = not (
                 bisher.get(CONF_FREMDERZEUGER_ENTITAET) or bisher.get(CONF_FREMDERZEUGER_FUEHLER)
             )
-            return self._abschnitt == "fremderzeuger" or ohne_quelle or neu_schreiben
+            return self._abschnitt == "fremderzeuger" or ohne_quelle
         if schritt == "verbindungen":
             if not braucht_auswahl(komponenten, self._warmwasserspeicher()):
                 return False
@@ -2182,8 +2061,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
 
         Der Menüpunkt Anlage fragt nur nach Puffern ohne Gesamtvolumen,
         und davon nur nach denen, deren Liter noch nicht gespeichert sind.
-        Der Menüpunkt Schalten fragt mit Schreibzugriff nach Raumfühlern
-        und Zeitprogrammen. Was die Anlage dabei nicht mehr anbietet,
+        Der Menüpunkt Schalten fragt nach Raumfühlern und Zeitprogrammen. Was die Anlage dabei nicht mehr anbietet,
         fällt aus der Einrichtung - wie bisher. Antwortet sie nicht,
         bleibt alles, wie es war.
         """
@@ -2191,14 +2069,14 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             return
         self._anlage_gelesen = True
         komponenten = self._data[CONF_COMPONENTS]
-        schreiben = self._abschnitt == "schalten" and bool(self._data.get(CONF_ENABLE_SWITCHES))
+        mit_helfern = self._abschnitt == "schalten"
         ohne_liter = [
             komponente
             for komponente in PUFFER_SPEICHER
             if komponente in komponenten
             and puffer_volumen_schluessel(komponente) not in self._current
         ]
-        if not schreiben and (self._abschnitt == "schalten" or not ohne_liter):
+        if not mit_helfern and not ohne_liter:
             return
         host, port = self._adresse()
         geprueft = await _anlage_pruefen(
@@ -2207,13 +2085,13 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             port,
             self._data.get(CONF_FUB_NAMES, {}),
             komponenten,
-            schreiben,
+            mit_helfern,
             self._data.get(CONF_FUB_ADRESSEN),
         )
         if geprueft is None:
             return
         ohne_volumen, thermostate, zeitprogramme = geprueft
-        if schreiben:
+        if mit_helfern:
             self._thermostate, self._zeitprogramme = thermostate, zeitprogramme
             for feld in _schreibende_helfer(komponenten):
                 self._data.pop(feld, None)
@@ -2357,11 +2235,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
     async def async_step_schalten(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Was Home Assistant an der Anlage schalten darf.
-
-        Der Schreibzugriff und der Schalter "Kessel sperren", danach mit
-        Schreibzugriff Raumfühler und Zeitpläne, siehe FOLGESCHRITTE.
-        """
+        """Der Schalter "Kessel sperren", danach Raumfühler und Zeitpläne, siehe FOLGESCHRITTE."""
         return await self._abschnitt_schritt("schalten", user_input)
 
     async def async_step_fremderzeuger(
@@ -2481,10 +2355,78 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             speichern=self._weitere_speichern,
         )
 
-    async def async_step_switch_warning(
+    async def async_step_zeitplaene(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Wie im Einrichtungsdialog: Schreibzugriff bestätigen lassen."""
+        """Je Heizkreis ein Zeitplan-Helfer, der sein Zeitprogramm vorgibt (siehe zeitplan.py)."""
         if user_input is not None:
-            return await self._nach("switch_warning")
-        return self.async_show_form(step_id="switch_warning", last_step=False)
+            self._data.update(
+                {
+                    zeitplan_schluessel(hk): user_input[zeitplan_schluessel(hk)]
+                    for hk in self._zeitprogramme
+                    if user_input.get(zeitplan_schluessel(hk))
+                }
+            )
+            self._data.update(
+                _geleert(
+                    user_input,
+                    self._bisher,
+                    [zeitplan_schluessel(hk) for hk in self._zeitprogramme],
+                )
+            )
+            return await self._nach("zeitplaene")
+        host, port = self._adresse()
+        return self.async_show_form(
+            step_id="zeitplaene",
+            data_schema=_zeitplaene_schema(self._zeitprogramme, self._bisher),
+            description_placeholders={
+                "programm": await _programm_der_anlage(
+                    self.hass, host, port, self._zeitprogramme
+                )
+            },
+        )
+
+    async def async_step_raumfuehler(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Thermometer als Raumfühler und Zeitüberwachung je Heizkreis mit externer Schnittstelle.
+
+        Die Zeitüberwachung ist eine Einstellung der Anlage. Sie wird nur
+        geschrieben, wenn der Wert im Formular von dem der Anlage abweicht,
+        und nicht in der Integration gespeichert.
+        """
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host, port = self._adresse()
+            try:
+                for heizkreis, info in self._thermostate.items():
+                    feld = zeitueberwachung_schluessel(heizkreis)
+                    if feld not in user_input or not info.get("uri"):
+                        continue
+                    sekunden = int(user_input[feld]) * 60
+                    if sekunden != info.get("sekunden"):
+                        await _zeitueberwachung_schreiben(self.hass, host, port, info["uri"], sekunden)
+                        info["sekunden"] = sekunden
+            except ETAApiError:
+                errors["base"] = "zeitueberwachung_nicht_geschrieben"
+            else:
+                self._data.update(
+                    {
+                        raumfuehler_schluessel(hk): user_input[raumfuehler_schluessel(hk)]
+                        for hk in self._thermostate
+                        if user_input.get(raumfuehler_schluessel(hk))
+                    }
+                )
+                self._data.update(
+                    _geleert(
+                        user_input,
+                        self._bisher,
+                        [raumfuehler_schluessel(hk) for hk in self._thermostate],
+                    )
+                )
+                return await self._nach("raumfuehler")
+        return self.async_show_form(
+            step_id="raumfuehler",
+            data_schema=_raumfuehler_schema(self._thermostate, user_input or self._bisher),
+            errors=errors,
+        )

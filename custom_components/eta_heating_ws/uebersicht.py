@@ -181,8 +181,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     die Karte den Knopf zum Diagramm, siehe _ws_saison. heizkurve: nur
     beim Heizkreis, soweit die Anlage sie führt - Vorlauf bei -10 °C und
     +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
-    die Kurve auch ohne Schreibzugriff; mit ihm stellt sie sie über die
-    Zahlenfelder, siehe const.HEIZKURVE_ZAHLEN. bezeichnung: der eigene
+    die Kurve; stellen lässt sie sich über die Zahlenfelder, siehe
+    const.HEIZKURVE_ZAHLEN. bezeichnung: der eigene
     Name eines Heizkreises, siehe _heizkreisname.
 
     Der Fremderzeuger steht nicht im Menübaum: Statt Messwerten bekommt
@@ -346,7 +346,7 @@ def ohne_kurve(antippen: dict[str, list[str]], kurve: dict[str, list[str]]) -> d
 
 
 def anlage(hass: HomeAssistant, eintrag) -> dict:
-    """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, Schreibzugriff, eigene Werte.
+    """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, eigene Werte.
 
     eigene_antippen: welche der eigenen Werte erst beim Antippen des
     Teils erscheinen, siehe CONF_EIGENE_ANTIPPEN. eigene_kurve: welche
@@ -392,7 +392,6 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     return {
         "eintrag": eintrag.entry_id,
         "titel": eintrag.title,
-        "schreiben": bool(coordinator.enable_switches),
         "zeitprogramme_bereit": coordinator.zeitprogramme_geprueft,
         "vorrat_schreibbar": coordinator.vorrat_an_der_anlage,
         "nachtragen": True,

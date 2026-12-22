@@ -56,9 +56,9 @@ async def test_thermostat_nur_mit_externer_schnittstelle(hass, entry, menu_xml):
     assert "Heizkreis 2 Raumtemperatur" not in by_name
 
 
-async def test_ohne_schreibzugriff_kein_thermostat(hass, entry, menu_xml):
+async def test_nicht_beschreibbar_kein_thermostat(hass, entry, menu_xml):
     """Die Raumtemperatur lesen geht trotzdem."""
-    entry.data["enable_switches"] = False
+    hass.session.nur_lesen = True
     coordinator, by_name, thermostate = await aufbauen(hass, entry, menu_xml)
     assert thermostate == {}
     assert by_name["Heizkreis Raumtemperatur"].native_value is None, "--- heißt kein Wert"
@@ -163,12 +163,11 @@ async def test_geschriebener_raumwert_erscheint_als_istwert(hass, entry, menu_xm
     assert by_name["Heizkreis Raumtemperatur"].native_value == pytest.approx(21.5)
 
 
-def test_thermostat_wird_mit_dem_schreibzugriff_aufgeraeumt():
+def test_thermostat_wird_mit_dem_heizkreis_aufgeraeumt():
     from eta_heating_ws import entitaet_vorgesehen
 
-    assert entitaet_vorgesehen("heizkreis_thermostat", ["kessel", "hk1"], True, False)
-    assert entitaet_vorgesehen("heizkreis_thermostat", ["kessel", "hk1"], False, False) is False
-    assert entitaet_vorgesehen("heizkreis2_thermostat", ["kessel", "hk1"], True, False) is False
+    assert entitaet_vorgesehen("heizkreis_thermostat", ["kessel", "hk1"], False)
+    assert entitaet_vorgesehen("heizkreis2_thermostat", ["kessel", "hk1"], False) is False
 
 
 def test_keine_warnung_wegen_alter_namen(caplog):

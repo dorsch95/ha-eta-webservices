@@ -49,8 +49,8 @@ class ETABildAuswahl(SelectEntity, RestoreEntity):
     Die Anlage sagt nicht, was hinter dem Funktionsblock steht - ob der
     Brenner eine Gastherme ist oder der Heizkreis eine Fußbodenheizung. Der
     Nutzer wählt es hier, siehe const.BILD_AUSWAHLEN. An der Anlage ändert
-    die Auswahl nichts, deshalb gibt es sie auch ohne Schreibzugriff. Nach
-    einem Neustart gilt die letzte Wahl, anfangs die Vorgabe.
+    die Auswahl nichts. Nach einem Neustart gilt die letzte Wahl, anfangs
+    die Vorgabe.
     """
 
     _attr_has_entity_name = True

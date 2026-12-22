@@ -1,4 +1,4 @@
-"""Die Heizkurve eines Heizkreises: lesen, in der Karte zeigen, mit Schreibzugriff stellen.
+"""Die Heizkurve eines Heizkreises: lesen, in der Karte zeigen, an der Anlage stellen.
 
 Mit dem Menübaum der Anlage des Nutzers: Unter HK > Heizkreis > Heizkurve
 stehen "Vorlauf bei -10°C", "Vorlauf bei +10°C" und "Vorlauf Absenkung",
@@ -52,7 +52,7 @@ def varinfo(name: str, schreibbar: bool = True) -> str:
     )
 
 
-async def einrichten(hass, entry, schreiben: bool = True, schreibbar: bool = True):
+async def einrichten(hass, entry, schreibbar: bool = True):
     """Richtet die Anlage des Nutzers ein; die Werte der Heizkurve stehen wie in ROH."""
     hass.session.menu = (FIXTURES / "menu_epe.xml").read_text(encoding="utf-8")
     for teil, uri in URIS.items():
@@ -64,7 +64,6 @@ async def einrichten(hass, entry, schreiben: bool = True, schreibbar: bool = Tru
         }
         hass.session.varinfos[uri] = varinfo(teil, schreibbar)
     entry.data["components"] = ["kessel", "hk1"]
-    entry.data["enable_switches"] = schreiben
     coordinator, _ = await setup_integration(hass, entry)
     gesammelt: list = []
     await number_platform.async_setup_entry(hass, entry, gesammelt.extend)
@@ -90,8 +89,8 @@ async def test_die_aeltere_anlage_nennt_die_heizgrenzen_tag_und_nacht(hass):
     assert uris["heizkreis2_kurve_minus10"] == "/121/10101/0/0/12104"
 
 
-async def test_die_karte_bekommt_die_heizkurve_auch_ohne_schreibzugriff(hass, entry):
-    coordinator, zahlen = await einrichten(hass, entry, schreiben=False)
+async def test_die_karte_bekommt_die_heizkurve_auch_nur_zum_ansehen(hass, entry):
+    coordinator, zahlen = await einrichten(hass, entry, schreibbar=False)
 
     assert _teil(coordinator, "hk1", None)["heizkurve"] == {
         "kurve_minus10": 55.0,
@@ -116,7 +115,7 @@ async def test_die_heizkurve_bekommt_keine_eigenen_sensoren(hass, entry):
     assert not any("Heizgrenze" in name or "Vorlauf bei" in name for name in by_name)
 
 
-async def test_mit_schreibzugriff_gibt_es_fuenf_zahlenfelder(hass, entry):
+async def test_es_gibt_fuenf_zahlenfelder(hass, entry):
     _, zahlen = await einrichten(hass, entry)
 
     minus10 = zahlen["heizkreis_kurve_minus10_stellen"]

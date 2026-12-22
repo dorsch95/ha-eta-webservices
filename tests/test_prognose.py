@@ -737,11 +737,11 @@ async def test_statistik_ids_kommen_aus_dem_register(hass, entry, monkeypatch):
 def test_prognose_entitaeten_werden_mit_ihrer_komponente_aufgeraeumt():
     from eta_heating_ws import entitaet_vorgesehen
 
-    assert entitaet_vorgesehen("pellet_prognose_morgen", ["kessel"], False, False)
-    assert entitaet_vorgesehen("lager_reicht_bis", ["kessel"], False, False) is False
-    assert entitaet_vorgesehen("lager_reichweite", ["kessel", "lager"], False, False)
-    assert entitaet_vorgesehen("aschebox_voll_am", ["kessel"], False, False)
-    assert entitaet_vorgesehen("aschebox_voll_am", ["kessel"], False, False, mit_prognose=False) is False
+    assert entitaet_vorgesehen("pellet_prognose_morgen", ["kessel"], False)
+    assert entitaet_vorgesehen("lager_reicht_bis", ["kessel"], False) is False
+    assert entitaet_vorgesehen("lager_reichweite", ["kessel", "lager"], False)
+    assert entitaet_vorgesehen("aschebox_voll_am", ["kessel"], False)
+    assert entitaet_vorgesehen("aschebox_voll_am", ["kessel"], False, mit_prognose=False) is False
 
 
 def test_puffertemperaturen_nur_wenn_alle_fuehler_da_sind():
@@ -906,5 +906,5 @@ def test_abgewaehlte_prognose_wird_aufgeraeumt():
     from eta_heating_ws import entitaet_vorgesehen
 
     for key in ("pellet_prognose_morgen", "lager_reicht_bis", "lager_reichweite"):
-        assert entitaet_vorgesehen(key, ["kessel", "lager"], False, False, mit_prognose=False) is False
-        assert entitaet_vorgesehen(key, ["kessel", "lager"], False, False, mit_prognose=True)
+        assert entitaet_vorgesehen(key, ["kessel", "lager"], False, mit_prognose=False) is False
+        assert entitaet_vorgesehen(key, ["kessel", "lager"], False, mit_prognose=True)

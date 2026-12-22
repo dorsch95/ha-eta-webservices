@@ -160,7 +160,7 @@ async def test_sensoren_und_attribute(hass):
         },
     )
     hass.session.texte[ERWARTET["partikelabscheider_zustand"]] = "Verriegelt"
-    coordinator, by_name = await setup_integration(hass, eintrag(enable_switches=True))
+    coordinator, by_name = await setup_integration(hass, eintrag())
 
     spannung = by_name["Partikelabscheider Hochspannung"]
     assert spannung.native_value == 28.4

@@ -38,17 +38,6 @@
             "name": "Nicht verwendet: {uebrige}",
             "description": "Diese Einträge stehen im Menü deiner Heizung, gehören aber vermutlich zu keinem vorhandenen Teil: Entweder misst dort kein Fühler etwas, oder die Integration kennt den Eintrag nicht. Ist das Teil an deiner Anlage vorhanden, wähle es hier aus."
           },
-          "schalten": {
-            "name": "Schalten",
-            "description": "Ab Werk liest die Integration nur. Hier gibst du frei, was Home Assistant an deiner Heizung schalten darf. Mit Schreibzugriff folgen Raumfühler und Zeitplan, wenn deine Heizkreise dafür eingerichtet sind.",
-            "data": {
-              "enable_switches": "Kessel und Heizkreise schalten dürfen",
-              "kessel_sperre": "Schalter „Kessel sperren“ anlegen"
-            },
-            "data_description": {
-              "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Braucht den Schreibzugriff. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
-            }
-          },
           "pellets": {
             "name": "Pellets",
             "description": "Heizwert deiner Pellets und was die Integration daraus berechnet.",
@@ -81,7 +70,7 @@
       },
       "fremderzeuger": {
         "title": "Fremderzeuger",
-        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren; danach gibt es ihn wieder frei. Das Sperren braucht den Schreibzugriff - ohne ihn zeigt die Karte den Fremderzeuger nur an.",
+        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren; danach gibt es ihn wieder frei.",
         "data": {
           "fremderzeuger_name": "Name in der Karte",
           "fremderzeuger_entitaet": "Entität, die an ist, solange er heizt",
@@ -112,41 +101,13 @@
           "puffer8_volumen": "Pufferspeicher 8 (Liter)"
         }
       },
-      "raumfuehler": {
-        "title": "Raumfühler aus Home Assistant",
-        "description": "Diese Heizkreise sind mit „Raumfühler ext. Schnittstelle“ eingerichtet. Wähle je Heizkreis ein Thermometer aus Home Assistant - die Integration schreibt seine Temperatur alle 30 Sekunden als Raumtemperatur in die Anlage. Ohne Auswahl bekommt die Anlage keinen Raumwert.\n\nDie **Zeitüberwachung** ist eine Einstellung der Anlage: Kommt so lange kein neuer Wert, verwirft sie den alten und meldet „Raumfühler: Keine Verbindung“. Ab Werk steht sie auf 1 Minute - dann meldet die Anlage das bei jedem Neustart von Home Assistant. 10 Minuten überbrücken einen Neustart. Geschrieben wird nur, wenn du den Wert änderst.",
-        "data": {
-          "hk1_raumfuehler": "Heizkreis 1: Thermometer als Raumfühler",
-          "hk1_zeitueberwachung": "Heizkreis 1: Zeitüberwachung (Minuten)",
-          "hk2_raumfuehler": "Heizkreis 2: Thermometer als Raumfühler",
-          "hk2_zeitueberwachung": "Heizkreis 2: Zeitüberwachung (Minuten)",
-          "hk3_raumfuehler": "Heizkreis 3: Thermometer als Raumfühler",
-          "hk3_zeitueberwachung": "Heizkreis 3: Zeitüberwachung (Minuten)",
-          "hk4_raumfuehler": "Heizkreis 4: Thermometer als Raumfühler",
-          "hk4_zeitueberwachung": "Heizkreis 4: Zeitüberwachung (Minuten)"
-        }
-      },
       "reconfigure": {
         "title": "IP-Adresse der Heizung ändern",
         "data": {
           "host": "IP-Adresse der Heizung",
           "port": "Port (Standard: 8080)"
         },
-        "description": "Zum Beispiel, wenn die Heizung im Heimnetz eine neue Adresse bekommen hat. Komponenten, Freigaben und alle übrigen Einstellungen änderst du unter **Konfigurieren**."
-      },
-      "switch_warning": {
-        "title": "Schalten schreibt in deine Heizung",
-        "description": "Du hast die Schalter eingeschaltet. Home Assistant kann deine Heizung damit nicht mehr nur lesen, sondern Kessel und Heizkreise auch aus- und einschalten.\n\nBitte bedenke:\n- Einen Heizkreis oder den Kessel im Winter abzuschalten kann Räume auskühlen lassen. Für den Frostschutz bleibt die Anlage zuständig, nicht Home Assistant.\n- Jeder, der Zugriff auf dein Home Assistant hat, kann diese Schalter bedienen.\n- Schalter entstehen nur dort, wo deine Anlage die Variable ausdrücklich als beschreibbar meldet.\n\nDu kannst das jederzeit unter Konfigurieren → Schalten wieder abschalten."
-      },
-      "zeitplaene": {
-        "title": "Zeitprogramm aus Home Assistant",
-        "description": "Wähle je Heizkreis einen **Zeitplan-Helfer** (Einstellungen → Geräte & Dienste → Helfer → Zeitplan). Jeder Block darin wird ein Zeitfenster der Heizung, außerhalb gilt die Absenkung. Ändert sich der Zeitplan, schreibt die Integration die geänderten Zeitfenster in die Anlage, ebenso beim Start. Was am Display geändert wird, gilt bis dahin.\n\nIm Moment steht an der Heizung:\n\n{programm}\n\nZeichne den Zeitplan am besten genau so, dann ändert sich beim Einschalten nichts. Weicht er ab, fragt die Integration unter **Einstellungen → Reparaturen** nach, bevor sie zum ersten Mal etwas schreibt.\n\nDie Anlage kennt **höchstens 3 Zeitfenster je Tag** und Zeiten in Viertelstunden. Eine Temperatur kommt nur in die Anlage, wenn ein Block sie unter den zusätzlichen Daten mitbringt (`temperatur: 21`) - sonst bleiben die Temperaturen der Heizung, wie sie sind. Ohne Auswahl bleibt das Zeitprogramm unangetastet.",
-        "data": {
-          "hk1_zeitplan": "Heizkreis 1: Zeitplan",
-          "hk2_zeitplan": "Heizkreis 2: Zeitplan",
-          "hk3_zeitplan": "Heizkreis 3: Zeitplan",
-          "hk4_zeitplan": "Heizkreis 4: Zeitplan"
-        }
+        "description": "Zum Beispiel, wenn die Heizung im Heimnetz eine neue Adresse bekommen hat. Komponenten und alle übrigen Einstellungen änderst du unter **Konfigurieren**."
       },
       "verbindungen": {
         "title": "Wer hängt woran",
@@ -224,7 +185,6 @@
     },
     "error": {
       "cannot_connect": "Verbindung zur ETA Heizung fehlgeschlagen. Prüfe IP-Adresse und ob Webservices im Kessel aktiviert sind.",
-      "zeitueberwachung_nicht_geschrieben": "Die Zeitüberwachung konnte nicht geschrieben werden.",
       "verbindung_im_kreis": "Diese Auswahl läuft im Kreis - etwa Pufferspeicher 1 an Pufferspeicher 2 und umgekehrt.",
       "fremderzeuger_ohne_quelle": "Bitte eine Entität oder einen Temperaturfühler angeben - sonst lässt sich nicht erkennen, ob der Fremderzeuger heizt.",
       "zu_viele_werte": "Das sind zu viele Werte. Wähle höchstens {hoechstens}.",
@@ -252,7 +212,7 @@
           "anlage": "Anlage: Puffer, Heizkreise, Komponenten",
           "abfrage": "Abfrage: Intervalle, Störungsmeldungen",
           "pellets": "Pellets: Heizwert, Verbrauch, Prognose",
-          "schalten": "Schalten: Freigabe, Raumfühler, Zeitplan",
+          "schalten": "Schalten: Raumfühler, Zeitplan, Sperre",
           "fremderzeuger": "Fremderzeuger: Name, Erkennung, Sperren",
           "verbindungen": "Anlagenbild: Wer hängt woran",
           "seitenleiste": "Seitenleiste: Eintrag „ETA“",
@@ -267,7 +227,7 @@
           "seitenleiste": "Wer sieht den Eintrag?"
         },
         "data_description": {
-          "seitenleiste": "Auf der Seite lässt sich bedienen, was unter „Schalten“ freigegeben ist. Jede Person kann den Eintrag für sich selbst ausblenden: die Kopfzeile der Seitenleiste gedrückt halten."
+          "seitenleiste": "Auf der Seite lässt sich die Heizung bedienen. Jede Person kann den Eintrag für sich selbst ausblenden: die Kopfzeile der Seitenleiste gedrückt halten."
         }
       },
       "anlage": {
@@ -320,18 +280,17 @@
       },
       "schalten": {
         "title": "Schalten",
-        "description": "Ab Werk liest die Integration nur. Hier gibst du frei, was Home Assistant an deiner Heizung schalten darf. Mit Schreibzugriff folgen Raumfühler und Zeitplan, wenn deine Heizkreise dafür eingerichtet sind.",
+        "description": "Kessel und Heizkreise lassen sich in Home Assistant bedienen, soweit deine Anlage es zulässt. Hier stehen Zusätze, die nicht jeder braucht. Danach folgen Raumfühler und Zeitplan, wenn deine Heizkreise dafür eingerichtet sind.",
         "data": {
-          "enable_switches": "Kessel und Heizkreise schalten dürfen",
           "kessel_sperre": "Schalter „Kessel sperren“ anlegen"
         },
         "data_description": {
-          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Braucht den Schreibzugriff. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
+          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt: Solange der Schalter ein ist, ist der Kessel über seine Ein/Aus-Taste ausgeschaltet; danach schaltet Home Assistant ihn wieder ein. Im Notfall lässt er sich jederzeit am Display der Heizung wieder einschalten. Gedacht für eigene Automationen oder den Blueprint - mit der Komponente Fremderzeuger entsteht der Schalter von selbst."
         }
       },
       "fremderzeuger": {
         "title": "Fremderzeuger",
-        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren; danach gibt es ihn wieder frei. Das Sperren braucht den Schreibzugriff - ohne ihn zeigt die Karte den Fremderzeuger nur an.",
+        "description": "Für einen Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**: Am Display der Heizung steht er nicht, die Anlage weiß nichts von ihm. Steht dein Ofen dort als eigener Block (ab Werk „F.Wärme“), ist stattdessen die Komponente Fremdwärme richtig.\n\nWoran Home Assistant erkennt, dass er heizt, bestimmst du hier - mit einer Entität, einem Temperaturfühler oder beidem. Eines von beiden muss angegeben sein:\n- **Nur Entität:** Er heizt, solange sie an ist.\n- **Nur Temperaturfühler:** Er heizt, sobald die Sperrtemperatur erreicht ist. Die Kachel bekommt dann einen Ein/Aus-Knopf. Aus heißt: Der Ofen wird nicht beachtet und sperrt nichts.\n- **Beides:** Er heizt, wenn die Entität an ist und die Sperrtemperatur erreicht ist.\n\nSolange er heizt, kann Home Assistant den Kessel sperren; danach gibt es ihn wieder frei.",
         "data": {
           "fremderzeuger_name": "Name in der Karte",
           "fremderzeuger_entitaet": "Entität, die an ist, solange er heizt",
@@ -375,10 +334,6 @@
           "hk4_raumfuehler": "Heizkreis 4: Thermometer als Raumfühler",
           "hk4_zeitueberwachung": "Heizkreis 4: Zeitüberwachung (Minuten)"
         }
-      },
-      "switch_warning": {
-        "title": "Schalten schreibt in deine Heizung",
-        "description": "Du hast die Schalter eingeschaltet. Home Assistant kann deine Heizung damit nicht mehr nur lesen, sondern Kessel und Heizkreise auch aus- und einschalten.\n\nBitte bedenke:\n- Einen Heizkreis oder den Kessel im Winter abzuschalten kann Räume auskühlen lassen. Für den Frostschutz bleibt die Anlage zuständig, nicht Home Assistant.\n- Jeder, der Zugriff auf dein Home Assistant hat, kann diese Schalter bedienen.\n- Schalter entstehen nur dort, wo deine Anlage die Variable ausdrücklich als beschreibbar meldet.\n\nDu kannst das jederzeit unter Konfigurieren → Schalten wieder abschalten."
       },
       "zeitplaene": {
         "title": "Zeitprogramm aus Home Assistant",

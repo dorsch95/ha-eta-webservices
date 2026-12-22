@@ -116,16 +116,15 @@ def speicher(hass: HomeAssistant, entry_id: str, domain: str = DOMAIN) -> Store:
     return Store(hass, _SPEICHER_VERSION, f"{domain}.aschebox_{entry_id}")
 
 
-async def verwaisten_plan_melden(hass: HomeAssistant, entry_id: str, endgueltig: bool) -> None:
+async def verwaisten_plan_melden(hass: HomeAssistant, entry_id: str) -> None:
     """Meldet einen Plan, der den Kessel ausgeschaltet hat und nicht weiterlaufen kann.
 
     Der Plan läuft nur, wenn Kessel-Schalter und Entaschentaste beim Start
     bestätigt sind. Fehlt das nach einem Neustart mitten im Plan, bliebe
-    der Kessel aus, ohne dass es jemand merkt. endgueltig: Der
-    Schreibzugriff ist abgeschaltet, der Plan wird verworfen. Sonst bleibt
-    er gespeichert und läuft beim nächsten Start weiter, bei dem die Anlage
-    wieder antwortet - höchstens VERWAIST_HOECHSTENS lang, danach wird er
-    ebenfalls verworfen.
+    der Kessel aus, ohne dass es jemand merkt. Der Plan bleibt gespeichert
+    und läuft beim nächsten Start weiter, bei dem die Anlage wieder
+    antwortet - höchstens VERWAIST_HOECHSTENS lang, danach wird er
+    verworfen.
     """
     lager = speicher(hass, entry_id)
     gespeichert = await lager.async_load() or {}
@@ -133,8 +132,7 @@ async def verwaisten_plan_melden(hass: HomeAssistant, entry_id: str, endgueltig:
     if plan.get("phase") not in LAEUFT:
         return
     abgeschaltet = _zeit(plan.get("abgeschaltet_um"))
-    if abgeschaltet is None or dt_util.utcnow() - abgeschaltet > VERWAIST_HOECHSTENS:
-        endgueltig = True
+    endgueltig = abgeschaltet is None or dt_util.utcnow() - abgeschaltet > VERWAIST_HOECHSTENS
     nachricht = (
         "Der Aschebox-Plan hat den Kessel ausgeschaltet, kann aber nicht weiterlaufen: "
         + (

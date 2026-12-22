@@ -21,8 +21,8 @@ const TEXTE = {
     titel: "Zeitprogramm",
     laden: "Zeitprogramm wird von der Heizung gelesen …",
     keins:
-      "Kein Zeitprogramm zum Bearbeiten gefunden. Dafür muss in den Einstellungen " +
-      "der ETA-Integration der Schreibzugriff eingeschaltet sein.",
+      "Kein Zeitprogramm zum Bearbeiten gefunden. Die Heizung meldet keines, " +
+      "das sich ändern lässt.",
     nicht_lesbar: "Das Zeitprogramm ließ sich nicht lesen:",
     erneut: "Erneut versuchen",
     neu_lesen: "Neu lesen",
@@ -79,8 +79,8 @@ const TEXTE = {
     titel: "Heating schedule",
     laden: "Reading the schedule from the boiler …",
     keins:
-      "No editable schedule found. Write access has to be enabled in the options " +
-      "of the ETA integration.",
+      "No editable schedule found. The heating system does not report one " +
+      "that can be changed.",
     nicht_lesbar: "The schedule could not be read:",
     erneut: "Try again",
     neu_lesen: "Read again",
@@ -302,8 +302,7 @@ const STIL = `
  *
  * Home Assistant gibt den Einstellungen keinen Zugang zur Integration
  * mit; den hält die Oberfläche selbst (<home-assistant>). Ohne ihn, ohne
- * Antwort oder ohne ein einziges Programm - etwa ohne Schreibzugriff -
- * ist das Ergebnis null.
+ * Antwort oder ohne ein einziges Programm ist das Ergebnis null.
  */
 async function vorhandeneProgramme() {
   const hass = document.querySelector("home-assistant")?.hass;

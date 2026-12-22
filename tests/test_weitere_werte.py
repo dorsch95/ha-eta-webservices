@@ -154,8 +154,8 @@ async def test_ein_gewaehlter_wert_aus_der_diagnose_wird_kein_sensor(hass, entry
     assert list(coordinator.weitere_werte) == ["wert_120_10601_0_0_12499"]
     assert not [name for name in by_name if "Diagnose" in name]
     gewaehlt = set(coordinator.weitere_werte)
-    assert entitaet_vorgesehen("wert_264_10911_0_0_2", ["kessel"], False, False, weitere=gewaehlt) is False
-    assert entitaet_vorgesehen("wert_120_10601_0_0_12499", ["kessel"], False, False, weitere=gewaehlt) is True
+    assert entitaet_vorgesehen("wert_264_10911_0_0_2", ["kessel"], False, weitere=gewaehlt) is False
+    assert entitaet_vorgesehen("wert_120_10601_0_0_12499", ["kessel"], False, weitere=gewaehlt) is True
 
 
 async def test_der_dialog_zeigt_einen_gewaehlten_wert_aus_der_diagnose_nicht(monkeypatch, hass, entry):
@@ -537,10 +537,10 @@ def test_abgewaehlte_werte_werden_aufgeraeumt():
     """Danach räumt die Integration auf, wenn ein Wert nicht mehr gewählt ist."""
     key = weitere.schluessel(EFFEKTIV)
     assert key == "wert_120_10601_0_0_12499"
-    assert entitaet_vorgesehen(key, ["kessel"], False, False, weitere={key}) is True
-    assert entitaet_vorgesehen(key, ["kessel"], False, False) is False
-    assert entitaet_vorgesehen("wert_der_anlage", ["kessel"], False, False) is False
-    assert entitaet_vorgesehen("kessel_temperatur", ["kessel"], False, False) is True
+    assert entitaet_vorgesehen(key, ["kessel"], False, weitere={key}) is True
+    assert entitaet_vorgesehen(key, ["kessel"], False) is False
+    assert entitaet_vorgesehen("wert_der_anlage", ["kessel"], False) is False
+    assert entitaet_vorgesehen("kessel_temperatur", ["kessel"], False) is True
 
 
 async def test_konfigurieren_beginnt_mit_einer_wahl(monkeypatch, hass, entry):

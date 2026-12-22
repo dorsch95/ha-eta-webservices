@@ -8,11 +8,11 @@
 
 Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home Assistant ein: Pellet-, Hackgut- und Stückholzkessel samt Pufferspeichern, Warmwasser, Heizkreisen, Solaranlage, PV-Heizmodul, Pelletlager, zweitem Wärmeerzeuger, Fremdwärme und Fernleitung. Alles läuft lokal im Heimnetz. Ins Internet geht nichts - außer einer Meldung über deine Anlage, wenn du sie selbst absendest, siehe [Anlage melden](#anlage-melden).
 
-- **Einrichten ohne Adressen:** Du gibst an, was deine Anlage hat. Die Werte findet die Integration selbst im Menübaum der Heizung.
+- **Einfach einzurichten:** Du gibst nur die IP-Adresse der Heizung ein. Was deine Anlage hat, liest die Integration selbst aus.
 - **Fertige Dashboard-Karten:** „ETA Übersicht“ zeigt deine Anlage als Anlagenbild, als Kacheln oder kompakt, ohne YAML und mit eigenen Zeichnungen, für PC, Tablet und Handy.
 - **Pelletverbrauch:** im Energie-Dashboard und je Tag, Woche und Jahr, auf Wunsch mit Kosten.
 - **Verbrauchsprognose:** lernt aus deinem Verlauf und sagt, wann das Pelletlager leer ist.
-- **Schalten nur auf Wunsch:** Ab Werk liest die Integration nur. Kesselschalter, Betriebsart, Thermostat, Zeitprogramm und Aschebox-Plan gibt es erst, wenn du den Schreibzugriff freigibst.
+- **Bedienen:** Kesselschalter, Betriebsart, Thermostat, Zeitprogramm, Heizkurve und Aschebox-Plan, soweit deine Anlage es zulässt. Für Mitbewohner oder Gäste gibt es die Karte auch **nur zum Ansehen**.
 
 > ℹ️ Benötigt Home Assistant **2026.9** oder neuer.
 
@@ -33,14 +33,14 @@ Die Karte [ETA Übersicht](#karte-eta-übersicht) als Anlagenbild, als Kacheln u
 <details>
 <summary>🇬🇧 <b>English summary</b></summary>
 
-**ETA Web-Services** reads ETA heating systems (pellet, wood chip and log boilers with buffer tanks, hot water, heating circuits, solar, PV heating module, pellet store and more) **entirely locally** via the ETAtouch webservices built into the boiler. Read-only by default; switching has to be enabled explicitly.
+**ETA Web-Services** reads ETA heating systems (pellet, wood chip and log boilers with buffer tanks, hot water, heating circuits, solar, PV heating module, pellet store and more) **entirely locally** via the ETAtouch webservices built into the boiler. Boiler and heating circuits can be operated as far as the heating system allows it.
 
-- Requires Home Assistant 2026.9 or newer. Install via the Marketplace (Home Assistant 2026.11 and newer) or HACS (older versions), restart, then **Settings → Devices & services → Add integration → ETA Web-Services**. Enter the boiler's IP address (port 8080) and what your system has.
-- Values are found by their names in the boiler's menu tree, not by fixed addresses. The search uses the German menu names. With another display language, enter your function block names as the display shows them.
+- Requires Home Assistant 2026.9 or newer. Install via the Marketplace (Home Assistant 2026.11 and newer) or HACS (older versions), restart, then **Settings → Devices & services → Add integration → ETA Web-Services**. Enter the boiler's IP address (port 8080) and confirm what the integration found.
+- Values are found by their names in the boiler's menu tree, not by fixed addresses. The search uses the German menu names. If a part is not recognised, pick it from the list during setup.
 - What your system does not have gets no sensor. A value the search misses on an older or unusual system can be assigned by hand under **Configure → Assign missing values**.
 - Each part of the system (boiler, buffer tank, hot water, heating circuits, pellet store, ...) is its own sub-device of *ETA Heizung* and can have its own area. Entity IDs are the same in every language (e.g. `sensor.eta_heizung_kesseltemperatur`), display names are translated.
 - The card **ETA Overview** needs no YAML: add it like any other card and pick tiles, a system diagram or a compact list. [Try it in your browser](https://dorsch95.github.io/ha-eta-webservices/?sprache=en) with example values. The card **ETA Zeitprogramm** shows and edits time programs.
-- With switching enabled: boiler on/off, heating circuit modes, thermostat, time programs, ash box plan, pellet store and buffer tank volume, and locking the boiler while a wood stove heats.
+- What can be operated: boiler on/off, heating circuit modes, thermostat, time programs, ash box plan, pellet store and buffer tank volume, and locking the boiler while a wood stove heats. The integration writes nothing on its own unless you set it up. For guests, the card has a **view only** option.
 - A self-learning forecast predicts tomorrow's pellet consumption and the day the pellet store runs empty.
 - Any other value from the boiler's menu tree can be added as a read-only sensor under **Configure → Select additional values**.
 - Tested with webservices 1.2 and two older controls with webservices 1.1 (read-only there).
@@ -88,8 +88,6 @@ Darunter liegen zugeklappt die übrigen Einstellungen. Die Vorgaben passen für 
 
 | Bereich | Feld | Vorgabe | Bedeutung |
 |---|---|---|---|
-| Schalten | Kessel und Heizkreise schalten dürfen | aus | der Schreibzugriff, siehe [Schalten und Einstellen](#-schalten-und-einstellen) |
-| Schalten | Schalter „Kessel sperren“ anlegen | aus | siehe [Kessel sperren](#kessel-sperren) |
 | Pellets | Heizwert der Pellets | 4,8 kWh/kg | Richtwert für ENplus A1 |
 | Pellets | Pelletverbrauch je Zeitraum | an | heute, Woche und Jahr |
 | Pellets | Pelletprognose und Reichweite des Lagers | an | siehe [Verbrauchsprognose](#-verbrauchsprognose-und-reichweite-des-lagers) |
@@ -105,7 +103,6 @@ Der Schritt erscheint nur beim älteren Funktionsblock „Puffer“: Trag die Li
 **Weitere Schritte, je nach Anlage**
 
 - **Fremderzeuger**, wenn angekreuzt, siehe [Fremderzeuger](#fremderzeuger).
-- **Raumfühler** und **Zeitprogramm aus Home Assistant**, nur mit Schreibzugriff, siehe [Thermostat und Raumfühler](#thermostat-und-raumfühler-aus-home-assistant) und [Zeitprogramm aus Home Assistant](#zeitprogramm-aus-home-assistant).
 - **Wer hängt woran**, nur mit mehreren Pufferspeichern oder einer Fernleitung, siehe [Karte „ETA Übersicht“](#karte-eta-übersicht). Ob die Solaranlage den Warmwasserspeicher lädt, stellst du danach unter Konfigurieren ein.
 
 **Zum Schluss**
@@ -121,7 +118,7 @@ Alles lässt sich später unter **Einstellungen → Geräte & Dienste → ETA We
 | Anlage | welcher Eintrag der Heizung welches Teil ist, Fremderzeuger, [fehlende Werte](#fehlende-werte) ausblenden. Dafür muss die Heizung erreichbar sein |
 | Abfrage | Abfrageintervall, schnelle Abfrage, Störungsmeldungen |
 | Pellets | Heizwert, Verbrauch je Zeitraum, Prognose, Wettervorhersage |
-| Schalten | Schreibzugriff, Schalter „Kessel sperren“, danach Raumfühler und Zeitplan |
+| Schalten | Schalter [„Kessel sperren“](#kessel-sperren), danach [Raumfühler](#thermostat-und-raumfühler-aus-home-assistant) und [Zeitplan](#zeitprogramm-aus-home-assistant) je Heizkreis |
 | Fremderzeuger | Name, Erkennung und was er sperrt, nur wenn er unter **Anlage** angekreuzt ist |
 | Anlagenbild | wer woran hängt, nur mit mehreren Pufferspeichern, einer Fernleitung oder Solar neben einem Warmwasserspeicher |
 | Seitenleiste | wer den Eintrag „ETA“ in der Seitenleiste sieht, siehe [Seite „ETA“](#seite-eta-in-der-seitenleiste) |
@@ -166,7 +163,7 @@ Jedes Teil der Anlage ist ein eigenes Gerät unter **ETA Heizung**: Kessel, Puff
 - **Nur gewählte Komponenten** bekommen Entitäten.
 - **Führt deine Anlage einen Wert nicht, gibt es keinen Sensor dafür**, siehe [Fehlende Werte](#fehlende-werte).
 - **Die Entitäts-IDs sind in jeder Sprache gleich**, nur der angezeigte Name ist übersetzt.
-- **Was an die Heizung schreibt**, entsteht nur mit Schreibzugriff, siehe [Schalten und Einstellen](#-schalten-und-einstellen).
+- **Was an die Heizung schreibt**, entsteht nur, wenn deine Anlage es zulässt, siehe [Schalten und Einstellen](#-schalten-und-einstellen).
 
 Gut zu wissen:
 
@@ -292,7 +289,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_lager_austragung` | Austragung | Text |
 | `sensor.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen | kg |
 | `number.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen zum Einstellen | kg |
-| `number.eta_heizung_lager_vorrat` | Vorrat zum Einstellen, nur mit Schreibzugriff und wenn die Anlage ihn als beschreibbar meldet | kg |
+| `number.eta_heizung_lager_vorrat` | Vorrat zum Einstellen, nur wenn die Anlage ihn als beschreibbar meldet | kg |
 | `number.eta_heizung_pelletpreis` | Pelletpreis zum Einstellen, auch ohne Pelletlager; die Attribute nennen die eingetragenen Lieferungen | EUR/t |
 | `sensor.eta_heizung_lager_fullstand` | Füllstand (Vorrat geteilt durch Fassungsvermögen) | % |
 | `sensor.eta_heizung_lager_reicht_bis` | Tag, an dem das Lager voraussichtlich leer ist | Datum |
@@ -407,14 +404,14 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 | Kompakt | das Wichtigste als Liste, für das Handy oder neben anderen Karten |
 
 - **Reihenfolge der Teile:** Teile auswählen und in die gewünschte Reihenfolge ziehen.
-- **Stellen:** Mit Schreibzugriff stellst du am Heizkreis die Betriebsart und, mit Thermostat, **Raum Soll** in Schritten von 0,5 °C. Im Anlagenbild und in der Kompaktansicht klappt ein Tipp auf den Heizkreis die Tasten auf.
+- **Stellen:** Am Heizkreis stellst du die Betriebsart und, mit Thermostat, **Raum Soll** in Schritten von 0,5 °C. Im Anlagenbild und in der Kompaktansicht klappt ein Tipp auf den Heizkreis die Tasten auf.
 - **Eigene Werte:** Über das **Zahnrad** oben an der Karte wählst du je Teil bis zu drei Entitäten, die dort zusätzlich stehen, etwa die Volllaststunden am Kessel oder einen der [weiteren Werte](#weitere-werte). Das Dashboard musst du dafür nicht bearbeiten. Die Auswahl gilt für jede Karte dieser Heizung, das Zahnrad sehen nur Administratoren. Je Wert stellst du dort auch ein, ob er **immer** dasteht, erst **beim Antippen** erscheint oder **als Kurve**: in den Kacheln mit einem Tipp auf den Namen der Kachel, in der Kompaktansicht mit einem Tipp auf die Zeile. Ein Pfeil zeigt, wo noch etwas steckt. So bleibt eine Kachel schlank. **Als Kurve** zeigt den Wert beim Antippen zusätzlich mit seinem Verlauf der letzten 24 Stunden, das gibt es für Zahlen. Das Anlagenbild hat wenig Platz und zeigt eigene Werte von sich aus alle erst nach einem Tipp auf das Teil; in den Einstellungen der Karte legst du fest, dass es sich an deine Wahl am Zahnrad hält. Ein Tipp auf den Wert öffnet seinen Verlauf.
-- **Heizkurve:** Am Heizkreis öffnet der Knopf mit der Kurve ein Diagramm der Heizkurve: Vorlauftemperatur über der Außentemperatur, die Kurve für das Absenken, beide Heizgrenzen, die maximale Vorlauftemperatur und der aktuelle Betriebspunkt. Darunter stehen Vorlauf bei −10 °C und +10 °C, die Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - mit Schreibzugriff einstellbar, siehe [Heizkurve](#heizkurve).
+- **Heizkurve:** Am Heizkreis öffnet der Knopf mit der Kurve ein Diagramm der Heizkurve: Vorlauftemperatur über der Außentemperatur, die Kurve für das Absenken, beide Heizgrenzen, die maximale Vorlauftemperatur und der aktuelle Betriebspunkt. Darunter stehen Vorlauf bei −10 °C und +10 °C, die Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - einstellbar, wenn deine Anlage es zulässt, siehe [Heizkurve](#heizkurve).
 - **Heizsaison:** Am Kessel öffnet der Knopf mit den Balken ein Diagramm der Heizsaison: der Pelletverbrauch je Monat von Juli bis Juni, diese Saison neben der letzten, darunter die mittlere Außentemperatur. Ein Tipp auf einen Monat nennt Menge, Kosten und Temperatur. Den laufenden Monat vergleicht die Karte mit demselben Zeitraum des Vorjahres. Den Knopf gibt es an Anlagen mit Gesamtverbrauch, siehe [Pelletverbrauch](#-verbrauch-kosten-und-energie-dashboard).
 - **Pelletlieferungen:** Am Pelletlager öffnet der Knopf mit den Balken alle eingetragenen Lieferungen: Menge je Lieferung, darunter der Preis je Tonne, dazu der Durchschnittspreis und der niedrigste Preis. Ein Tipp auf eine Lieferung nennt Datum, Menge, Preis und Kosten. Den Knopf gibt es, sobald eine Lieferung eingetragen ist, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung). Frühere Lieferungen lassen sich nachtragen.
-- **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard). Nur mit Schreibzugriff.
+- **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard).
 - **Anlage melden:** Unten im Fenster hinter dem Zahnrad, direkt aus Home Assistant oder über GitHub, siehe [Anlage melden](#anlage-melden).
-- **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad, Uhr und die Diagramme - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte.
+- **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad, Uhr und die Diagramme - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte. Wer in Home Assistant angemeldet ist, kann die Schalter auf anderen Seiten weiterhin bedienen.
 - **Hinweise:** Eine Störung steht oben mit ihrer Meldung. Zusätzlich ist das Teil rot umrandet, dessen Funktionsblock sie meldet, zum Beispiel der Kessel oder ein Heizkreis. Betrifft die Meldung die ganze Anlage, steht sie nur oben. Antwortet die Heizung nicht, wird die Karte grau und nennt, seit wann. Niedriger Vorrat und fällige Aschebox sind farbig hervorgehoben. An der Aschebox steht, wann sie voraussichtlich voll ist, siehe [Verbrauchsprognose](#-verbrauchsprognose-und-reichweite-des-lagers).
 - **Platz:** Das Anlagenbild liegt waagerecht ab etwa 750 Pixeln Breite, mit mehreren Pufferspeichern oder einer Fernleitung ab etwa 1050. Am einfachsten ist eine eigene Ansicht mit dem Layout **Panel (einzelne Karte)**. Reicht der Platz nicht, wird das Bild zur Liste.
 - **An den Geräten:** Am Gerät *ETA Heizung* unter *Konfiguration* schaltet `switch.eta_heizung_animationen` die Bewegung aus, etwa für ein Wandtablet. An den Geräten von Brenner, Fremdwärme und Fremderzeuger wählst du das Bild (Gastherme, Ölkessel, Kaminofen oder Allgemein), an jedem Heizkreis Heizkörper oder Fußbodenheizung.
@@ -425,7 +422,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 Die Integration legt in der Seitenleiste von Home Assistant den Eintrag **ETA** an. Er öffnet die Karte „ETA Übersicht“ auf einer eigenen Seite, ein Dashboard brauchst du dafür nicht. Deine Dashboards bleiben unverändert.
 
 - **Ansicht:** Oben rechts wechselst du zwischen Anlagenbild, Kacheln und Kompakt. Jedes Gerät merkt sich seine Ansicht. Ohne Auswahl zeigt die Seite am breiten Bildschirm das Anlagenbild und am Handy die Kacheln.
-- **Wer den Eintrag sieht:** ab Werk nur Administratoren, denn auf der Seite lässt sich bedienen, was du unter **Schalten** freigegeben hast. Unter **Konfigurieren → Seitenleiste** wählst du **Alle Personen**, **Nur Administratoren** oder **Niemand**.
+- **Wer den Eintrag sieht:** ab Werk nur Administratoren, denn auf der Seite lässt sich die Heizung bedienen. Unter **Konfigurieren → Seitenleiste** wählst du **Alle Personen**, **Nur Administratoren** oder **Niemand**.
 - **Für dich allein ausblenden:** die Kopfzeile der Seitenleiste gedrückt halten und den Eintrag abwählen.
 - **Mehrere Heizungen** stehen untereinander auf derselben Seite. Personen ohne Verwaltungsrechte sehen nur die Heizungen, die für alle freigegeben sind.
 
@@ -517,7 +514,9 @@ Die Prognose rechnet nur in Home Assistant und schreibt nichts in die Heizung.
 
 ## 🔌 Schalten und Einstellen
 
-Ab Werk liest die Integration nur. Was in die Heizung schreibt, entsteht erst, wenn du beim Einrichten oder unter **Konfigurieren → Schalten** *Kessel und Heizkreise schalten dürfen* einschaltest. Geschrieben wird nur, was die Anlage selbst als beschreibbar meldet. Dafür braucht sie Webservices **1.2** oder neuer.
+Bedienen lässt sich alles, was die Anlage selbst als beschreibbar meldet. Dafür braucht sie Webservices **1.2** oder neuer. Von sich aus ändert die Integration nichts: Geschrieben wird erst, wenn jemand etwas bedient oder du es einrichtest, etwa einen Zeitplan, einen Raumfühler oder die Sperre durch einen Fremderzeuger.
+
+Jede Person mit Zugang zu deinem Home Assistant kann die Heizung bedienen. Eine Karte ohne Knöpfe, etwa für ein Tablet im Flur, bekommst du mit **Nur ansehen**, siehe [Karte „ETA Übersicht“](#karte-eta-übersicht).
 
 > ⚠️ Schalten greift direkt in die Heizung ein. Im Winter einen Heizkreis oder den Kessel per Automation abzuschalten kann Räume auskühlen lassen. Für den Frostschutz bleibt die Anlage selbst zuständig.
 
@@ -537,7 +536,7 @@ Ein Ofen oder eine andere Wärmequelle **ohne Anschluss an die ETA-Regelung**, e
 | nur einen **Temperaturfühler** | sobald die Sperrtemperatur erreicht ist | sofort |
 | **beides** | wenn die Entität an ist und die Sperrtemperatur erreicht ist | sofort |
 
-Mit Schreibzugriff kreuzt du im Feld **Sperren, solange er heizt** den Kessel an. Ab Werk sperrt er nichts und wird nur angezeigt. Die **Sperrtemperatur** (ab Werk 60 °C) stellst du in der Karte unter **Sperrt ab** oder mit `number.eta_heizung_fremderzeuger_sperrtemperatur`. Als aus gilt er erst wieder 5 °C darunter.
+Im Feld **Sperren, solange er heizt** kreuzt du den Kessel an. Ab Werk sperrt er nichts und wird nur angezeigt. Die **Sperrtemperatur** (ab Werk 60 °C) stellst du in der Karte unter **Sperrt ab** oder mit `number.eta_heizung_fremderzeuger_sperrtemperatur`. Als aus gilt er erst wieder 5 °C darunter.
 
 **Was dann passiert:**
 
@@ -553,7 +552,7 @@ In der Karte [ETA Übersicht](#karte-eta-übersicht) hat er eine eigene Kachel. 
 
 ### Kessel sperren
 
-`switch.eta_heizung_kessel_sperren` lässt den Kessel pausieren, etwa per Automation. Du legst ihn unter **Konfigurieren → Schalten** mit **Schalter „Kessel sperren“ anlegen** an, er braucht den Schreibzugriff. Mit der Komponente [Fremderzeuger](#fremderzeuger) entsteht er von selbst.
+`switch.eta_heizung_kessel_sperren` lässt den Kessel pausieren, etwa per Automation. Du legst ihn unter **Konfigurieren → Schalten** mit **Schalter „Kessel sperren“ anlegen** an. Mit der Komponente [Fremderzeuger](#fremderzeuger) entsteht er von selbst.
 
 - **Ein** schaltet den Kessel über seine Ein/Aus-Taste aus.
 - **Aus** schaltet ihn wieder ein, aber nur, wenn der Schalter ihn ausgeschaltet hat. War der Kessel beim Sperren schon aus, bleibt er aus.
@@ -582,7 +581,7 @@ In der Karte [ETA Übersicht](#karte-eta-übersicht) hat das Pelletlager bis zu 
 
 | | Was | Wohin |
 |---|---|---|
-| `number.eta_heizung_lager_vorrat` | Vorrat in kg | an die Anlage. Nur mit Schreibzugriff und wenn die Anlage den Vorrat als beschreibbar meldet |
+| `number.eta_heizung_lager_vorrat` | Vorrat in kg | an die Anlage. Nur, wenn sie den Vorrat als beschreibbar meldet |
 | `number.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen in kg | an die Anlage, sonst nur in Home Assistant |
 | `number.eta_heizung_pelletpreis` | Preis in Euro je Tonne, zum Berichtigen oder ohne Pelletlager | nur in Home Assistant. 0 schaltet die Kosten ab |
 | Aktion `eta_heating_ws.lieferung_eintragen` | `datum`, `menge` in kg, `preis` in Euro je Tonne, `nachtragen` | merkt sich die Lieferung, übernimmt den Preis, erhöht den Vorrat an der Anlage. Mit `nachtragen: true` nur merken |
@@ -592,7 +591,7 @@ In der Karte [ETA Übersicht](#karte-eta-übersicht) hat das Pelletlager bis zu 
 
 Die 20 neuesten Lieferungen stehen im Attribut `lieferungen` von `number.eta_heizung_pelletpreis`, die Karte zeigt sie als Diagramm. Lässt sich der Vorrat nicht schreiben, wird die Lieferung gemerkt und der Preis übernommen. Den Vorrat stellst du dann am Display.
 
-Das **Fassungsvermögen** geht an die Anlage (*Lager → Vorrat → Maximaler Vorrat*), wenn der Schreibzugriff frei ist und sie den Wert als beschreibbar meldet. Sonst merkt es sich Home Assistant, 0 verwirft deinen Wert wieder. Wohin das Feld schreibt, zeigt sein Attribut `gespeichert`.
+Das **Fassungsvermögen** geht an die Anlage (*Lager → Vorrat → Maximaler Vorrat*), wenn sie den Wert als beschreibbar meldet. Sonst merkt es sich Home Assistant, 0 verwirft deinen Wert wieder. Wohin das Feld schreibt, zeigt sein Attribut `gespeichert`.
 
 ### Puffervolumen
 
@@ -600,11 +599,11 @@ Jeder Pufferspeicher hat an seinem Gerät unter **Konfiguration** das Zahlenfeld
 
 | Puffer | Das Feld zeigt | Eine Änderung geht |
 |---|---|---|
-| PufferFlex, mit Schreibzugriff | das Gesamtvolumen der Heizung (*PufferFlex → Einstellungen → Gesamtvolumen*, ab Werk 1000 l) | an die Heizung, ab 50 l |
-| PufferFlex, ohne Schreibzugriff | das Gesamtvolumen der Heizung | nur an Home Assistant. 0 nimmt wieder den Wert der Heizung |
+| PufferFlex | das Gesamtvolumen der Heizung (*PufferFlex → Einstellungen → Gesamtvolumen*, ab Werk 1000 l) | an die Heizung, ab 50 l |
+| PufferFlex, dessen Volumen sich nicht ändern lässt | das Gesamtvolumen der Heizung | nur an Home Assistant. 0 nimmt wieder den Wert der Heizung |
 | Älterer „Puffer“ | die Liter aus der Einrichtung | nur an Home Assistant. 0 heißt unbekannt |
 
-> ⚠️ Mit Schreibzugriff ändert das Feld beim PufferFlex das Gesamtvolumen **an der Heizung**. Home Assistant meldet jede solche Änderung mit dem Wert von vorher.
+> ⚠️ Beim PufferFlex ändert das Feld das Gesamtvolumen **an der Heizung**. Home Assistant meldet jede solche Änderung mit dem Wert von vorher.
 
 Wohin das Feld schreibt, zeigt sein Attribut `gespeichert`.
 
@@ -623,7 +622,7 @@ Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor
 
 ### Heizkurve
 
-Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am Knopf mit der Kurve. Mit Schreibzugriff und wenn die Anlage die Werte als beschreibbar meldet, entstehen dazu am Gerät des Heizkreises unter **Konfiguration**:
+Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am Knopf mit der Kurve. Meldet die Anlage die Werte als beschreibbar, entstehen dazu am Gerät des Heizkreises unter **Konfiguration**:
 
 | Entität | Was sie stellt |
 |---|---|
@@ -718,7 +717,7 @@ Antwortet die Heizung gar nicht mehr - nach einem Stromausfall, mit gestörtem N
 | **Heizung nicht erreichbar** | Nachricht, wenn die Heizung eine Weile nicht antwortet, und noch einmal, sobald sie wieder da ist - mit Kesselzustand und Störung | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizung_erreichbar.yaml) |
 | **Aschebox leeren** | Erinnerung, sobald die Schwelle der Anlage erreicht ist | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Faschebox_leeren.yaml) |
 | **Pelletvorrat niedrig** | Erinnerung zum Bestellen, sobald der Vorrat die Warngrenze der Anlage erreicht | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fpelletvorrat_melden.yaml) |
-| **Heizkreis auf ECO bei offenem Fenster** | Setzt den Heizkreis auf ECO, solange ein Fenster offen steht, und stellt danach die Betriebsart von vorher wieder her. Braucht den Schreibzugriff | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizkreis_absenken.yaml) |
+| **Heizkreis auf ECO bei offenem Fenster** | Setzt den Heizkreis auf ECO, solange ein Fenster offen steht, und stellt danach die Betriebsart von vorher wieder her | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizkreis_absenken.yaml) |
 | **Kessel sperren** | Sperrt den Kessel, solange eine andere Wärmequelle heizt, und gibt ihn danach wieder frei. Braucht den Schalter [Kessel sperren](#kessel-sperren) | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fkessel_sperren.yaml) |
 
 Die Dateien liegen unter [`blueprints/automation/eta_webservices`](blueprints/automation/eta_webservices). Ohne Zugang zu GitHub kopierst du sie von Hand nach `config/blueprints/automation/eta_webservices/` und startest Home Assistant neu.
@@ -733,7 +732,7 @@ Die Integration findet die Werte über die **Namen** im Menübaum deiner Anlage,
 
 **Ein einzelner Wert fehlt oder stimmt nicht:** Über das **Zahnrad** der Karte „ETA Übersicht“ → [Anlage melden](#anlage-melden). Ohne Karte: **Einstellungen → Geräte & Dienste → ETA Web-Services → Gerät „ETA Heizung“ → Diagnose herunterladen** und die Datei an ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) hängen. Sie enthält den vollständigen Menübaum, die IP-Adresse ist geschwärzt. Das Issue ist öffentlich, du brauchst ein GitHub-Konto.
 
-**Ein Schalter erscheint nicht,** obwohl der Schreibzugriff freigegeben ist: Das Debug-Protokoll nennt den Grund. Dafür in der `configuration.yaml`:
+**Ein Schalter erscheint nicht:** Meist meldet die Anlage den Wert als nicht beschreibbar, oder ihre Webservices sind älter als 1.2. Den Grund nennt das Debug-Protokoll. Dafür in der `configuration.yaml`:
 
 ```yaml
 logger:

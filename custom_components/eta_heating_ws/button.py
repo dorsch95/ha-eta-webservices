@@ -1,7 +1,7 @@
 """Knöpfe am Kessel: Entaschen und den Aschebox-Plan abbrechen.
 
-Beide entstehen nur mit freigegebenem Schreibzugriff, wenn die Anlage die
-Entaschentaste als beschreibbar mit genau zwei Zuständen meldet.
+Beide entstehen nur, wenn die Anlage die Entaschentaste als beschreibbar
+mit genau zwei Zuständen meldet.
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 """Zahlen zum Einstellen: Fassungsvermögen und Vorrat des Pelletlagers, Puffervolumen, dazu der Pelletpreis.
 
 Welche es an der Anlage gibt, steht in const.ZAHLEN. An die Anlage
-schreibt ein Zahlenfeld nur mit freigegebenem Schreibzugriff und nur,
-wenn sie die Zahl als beschreibbar meldet, siehe
+schreibt ein Zahlenfeld nur, wenn sie die Zahl als beschreibbar meldet,
+siehe
 ETADataUpdateCoordinator._zahlen_pruefen. Fassungsvermögen und
 Puffervolumen gibt es auch sonst: Dann merken sie sich ihren Wert in Home
 Assistant.
@@ -51,7 +51,7 @@ async def async_setup_entry(
     """Legt für jede bestätigte Zahl ein Zahlenfeld an, sonst das für Home Assistant.
 
     Beide tragen denselben Schlüssel - es bleibt dieselbe Entität, wenn
-    der Schreibzugriff später dazukommt oder wegfällt.
+    die Anlage die Zahl später beschreiben lässt oder nicht mehr.
 
     Den Pelletpreis gibt es, wo Pellets verbrannt werden: mit Pelletlager
     oder wenn der Kessel seinen Pelletverbrauch meldet.
@@ -181,9 +181,8 @@ class ETAZahl(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
 class ETALagerMaximumEigen(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
     """Das Fassungsvermögen des Pelletlagers, wenn es nicht an die Anlage geschrieben werden kann.
 
-    Ohne Schreibzugriff, oder weil die Anlage "Maximaler Vorrat" nicht
-    führt oder nicht beschreibbar meldet - ältere Regelungen führen ihn gar
-    nicht. Das Feld merkt sich seinen Wert dann in Home Assistant, siehe
+    Das ist so, wenn die Anlage "Maximaler Vorrat" nicht führt oder nicht
+    beschreibbar meldet - ältere Regelungen führen ihn gar nicht. Das Feld merkt sich seinen Wert dann in Home Assistant, siehe
     ETADataUpdateCoordinator.lager_maximum_merken; Füllstand und Sensor
     rechnen damit. Solange nichts eingetragen ist, zeigt es den Wert der
     Anlage, falls sie einen meldet. 0 verwirft den eigenen Wert wieder.
@@ -231,7 +230,7 @@ class ETAPuffervolumenEigen(CoordinatorEntity[ETADataUpdateCoordinator], NumberE
     """Das Volumen eines Puffers, wenn es nicht an die Anlage geschrieben werden kann.
 
     Beim älteren Funktionsblock "Puffer", der kein Gesamtvolumen führt, und
-    beim PufferFlex ohne Schreibzugriff. Das Feld merkt sich seinen Wert
+    beim PufferFlex, der es nicht beschreibbar meldet. Das Feld merkt sich seinen Wert
     dann in Home Assistant, siehe
     ETADataUpdateCoordinator.puffer_volumen_merken; die Prognose rechnet
     damit. Solange nichts eingetragen ist, zeigt es das Gesamtvolumen der

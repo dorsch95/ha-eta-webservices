@@ -68,7 +68,6 @@ def einrichtung(komponenten=("kessel", "puffer"), **angaben) -> FakeConfigEntry:
             "host": "192.0.2.10",
             "port": 8080,
             "components": list(komponenten),
-            "enable_switches": False,
             "enable_errors": True,
             "scan_interval": 30,
             **angaben,
@@ -506,7 +505,7 @@ async def test_der_stueckholzkessel_hat_die_entaschentaste_aber_keinen_aschebox_
     beim Start, der Knopf zum Entaschen bleibt.
     """
     hass.session.menu = STUECKHOLZ
-    entry = einrichtung(enable_switches=True)
+    entry = einrichtung()
     _eintraege(
         hass,
         entry,
@@ -532,7 +531,7 @@ async def test_der_stueckholzkessel_hat_die_entaschentaste_aber_keinen_aschebox_
 async def test_bestaetigt_die_anlage_die_taste_nicht_bleiben_die_entitaeten_des_plans(hass):
     """Ein Aussetzer beim Start darf nichts aus dem Register nehmen."""
     hass.session.menu = ohne_objekt(STUECKHOLZ, f"{KESSEL}/0/0/12112")
-    entry = einrichtung(enable_switches=True)
+    entry = einrichtung()
     _eintraege(hass, entry, "aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen")
 
     coordinator, _ = await setup_integration(hass, entry)
@@ -549,7 +548,7 @@ async def test_ein_von_hand_zugeordneter_wert_belegt_keine_aschebox(hass):
     hass.session.werte[leistung] = {"value": "1000", "str_value": "1000", "unit": "kg", "scale": "1"}
     coordinator, _ = await setup_integration(
         hass,
-        einrichtung(enable_switches=True, **{CONF_ZUORDNUNGEN: {"aschebox_schwelle": leistung}}),
+        einrichtung(**{CONF_ZUORDNUNGEN: {"aschebox_schwelle": leistung}}),
     )
 
     assert coordinator.von_hand == {"aschebox_schwelle"}

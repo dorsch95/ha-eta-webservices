@@ -67,7 +67,6 @@ ALLES = {
     "schnell_intervall": 5,
     "enable_errors": False,
     CONF_FEHLENDE_AUSBLENDEN: True,
-    "enable_switches": True,
     "kessel_sperre": True,
     "verbrauch_zeitraeume": False,
     "prognose": False,
@@ -115,9 +114,9 @@ ausdrücklich geleert, siehe config_flow._geleert.
 GESPEICHERT = {key: wert for key, wert in ALLES.items() if key not in ("host", "port")}
 
 
-async def anlage_mit_allem(hass, host, port, namen, komponenten, schreiben, adressen=None):
+async def anlage_mit_allem(hass, host, port, namen, komponenten, mit_helfern, adressen=None):
     """Die Anlage bietet für Heizkreis 1 einen Raumfühler und für beide ein Zeitprogramm."""
-    if not schreiben:
+    if not mit_helfern:
         return [], {}, {}
     return [], {"hk1": {"uri": None, "sekunden": None}}, {"hk1": FENSTER, "hk2": FENSTER}
 
@@ -368,13 +367,13 @@ async def test_formulare_der_menuepunkte_sind_mit_dem_bisherigen_vorbelegt(monke
         CONF_FEHLENDE_AUSBLENDEN: True,
     }
     assert unveraendert(abfrage) == {"scan_interval": 45, "schnell_intervall": 5, "enable_errors": False}
-    assert unveraendert(schalten) == {"enable_switches": True, "kessel_sperre": True}
+    assert unveraendert(schalten) == {"kessel_sperre": True}
     assert (anlage["last_step"], abfrage["last_step"], pellets["last_step"]) == (False, True, True)
 
 
 async def test_anlage_fragt_nach_einem_neu_gewaehlten_fremderzeuger(monkeypatch):
     """Er weiß noch nicht, woran er erkennt, dass geheizt wird."""
-    bisher = {"components": ["kessel", "puffer"], "enable_switches": True}
+    bisher = {"components": ["kessel", "puffer"]}
     gezeigt = []
 
     flow, schritt = await options_schritt(
@@ -390,7 +389,6 @@ async def test_anlage_fragt_nach_einem_neu_gewaehlten_fremderzeuger(monkeypatch)
     assert gezeigt == ["fremderzeuger"]
     assert gespeichert[CONF_FREMDERZEUGER_ENTITAET] == OFEN
     assert gespeichert[CONF_FREMDERZEUGER_SPERRT] == ["kessel"]
-    assert gespeichert["enable_switches"] is True, "der Schreibzugriff bleibt, wie er war"
 
 
 async def test_anlage_fragt_nach_den_verbindungen_wenn_sich_die_komponenten_aendern(monkeypatch):
@@ -433,39 +431,18 @@ async def test_anlage_nimmt_abgewaehltes_aus_der_einrichtung(monkeypatch):
     assert gespeichert[CONF_FREMDERZEUGER_ENTITAET] is None
 
 
-async def test_schalten_neu_eingeschaltet_warnt_und_fragt_den_fremderzeuger(
-    monkeypatch, zeitprogramm_lesbar
-):
-    """Erst mit Schreibzugriff lässt sich wählen, welche Kessel der Fremderzeuger sperrt."""
-    bisher = {**ALLES, "enable_switches": False, "kessel_sperre": False}
+async def test_schalten_fragt_nach_raumfuehler_und_zeitplan(monkeypatch, zeitprogramm_lesbar):
+    """Was der Fremderzeuger sperrt, steht in dessen eigenem Menüpunkt - eine Stelle, nicht zwei."""
+    bisher = {**ALLES, "kessel_sperre": False}
     gezeigt = []
 
     flow, schritt = await options_schritt(
-        monkeypatch, bisher, {"enable_switches": True, "kessel_sperre": False}, "schalten", anlage_mit_allem
+        monkeypatch, bisher, {"kessel_sperre": False}, "schalten", anlage_mit_allem
     )
     gespeichert = await bis_zum_speichern(flow, schritt, gezeigt=gezeigt)
 
-    assert gezeigt == ["switch_warning", "fremderzeuger", "raumfuehler", "zeitplaene"]
+    assert gezeigt == ["raumfuehler", "zeitplaene"]
     assert gespeichert == {**GESPEICHERT, "kessel_sperre": False}
-
-
-async def test_schalten_ausgeschaltet_fragt_nichts_und_liest_die_anlage_nicht(monkeypatch):
-    """Raumfühler und Zeitplan fallen weg wie bisher - ausdrücklich Geleertes bleibt geleert."""
-    gelesen = []
-
-    async def pruefung(*angaben):
-        gelesen.append(angaben)
-        return [], {}, {}
-
-    flow, ergebnis = await options_schritt(
-        monkeypatch, ALLES, {"enable_switches": False, "kessel_sperre": True}, "schalten", pruefung
-    )
-
-    assert ergebnis["type"] == "create_entry"
-    assert gelesen == []
-    erwartet = {**GESPEICHERT, "enable_switches": False}
-    del erwartet["hk1_raumfuehler"], erwartet["hk1_zeitplan"]
-    assert ergebnis["data"] == erwartet
 
 
 async def test_schalten_laesst_fallen_was_die_anlage_nicht_mehr_anbietet(monkeypatch):
@@ -475,7 +452,7 @@ async def test_schalten_laesst_fallen_was_die_anlage_nicht_mehr_anbietet(monkeyp
         return [], {}, {}
 
     _, ergebnis = await options_schritt(
-        monkeypatch, ALLES, {"enable_switches": True, "kessel_sperre": True}, "schalten", ohne_alles
+        monkeypatch, ALLES, {"kessel_sperre": True}, "schalten", ohne_alles
     )
 
     erwartet = dict(GESPEICHERT)
@@ -484,16 +461,16 @@ async def test_schalten_laesst_fallen_was_die_anlage_nicht_mehr_anbietet(monkeyp
 
 
 async def test_fremderzeuger_als_menuepunkt(monkeypatch):
-    """Ohne Schreibzugriff zeigt er nur Name, Entität und Fühler - was er sperrt, bleibt gespeichert."""
-    bisher = {**ALLES, "enable_switches": False}
-
-    flow, schritt = await options_schritt(monkeypatch, bisher, abschnitt="fremderzeuger")
+    flow, schritt = await options_schritt(monkeypatch, ALLES, abschnitt="fremderzeuger")
 
     assert schritt["step_id"] == "fremderzeuger"
     assert [str(feld) for feld in schritt["data_schema"].schema] == [
         CONF_FREMDERZEUGER_NAME,
         CONF_FREMDERZEUGER_ENTITAET,
         CONF_FREMDERZEUGER_FUEHLER,
+        CONF_FREMDERZEUGER_SPERRT,
+        CONF_FREMDERZEUGER_SPERREN_NACH,
+        CONF_FREMDERZEUGER_FREIGEBEN_NACH,
     ]
 
     ohne = await flow.async_step_fremderzeuger({CONF_FREMDERZEUGER_NAME: "Ofen"})
@@ -504,12 +481,11 @@ async def test_fremderzeuger_als_menuepunkt(monkeypatch):
     )
     erwartet = {
         **GESPEICHERT,
-        "enable_switches": False,
         CONF_FREMDERZEUGER_NAME: "Ofen",
         CONF_FREMDERZEUGER_ENTITAET: OFEN,
         CONF_FREMDERZEUGER_FUEHLER: None,
     }
-    del erwartet["hk1_raumfuehler"], erwartet["hk1_zeitplan"], erwartet[CONF_FREMDERZEUGER_SCHWELLE]
+    del erwartet[CONF_FREMDERZEUGER_SCHWELLE]
     assert fertig["type"] == "create_entry"
     assert fertig["data"] == erwartet, "ohne Fühler gibt es auch keine Sperrtemperatur mehr"
 

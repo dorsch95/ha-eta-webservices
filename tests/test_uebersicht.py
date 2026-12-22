@@ -345,7 +345,7 @@ async def test_karte_erfaehrt_teile_und_verbindungen(hass, entry):
     [anlage] = await uebersicht(hass)
 
     assert anlage["eintrag"] == "testeintrag"
-    assert anlage["schreiben"] is True
+    assert "schreiben" not in anlage, "eine Freigabe zum Schalten gibt es nicht mehr"
     teile = {teil["id"]: teil for teil in anlage["teile"]}
     assert list(teile) == ["kessel", "puffer", "fwm", "hk1", "hk2"]
     assert teile["kessel"]["art"] == "kessel" and teile["kessel"]["von"] is None
@@ -424,7 +424,6 @@ async def test_teil_ohne_funktionsblock_fehlt_in_der_karte(hass):
         "puffer": "kessel",
         "hk1": None,
     }, "Puffer 2 und Fernleitung gibt es an dieser Anlage nicht"
-    assert anlage["schreiben"] is False
 
 
 async def test_karte_findet_entitaeten_ueber_ihren_schluessel(hass, entry):

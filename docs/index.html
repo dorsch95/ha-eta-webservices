@@ -207,7 +207,7 @@ if (q.get("ohnekessel") === "1") { teile.shift(); teile.forEach((teil) => { if (
 if (q.get("luecke") === "1") { delete st[ent.puffer_fuehler_2]; delete ent.puffer_fuehler_2; }
 if (q.get("modi")) st[ent.heizkreis_betriebsart].attributes.options = q.get("modi").split(",");
 /* Heizkurve am ersten Heizkreis, wie die Integration sie schickt. kurve=0: Die Anlage führt keine.
-   kurvelesen=1: keine Zahlenfelder (ohne Schreibzugriff oder nicht beschreibbar), nur ansehen. aussen=…: Außentemperatur. */
+   kurvelesen=1: keine Zahlenfelder (nicht beschreibbar), nur Anzeige. aussen=…: Außentemperatur. */
 if (q.get("aussen")) st[ent.aussentemperatur].state = q.get("aussen");
 if (q.get("kurve") !== "0") {
   const hk = teile.find((x) => x.id === "hk1");
@@ -255,7 +255,7 @@ const GEWAEHLT = Object.fromEntries(Object.entries(EIGENE).map(([teil, ids]) => 
 const ZURUECK = q.get("antippen") === "alle" ? GEWAEHLT : q.get("antippen") === "erste" ? Object.fromEntries(Object.entries(GEWAEHLT).map(([teil, ids]) => [teil, ids.slice(0, 1)])) : Object.fromEntries((q.get("antippen") || "").split(",").filter((teil) => GEWAEHLT[teil]).map((teil) => [teil, GEWAEHLT[teil]]));
 /* kurve=<Teil>:<Index>,…: dieser eigene Wert erscheint als Kurve (zusammen mit eigene= und antippen=). */
 const KURVE = Object.fromEntries((q.get("kurve") || "").split(",").filter(Boolean).map((x) => x.split(":")).filter(([teil, i]) => GEWAEHLT[teil]?.[Number(i)]).map(([teil, i]) => [teil, [GEWAEHLT[teil][Number(i)]]]));
-const struktur = { eintrag: "x", titel: "ETA Heizung", nachtragen: true, schreiben: q.get("lesen") !== "1", zeitprogramme_bereit: q.get("zeitenspaeter") !== "1", vorrat_schreibbar: q.get("ohnezahl") !== "1" && q.get("ohnevorrat") !== "1", teile, entitaeten: ent, eigene: q.get("gespeichert") === "1" ? { kessel: ["sensor.eta_heizung_abgastemperatur"], hk1: [] } : q.get("antippen") ? GEWAEHLT : {}, ...(q.get("altesbackend") === "1" ? {} : { eigene_antippen: q.get("antippen") ? ZURUECK : {} }), ...(q.get("altesbackend") === "1" || q.get("ohnekurve") === "1" ? {} : { eigene_kurve: KURVE }) };
+const struktur = { eintrag: "x", titel: "ETA Heizung", nachtragen: true, zeitprogramme_bereit: q.get("zeitenspaeter") !== "1", vorrat_schreibbar: q.get("ohnezahl") !== "1" && q.get("ohnevorrat") !== "1", teile, entitaeten: ent, eigene: q.get("gespeichert") === "1" ? { kessel: ["sensor.eta_heizung_abgastemperatur"], hk1: [] } : q.get("antippen") ? GEWAEHLT : {}, ...(q.get("altesbackend") === "1" ? {} : { eigene_antippen: q.get("antippen") ? ZURUECK : {} }), ...(q.get("altesbackend") === "1" || q.get("ohnekurve") === "1" ? {} : { eigene_kurve: KURVE }) };
 window.anlagen = q.get("anlagen") === "leer" ? [] : q.get("anlagen") === "zwei" ? [struktur, { ...struktur, eintrag: "y", titel: "Zweite Anlage" }] : [struktur];
 window.struktur = struktur;
 window.fragen = 0;

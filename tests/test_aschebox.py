@@ -300,8 +300,8 @@ async def test_einer_der_beiden_aschebox_werte_genuegt(hass, entry, menu_xml, fe
     assert coordinator.aschebox is not None
 
 
-async def test_ohne_schreibzugriff_weder_knopf_noch_plan(hass, entry):
-    entry.data["enable_switches"] = False
+async def test_nicht_beschreibbar_weder_knopf_noch_plan(hass, entry):
+    hass.session.nur_lesen = True
     coordinator, _ = await setup_integration(hass, entry)
     assert coordinator.entaschen_def is None
     assert coordinator.aschebox is None
@@ -341,13 +341,12 @@ async def test_entitaeten_und_ids(hass, entry, uhr):
     assert status.extra_state_attributes["vorlauf_minuten"] == 30
 
 
-def test_aschebox_entitaeten_nur_mit_schreibzugriff():
+def test_aschebox_entitaeten_nur_mit_kessel():
     from eta_heating_ws import entitaet_vorgesehen
 
     for key in ("kessel_entaschen", "aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen"):
-        assert entitaet_vorgesehen(key, ["kessel"], True, False)
-        assert entitaet_vorgesehen(key, ["kessel"], False, False) is False
-        assert entitaet_vorgesehen(key, ["hk1"], True, False) is False
+        assert entitaet_vorgesehen(key, ["kessel"], False)
+        assert entitaet_vorgesehen(key, ["hk1"], False) is False
 
 
 async def test_ohne_messwert_zeigt_die_karte_einen_strich(hass, entry):
@@ -411,18 +410,23 @@ async def test_plan_ohne_bestaetigte_tasten_wird_gemeldet(hass, entry, uhr, asch
     assert coordinator.aschebox.phase == "glutabbrand", "beim nächsten Start läuft er weiter"
 
 
-async def test_plan_ohne_schreibzugriff_wird_gemeldet_und_verworfen(hass, entry, uhr, aschebox_ohne_hass):
+async def test_plan_ohne_tasten_wird_nach_einem_tag_gemeldet_und_verworfen(
+    hass, entry, uhr, aschebox_ohne_hass
+):
+    """Die Anlage lässt die Tasten dauerhaft nicht mehr bedienen - irgendwann wartet der Plan nicht länger."""
     from .conftest import FakeConfigEntry
 
     await plan_mitten_im_lauf(hass, entry, uhr, aschebox_ohne_hass)
+    hass.session.nur_lesen = True
+    uhr.weiter(days=1, minutes=1)
 
-    ohne = FakeConfigEntry({**entry.data, "enable_switches": False})
-    await setup_integration(hass, ohne)
+    await setup_integration(hass, FakeConfigEntry(dict(entry.data)))
     assert "Der Plan ist beendet" in aschebox_ohne_hass.meldungen[-1]
 
     aschebox_ohne_hass.meldungen.clear()
-    await setup_integration(hass, FakeConfigEntry({**entry.data, "enable_switches": False}))
+    await setup_integration(hass, FakeConfigEntry(dict(entry.data)))
     assert aschebox_ohne_hass.meldungen == [], "nur einmal"
+    hass.session.nur_lesen = False
     coordinator, _ = await setup_integration(hass, FakeConfigEntry(dict(entry.data)))
     assert coordinator.aschebox.phase == "aus"
 

@@ -212,13 +212,13 @@ def _woche(erstes, zweites=None, mit_wert=True):
     return bestand, {fenster: info for fenster in bestand}
 
 
-async def test_zeitprogramm_nur_mit_schreibzugriff(hass, entry, menu_xml):
+async def test_zeitprogramm_nur_wenn_beschreibbar(hass, entry, menu_xml):
     coordinator, _ = await aufbauen(hass, entry, menu_xml)
     assert set(coordinator.zeitprogramm_defs) == {"hk1"}
     assert len(coordinator.zeitprogramm_defs["hk1"]) == 21
     assert coordinator.zeitprogramm_defs["hk1"][("monday", 1)]["mit_wert"] is True
 
-    entry.data["enable_switches"] = False
+    hass.session.nur_lesen = True
     ohne, _ = await setup_integration(hass, entry)
     assert ohne.zeitprogramm_defs == {}
 

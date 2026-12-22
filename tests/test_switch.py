@@ -266,32 +266,31 @@ async def test_die_auswahl_kann_weiterhin_auf_aus_schalten(hass, entry):
     assert hass.session.gesetzte_werte == [(taste["uri"], taste["aus_roh"])]
 
 
-async def test_ohne_freigabe_entsteht_kein_schalter(hass, entry):
-    """Schalter sind standardmäßig aus - Schreibzugriff will gewollt sein."""
-    entry.data["enable_switches"] = False
+async def test_nicht_beschreibbar_entsteht_kein_schalter(hass, entry):
+    """Ob sich etwas schalten lässt, entscheidet allein die Anlage."""
+    hass.session.nur_lesen = True
     coordinator, schalter = await schalter_von(hass, entry)
     assert coordinator.switch_defs == {}
     assert set(schalter) == {"Animationen"}, "nur der Anzeige-Schalter"
 
 
-async def test_standard_ist_ohne_schalter(hass, entry):
-    """Ein Eintrag ohne die Option bekommt keine Schalter untergeschoben."""
-    entry.data.pop("enable_switches")
-    coordinator, schalter = await schalter_von(hass, entry)
-    assert coordinator.switch_defs == {}
-    assert set(schalter) == {"Animationen"}, "nur der Anzeige-Schalter"
-
-
-async def test_ohne_freigabe_wird_gar_nicht_erst_nachgefragt(hass, entry):
-    """Ist der Schreibzugriff aus, spart das auch die varinfo-Abfragen."""
+async def test_eine_fruehere_wahl_ohne_schalter_wirkt_nicht_mehr(hass, entry):
+    """Bis 0.32 ließ sich das Schalten abschalten - der alte Schlüssel steht noch im Eintrag."""
     entry.data["enable_switches"] = False
+    coordinator, schalter = await schalter_von(hass, entry)
+    assert "kessel_schalter" in coordinator.switch_defs
+    assert set(schalter) > {"Animationen"}
+
+
+async def test_nicht_beschreibbare_tasten_werden_keine_sensoren(hass, entry):
+    hass.session.nur_lesen = True
     coordinator, _ = await schalter_von(hass, entry)
     assert not any(k.endswith("_schalter") for k in coordinator.sensor_defs)
 
 
 async def test_animationen_schalten_nur_die_anzeige(hass, entry):
     """Der Schalter gehört zu Home Assistant und schreibt nichts in die Anlage."""
-    entry.data["enable_switches"] = False
+    hass.session.nur_lesen = True
     coordinator, schalter = await schalter_von(hass, entry)
     animationen = schalter["Animationen"]
     assert animationen.is_on is True

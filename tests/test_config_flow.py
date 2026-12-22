@@ -144,52 +144,11 @@ def test_jede_komponente_hat_fub_rollen(komponente):
     assert fub_roles_for_components([komponente])
 
 
-def test_formular_hat_beide_freigaben():
-    felder = [str(k) for k in _options_schema({}).schema]
-    assert "enable_switches" in felder
-    assert "enable_errors" in felder
-
-
-def test_schalter_sind_standardmaessig_aus():
-    """Ein Update darf niemandem ungefragt Schreibzugriff geben."""
-    marker = {str(k): k for k in _options_schema({}).schema}
-    assert marker["enable_switches"].default() is False
+def test_keine_freigabe_zum_schalten_mehr():
+    """Seit 0.33 lässt sich bedienen, was die Anlage zulässt - nur ansehen ist eine Sache der Karte."""
+    marker = {str(k): k for k in _options_schema({"enable_switches": False}).schema}
+    assert "enable_switches" not in marker
     assert marker["enable_errors"].default() is True
-
-
-def test_bestehende_einstellung_bleibt_erhalten():
-    marker = {
-        str(k): k
-        for k in _options_schema({"enable_switches": True}).schema
-    }
-    assert marker["enable_switches"].default() is True
-
-
-def test_warnschritt_ist_in_allen_sprachen_beschrieben():
-    import json
-    from pathlib import Path
-
-    basis = Path(__file__).resolve().parents[1] / "custom_components" / "eta_heating_ws"
-    for datei in ("strings.json", "translations/de.json", "translations/en.json"):
-        daten = json.loads((basis / datei).read_text(encoding="utf-8"))
-        for bereich in ("config", "options"):
-            schritt = daten[bereich]["step"]["switch_warning"]
-            assert schritt["title"]
-            assert len(schritt["description"]) > 200, datei
-
-
-def test_warnung_nennt_die_wesentlichen_punkte():
-    import json
-    from pathlib import Path
-
-    basis = Path(__file__).resolve().parents[1] / "custom_components" / "eta_heating_ws"
-    text = json.loads(
-        (basis / "translations" / "de.json").read_text(encoding="utf-8")
-    )["config"]["step"]["switch_warning"]["description"].lower()
-
-    assert "frostschutz" in text
-    assert "auskühlen" in text
-    assert "konfigurieren" in text
 
 
 class FakeEintrag:
@@ -272,12 +231,6 @@ async def test_neu_konfigurieren_fragt_nur_die_adresse(monkeypatch):
     assert feldnamen(ergebnis["data_schema"]) == {"host", "port"}
 
 
-async def test_neu_konfigurieren_kann_keinen_schreibzugriff_freigeben(monkeypatch):
-    """Die Freigabe geht nur über Konfigurieren, wo die Warnung erscheint."""
-    ergebnis = await reconfigure_schritt(monkeypatch, FakeEintrag(), None)
-    assert "enable_switches" not in feldnamen(ergebnis["data_schema"])
-
-
 async def test_neu_konfigurieren_uebernimmt_adresse_und_kennung(monkeypatch):
     ergebnis = await reconfigure_schritt(
         monkeypatch, FakeEintrag(), {"host": "192.0.2.99", "port": 8081}
@@ -320,7 +273,7 @@ def test_optionen_fragen_nicht_nach_der_adresse():
     felder = feldnamen(_options_schema({}))
     assert "host" not in felder
     assert "port" not in felder
-    assert {"fremderzeuger", "enable_switches", "enable_errors"} <= felder
+    assert {"fremderzeuger", "kessel_sperre", "enable_errors"} <= felder
 
 
 async def _keiner_ohne_volumen(*_):
@@ -427,25 +380,6 @@ def optionen(**overrides):
     return daten
 
 
-async def test_konfigurieren_warnt_vor_dem_schreibzugriff(monkeypatch):
-    """Ohne die Warnung ließe sich das Schalten hier ungefragt einschalten."""
-    flow, ergebnis = await options_schritt(
-        monkeypatch, {"enable_switches": False}, optionen(enable_switches=True), "schalten"
-    )
-    assert ergebnis["step_id"] == "switch_warning"
-
-    weiter = await flow.async_step_switch_warning({})
-    assert weiter["type"] == "create_entry"
-    assert weiter["data"]["enable_switches"] is True
-
-
-async def test_bereits_freigegebener_schreibzugriff_warnt_nicht_erneut(monkeypatch):
-    _, ergebnis = await options_schritt(
-        monkeypatch, {"enable_switches": True}, optionen(enable_switches=True), "schalten"
-    )
-    assert ergebnis["type"] == "create_entry"
-
-
 async def test_konfigurieren_speichert_keine_adresse(monkeypatch):
     _, ergebnis = await options_schritt(monkeypatch, {}, optionen())
 
@@ -468,7 +402,52 @@ async def test_migration_holt_die_adresse_aus_den_optionen():
     assert eintrag.data["host"] == "192.0.2.77"
     assert eintrag.options == {"scan_interval": 60}
     assert eintrag.unique_id == "192.0.2.77:8080"
-    assert eintrag.minor_version == 2
+    assert eintrag.minor_version == 3
+
+
+SCHREIBT_VON_SELBST = {
+    "hk1_raumfuehler": "sensor.wohnzimmer",
+    "hk2_zeitplan": "schedule.heizen",
+    "fremderzeuger_sperrt": ["kessel"],
+}
+
+
+@pytest.mark.parametrize("bisher", [{"enable_switches": False}, {}], ids=["abgeschaltet", "nie gewählt"])
+async def test_migration_laesst_ohne_freigabe_nichts_von_selbst_schreiben(bisher):
+    """Die Freigabe zum Schalten gibt es nicht mehr.
+
+    Wer sie nicht erteilt hatte, konnte aus der Ersteinrichtung trotzdem
+    einen Raumfühler, einen Zeitplan oder die Sperre durch den
+    Fremderzeuger gespeichert haben. Die dürfen durch das Update nicht
+    anlaufen - auch wenn sie in den Daten statt in den Optionen stehen.
+    """
+    from eta_heating_ws import async_migrate_entry
+
+    eintrag = FakeEintrag(minor_version=2, options={"scan_interval": 60, **bisher})
+    eintrag.data |= {"enable_switches": True, **SCHREIBT_VON_SELBST} if bisher else SCHREIBT_VON_SELBST
+
+    assert await async_migrate_entry(FakeHass(eintrag), eintrag) is True
+
+    gilt = {**eintrag.data, **eintrag.options}
+    assert gilt["hk1_raumfuehler"] is None
+    assert gilt["hk2_zeitplan"] is None
+    assert gilt["fremderzeuger_sperrt"] == []
+    assert "hk1_zeitplan" not in gilt, "nur, was es gab"
+    assert gilt["scan_interval"] == 60
+    assert gilt.get("enable_switches") == bisher.get("enable_switches"), "für den Weg zurück"
+    assert eintrag.minor_version == 3
+
+
+async def test_migration_mit_freigabe_laesst_alles_wie_es_war():
+    from eta_heating_ws import async_migrate_entry
+
+    optionen = {"enable_switches": True, **SCHREIBT_VON_SELBST}
+    eintrag = FakeEintrag(minor_version=2, options=optionen)
+
+    await async_migrate_entry(FakeHass(eintrag), eintrag)
+
+    assert eintrag.options == optionen
+    assert eintrag.minor_version == 3
 
 
 async def test_migration_laesst_eintraege_ohne_optionen_unveraendert():
@@ -645,7 +624,7 @@ async def test_erkennung_der_puffer_ohne_volumen(monkeypatch):
 
 
 async def test_erkennung_der_heizkreise_mit_externer_schnittstelle(monkeypatch):
-    """Nur mit Schreibzugriff, nur angekreuzte Heizkreise, mit dem Wert der Zeitüberwachung."""
+    """Nur auf Wunsch, nur angekreuzte Heizkreise, mit dem Wert der Zeitüberwachung."""
     from eta_heating_ws import config_flow as modul
     from eta_heating_ws.api import ETAApiClient, ETAValue
 
@@ -680,7 +659,6 @@ async def test_raumfuehler_und_zeitueberwachung_im_dialog(monkeypatch):
         "host": "192.0.2.10",
         "port": 8080,
         "components": ["kessel", "hk1"],
-        "enable_switches": True,
         "hk1_raumfuehler": "sensor.alt",
     }
 
@@ -694,7 +672,7 @@ async def test_raumfuehler_und_zeitueberwachung_im_dialog(monkeypatch):
 
     monkeypatch.setattr(modul, "_zeitueberwachung_schreiben", schreiben)
     flow, schritt = await options_schritt(
-        monkeypatch, bisher, optionen(enable_switches=True), "schalten", mit_thermostat
+        monkeypatch, bisher, optionen(), "schalten", mit_thermostat
     )
     assert schritt["step_id"] == "raumfuehler"
     schema = schritt["data_schema"]
@@ -735,8 +713,8 @@ async def test_zeitueberwachung_nicht_geschrieben_zeigt_einen_fehler(monkeypatch
     monkeypatch.setattr(modul, "_zeitueberwachung_schreiben", abgelehnt)
     flow, schritt = await options_schritt(
         monkeypatch,
-        {"host": "h", "components": ["kessel", "hk1"], "enable_switches": True},
-        optionen(enable_switches=True),
+        {"host": "h", "components": ["kessel", "hk1"]},
+        optionen(),
         "schalten",
         mit_thermostat,
     )
@@ -762,7 +740,6 @@ async def test_zeitplan_je_heizkreis_im_dialog(monkeypatch):
         "host": "192.0.2.10",
         "port": 8080,
         "components": ["kessel", "hk1", "hk2"],
-        "enable_switches": True,
         "hk1_zeitplan": "schedule.alt",
     }
 
@@ -781,7 +758,7 @@ async def test_zeitplan_je_heizkreis_im_dialog(monkeypatch):
     monkeypatch.setattr(modul, "async_get_clientsession", lambda hass: None)
     monkeypatch.setattr(ETAApiClient, "async_get_value", lesen)
     flow, schritt = await options_schritt(
-        monkeypatch, bisher, optionen(enable_switches=True), "schalten", mit_zeitprogramm
+        monkeypatch, bisher, optionen(), "schalten", mit_zeitprogramm
     )
     assert schritt["step_id"] == "zeitplaene"
     assert schritt["description_placeholders"]["programm"] == (
@@ -801,7 +778,7 @@ async def test_zeitplan_je_heizkreis_im_dialog(monkeypatch):
     )
 
 
-async def test_zeitprogramm_nur_mit_schreibzugriff_im_dialog(monkeypatch):
+async def test_welche_zeitprogramme_der_dialog_anbietet(monkeypatch):
     from eta_heating_ws import config_flow as modul
     from eta_heating_ws.const import WOCHENTAGE, zeitfenster_schluessel
 
@@ -851,7 +828,6 @@ async def test_ohne_menuebaum_bleiben_die_bisherigen_angaben(monkeypatch):
     bisher = {
         "host": "192.0.2.10",
         "port": 8080,
-        "enable_switches": True,
         "hk1_zeitplan": "schedule.heizen",
         "hk1_raumfuehler": "sensor.wohnzimmer",
         "hk2_zeitplan": "schedule.weg",
@@ -864,7 +840,7 @@ async def test_ohne_menuebaum_bleiben_die_bisherigen_angaben(monkeypatch):
     _, fertig = await options_schritt(
         monkeypatch,
         bisher,
-        optionen(components=["puffer", "hk1"], enable_switches=True),
+        optionen(components=["puffer", "hk1"]),
         pruefung=nicht_lesbar,
     )
 
@@ -877,7 +853,7 @@ async def test_ohne_menuebaum_bleiben_die_bisherigen_angaben(monkeypatch):
 
 async def test_ohne_menuebaum_bleibt_ein_geleertes_feld_geleert(monkeypatch):
     """Das Thermometer stammt aus der Ersteinrichtung und wurde später entfernt - das bleibt so."""
-    bisher = {"host": "192.0.2.10", "port": 8080, "enable_switches": True, "hk1_raumfuehler": None}
+    bisher = {"host": "192.0.2.10", "port": 8080, "hk1_raumfuehler": None}
 
     async def nicht_lesbar(*_):
         return None
@@ -885,7 +861,7 @@ async def test_ohne_menuebaum_bleibt_ein_geleertes_feld_geleert(monkeypatch):
     _, fertig = await options_schritt(
         monkeypatch,
         bisher,
-        optionen(components=["hk1"], enable_switches=True),
+        optionen(components=["hk1"]),
         pruefung=nicht_lesbar,
     )
 
@@ -895,7 +871,7 @@ async def test_ohne_menuebaum_bleibt_ein_geleertes_feld_geleert(monkeypatch):
     )
 
 
-async def _konfigurieren(monkeypatch, daten, gespeichert, pruefung, schreiben=True, eingaben=None):
+async def _konfigurieren(monkeypatch, daten, gespeichert, pruefung, eingaben=None):
     """Ein Durchlauf des Menüpunkts Schalten für Heizkreis 1 - gibt zurück, was als Optionen gespeichert wird."""
     from eta_heating_ws import config_flow as modul
     from eta_heating_ws.api import ETAApiClient, ETAValue
@@ -908,7 +884,7 @@ async def _konfigurieren(monkeypatch, daten, gespeichert, pruefung, schreiben=Tr
     flow, schritt = await options_schritt(
         monkeypatch,
         {**daten, **gespeichert},
-        optionen(enable_switches=schreiben),
+        optionen(),
         "schalten",
         pruefung,
     )
@@ -916,17 +892,13 @@ async def _konfigurieren(monkeypatch, daten, gespeichert, pruefung, schreiben=Tr
         if schritt["type"] == "create_entry":
             return schritt["data"]
         name = schritt["step_id"]
-        if name == "switch_warning":
-            schritt = await flow.async_step_switch_warning({})
-        else:
-            schritt = await getattr(flow, f"async_step_{name}")(dict((eingaben or {}).get(name, {})))
+        schritt = await getattr(flow, f"async_step_{name}")(dict((eingaben or {}).get(name, {})))
     raise AssertionError("kein Ende")
 
 
 _ERSTEINRICHTUNG_HK1 = {
     "host": "192.0.2.10",
     "port": 8080,
-    "enable_switches": True,
     "components": ["kessel", "hk1"],
     "hk1_raumfuehler": "sensor.alt",
     "hk1_zeitplan": "schedule.alt",
@@ -938,8 +910,8 @@ def _hk1_mit_allem():
 
     fenster = {(tag, n): f"/{tag}/{n}" for tag in WOCHENTAGE for n in (1, 2, 3)}
 
-    async def pruefung(hass, host, port, namen, komponenten, schreiben, adressen=None):
-        if not schreiben:
+    async def pruefung(hass, host, port, namen, komponenten, mit_helfern, adressen=None):
+        if not mit_helfern:
             return [], {}, {}
         return [], {"hk1": {"uri": None, "sekunden": None}}, {"hk1": fenster}
 
@@ -947,11 +919,11 @@ def _hk1_mit_allem():
 
 
 async def test_geleertes_feld_bleibt_geleert_auch_wenn_ein_speichern_den_schritt_nicht_zeigt(monkeypatch):
-    """Thermometer und Zeitplan entfernt, dann den Schreibzugriff aus- und wieder eingeschaltet.
+    """Thermometer und Zeitplan entfernt, dann gespeichert, während die Anlage nicht antwortet.
 
-    Ohne Schreibzugriff zeigt Konfigurieren die beiden Schritte nicht. Fiele
-    das None dabei weg, gälten danach wieder die Werte aus der
-    Ersteinrichtung - und Home Assistant schriebe wieder an die Anlage.
+    Konfigurieren zeigt die beiden Schritte dann nicht. Fiele das None dabei
+    weg, gälten danach wieder die Werte aus der Ersteinrichtung - und Home
+    Assistant schriebe wieder an die Anlage.
     """
     erreichbar = _hk1_mit_allem()
 
@@ -961,11 +933,8 @@ async def test_geleertes_feld_bleibt_geleert_auch_wenn_ein_speichern_den_schritt
     erste = await _konfigurieren(monkeypatch, _ERSTEINRICHTUNG_HK1, {}, erreichbar)
     assert erste["hk1_raumfuehler"] is None and erste["hk1_zeitplan"] is None
 
-    ohne_schreiben = await _konfigurieren(monkeypatch, _ERSTEINRICHTUNG_HK1, erste, erreichbar, schreiben=False)
-    assert ohne_schreiben["hk1_raumfuehler"] is None and ohne_schreiben["hk1_zeitplan"] is None
-
-    wieder_ein = await _konfigurieren(monkeypatch, _ERSTEINRICHTUNG_HK1, ohne_schreiben, nicht_lesbar)
-    gilt = {**_ERSTEINRICHTUNG_HK1, **wieder_ein}
+    zweite = await _konfigurieren(monkeypatch, _ERSTEINRICHTUNG_HK1, erste, nicht_lesbar)
+    gilt = {**_ERSTEINRICHTUNG_HK1, **zweite}
     assert gilt["hk1_raumfuehler"] is None and gilt["hk1_zeitplan"] is None
 
 

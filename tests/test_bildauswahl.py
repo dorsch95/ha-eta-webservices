@@ -24,9 +24,9 @@ from .test_sensors import setup_integration
 ARTEN = ["gas", "oel", "ofen", "allgemein"]
 
 
-async def auswahlen(hass, entry, komponenten, schreibzugriff=False):
+async def auswahlen(hass, entry, komponenten, beschreibbar=False):
     entry.data["components"] = ["kessel", "puffer", *komponenten]
-    entry.data["enable_switches"] = schreibzugriff
+    hass.session.nur_lesen = not beschreibbar
     await setup_integration(hass, entry)
     gesammelt: list = []
     await select_platform.async_setup_entry(hass, entry, gesammelt.extend)
@@ -41,7 +41,7 @@ def test_vier_bilder_stehen_zur_wahl():
     assert ERZEUGER_VORGABE == {"brenner": "gas", "fremdwaerme": "ofen", "fremderzeuger": "ofen"}
 
 
-async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_ohne_schreibzugriff(hass, entry):
+async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_an_einer_anlage_zum_lesen(hass, entry):
     bilder = await auswahlen(hass, entry, ["brenner", "fremdwaerme"])
 
     assert set(bilder) == {"brenner_bild", "fremdwaerme_bild"}
@@ -60,7 +60,7 @@ async def test_ohne_brenner_und_fremdwaerme_keine_auswahl(hass, entry):
 
 
 async def test_waehlen_schreibt_nichts_an_die_anlage(hass, entry):
-    bilder = await auswahlen(hass, entry, ["brenner"], schreibzugriff=True)
+    bilder = await auswahlen(hass, entry, ["brenner"], beschreibbar=True)
     hass.session.gesetzte_werte.clear()
 
     await bilder["brenner_bild"].async_select_option("oel")
@@ -87,10 +87,10 @@ async def test_nach_dem_neustart_gilt_die_letzte_wahl(hass, entry, gespeichert, 
 
 def test_auswahl_bleibt_solange_die_komponente_gewaehlt_ist():
     """Danach räumt die Integration auf, wenn die Komponente abgewählt wird."""
-    assert entitaet_vorgesehen("brenner_bild", ["kessel", "brenner"], False, True) is True
-    assert entitaet_vorgesehen("brenner_bild", ["kessel"], True, True) is False
-    assert entitaet_vorgesehen("fremdwaerme_bild", ["kessel", "fremdwaerme"], False, True) is True
-    assert entitaet_vorgesehen("fremdwaerme_bild", ["kessel", "brenner"], False, True) is False
+    assert entitaet_vorgesehen("brenner_bild", ["kessel", "brenner"], True) is True
+    assert entitaet_vorgesehen("brenner_bild", ["kessel"], True) is False
+    assert entitaet_vorgesehen("fremdwaerme_bild", ["kessel", "fremdwaerme"], True) is True
+    assert entitaet_vorgesehen("fremdwaerme_bild", ["kessel", "brenner"], True) is False
 
 
 @pytest.mark.parametrize("sprache", ["de", "en"])
@@ -121,6 +121,6 @@ async def test_je_heizkreis_waehlt_man_heizkoerper_oder_fussbodenheizung(hass, e
 
 
 def test_auswahl_des_heizkreises_bleibt_solange_er_gewaehlt_ist():
-    assert entitaet_vorgesehen("heizkreis2_bild", ["kessel", "hk1", "hk2"], False, True) is True
-    assert entitaet_vorgesehen("heizkreis2_bild", ["kessel", "hk1"], False, True) is False
-    assert entitaet_vorgesehen("heizkreis_bild", ["kessel", "hk1"], False, True) is True
+    assert entitaet_vorgesehen("heizkreis2_bild", ["kessel", "hk1", "hk2"], True) is True
+    assert entitaet_vorgesehen("heizkreis2_bild", ["kessel", "hk1"], True) is False
+    assert entitaet_vorgesehen("heizkreis_bild", ["kessel", "hk1"], True) is True

@@ -8,7 +8,7 @@ und Aus stammen aus /user/varinfo.
 was er selbst getan hat, siehe Kesselsperre.
 
 Der Schalter "Animationen" gehört allein zu Home Assistant: Er schreibt
-nichts in die Anlage und entsteht deshalb auch ohne Schreibzugriff.
+nichts in die Anlage.
 """
 
 from __future__ import annotations
@@ -463,9 +463,9 @@ async def verwaiste_sperre_aufloesen(
 ) -> None:
     """Räumt auf, wenn der Kessel als gesperrt gemerkt ist, es die Kesselsperre aber nicht gibt.
 
-    Das kommt vor, wenn "Kessel sperren", der Fremderzeuger oder der
-    Schreibzugriff abgewählt wurden, während der Kessel gesperrt war -
-    oder wenn die Anlage die Ein/Aus-Taste beim Start nicht bestätigt hat.
+    Das kommt vor, wenn "Kessel sperren" oder der Fremderzeuger abgewählt
+    wurden, während der Kessel gesperrt war - oder wenn die Anlage die
+    Ein/Aus-Taste beim Start nicht bestätigt hat.
     Hat die Sperre den Kessel ausgeschaltet, bliebe er sonst aus, ohne
     dass es jemand merkt.
 
@@ -491,7 +491,6 @@ async def verwaiste_sperre_aufloesen(
     ausgeschaltet = gemerkt == KESSEL_GESPERRT_AUSGESCHALTET
     gewollt = (
         coordinator.kessel_sperre
-        and coordinator.enable_switches
         and KESSEL_SPERRE["component"] in coordinator.components
     )
     if gewollt:

@@ -46,12 +46,12 @@ EIN, AUS = "950", "949"
 
 
 async def mit_ofen(
-    hass, entry, sperrt=("kessel",), schreibzugriff=True, zustand="off", haekchen=False, **mehr
+    hass, entry, sperrt=("kessel",), beschreibbar=True, zustand="off", haekchen=False, **mehr
 ):
     """Richtet Kessel und Fremderzeuger ein und gibt Koordinator und Fremderzeuger zurück."""
     hass.states.zustaende[OFEN] = zustand
     entry.data["components"] = [*entry.data["components"], "fremderzeuger"]
-    entry.data["enable_switches"] = schreibzugriff
+    hass.session.nur_lesen = not beschreibbar
     entry.data[CONF_KESSEL_SPERRE] = haekchen
     entry.data[CONF_FREMDERZEUGER_ENTITAET] = OFEN
     entry.data[CONF_FREMDERZEUGER_SPERRT] = list(sperrt)
@@ -126,12 +126,12 @@ async def test_mit_gewaehltem_kessel_gibt_es_sperre_und_schalter_auch_ohne_haekc
 
 
 @pytest.mark.parametrize(
-    "sperrt, schreibzugriff", [((), True), (("kessel",), False)], ids=["nichts gewählt", "ohne Schreibzugriff"]
+    "sperrt, beschreibbar", [((), True), (("kessel",), False)], ids=["nichts gewählt", "nicht beschreibbar"]
 )
-async def test_ohne_auswahl_oder_schreibzugriff_wird_nur_angezeigt(
-    hass, entry, fremderzeuger_ohne_hass, sperrt, schreibzugriff
+async def test_ohne_auswahl_oder_ohne_taste_wird_nur_angezeigt(
+    hass, entry, fremderzeuger_ohne_hass, sperrt, beschreibbar
 ):
-    coordinator, ofen = await mit_ofen(hass, entry, sperrt, schreibzugriff)
+    coordinator, ofen = await mit_ofen(hass, entry, sperrt, beschreibbar)
 
     assert coordinator.kesselsperre is None
     await fremderzeuger_ohne_hass.gestartet[0](hass)
@@ -464,7 +464,7 @@ async def test_karte_erfaehrt_name_entitaet_und_gesperrte_kessel(hass, entry):
 
 
 async def test_karte_nennt_keine_gesperrten_kessel_ohne_sperre(hass, entry):
-    coordinator, _ = await mit_ofen(hass, entry, schreibzugriff=False)
+    coordinator, _ = await mit_ofen(hass, entry, beschreibbar=False)
     entry.runtime_data = coordinator
 
     teil = next(t for t in anlage(hass, entry)["teile"] if t["id"] == "fremderzeuger")
@@ -478,11 +478,8 @@ def test_fremderzeuger_laedt_wie_die_anderen_erzeuger_in_den_ersten_puffer():
     assert verbindungen(["kessel", "fremderzeuger"])["fremderzeuger"] is None
 
 
-def test_schritt_fragt_mit_schreibzugriff_auch_nach_den_kesseln():
-    mit = [str(feld) for feld in _fremderzeuger_schema({}, True).schema]
-    ohne = [str(feld) for feld in _fremderzeuger_schema({}, False).schema]
-
-    assert mit == [
+def test_schritt_fragt_auch_nach_den_kesseln():
+    assert [str(feld) for feld in _fremderzeuger_schema({}).schema] == [
         CONF_FREMDERZEUGER_NAME,
         CONF_FREMDERZEUGER_ENTITAET,
         CONF_FREMDERZEUGER_FUEHLER,
@@ -490,9 +487,8 @@ def test_schritt_fragt_mit_schreibzugriff_auch_nach_den_kesseln():
         CONF_FREMDERZEUGER_SPERREN_NACH,
         CONF_FREMDERZEUGER_FREIGEBEN_NACH,
     ]
-    assert ohne == [CONF_FREMDERZEUGER_NAME, CONF_FREMDERZEUGER_ENTITAET, CONF_FREMDERZEUGER_FUEHLER]
     freiwillig = (CONF_FREMDERZEUGER_ENTITAET, CONF_FREMDERZEUGER_FUEHLER)
-    vorgaben = {str(feld): feld.default() for feld in _fremderzeuger_schema({}, True).schema if str(feld) not in freiwillig}
+    vorgaben = {str(feld): feld.default() for feld in _fremderzeuger_schema({}).schema if str(feld) not in freiwillig}
     assert vorgaben == {
         CONF_FREMDERZEUGER_NAME: "Ofen",
         CONF_FREMDERZEUGER_SPERRT: [],
@@ -502,7 +498,7 @@ def test_schritt_fragt_mit_schreibzugriff_auch_nach_den_kesseln():
 
 
 async def test_konfigurieren_fragt_nach_dem_fremderzeuger_und_speichert_ihn(monkeypatch):
-    eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
+    eingabe = {**optionen(components=["fremderzeuger"])}
     flow, ergebnis = await options_schritt(monkeypatch, {**eingabe}, eingabe)
     assert ergebnis["step_id"] == "fremderzeuger"
     angaben = {
@@ -527,11 +523,10 @@ async def test_konfigurieren_fragt_nach_dem_fremderzeuger_und_speichert_ihn(monk
 async def test_ohne_die_komponente_gibt_es_den_schritt_nicht_und_nichts_bleibt_gespeichert(monkeypatch):
     bisher = {
         **optionen(components=["fremderzeuger"]),
-        "enable_switches": True,
         CONF_FREMDERZEUGER_ENTITAET: OFEN,
         CONF_FREMDERZEUGER_SPERRT: ["kessel"],
     }
-    flow, ergebnis = await options_schritt(monkeypatch, bisher, {**optionen(), "enable_switches": True})
+    flow, ergebnis = await options_schritt(monkeypatch, bisher, {**optionen()})
     for _ in range(6):
         if ergebnis["type"] == "create_entry":
             break
@@ -553,7 +548,6 @@ async def mit_fuehler(hass, entry, temperatur, mit_entitaet=False, zustand="off"
     hass.states.zustaende[FUEHLER] = str(temperatur)
     hass.states.zustaende[OFEN] = zustand
     entry.data["components"] = [*entry.data["components"], "fremderzeuger"]
-    entry.data["enable_switches"] = True
     entry.data[CONF_FREMDERZEUGER_FUEHLER] = FUEHLER
     if mit_entitaet:
         entry.data[CONF_FREMDERZEUGER_ENTITAET] = OFEN
@@ -765,7 +759,7 @@ def test_entitaeten_des_fremderzeugers_bleiben_nur_solange_es_sie_gibt():
     from eta_heating_ws import entitaet_vorgesehen
 
     def vorgesehen(key, komponenten=("kessel", "fremderzeuger"), **mehr):
-        return entitaet_vorgesehen(key, list(komponenten), True, True, **mehr)
+        return entitaet_vorgesehen(key, list(komponenten), True, **mehr)
 
     assert vorgesehen("fremderzeuger_heizt") is True
     assert vorgesehen("fremderzeuger_heizt", komponenten=("kessel",)) is False
@@ -776,7 +770,7 @@ def test_entitaeten_des_fremderzeugers_bleiben_nur_solange_es_sie_gibt():
 
 
 async def test_schritt_verlangt_entitaet_oder_fuehler(monkeypatch):
-    eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
+    eingabe = {**optionen(components=["fremderzeuger"])}
     flow, ergebnis = await options_schritt(monkeypatch, {**eingabe}, eingabe)
     assert ergebnis["step_id"] == "fremderzeuger"
 
@@ -794,7 +788,7 @@ async def test_schritt_verlangt_entitaet_oder_fuehler(monkeypatch):
 @pytest.mark.parametrize("abschnitt", ["fremderzeuger", "anlage", "pellets"])
 async def test_konfigurieren_behaelt_die_sperrtemperatur(monkeypatch, abschnitt):
     """Die Optionen werden beim Speichern ersetzt - die Sperrtemperatur steht in keinem Formular."""
-    eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
+    eingabe = {**optionen(components=["fremderzeuger"])}
     bisher = {**eingabe, CONF_FREMDERZEUGER_FUEHLER: FUEHLER, CONF_FREMDERZEUGER_SCHWELLE: 85.0}
     flow, ergebnis = await options_schritt(monkeypatch, bisher, eingabe, abschnitt)
     for _ in range(6):
@@ -856,7 +850,7 @@ async def test_konfigurieren_waehrend_der_ofen_sperrt_behaelt_die_sperre(
     den Kessel für von Hand ausgeschaltet - und nichts schaltete ihn
     wieder ein, wenn der Ofen ausgeht.
     """
-    eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
+    eingabe = {**optionen(components=["fremderzeuger"])}
     angaben = {
         CONF_FREMDERZEUGER_NAME: "Ofen",
         CONF_FREMDERZEUGER_ENTITAET: OFEN,
@@ -1010,7 +1004,7 @@ async def test_entitaet_aus_der_ersteinrichtung_laesst_sich_wieder_entfernen(
 
     Fehlte das geleerte Feld dort einfach, gälte die Entität weiter.
     """
-    eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
+    eingabe = {**optionen(components=["fremderzeuger"])}
     erst = {
         **eingabe,
         CONF_FREMDERZEUGER_NAME: "Ofen",
@@ -1063,7 +1057,7 @@ async def test_ersteinrichtung_speichert_kein_leeres_feld(monkeypatch):
 
 async def test_geleerte_entitaet_bleibt_auch_nach_dem_zweiten_speichern_geleert(monkeypatch):
     """Beim zweiten Speichern steht schon None in den Optionen - fiele es weg, gälte wieder die Ersteinrichtung."""
-    eingabe = {**optionen(components=["fremderzeuger"]), "enable_switches": True}
+    eingabe = {**optionen(components=["fremderzeuger"])}
     ersteinrichtung = {
         **eingabe,
         CONF_FREMDERZEUGER_NAME: "Ofen",

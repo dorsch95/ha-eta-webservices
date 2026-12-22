@@ -3,8 +3,7 @@
 "Lager > Vorrat > Maximaler Vorrat" steht an der Anlage. Eine echte Anlage
 meldet den Wert als beschreibbar, in kg mit Skalierung 10, von 0 bis
 100000 kg - so antwortet hier auch die Testanlage. An die Anlage schreibt
-das Zahlenfeld nur mit freigegebenem Schreibzugriff und nur, wenn sie das
-Schreiben zulässt. Sonst merkt es sich seinen Wert in Home Assistant,
+das Zahlenfeld nur, wenn sie das Schreiben zulässt. Sonst merkt es sich seinen Wert in Home Assistant,
 siehe test_lager_fassungsvermoegen.py.
 """
 
@@ -20,14 +19,13 @@ from .test_sensors import setup_integration
 URI = "/264/10201/0/0/12790"
 
 
-async def zahlen_von(hass, entry, **freigaben):
+async def zahlen_von(hass, entry):
     """Richtet die Anlage mit Pelletlager ein und gibt die Zahlenfelder nach Schlüssel zurück.
 
     async_write_ha_state wird stillgelegt, wie bei den Schaltern: Ohne
     laufendes Home Assistant gibt es keine Zustandsmaschine.
     """
     entry.data["components"] = [*entry.data["components"], "lager"]
-    entry.data.update(freigaben)
     coordinator, _ = await setup_integration(hass, entry)
     gesammelt: list = []
     await number_platform.async_setup_entry(hass, entry, gesammelt.extend)
@@ -106,8 +104,9 @@ async def test_ablehnung_der_anlage_wird_gemeldet(hass, entry):
     assert zahl._erwartet is None
 
 
-async def test_ohne_schreibzugriff_schreibt_das_zahlenfeld_nicht_an_die_anlage(hass, entry):
-    coordinator, zahlen = await zahlen_von(hass, entry, enable_switches=False)
+async def test_nicht_beschreibbar_schreibt_das_zahlenfeld_nicht_an_die_anlage(hass, entry):
+    hass.session.nur_lesen = True
+    coordinator, zahlen = await zahlen_von(hass, entry)
     hass.session.gesetzte_werte.clear()
 
     await zahlen["lager_maximum_stellen"].async_set_native_value(8000)

@@ -231,6 +231,8 @@ class FakeSession:
         self.schreiben_erlaubt = True
         self.gesetzte_werte: list[tuple[str, str]] = []
         self.geschrieben: dict[str, str] = {}
+        self.nur_lesen = False
+        """Meldet die Anlage gar nichts als beschreibbar?"""
         self.schreibbar = True
         self.lager_schreibbar = True
         """Meldet die Anlage "Maximaler Vorrat" als beschreibbar? So antwortet eine echte Anlage."""
@@ -616,6 +618,8 @@ class FakeSession:
 
     def _tracked(self, text: str):
         session = self
+        if self.nur_lesen:
+            text = text.replace('isWritable="1"', 'isWritable="0"')
 
         class Tracked(FakeResponse):
             async def __aenter__(self):
@@ -1106,7 +1110,6 @@ def entry() -> FakeConfigEntry:
             "host": "192.0.2.10",
             "port": 8080,
             "components": ["kessel", "puffer", "hk1", "hk2", "fwm"],
-            "enable_switches": True,
             "enable_errors": True,
             "scan_interval": 30,
         }

@@ -187,7 +187,9 @@ def heizung(monkeypatch):
     return sitzung
 
 
-async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung):
+@pytest.mark.parametrize("schalten", [True, False], ids=["schalten", "bisher nur gelesen"])
+async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung, schalten):
+    """Bis 0.32 ließ sich das Schalten abschalten - auch dann bleibt alles, und die Schalter kommen dazu."""
     tag = vorige_version()
     if tag is None:
         if os.environ.get("CI"):
@@ -206,7 +208,7 @@ async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung):
                 "host": "192.0.2.10",
                 "port": 8080,
                 "components": KOMPONENTEN,
-                "enable_switches": True,
+                "enable_switches": schalten,
                 "enable_errors": True,
             },
             options=OPTIONEN,
@@ -264,6 +266,7 @@ async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung):
             if er.async_get(hass).async_get(entity_id).disabled_by is None
         ]
         assert not verwaist, f"stehen nur noch im Register: {verwaist}"
+        assert "switch.eta_heizung_kessel" in {e[0] for e in nachher["entitaeten"].values()}
         alte_ids = {entity_id for entity_id, *_ in vorher["entitaeten"].values()}
         doppelt = [
             entity_id

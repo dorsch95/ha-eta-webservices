@@ -38,17 +38,6 @@
             "name": "Not used: {uebrige}",
             "description": "These entries are in your heating system's menu but probably do not belong to an existing part: either no sensor there is measuring anything, or the integration does not know the entry. If your system does have the part, select it here."
           },
-          "schalten": {
-            "name": "Switching",
-            "description": "By default the integration only reads. Here you allow what Home Assistant may switch on your heating system. With write access, room sensor and schedule follow if your heating circuits are set up for them.",
-            "data": {
-              "enable_switches": "Allow switching the boiler and heating circuits",
-              "kessel_sperre": "Create the switch \"Lock boiler\""
-            },
-            "data_description": {
-              "kessel_sperre": "For a stove or another device the ETA control does not know: while the switch is on, the boiler is switched off via its on/off key; afterwards Home Assistant switches it on again. In an emergency you can switch it back on at the heater's display at any time. Needs write access. Meant for your own automations or the blueprint - with the component Stand-alone heat source the switch appears by itself."
-            }
-          },
           "pellets": {
             "name": "Pellets",
             "description": "Energy content of your pellets and what the integration calculates from it.",
@@ -81,7 +70,7 @@
       },
       "fremderzeuger": {
         "title": "Stand-alone heat source",
-        "description": "For a stove or another heat source **not connected to the ETA control**: it does not appear at the heater's display, the system knows nothing about it. If your stove appears there as its own block (\"F.Wärme\" by default), the component External heat is the right one instead.\n\nHere you decide how Home Assistant recognises that it is heating - with an entity, a temperature sensor or both. One of the two is required:\n- **Entity only:** it heats while the entity is on.\n- **Temperature sensor only:** it heats once the lock temperature is reached. The tile then gets an on/off button. Off means: the stove is ignored and locks nothing.\n- **Both:** it heats when the entity is on and the lock temperature is reached.\n\nWhile it heats, Home Assistant can lock the boiler and releases it afterwards. Locking needs write access - without it, the card only shows the heat source.",
+        "description": "For a stove or another heat source **not connected to the ETA control**: it does not appear at the heater's display, the system knows nothing about it. If your stove appears there as its own block (\"F.Wärme\" by default), the component External heat is the right one instead.\n\nHere you decide how Home Assistant recognises that it is heating - with an entity, a temperature sensor or both. One of the two is required:\n- **Entity only:** it heats while the entity is on.\n- **Temperature sensor only:** it heats once the lock temperature is reached. The tile then gets an on/off button. Off means: the stove is ignored and locks nothing.\n- **Both:** it heats when the entity is on and the lock temperature is reached.\n\nWhile it heats, Home Assistant can lock the boiler and releases it afterwards.",
         "data": {
           "fremderzeuger_name": "Name in the card",
           "fremderzeuger_entitaet": "Entity that is on while it heats",
@@ -112,41 +101,13 @@
           "puffer8_volumen": "Buffer tank 8 (litres)"
         }
       },
-      "raumfuehler": {
-        "title": "Room sensor from Home Assistant",
-        "description": "These heating circuits are set up with 'Raumfühler ext. Schnittstelle' (room sensor via external interface). Pick a thermometer from Home Assistant for each circuit - the integration writes its temperature to the system every 30 seconds as the room temperature. Without a selection the system gets no room value.\n\nThe **time monitoring** is a setting of the system: if no new value arrives for that long, it discards the old one and reports 'Raumfühler: Keine Verbindung'. It is 1 minute by default - the system then reports this on every Home Assistant restart. 10 minutes bridge a restart. It is only written if you change the value.",
-        "data": {
-          "hk1_raumfuehler": "Heating circuit 1: thermometer as room sensor",
-          "hk1_zeitueberwachung": "Heating circuit 1: time monitoring (minutes)",
-          "hk2_raumfuehler": "Heating circuit 2: thermometer as room sensor",
-          "hk2_zeitueberwachung": "Heating circuit 2: time monitoring (minutes)",
-          "hk3_raumfuehler": "Heating circuit 3: thermometer as room sensor",
-          "hk3_zeitueberwachung": "Heating circuit 3: time monitoring (minutes)",
-          "hk4_raumfuehler": "Heating circuit 4: thermometer as room sensor",
-          "hk4_zeitueberwachung": "Heating circuit 4: time monitoring (minutes)"
-        }
-      },
       "reconfigure": {
         "title": "Change the heating system's IP address",
         "data": {
           "host": "IP address of the heating system",
           "port": "Port (default: 8080)"
         },
-        "description": "For example when the heating system got a new address on your home network. Components, permissions and all other settings are changed under **Configure**."
-      },
-      "switch_warning": {
-        "title": "Switching writes to your heating system",
-        "description": "You enabled switches. From now on Home Assistant can not only read your heating system, but also switch the boiler and the heating circuits off and on.\n\nPlease be aware:\n- Switching off a heating circuit or the boiler in winter can let rooms cool down. Frost protection remains the responsibility of the heating system, not of Home Assistant.\n- Anyone with access to your Home Assistant can operate these switches.\n- Switches only appear where your heating system explicitly reports the variable as writable.\n\nYou can turn this off again at any time under Configure → Switching."
-      },
-      "zeitplaene": {
-        "title": "Heating schedule from Home Assistant",
-        "description": "Pick a **schedule helper** for each heating circuit (Settings → Devices & services → Helpers → Schedule). Each of its blocks becomes a time window of the heating system; outside the blocks the setback applies. Whenever the schedule changes, and on start-up, the integration writes the changed time windows to the system. Changes made on the display last until then.\n\nThe heating system currently has:\n\n{programm}\n\nBest draw the schedule exactly like this, then nothing changes when you switch it on. If it differs, the integration asks under **Settings → Repairs** before it writes anything for the first time.\n\nThe system has **at most 3 time windows per day** and works in quarter hours. A temperature is only written if a block carries one in its additional data (`temperature: 21`) - otherwise the temperatures of the heating system stay as they are. Without a selection the schedule stays untouched.",
-        "data": {
-          "hk1_zeitplan": "Heating circuit 1: schedule",
-          "hk2_zeitplan": "Heating circuit 2: schedule",
-          "hk3_zeitplan": "Heating circuit 3: schedule",
-          "hk4_zeitplan": "Heating circuit 4: schedule"
-        }
+        "description": "For example when the heating system got a new address on your home network. Components and all other settings are changed under **Configure**."
       },
       "verbindungen": {
         "title": "Who is connected to what",
@@ -224,7 +185,6 @@
     },
     "error": {
       "cannot_connect": "Could not connect to the ETA heating system. Check the IP address and make sure the web services are enabled on the boiler.",
-      "zeitueberwachung_nicht_geschrieben": "The time monitoring could not be written.",
       "verbindung_im_kreis": "This selection runs in a circle - for example buffer tank 1 fed by buffer tank 2 and the other way round.",
       "fremderzeuger_ohne_quelle": "Please give an entity or a temperature sensor - otherwise there is no way to tell whether the heat source is heating.",
       "zu_viele_werte": "Too many values. Pick at most {hoechstens}.",
@@ -252,7 +212,7 @@
           "anlage": "System: buffers, circuits, components",
           "abfrage": "Polling: intervals, fault messages",
           "pellets": "Pellets: energy, consumption, prognosis",
-          "schalten": "Switching: access, room sensor, schedule",
+          "schalten": "Switching: room sensor, schedule, lock",
           "fremderzeuger": "Stand-alone heat source",
           "verbindungen": "Diagram: who is connected to what",
           "seitenleiste": "Sidebar: entry \"ETA\"",
@@ -267,7 +227,7 @@
           "seitenleiste": "Who sees the entry?"
         },
         "data_description": {
-          "seitenleiste": "Everything allowed under \"Switching\" can be operated on the page. Each person can hide the entry for themselves: press and hold the header of the sidebar."
+          "seitenleiste": "The heating system can be operated on the page. Each person can hide the entry for themselves: press and hold the header of the sidebar."
         }
       },
       "anlage": {
@@ -320,18 +280,17 @@
       },
       "schalten": {
         "title": "Switching",
-        "description": "By default the integration only reads. Here you allow what Home Assistant may switch on your heating system. With write access, room sensor and schedule follow if your heating circuits are set up for them.",
+        "description": "The boiler and the heating circuits can be operated in Home Assistant as far as your heating system allows it. This page holds extras that not everyone needs. Room sensor and schedule follow if your heating circuits are set up for them.",
         "data": {
-          "enable_switches": "Allow switching the boiler and heating circuits",
           "kessel_sperre": "Create the switch \"Lock boiler\""
         },
         "data_description": {
-          "kessel_sperre": "For a stove or another device the ETA control does not know: while the switch is on, the boiler is switched off via its on/off key; afterwards Home Assistant switches it on again. In an emergency you can switch it back on at the heater's display at any time. Needs write access. Meant for your own automations or the blueprint - with the component Stand-alone heat source the switch appears by itself."
+          "kessel_sperre": "For a stove or another device the ETA control does not know: while the switch is on, the boiler is switched off via its on/off key; afterwards Home Assistant switches it on again. In an emergency you can switch it back on at the heater's display at any time. Meant for your own automations or the blueprint - with the component Stand-alone heat source the switch appears by itself."
         }
       },
       "fremderzeuger": {
         "title": "Stand-alone heat source",
-        "description": "For a stove or another heat source **not connected to the ETA control**: it does not appear at the heater's display, the system knows nothing about it. If your stove appears there as its own block (\"F.Wärme\" by default), the component External heat is the right one instead.\n\nHere you decide how Home Assistant recognises that it is heating - with an entity, a temperature sensor or both. One of the two is required:\n- **Entity only:** it heats while the entity is on.\n- **Temperature sensor only:** it heats once the lock temperature is reached. The tile then gets an on/off button. Off means: the stove is ignored and locks nothing.\n- **Both:** it heats when the entity is on and the lock temperature is reached.\n\nWhile it heats, Home Assistant can lock the boiler and releases it afterwards. Locking needs write access - without it, the card only shows the heat source.",
+        "description": "For a stove or another heat source **not connected to the ETA control**: it does not appear at the heater's display, the system knows nothing about it. If your stove appears there as its own block (\"F.Wärme\" by default), the component External heat is the right one instead.\n\nHere you decide how Home Assistant recognises that it is heating - with an entity, a temperature sensor or both. One of the two is required:\n- **Entity only:** it heats while the entity is on.\n- **Temperature sensor only:** it heats once the lock temperature is reached. The tile then gets an on/off button. Off means: the stove is ignored and locks nothing.\n- **Both:** it heats when the entity is on and the lock temperature is reached.\n\nWhile it heats, Home Assistant can lock the boiler and releases it afterwards.",
         "data": {
           "fremderzeuger_name": "Name in the card",
           "fremderzeuger_entitaet": "Entity that is on while it heats",
@@ -375,10 +334,6 @@
           "hk4_raumfuehler": "Heating circuit 4: thermometer as room sensor",
           "hk4_zeitueberwachung": "Heating circuit 4: time monitoring (minutes)"
         }
-      },
-      "switch_warning": {
-        "title": "Switching writes to your heating system",
-        "description": "You enabled switches. From now on Home Assistant can not only read your heating system, but also switch the boiler and the heating circuits off and on.\n\nPlease be aware:\n- Switching off a heating circuit or the boiler in winter can let rooms cool down. Frost protection remains the responsibility of the heating system, not of Home Assistant.\n- Anyone with access to your Home Assistant can operate these switches.\n- Switches only appear where your heating system explicitly reports the variable as writable.\n\nYou can turn this off again at any time under Configure → Switching."
       },
       "zeitplaene": {
         "title": "Heating schedule from Home Assistant",

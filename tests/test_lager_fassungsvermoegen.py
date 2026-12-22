@@ -1,9 +1,8 @@
 """Das Fassungsvermögen des Pelletlagers: ein Zahlenfeld, zwei Orte zum Merken.
 
 Kann das Feld an die Anlage schreiben, stellt es dort "Maximaler Vorrat" -
-das prüft test_zahlen.py. Hier geht es um den anderen Fall: ohne
-Schreibzugriff, oder an einer Anlage, die den Wert nicht führt oder
-nicht beschreibbar meldet. Dann merkt sich das Feld seinen Wert in Home
+das prüft test_zahlen.py. Hier geht es um den anderen Fall: an einer
+Anlage, die den Wert nicht führt oder nicht beschreibbar meldet. Dann merkt sich das Feld seinen Wert in Home
 Assistant, und Füllstand und Sensor rechnen damit. Ältere Regelungen
 führen "Maximaler Vorrat" gar nicht im Menübaum - dort blieb der
 Füllstand sonst leer.
@@ -32,7 +31,7 @@ def kg(zahl: float) -> ETAValue:
     return ETAValue(zahl, str(zahl), "kg", False, 0)
 
 
-async def mit_lager(hass, entry, schreibzugriff=False, gemerkt=None):
+async def mit_lager(hass, entry, beschreibbar=False, gemerkt=None):
     """Richtet Kessel und Pelletlager ein, mit 3200 kg Vorrat.
 
     Gibt Koordinator, Sensoren nach Namen und das Zahlenfeld zurück.
@@ -40,7 +39,7 @@ async def mit_lager(hass, entry, schreibzugriff=False, gemerkt=None):
     gespeichert hat.
     """
     entry.data["components"] = ["kessel", "lager"]
-    entry.data["enable_switches"] = schreibzugriff
+    hass.session.nur_lesen = not beschreibbar
     if gemerkt is not None:
         entry.options = {CONF_LAGER_MAXIMUM: gemerkt}
     coordinator, by_name = await setup_integration(hass, entry)
@@ -58,7 +57,7 @@ async def aeltere_anlage(hass, entry, gemerkt=None):
     return await mit_lager(hass, entry, gemerkt=gemerkt)
 
 
-async def test_ohne_schreibzugriff_zeigt_das_feld_den_wert_der_anlage(hass, entry):
+async def test_nicht_beschreibbar_zeigt_das_feld_den_wert_der_anlage(hass, entry):
     coordinator, by_name, zahl = await mit_lager(hass, entry)
 
     assert isinstance(zahl, number_platform.ETALagerMaximumEigen)
@@ -71,7 +70,7 @@ async def test_ohne_schreibzugriff_zeigt_das_feld_den_wert_der_anlage(hass, entr
     assert by_name["Lager Füllstand"].native_value == 50
 
 
-async def test_ohne_schreibzugriff_merkt_sich_home_assistant_den_wert(hass, entry):
+async def test_nicht_beschreibbar_merkt_sich_home_assistant_den_wert(hass, entry):
     coordinator, by_name, zahl = await mit_lager(hass, entry)
     hass.session.gesetzte_werte.clear()
 
@@ -126,9 +125,9 @@ async def test_wert_ausserhalb_der_grenzen_wird_nicht_gemerkt(hass, entry):
     assert entry.options == {}
 
 
-async def test_mit_schreibzugriff_zaehlt_allein_die_anlage(hass, entry):
+async def test_beschreibbar_zaehlt_allein_die_anlage(hass, entry):
     """Ein früher gemerkter Wert gilt nicht mehr, sobald das Feld an die Anlage schreibt."""
-    coordinator, by_name, zahl = await mit_lager(hass, entry, schreibzugriff=True, gemerkt=8000)
+    coordinator, by_name, zahl = await mit_lager(hass, entry, beschreibbar=True, gemerkt=8000)
 
     assert isinstance(zahl, number_platform.ETAZahl)
     assert zahl.extra_state_attributes == {"gespeichert": "Anlage"}
@@ -139,8 +138,8 @@ async def test_mit_schreibzugriff_zaehlt_allein_die_anlage(hass, entry):
 
 
 async def test_schreiben_an_die_anlage_verwirft_den_gemerkten_wert(hass, entry):
-    """Sonst gälte er wieder, wenn der Schreibzugriff später wegfällt."""
-    coordinator, _, zahl = await mit_lager(hass, entry, schreibzugriff=True, gemerkt=8000)
+    """Sonst gälte er wieder, wenn die Anlage den Wert später nicht mehr als beschreibbar meldet."""
+    coordinator, _, zahl = await mit_lager(hass, entry, beschreibbar=True, gemerkt=8000)
     hass.session.gesetzte_werte.clear()
 
     await zahl.async_set_native_value(7000)
@@ -154,7 +153,7 @@ async def test_meldet_die_anlage_den_wert_nicht_beschreibbar_bleibt_er_in_home_a
     hass, entry
 ):
     hass.session.lager_schreibbar = False
-    coordinator, by_name, zahl = await mit_lager(hass, entry, schreibzugriff=True)
+    coordinator, by_name, zahl = await mit_lager(hass, entry, beschreibbar=True)
     hass.session.gesetzte_werte.clear()
 
     await zahl.async_set_native_value(8000)
@@ -229,12 +228,10 @@ async def test_konfigurieren_behaelt_den_gemerkten_wert(monkeypatch):
     assert ergebnis["data"][CONF_LAGER_MAXIMUM] == 8000.0
 
 
-def test_zahlenfeld_gibt_es_mit_pelletlager_auch_ohne_schreibzugriff():
+def test_zahlenfeld_gibt_es_nur_mit_pelletlager():
     """Danach räumt die Integration auf, wenn eine Komponente wegfällt."""
-    assert entitaet_vorgesehen("lager_maximum_stellen", ["kessel", "lager"], True, True) is True
-    assert entitaet_vorgesehen("lager_maximum_stellen", ["kessel", "lager"], False, True) is True
-    assert entitaet_vorgesehen("lager_maximum_stellen", ["kessel"], True, True) is False
-    assert entitaet_vorgesehen("lager_maximum_stellen", ["kessel"], False, True) is False
+    assert entitaet_vorgesehen("lager_maximum_stellen", ["kessel", "lager"], True) is True
+    assert entitaet_vorgesehen("lager_maximum_stellen", ["kessel"], True) is False
 
 
 async def test_diagnose_nennt_fassungsvermoegen_und_quelle(hass, entry):

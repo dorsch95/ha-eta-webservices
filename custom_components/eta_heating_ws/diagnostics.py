@@ -276,7 +276,6 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
             },
         },
         "schreibzugriff": {
-            "freigegeben": coordinator.enable_switches,
             "schalter": sorted(coordinator.switch_defs),
             "betriebsarten": sorted(coordinator.select_defs),
             "thermostate": sorted(coordinator.thermostat_defs),

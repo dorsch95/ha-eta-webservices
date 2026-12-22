@@ -32,11 +32,11 @@ VORRAT = "/264/10201/0/0/12015"
 HEUTE = date(2026, 11, 15)
 
 
-async def lager_von(hass, entry, vorrat_schreibbar=True, schreibzugriff=True, preis=None):
+async def lager_von(hass, entry, vorrat_schreibbar=True, beschreibbar=True, preis=None):
     """Richtet Kessel und Pelletlager ein und gibt Koordinator und Zahlenfelder nach Schlüssel zurück."""
     hass.session.vorrat_schreibbar = vorrat_schreibbar
     entry.data["components"] = [*entry.data["components"], "lager"]
-    entry.data["enable_switches"] = schreibzugriff
+    hass.session.nur_lesen = not beschreibbar
     if preis is not None:
         entry.data[CONF_PELLET_PREIS] = preis
     coordinator, _ = await setup_integration(hass, entry)
@@ -66,12 +66,12 @@ async def test_vorrat_laesst_sich_einstellen(hass, entry):
 
 
 @pytest.mark.parametrize(
-    "vorrat_schreibbar, schreibzugriff", [(False, True), (True, False)]
+    "vorrat_schreibbar, beschreibbar", [(False, True), (True, False)]
 )
-async def test_vorrat_nur_wenn_die_anlage_ihn_beschreibbar_meldet_und_mit_schreibzugriff(
-    hass, entry, vorrat_schreibbar, schreibzugriff
+async def test_vorrat_nur_wenn_die_anlage_ihn_beschreibbar_meldet(
+    hass, entry, vorrat_schreibbar, beschreibbar
 ):
-    coordinator, zahlen = await lager_von(hass, entry, vorrat_schreibbar, schreibzugriff)
+    coordinator, zahlen = await lager_von(hass, entry, vorrat_schreibbar, beschreibbar)
 
     assert "lager_vorrat_stellen" not in zahlen
     assert coordinator.vorrat_an_der_anlage is False
@@ -116,9 +116,9 @@ async def test_preis_ausserhalb_der_grenzen_wird_nicht_gemerkt(hass, entry):
 
 
 def test_pelletpreis_bleibt_mit_kessel_oder_lager():
-    assert entitaet_vorgesehen("pellet_preis", ["kessel"], False, True) is True
-    assert entitaet_vorgesehen("pellet_preis", ["lager"], False, True) is True
-    assert entitaet_vorgesehen("pellet_preis", ["puffer"], False, True) is False
+    assert entitaet_vorgesehen("pellet_preis", ["kessel"], True) is True
+    assert entitaet_vorgesehen("pellet_preis", ["lager"], True) is True
+    assert entitaet_vorgesehen("pellet_preis", ["puffer"], True) is False
 
 
 async def test_lieferung_erhoeht_den_vorrat_an_der_anlage(hass, entry):
@@ -152,13 +152,13 @@ async def test_lieferung_ohne_preis_laesst_den_preis_stehen(hass, entry):
 
 
 @pytest.mark.parametrize(
-    "vorrat_schreibbar, schreibzugriff", [(False, True), (True, False)]
+    "vorrat_schreibbar, beschreibbar", [(False, True), (True, False)]
 )
 async def test_ohne_beschreibbaren_vorrat_wird_nur_gemerkt(
-    hass, entry, vorrat_schreibbar, schreibzugriff
+    hass, entry, vorrat_schreibbar, beschreibbar
 ):
     """Dann stellt man den Vorrat wie bisher am Display ein."""
-    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar, schreibzugriff)
+    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar, beschreibbar)
 
     neu = await coordinator.async_lieferung_eintragen(HEUTE, 4000, 300)
 
@@ -428,12 +428,12 @@ async def test_ruecknahme_nie_unter_null(hass, entry):
 
 
 @pytest.mark.parametrize(
-    "vorrat_schreibbar, schreibzugriff", [(False, True), (True, False)]
+    "vorrat_schreibbar, beschreibbar", [(False, True), (True, False)]
 )
 async def test_ruecknahme_ohne_beschreibbaren_vorrat_entfernt_nur(
-    hass, entry, vorrat_schreibbar, schreibzugriff
+    hass, entry, vorrat_schreibbar, beschreibbar
 ):
-    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar, schreibzugriff)
+    coordinator, _ = await lager_von(hass, entry, vorrat_schreibbar, beschreibbar)
     await coordinator.async_lieferung_eintragen(HEUTE, 4000)
 
     _, vorrat = await coordinator.async_lieferung_zuruecknehmen()

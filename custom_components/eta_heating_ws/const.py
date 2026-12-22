@@ -63,10 +63,13 @@ CONF_SCHEMA = "schema"
 CONF_COMPONENTS = "components"
 CONF_PELLET_KWH_PER_KG = "pellet_kwh_per_kg"
 CONF_ENABLE_SWITCHES = "enable_switches"
-CONF_ENABLE_ERRORS = "enable_errors"
+"""Die Freigabe zum Schalten aus der Zeit bis 0.32.
 
-DEFAULT_ENABLE_SWITCHES = False
-"""Schalter schreiben in die Steuerung und sind deshalb standardmäßig aus."""
+Seit 0.33 bedient die Integration alles, was die Anlage als beschreibbar
+meldet. Gelesen wird der Schlüssel nur noch beim Umstellen einer
+Einrichtung von damals, siehe ohne_eigenes_schreiben.
+"""
+CONF_ENABLE_ERRORS = "enable_errors"
 
 DEFAULT_ENABLE_ERRORS = True
 CONF_FUB_NAMES = "fub_names"
@@ -122,9 +125,8 @@ CONF_LAGER_MAXIMUM = "lager_fassungsvermoegen"
 """Fassungsvermögen des Pelletlagers in kg, das nur Home Assistant kennt. 0 heißt: keines.
 
 Hier merkt sich das Zahlenfeld "Lager Fassungsvermögen" seinen Wert, wenn
-es ihn nicht an die Anlage schreiben kann: ohne Schreibzugriff, oder
-weil die Anlage "Maximaler Vorrat" nicht führt oder nicht beschreibbar
-meldet. Ältere Regelungen führen ihn nicht im Menübaum - ohne diesen
+es ihn nicht an die Anlage schreiben kann: weil sie "Maximaler Vorrat"
+nicht führt oder nicht beschreibbar meldet. Ältere Regelungen führen ihn nicht im Menübaum - ohne diesen
 Wert bliebe der Füllstand des Lagers dort leer. Der Wert steht in den
 Optionen der Einrichtung, in keinem Formular.
 """
@@ -632,7 +634,7 @@ ASCHEBOX_ENTITAETEN = (
     "aschebox_plan",
     "aschebox_plan_abbrechen",
 )
-"""Entaschen-Knopf und Aschebox-Plan - beide nur mit Schreibzugriff am Kessel."""
+"""Entaschen-Knopf und Aschebox-Plan - beide nur mit Entaschentaste am Kessel."""
 
 ASCHEBOX_PHASEN = ["aus", "geplant", "glutabbrand", "entaschen", "leeren"]
 """Die Schritte des Aschebox-Plans, siehe aschebox.py."""
@@ -871,8 +873,8 @@ ZAHLEN = {
 }
 """Zahlen, die sich an der Anlage einstellen lassen.
 
-An die Anlage geschrieben wird nur mit freigegebenem Schreibzugriff und
-nur, wenn sie die Zahl in /user/varinfo als beschreibbar meldet. quelle:
+An die Anlage geschrieben wird nur, wenn sie die Zahl in /user/varinfo
+als beschreibbar meldet. quelle:
 der Messwert, dessen Objekt geschrieben wird - die Zahl zeigt denselben
 Wert wie sein Sensor. grenzen: der Bereich, falls die Anlage keinen
 nennt; nennt sie einen, gilt der engere. sonst_in_home_assistant: Das
@@ -895,14 +897,13 @@ Aktion "Lieferung eintragen" erhöht ihn dann um die gelieferte Menge.
 Die Heizkurve eines Heizkreises - Vorlauf bei -10 °C und +10 °C, die
 Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - stellt man in der Karte "ETA
 Übersicht" am Knopf neben dem Heizkreis, siehe HEIZKURVE_ZAHLEN. Wie alle
-nur mit Schreibzugriff und wenn die Anlage sie als beschreibbar meldet.
+nur, wenn die Anlage sie als beschreibbar meldet.
 
 Das Puffervolumen ist beim PufferFlex das Gesamtvolumen der Anlage, siehe
-uri_discovery.PUFFER_VOLUMEN. Mit Schreibzugriff stellt das Zahlenfeld es
-an der Anlage, und Home Assistant meldet die Änderung eigens - es ist
-eine Einstellung der Anlage. Ohne Schreibzugriff und beim älteren
-Funktionsblock "Puffer", der kein Gesamtvolumen führt, merkt sich das
-Feld die Liter in Home Assistant.
+uri_discovery.PUFFER_VOLUMEN. Das Zahlenfeld stellt es an der Anlage, und
+Home Assistant meldet die Änderung eigens - es ist eine Einstellung der
+Anlage. Beim älteren Funktionsblock "Puffer", der kein Gesamtvolumen
+führt, merkt sich das Feld die Liter in Home Assistant.
 """
 
 THERMOSTATE = {
@@ -918,8 +919,8 @@ ext. Schnittstelle" eingerichtet ist: Dann führt sein Menübaum
 "Raumtemperatur über externe Schnittstellen". Der Thermostat zeigt als
 Istwert "Raum" - den Wert, mit dem die Anlage gerade regelt - und stellt
 "Raum Soll". Die Betriebsart kommt von der Auswahl desselben Heizkreises.
-Beides schreibt in die Anlage und entsteht deshalb nur mit freigegebenem
-Schreibzugriff.
+Beides schreibt in die Anlage und entsteht deshalb nur, wenn sie es als
+beschreibbar meldet.
 """
 
 THERMOSTAT_SOLL_GRENZEN = (10.0, 30.0)
@@ -1029,6 +1030,30 @@ def absenkwert_schluessel(praefix, tag):
 def zeitplan_schluessel(heizkreis):
     """Unter welchem Schlüssel der gewählte Zeitplan eines Heizkreises steht."""
     return f"{heizkreis}_zeitplan"
+
+
+def ohne_eigenes_schreiben(einstellungen) -> dict:
+    """Was eine Einrichtung bis 0.32 ohne Freigabe zum Schalten ablegt, wenn sie auf 0.33 kommt.
+
+    Seit 0.33 ist das Schalten immer möglich. Wer es vorher abgeschaltet
+    hatte, konnte trotzdem noch einen Raumfühler, einen Zeitplan oder die
+    Sperre durch den Fremderzeuger gespeichert haben, wirkungslos. Alle
+    drei schreiben von selbst in die Anlage. Nach dem Update sollen nur
+    Schalter und Tasten dazukommen, die jemand bedienen muss - deshalb
+    werden die drei hier geleert. Mit Freigabe bleibt alles, wie es war.
+    """
+    if einstellungen.get(CONF_ENABLE_SWITCHES):
+        return {}
+    leer: dict = {
+        schluessel(heizkreis): None
+        for heizkreis in THERMOSTATE
+        for schluessel in (raumfuehler_schluessel, zeitplan_schluessel)
+        if einstellungen.get(schluessel(heizkreis))
+    }
+    if einstellungen.get(CONF_FREMDERZEUGER_SPERRT):
+        leer[CONF_FREMDERZEUGER_SPERRT] = []
+    return leer
+
 
 LEGACY_SCHEMA_COMPONENTS = {
     "Kessel": ["kessel"],

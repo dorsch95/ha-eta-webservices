@@ -189,7 +189,7 @@ async def aufbauen(hass, entry):
         "kessel", "puffer", "fwm", "fwm2", "hk1", "hk2", "lager", "solar"
     ]
     entry.data["fub_names"] = dict(NAMEN)
-    entry.data["enable_switches"] = False
+    hass.session.nur_lesen = True
     return await setup_integration(hass, entry)
 
 

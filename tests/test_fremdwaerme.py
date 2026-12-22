@@ -123,7 +123,6 @@ async def test_sensoren_entstehen_und_lesen_den_zustand(hass):
             "host": "192.0.2.10",
             "port": 8080,
             "components": ["kessel", "puffer", "fremdwaerme"],
-            "enable_switches": False,
             "enable_errors": False,
             "scan_interval": 30,
         }

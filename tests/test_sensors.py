@@ -359,7 +359,7 @@ async def test_diagnose_nennt_version_und_schreibzugriff(hass, entry):
     bericht = await async_get_config_entry_diagnostics(hass, entry)
 
     assert bericht["erkennung"]["webservice_version"] == coordinator.api_version
-    assert bericht["schreibzugriff"]["freigegeben"] is True
+    assert "freigegeben" not in bericht["schreibzugriff"], "eine Freigabe gibt es nicht mehr"
     assert bericht["schreibzugriff"]["schalter"] == sorted(coordinator.switch_defs)
     assert bericht["schreibzugriff"]["betriebsarten"] == sorted(
         coordinator.select_defs
@@ -781,7 +781,6 @@ async def test_pv_heizmodul_entsteht_nur_bei_angekreuzter_komponente(hass, entry
 
 async def test_pv_heizmodul_liefert_nur_lesende_werte(hass, entry):
     entry.data["components"] = ["kessel", "pvm"]
-    entry.data["enable_switches"] = True
     coordinator, by_name = await setup_integration(hass, entry)
 
     assert by_name["PV-Heizmodul Heizstab"].native_unit_of_measurement == "kW"
@@ -1124,17 +1123,19 @@ def test_vorgesehene_entitaeten(key, erwartet):
 
     assert (
         entitaet_vorgesehen(
-            key, ["kessel", "puffer", "hk1"], enable_switches=True, enable_errors=True
+            key, ["kessel", "puffer", "hk1"], enable_errors=True
         )
         is erwartet
     )
 
 
-def test_ohne_freigaben_sind_schalter_und_stoerung_nicht_vorgesehen():
+def test_ohne_stoerungen_sind_nur_deren_entitaeten_nicht_vorgesehen():
     from eta_heating_ws import entitaet_vorgesehen
 
-    for key in ("kessel_schalter", "heizkreis_betriebsart", "stoerung", "aktive_fehler"):
-        assert entitaet_vorgesehen(key, ["kessel", "hk1"], False, False) is False
+    for key in ("stoerung", "aktive_fehler"):
+        assert entitaet_vorgesehen(key, ["kessel", "hk1"], False) is False
+    for key in ("kessel_schalter", "heizkreis_betriebsart"):
+        assert entitaet_vorgesehen(key, ["kessel", "hk1"], False) is True
 
 
 async def test_verwaiste_entitaeten_werden_entfernt(hass, entry):
@@ -1201,7 +1202,7 @@ async def test_verbrauch_je_zeitraum_laesst_sich_abwaehlen(hass, entry):
 def test_abgewaehlter_verbrauch_je_zeitraum_wird_aufgeraeumt():
     from eta_heating_ws import entitaet_vorgesehen
 
-    assert entitaet_vorgesehen("pellet_verbrauch_heute", ["kessel"], False, False) is True
+    assert entitaet_vorgesehen("pellet_verbrauch_heute", ["kessel"], False) is True
     assert entitaet_vorgesehen(
         "pellet_verbrauch_heute", ["kessel"], False, False, mit_zeitraeumen=False
     ) is False

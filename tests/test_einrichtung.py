@@ -75,15 +75,12 @@ async def test_zweimal_weiter_genuegt(einrichten):
         "F.Wärme",
         "Sys",
         "fremderzeuger",
-        "schalten",
         "pellets",
         "abfrage",
     ]
     ergebnis = await flow.async_step_anlage(unveraendert_abgeschickt(formular))
-    while ergebnis["type"] == "form":
-        ergebnis = await getattr(flow, f"async_step_{ergebnis['step_id']}")(
-            unveraendert_abgeschickt(ergebnis)
-        )
+    assert ergebnis["step_id"] == "puffer", "nur die Liter, die diese Anlage nicht führt"
+    ergebnis = await flow.async_step_puffer(unveraendert_abgeschickt(ergebnis))
 
     assert ergebnis["step_id"] == "abschluss"
     daten = (await flow.async_step_fertig())["data"]
@@ -93,7 +90,7 @@ async def test_zweimal_weiter_genuegt(einrichten):
     assert daten["fub_names"]["hk"] == "HK Wohnung 2"
     assert daten["fub_adressen"]["hk"].endswith("/10101")
     assert daten["fehlende_ausblenden"] is True
-    assert daten["enable_switches"] is False, "ohne Zutun nur lesen"
+    assert "enable_switches" not in daten
     assert (daten["scan_interval"], daten["schnell_intervall"]) == (30, 3)
     assert daten["wetter"] == "weather.zuhause"
     assert not {"schalten", "pellets", "abfrage", "weitere_bloecke"} & set(daten)
@@ -166,16 +163,6 @@ async def test_die_heizkreise_lassen_sich_tauschen(einrichten):
     assert flow._data["fub_adressen"]["hk"].endswith("/10102")
 
 
-async def test_mit_schreibzugriff_kommt_die_warnung(einrichten):
-    flow = einrichten(ALT)
-    formular = await flow.async_step_user(dict(ADRESSE))
-    eingabe = unveraendert_abgeschickt(formular)
-    eingabe["schalten"]["enable_switches"] = True
-
-    assert (await flow.async_step_anlage(eingabe))["step_id"] == "switch_warning"
-    assert flow._data["enable_switches"] is True
-
-
 async def test_der_fremderzeuger_wird_gleich_danach_abgefragt(einrichten):
     flow = einrichten(ALT)
     formular = await flow.async_step_user(dict(ADRESSE))
@@ -206,7 +193,7 @@ async def test_ein_block_darf_wie_ein_feld_des_formulars_heissen(einrichten):
 
 
 def eintrag(**angaben) -> FakeConfigEntry:
-    return FakeConfigEntry({**ADRESSE, "enable_switches": False, "scan_interval": 30, **angaben})
+    return FakeConfigEntry({**ADRESSE, "scan_interval": 30, **angaben})
 
 
 VOR_0_33 = {
