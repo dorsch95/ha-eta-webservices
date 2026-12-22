@@ -180,6 +180,20 @@ const TEXTE = {
     zeiten: "Zeiten einstellen",
     lieferung: "Lieferung eintragen",
     lager_einstellen: "Lager einstellen",
+    heizkurve: "Heizkurve",
+    kurve_minus10: "Vorlauf bei −10 °C",
+    kurve_plus10: "Vorlauf bei +10 °C",
+    vorlauf_absenkung: "Vorlauf Absenkung",
+    vorlauf_absenkung_neben: "Differenz zur Tag-Temperatur",
+    heizgrenze_heizen: "Heizgrenze Heizen",
+    heizgrenze_absenken: "Heizgrenze Absenken",
+    grenze_heizen: "Heizen",
+    grenze_absenken: "Absenken",
+    kurve_jetzt: "Bei {aussen} Außentemperatur ergibt die Heizkurve {vorlauf} Vorlauftemperatur.",
+    kurve_ueber_grenze: "Die Außentemperatur von {aussen} liegt über der Heizgrenze. Im Heizbetrieb ist der Heizkreis abgeschaltet.",
+    kurve_ansehen: "Nur Anzeige. Die Heizkurve lässt sich am Display der Heizung oder mit freigegebenem Schreibzugriff einstellen.",
+    kurve_aussen: "Außentemperatur in °C",
+    kurve_vorlauf: "Vorlauftemperatur in °C",
     datum: "Datum",
     menge: "Menge",
     preis_je_tonne: "Preis je Tonne",
@@ -351,6 +365,20 @@ const TEXTE = {
     zeiten: "Set times",
     lieferung: "Enter a delivery",
     lager_einstellen: "Store settings",
+    heizkurve: "Heating curve",
+    kurve_minus10: "Flow at −10 °C",
+    kurve_plus10: "Flow at +10 °C",
+    vorlauf_absenkung: "Flow setback",
+    vorlauf_absenkung_neben: "Difference to the day temperature",
+    heizgrenze_heizen: "Heating limit comfort",
+    heizgrenze_absenken: "Heating limit setback",
+    grenze_heizen: "Comfort",
+    grenze_absenken: "Setback",
+    kurve_jetzt: "At an outside temperature of {aussen}, the heating curve gives a flow temperature of {vorlauf}.",
+    kurve_ueber_grenze: "The outside temperature of {aussen} is above the heating limit. In comfort mode the heating circuit is switched off.",
+    kurve_ansehen: "Display only. The heating curve can be set at the heater's display or with write access enabled.",
+    kurve_aussen: "Outside temperature in °C",
+    kurve_vorlauf: "Flow temperature in °C",
     datum: "Date",
     menge: "Amount",
     preis_je_tonne: "Price per tonne",
@@ -520,6 +548,18 @@ const STIL = `
   .eta-haken input { width: 22px; height: 22px; accent-color: var(--akzent); }
   .eta-hinweis { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--flaeche); color: var(--text); font-size: 13px; line-height: 1.45; }
   .eta-hinweis b { font-weight: 600; }
+  .eta-kurvenbild { min-height: 120px; }
+  .eta-heizkurve { display: block; width: 100%; max-width: 420px; margin: 0 auto; height: auto; font-size: 10px; fill: var(--text-2); }
+  .eta-heizkurve .gitter { stroke: var(--rand); stroke-width: 1; }
+  .eta-heizkurve .grenze { stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .eta-heizkurve .grenzwort { font-size: 9.5px; }
+  .eta-heizkurve .kurve { stroke-width: 3; stroke-linecap: round; }
+  .eta-heizkurve .absenken { fill: none; stroke: var(--kalt); stroke-width: 2; stroke-opacity: .45; stroke-linecap: round; stroke-linejoin: round; }
+  .eta-heizkurve .maximum { stroke: var(--heiss); stroke-width: 1.2; stroke-opacity: .6; stroke-dasharray: 6 3; }
+  .eta-heizkurve .ruhe { stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }
+  .eta-heizkurve .punkt { stroke: var(--karte); stroke-width: 2; }
+  .eta-wertzeile { display: flex; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 14px; color: var(--text-2); }
+  .eta-wertzeile b { color: var(--text); font-weight: 600; }
   .eta-fehler { margin: 0; color: var(--error-color, #c62828); font-size: 13px; }
   .eta-formular label[hidden] { display: none; }
   .eta-wahlliste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -904,6 +944,7 @@ const ICON = {
   thermo: sym('<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/>'),
   minus: sym('<path d="M6 12h12"/>'),
   plus: sym('<path d="M12 6v12M6 12h12"/>'),
+  kurve: sym('<path d="M4 4v16h16"/><path d="M7 8c4 1 6 4 7 6s2 3 4 3"/>'),
   zu: sym('<path d="M6 6l12 12M18 6 6 18"/>'),
   zahnrad: sym('<path d="M10.2 5.5L10.6 3.3L13.4 3.3L13.8 5.5L15.3 6.2L17.2 4.9L19.1 6.8L17.8 8.7L18.5 10.2L20.7 10.6L20.7 13.4L18.5 13.8L17.8 15.3L19.1 17.2L17.2 19.1L15.3 17.8L13.8 18.5L13.4 20.7L10.6 20.7L10.2 18.5L8.7 17.8L6.8 19.1L4.9 17.2L6.2 15.3L5.5 13.8L3.3 13.4L3.3 10.6L5.5 10.2L6.2 8.7L4.9 6.8L6.8 4.9L8.7 6.2z"/><circle cx="12" cy="12" r="2.8"/>'),
   pfeil: sym('<path d="M6 9l6 6 6-6"/>', "eta-pfeil"),
@@ -1254,6 +1295,58 @@ const HAHN = `<svg class="eta-hahn" viewBox="0 0 48 36" aria-hidden="true">
 const STUFEN = [[20, [47, 111, 208]], [35, [90, 107, 200]], [45, [138, 92, 180]], [55, [184, 80, 138]], [65, [217, 71, 90]], [80, [229, 65, 45]]];
 
 /** Die Farbe einer Temperatur im Speicher: blau bei 20 °C, rot ab 80 °C. */
+/**
+ * Die Heizkurve als Bild: Vorlauf über der Außentemperatur von -20 bis
+ * +20 °C, eine Gerade durch die Werte bei -10 und +10 °C. Über der
+ * Heizgrenze Heizen läuft sie gestrichelt weiter - dort heizt der
+ * Heizkreis im Heizen nicht. Mit Vorlauf Absenkung steht darunter blass
+ * die Kurve fürs Absenken, um so viel tiefer und bis zur Heizgrenze
+ * Absenken. Beide Heizgrenzen stehen als senkrechte Linien da, der Punkt
+ * zeigt, was die Kurve bei der Außentemperatur von gerade verlangt.
+ * Vorlauf Max steht als waagerechte Linie ohne Beschriftung da, darüber
+ * steigt die Kurve nicht. Gefärbt wie die Leitungen, nach dem Vorlauf.
+ */
+function heizkurveVorlauf(k, x, absenkung = 0) {
+  const gerade = k.kurve_minus10 + ((k.kurve_plus10 - k.kurve_minus10) * (x + 10)) / 20 - absenkung;
+  return typeof k.vorlauf_max === "number" ? Math.min(gerade, k.vorlauf_max) : gerade;
+}
+
+function heizkurveBild(k, aussen, t) {
+  const B = 300, H = 190, L = 34, R = 10, O = 22, U = 26;
+  const vorlauf = (x) => heizkurveVorlauf(k, x);
+  const absenkung = typeof k.vorlauf_absenkung === "number" && k.vorlauf_absenkung > 0 ? k.vorlauf_absenkung : null;
+  const maximum = typeof k.vorlauf_max === "number" ? k.vorlauf_max : null;
+  const werte = [vorlauf(-20), vorlauf(20), ...(absenkung === null ? [] : [heizkurveVorlauf(k, 20, absenkung)]), ...(maximum === null ? [] : [maximum])];
+  const unten = Math.max(0, Math.floor((Math.min(...werte, 20) - 2) / 10) * 10);
+  const oben = Math.max(unten + 20, Math.ceil((Math.max(...werte) + 2) / 10) * 10);
+  const x = (grad) => L + ((Math.max(-20, Math.min(20, grad)) + 20) / 40) * (B - L - R);
+  const y = (grad) => O + (1 - (Math.max(unten, Math.min(oben, grad)) - unten) / (oben - unten)) * (H - O - U);
+  const zahl = (n) => String(Math.round(n)).replace("-", "−");
+  const gitter = [];
+  for (let g = -20; g <= 20; g += 10) gitter.push(`<line x1="${x(g)}" y1="${O}" x2="${x(g)}" y2="${H - U}" class="gitter"/><text x="${x(g)}" y="${H - U + 14}" text-anchor="middle">${zahl(g)}</text>`);
+  for (let g = unten; g <= oben; g += 10) gitter.push(`<line x1="${L}" y1="${y(g)}" x2="${B - R}" y2="${y(g)}" class="gitter"/><text x="${L - 5}" y="${y(g) + 4}" text-anchor="end">${zahl(g)}</text>`);
+  const grenze = (wert, wort) => {
+    if (typeof wert !== "number") return "";
+    const links = x(wert) > L + 60;
+    return `<line x1="${x(wert)}" y1="${O}" x2="${x(wert)}" y2="${H - U}" class="grenze"/><text x="${x(wert) + (links ? -4 : 4)}" y="${H - U - 5}" text-anchor="${links ? "end" : "start"}" class="grenzwort">${e(wort)}</text>`;
+  };
+  const deckel = maximum === null ? "" : `<line x1="${L}" y1="${y(maximum)}" x2="${B - R}" y2="${y(maximum)}" class="maximum"/>`;
+  const bis = typeof k.heizgrenze_heizen === "number" ? Math.max(-20, Math.min(20, k.heizgrenze_heizen)) : 20;
+  const stuecke = [];
+  for (let g = -20; g < bis; g += 2) {
+    const h = Math.min(g + 2, bis);
+    stuecke.push(`<line x1="${x(g)}" y1="${y(vorlauf(g))}" x2="${x(h)}" y2="${y(vorlauf(h))}" stroke="${farbe((vorlauf(g) + vorlauf(h)) / 2)}" class="kurve"/>`);
+  }
+  const bisAbsenken = typeof k.heizgrenze_absenken === "number" ? Math.max(-20, Math.min(20, k.heizgrenze_absenken)) : 20;
+  const stellen = [];
+  for (let g = -20; g < bisAbsenken; g += 1) stellen.push(g);
+  stellen.push(bisAbsenken);
+  const absenken = absenkung !== null && bisAbsenken > -20 ? `<polyline points="${stellen.map((g) => `${x(g)},${y(heizkurveVorlauf(k, g, absenkung))}`).join(" ")}" class="absenken"/>` : "";
+  const ruhe = bis < 20 ? `<line x1="${x(bis)}" y1="${y(vorlauf(bis))}" x2="${x(20)}" y2="${y(vorlauf(20))}" class="ruhe"/>` : "";
+  const punkt = typeof aussen === "number" ? `<circle cx="${x(aussen)}" cy="${y(vorlauf(aussen))}" r="5.5" class="punkt" fill="${farbe(vorlauf(aussen))}"/>` : "";
+  return `<svg class="eta-heizkurve" viewBox="0 0 ${B} ${H}" role="img" aria-label="${e(t.heizkurve)}">${gitter.join("")}${deckel}${grenze(k.heizgrenze_absenken, t.grenze_absenken)}${grenze(k.heizgrenze_heizen, t.grenze_heizen)}${absenken}${stuecke.join("")}${ruhe}${punkt}<text x="${B - R}" y="${H - 2}" text-anchor="end">${e(t.kurve_aussen)}</text><text x="2" y="10">${e(t.kurve_vorlauf)}</text></svg>`;
+}
+
 function farbe(grad) {
   const rgb = (c) => `rgb(${c.join(",")})`;
   if (grad <= STUFEN[0][0]) return rgb(STUFEN[0][1]);
@@ -2071,7 +2164,87 @@ class EtaUebersichtKarte extends HTMLElement {
   /** Die Knöpfe am Namen eines Teils: die Uhr für seine Zeiten, am Pelletlager Plus und Stift. */
   _knoepfe(teil) {
     if (this._nurAnsehen || this._getrennt) return "";
-    return this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
+    return this._kurvenKnopf(teil) + this._zeitKnopf(teil) + this._lagerKnoepfe(teil);
+  }
+
+  /**
+   * Am Heizkreis öffnet die Kurve das Fenster "Heizkurve", siehe
+   * _kurvenFenster - nur, wenn die Anlage beide Punkte der Kurve führt.
+   */
+  _kurvenKnopf(teil) {
+    if (teil.art !== "heizkreis" || typeof teil.heizkurve?.kurve_minus10 !== "number" || typeof teil.heizkurve?.kurve_plus10 !== "number") return "";
+    return `<button type="button" class="eta-rund eta-zeit" data-aktion="heizkurve" data-teil="${e(teil.id)}" title="${e(this._t.heizkurve)}" aria-label="${e(this._t.heizkurve)}: ${e(teil.name)}">${ICON.kurve}</button>`;
+  }
+
+  /**
+   * Das Fenster "Heizkurve" eines Heizkreises: oben die Kurve als Bild,
+   * darunter Vorlauf bei -10 °C und +10 °C und die Heizgrenzen für Heizen
+   * und Absenken. Stellen lässt sich, wofür es ein Zahlenfeld gibt - mit
+   * Schreibzugriff und wenn die Anlage den Wert als beschreibbar meldet,
+   * siehe const.HEIZKURVE_ZAHLEN. Das Bild folgt der Eingabe schon vor dem
+   * Speichern. Ohne Zahlenfeld steht der Wert, den die Anlage zuletzt
+   * gemeldet hat, nur zum Ansehen da.
+   */
+  _kurvenFenster(id) {
+    if (this._fensterOffen || !this._struktur || !this._hass) return;
+    const t = this._t;
+    const teil = (this._struktur.teile || []).find((x) => x.id === id);
+    if (!teil?.heizkurve) return;
+    const entitaeten = this._struktur.entitaeten || {};
+    const praefix = teil.nummer === 1 ? "heizkreis" : `heizkreis${teil.nummer}`;
+    const sprache = this._sprache || "de";
+    const stand = (schluessel) => (entitaeten[schluessel] ? this._hass.states[entitaeten[schluessel]] : undefined);
+    const zahl = (s) => (s && s.state !== "" && !Number.isNaN(Number(s.state)) ? Number(s.state) : null);
+    const grad = (n) => `${n.toLocaleString(sprache, { maximumFractionDigits: 1 })} °C`;
+    const aussen = zahl(stand("aussentemperatur"));
+    const felder = [
+      ["kurve_minus10", t.kurve_minus10],
+      ["kurve_plus10", t.kurve_plus10],
+      ["vorlauf_absenkung", t.vorlauf_absenkung, t.vorlauf_absenkung_neben],
+      ["heizgrenze_heizen", t.heizgrenze_heizen],
+      ["heizgrenze_absenken", t.heizgrenze_absenken],
+    ].filter(([schluessel]) => typeof teil.heizkurve[schluessel] === "number" || stand(`${praefix}_${schluessel}_stellen`));
+    const werte = {};
+    for (const [schluessel] of felder) werte[schluessel] = zahl(stand(`${praefix}_${schluessel}_stellen`)) ?? teil.heizkurve[schluessel] ?? null;
+    if (typeof teil.heizkurve.vorlauf_max === "number") werte.vorlauf_max = teil.heizkurve.vorlauf_max;
+    const stellbar = felder.some(([schluessel]) => stand(`${praefix}_${schluessel}_stellen`));
+    const formular = document.createElement("form");
+    formular.className = "eta-formular";
+    const feld = ([schluessel, titel, neben = ""]) => {
+      const s = stand(`${praefix}_${schluessel}_stellen`);
+      const wert = werte[schluessel];
+      if (!s) return `<div class="eta-wertzeile"><span>${e(titel)}</span><b>${wert === null ? "–" : e(grad(wert))}</b></div>`;
+      const fehlt = s.state === "unavailable" || s.state === "unknown";
+      return `<label><span>${e(titel)}</span><span class="eta-eingabe"><input type="number" name="${schluessel}" inputmode="decimal" step="${e(String(s.attributes.step ?? 0.5))}" min="${e(String(s.attributes.min))}" max="${e(String(s.attributes.max))}" data-ziel="${e(s.entity_id)}" value="${wert ?? ""}" data-vorher="${wert ?? ""}" ${fehlt ? "disabled" : ""}><small>°C</small></span>${fehlt || neben ? `<span class="eta-neben">${e(fehlt ? t.nicht_verfuegbar : neben)}</span>` : ""}</label>`;
+    };
+    formular.innerHTML = `<div class="eta-kurvenbild"></div><p class="eta-hinweis" data-jetzt></p>${felder.map(feld).join("")}${stellbar ? this._formularKnoepfe(t.speichern) : `<p class="eta-hinweis">${e(t.kurve_ansehen)}</p>`}`;
+    const bild = formular.querySelector(".eta-kurvenbild"), jetzt = formular.querySelector("[data-jetzt]");
+    const zeichnen = () => {
+      const k = { ...werte };
+      for (const eingabe of formular.querySelectorAll("input[name]")) {
+        if (eingabe.value !== "" && !Number.isNaN(Number(eingabe.value))) k[eingabe.name] = Number(eingabe.value);
+      }
+      if (typeof k.kurve_minus10 !== "number" || typeof k.kurve_plus10 !== "number") return;
+      bild.innerHTML = heizkurveBild(k, aussen, t);
+      const verlangt = heizkurveVorlauf(k, aussen ?? 0);
+      jetzt.hidden = aussen === null;
+      if (aussen !== null) {
+        jetzt.textContent = typeof k.heizgrenze_heizen === "number" && aussen >= k.heizgrenze_heizen
+          ? t.kurve_ueber_grenze.replace("{aussen}", grad(aussen))
+          : t.kurve_jetzt.replace("{aussen}", grad(aussen)).replace("{vorlauf}", grad(Math.round(verlangt * 2) / 2));
+      }
+    };
+    zeichnen();
+    formular.addEventListener("input", zeichnen);
+    formular.addEventListener("submit", (ereignis) => {
+      ereignis.preventDefault();
+      this._formularAusfuehren(formular, async () => {
+        for (const eingabe of formular.querySelectorAll("input[data-ziel]")) {
+          if (!eingabe.disabled && eingabe.value !== "" && eingabe.value !== eingabe.dataset.vorher) await this._hass.callService("number", "set_value", { entity_id: eingabe.dataset.ziel, value: Number(eingabe.value) });
+        }
+      });
+    });
+    this._fensterOeffnen(`${t.heizkurve} · ${teilName(teil, this._struktur.teile, t)}`, formular);
   }
 
   /**
@@ -3093,6 +3266,10 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "eigene-werte") {
       this._eigeneFenster();
+      return;
+    }
+    if (aktion === "heizkurve") {
+      this._kurvenFenster(knopf.dataset.teil);
       return;
     }
     const entitaeten = this._struktur?.entitaeten || {};

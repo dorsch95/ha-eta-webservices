@@ -764,6 +764,45 @@ dieser Auswahl gezeigt haben. optionen: was zur Wahl steht; ohne Angabe
 die Bilder der Erzeuger.
 """
 
+HEIZKURVE_ZAHLEN = {
+    "kurve_minus10": ("Vorlauf bei minus 10 Grad", (10.0, 95.0), "mdi:chart-line", "°C"),
+    "kurve_plus10": ("Vorlauf bei plus 10 Grad", (10.0, 95.0), "mdi:chart-line", "°C"),
+    "vorlauf_absenkung": ("Vorlauf Absenkung", (0.0, 50.0), "mdi:arrow-collapse-down", "K"),
+    "heizgrenze_heizen": (
+        "Heizgrenze Heizen", (-20.0, 40.0), "mdi:thermometer-chevron-up", "°C"
+    ),
+    "heizgrenze_absenken": (
+        "Heizgrenze Absenken", (-20.0, 40.0), "mdi:thermometer-chevron-down", "°C"
+    ),
+}
+"""Die Heizkurve je Heizkreis als Zahlen: Name, Bereich falls die Anlage keinen nennt, Symbol, Einheit.
+
+Vorlauf Max fehlt mit Absicht: Am Display lässt er sich nur mit Passwort
+stellen. Die Karte zeigt ihn nur als Linie im Bild der Heizkurve.
+
+Die Vorlauf Absenkung ist ein Abstand, keine Temperatur: um so viel liegt
+der Vorlauf im Absenken unter der Kurve. Deshalb in Kelvin - als °C
+rechnete Home Assistant sie für Fahrenheit falsch um.
+
+"minus", "plus" und "Grad" statt der Zeichen: Aus "-10 °C" und "+10 °C"
+würde dieselbe Entitäts-ID, aus "°C" ein "degc". Gefunden werden sie über
+uri_discovery.HEIZKURVE_TEILE.
+"""
+
+HEIZKREIS_NAMEN = {
+    "hk1": ("heizkreis", "Heizkreis"),
+    "hk2": ("heizkreis2", "Heizkreis 2"),
+    "hk3": ("heizkreis3", "Heizkreis 3"),
+    "hk4": ("heizkreis4", "Heizkreis 4"),
+}
+"""Präfix der Schlüssel und Name je Heizkreis, wie bei THERMOSTATE."""
+
+
+def heizkurve_zahl(praefix: str, teil: str) -> str:
+    """Der Schlüssel des Zahlenfelds zu einem Wert der Heizkurve, etwa heizkreis_kurve_minus10_stellen."""
+    return f"{praefix}_{teil}_stellen"
+
+
 ZAHLEN = {
     "lager_maximum_stellen": {
         "component": "lager",
@@ -801,6 +840,21 @@ ZAHLEN = {
         }
         for komponente, zusatz in PUFFER_SPEICHER.items()
     },
+    **{
+        heizkurve_zahl(praefix, teil): {
+            "component": heizkreis,
+            "name": f"{name} {bezeichnung}",
+            "translation_key": heizkurve_zahl(praefix, teil),
+            "icon": symbol,
+            "quelle": f"{praefix}_{teil}",
+            "einheit": einheit,
+            "schritt": 0.5,
+            "grenzen": grenzen,
+            "heizkurve": True,
+        }
+        for heizkreis, (praefix, name) in HEIZKREIS_NAMEN.items()
+        for teil, (bezeichnung, grenzen, symbol, einheit) in HEIZKURVE_ZAHLEN.items()
+    },
 }
 """Zahlen, die sich an der Anlage einstellen lassen.
 
@@ -824,6 +878,11 @@ einer Lieferung ein. Eine Anlage meldet ihn auch über die Webservices
 als beschreibbar, in kg von -100000 bis 100000; hier gilt 0 als untere
 Grenze. Das Zahlenfeld entsteht nur, wenn die Anlage ihn so meldet. Die
 Aktion "Lieferung eintragen" erhöht ihn dann um die gelieferte Menge.
+
+Die Heizkurve eines Heizkreises - Vorlauf bei -10 °C und +10 °C, die
+Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - stellt man in der Karte "ETA
+Übersicht" am Knopf neben dem Heizkreis, siehe HEIZKURVE_ZAHLEN. Wie alle
+nur mit Schreibzugriff und wenn die Anlage sie als beschreibbar meldet.
 
 Das Puffervolumen ist beim PufferFlex das Gesamtvolumen der Anlage, siehe
 uri_discovery.PUFFER_VOLUMEN. Mit Schreibzugriff stellt das Zahlenfeld es

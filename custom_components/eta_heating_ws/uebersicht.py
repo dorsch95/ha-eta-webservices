@@ -36,6 +36,7 @@ from .const import (
     DOMAIN,
     EIGENE_WERTE_HOECHSTENS,
     HEIZKREISE,
+    HEIZKREIS_NAMEN,
     KARTE_UEBERSICHT,
     PUFFER_SPEICHER,
     URL_OBERFLAECHE,
@@ -43,6 +44,7 @@ from .const import (
     fremderzeuger_sperrt,
 )
 from .karte import VERSION
+from .uri_discovery import HEIZKURVE_TEILE
 from .verbindungen import ZIELE_MIT_WARMWASSER, verbindungen, ziele
 
 OHNE_KACHEL = ("twin", "brennwert")
@@ -98,7 +100,11 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     programme: die beschreibbaren Zeitprogramme dieses Teils - für sie
     zeigt die Karte einen Knopf, der die Zeiten zum Einstellen öffnet.
     bauform: nur beim Partikelabscheider - lang am Hackgutkessel, sonst
-    kurz, solange der Nutzer am Gerät nichts anderes wählt.
+    kurz, solange der Nutzer am Gerät nichts anderes wählt. heizkurve: nur
+    beim Heizkreis, soweit die Anlage sie führt - Vorlauf bei -10 °C und
+    +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
+    die Kurve auch ohne Schreibzugriff; mit ihm stellt sie sie über die
+    Zahlenfelder, siehe const.HEIZKURVE_ZAHLEN.
 
     Der Fremderzeuger steht nicht im Menübaum: Statt Messwerten bekommt
     die Karte seinen Namen, die Entität, die sagt, ob er heizt, seinen
@@ -119,6 +125,15 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
         teil["bauart"] = "fwm" if coordinator.frischwassermodul(komponente) else "speicher"
     if komponente == "partikelabscheider":
         teil["bauform"] = "lang" if coordinator.hackgut else "kurz"
+    if komponente in HEIZKREIS_NAMEN:
+        praefix = HEIZKREIS_NAMEN[komponente][0]
+        kurve = {
+            stueck: coordinator.zahl(f"{praefix}_{stueck}")
+            for stueck in HEIZKURVE_TEILE
+            if f"{praefix}_{stueck}" in coordinator.sensor_defs
+        }
+        if kurve:
+            teil["heizkurve"] = kurve
     if komponente == "fremderzeuger":
         einstellungen = {**coordinator.config_entry.data, **coordinator.config_entry.options}
         teil["bezeichnung"] = (

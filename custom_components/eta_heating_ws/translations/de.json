@@ -646,6 +646,66 @@
       },
       "puffer8_volumen_stellen": {
         "name": "Puffer 8 Volumen"
+      },
+      "heizkreis_kurve_minus10_stellen": {
+        "name": "Heizkreis Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis_kurve_plus10_stellen": {
+        "name": "Heizkreis Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis_heizgrenze_heizen_stellen": {
+        "name": "Heizkreis Heizgrenze Heizen"
+      },
+      "heizkreis_heizgrenze_absenken_stellen": {
+        "name": "Heizkreis Heizgrenze Absenken"
+      },
+      "heizkreis2_kurve_minus10_stellen": {
+        "name": "Heizkreis 2 Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis2_kurve_plus10_stellen": {
+        "name": "Heizkreis 2 Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis2_heizgrenze_heizen_stellen": {
+        "name": "Heizkreis 2 Heizgrenze Heizen"
+      },
+      "heizkreis2_heizgrenze_absenken_stellen": {
+        "name": "Heizkreis 2 Heizgrenze Absenken"
+      },
+      "heizkreis3_kurve_minus10_stellen": {
+        "name": "Heizkreis 3 Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis3_kurve_plus10_stellen": {
+        "name": "Heizkreis 3 Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis3_heizgrenze_heizen_stellen": {
+        "name": "Heizkreis 3 Heizgrenze Heizen"
+      },
+      "heizkreis3_heizgrenze_absenken_stellen": {
+        "name": "Heizkreis 3 Heizgrenze Absenken"
+      },
+      "heizkreis4_kurve_minus10_stellen": {
+        "name": "Heizkreis 4 Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis4_kurve_plus10_stellen": {
+        "name": "Heizkreis 4 Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis4_heizgrenze_heizen_stellen": {
+        "name": "Heizkreis 4 Heizgrenze Heizen"
+      },
+      "heizkreis4_heizgrenze_absenken_stellen": {
+        "name": "Heizkreis 4 Heizgrenze Absenken"
+      },
+      "heizkreis_vorlauf_absenkung_stellen": {
+        "name": "Heizkreis Vorlauf Absenkung"
+      },
+      "heizkreis2_vorlauf_absenkung_stellen": {
+        "name": "Heizkreis 2 Vorlauf Absenkung"
+      },
+      "heizkreis3_vorlauf_absenkung_stellen": {
+        "name": "Heizkreis 3 Vorlauf Absenkung"
+      },
+      "heizkreis4_vorlauf_absenkung_stellen": {
+        "name": "Heizkreis 4 Vorlauf Absenkung"
       }
     },
     "select": {

@@ -646,6 +646,66 @@
       },
       "puffer8_volumen_stellen": {
         "name": "Buffer tank 8 volume"
+      },
+      "heizkreis_kurve_minus10_stellen": {
+        "name": "Heating circuit flow at minus 10 degrees"
+      },
+      "heizkreis_kurve_plus10_stellen": {
+        "name": "Heating circuit flow at plus 10 degrees"
+      },
+      "heizkreis_heizgrenze_heizen_stellen": {
+        "name": "Heating circuit heating limit comfort"
+      },
+      "heizkreis_heizgrenze_absenken_stellen": {
+        "name": "Heating circuit heating limit setback"
+      },
+      "heizkreis2_kurve_minus10_stellen": {
+        "name": "Heating circuit 2 flow at minus 10 degrees"
+      },
+      "heizkreis2_kurve_plus10_stellen": {
+        "name": "Heating circuit 2 flow at plus 10 degrees"
+      },
+      "heizkreis2_heizgrenze_heizen_stellen": {
+        "name": "Heating circuit 2 heating limit comfort"
+      },
+      "heizkreis2_heizgrenze_absenken_stellen": {
+        "name": "Heating circuit 2 heating limit setback"
+      },
+      "heizkreis3_kurve_minus10_stellen": {
+        "name": "Heating circuit 3 flow at minus 10 degrees"
+      },
+      "heizkreis3_kurve_plus10_stellen": {
+        "name": "Heating circuit 3 flow at plus 10 degrees"
+      },
+      "heizkreis3_heizgrenze_heizen_stellen": {
+        "name": "Heating circuit 3 heating limit comfort"
+      },
+      "heizkreis3_heizgrenze_absenken_stellen": {
+        "name": "Heating circuit 3 heating limit setback"
+      },
+      "heizkreis4_kurve_minus10_stellen": {
+        "name": "Heating circuit 4 flow at minus 10 degrees"
+      },
+      "heizkreis4_kurve_plus10_stellen": {
+        "name": "Heating circuit 4 flow at plus 10 degrees"
+      },
+      "heizkreis4_heizgrenze_heizen_stellen": {
+        "name": "Heating circuit 4 heating limit comfort"
+      },
+      "heizkreis4_heizgrenze_absenken_stellen": {
+        "name": "Heating circuit 4 heating limit setback"
+      },
+      "heizkreis_vorlauf_absenkung_stellen": {
+        "name": "Heating circuit flow setback"
+      },
+      "heizkreis2_vorlauf_absenkung_stellen": {
+        "name": "Heating circuit 2 flow setback"
+      },
+      "heizkreis3_vorlauf_absenkung_stellen": {
+        "name": "Heating circuit 3 flow setback"
+      },
+      "heizkreis4_vorlauf_absenkung_stellen": {
+        "name": "Heating circuit 4 flow setback"
       }
     },
     "select": {

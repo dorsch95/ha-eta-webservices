@@ -34,6 +34,7 @@ from .const import (
     ZAHLEN,
     DOMAIN,
     HEIZKREISE,
+    HEIZKURVE_ZAHLEN,
     PUFFER_FUEHLER_MINDEST,
     PARTIKEL_BEIWERTE,
     PUFFER_SPEICHER,
@@ -56,7 +57,7 @@ from . import weitere_werte as weitere
 from . import zuordnung
 from .entitaets_ids import Namen
 from .repairs import async_check_components
-from .uri_discovery import async_discover_uris
+from .uri_discovery import HEIZKURVE_TEILE, async_discover_uris
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -152,6 +153,10 @@ def build_sensor_defs(
     "platform": "number". Ebenso Soll und Maximum der Leistung am
     Partikelabscheider: Sie stehen als Attribute an seinen Sensoren der
     Leistung, Vermerk "platform": "attribut", siehe PARTIKEL_BEIWERTE.
+    Die Heizkurve eines Heizkreises - Vorlauf bei -10 °C und +10 °C, die
+    Vorlauf Absenkung, die Heizgrenzen - ebenso: Sie steht in der Karte und, mit Schreibzugriff,
+    in Zahlenfeldern, Vermerk "platform": "heizkurve", siehe
+    uri_discovery.HEIZKURVE_TEILE.
     """
     aktiv = set(normalize_components(components))
     sensor_defs = {
@@ -197,6 +202,23 @@ def build_sensor_defs(
                 "default_unit": "L",
                 "platform": "number",
             }
+
+    for heizkreis, definition in THERMOSTATE.items():
+        if heizkreis not in aktiv:
+            continue
+        for teil in HEIZKURVE_TEILE:
+            key = f"{definition['praefix']}_{teil}"
+            if discovered_uris.get(key):
+                sensor_defs[key] = {
+                    "component": heizkreis,
+                    "name": key,
+                    "translation_key": key,
+                    "uri": discovered_uris[key],
+                    "default_unit": (
+                        HEIZKURVE_ZAHLEN[teil][3] if teil in HEIZKURVE_ZAHLEN else "°C"
+                    ),
+                    "platform": "heizkurve",
+                }
 
     if "partikelabscheider" in aktiv:
         for art in PARTIKEL_BEIWERTE:

@@ -34,7 +34,11 @@ from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .switch import vorwegnahme_pruefen
 
-GERAETEKLASSEN = {"kg": NumberDeviceClass.WEIGHT, "L": NumberDeviceClass.VOLUME_STORAGE}
+GERAETEKLASSEN = {
+    "kg": NumberDeviceClass.WEIGHT,
+    "L": NumberDeviceClass.VOLUME_STORAGE,
+    "°C": NumberDeviceClass.TEMPERATURE,
+}
 """Die Geräteklasse zur Einheit einer Zahl."""
 
 

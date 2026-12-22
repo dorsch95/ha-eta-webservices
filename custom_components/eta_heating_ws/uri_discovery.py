@@ -818,6 +818,34 @@ def thermostat_objekte(praefix):
     }
 
 
+HEIZKURVE_TEILE = {
+    "kurve_minus10": ("Vorlauf bei -10°C",),
+    "kurve_plus10": ("Vorlauf bei +10°C",),
+    "vorlauf_absenkung": ("Vorlauf Absenkung",),
+    "heizgrenze_heizen": ("Heizgrenze für [Heizen]", "Heizgrenze Tag"),
+    "heizgrenze_absenken": ("Heizgrenze für [Absenken]", "Heizgrenze Nacht"),
+    "vorlauf_max": ("Vorlauf Max",),
+}
+"""Die stellbaren Werte der Heizkurve eines Heizkreises und ihre Namen im Menübaum.
+
+Unter Heizkreis > Heizkurve stehen "Vorlauf bei -10°C", "Vorlauf bei
++10°C" und "Vorlauf Absenkung", um so viel liegt der Vorlauf im Absenken
+tiefer. Unter Heizkreis stehen die Heizgrenzen: an einer Anlage von 2017
+als "Heizgrenze Tag" und "Heizgrenze Nacht", an neueren als "Heizgrenze
+für [Heizen]" und "… [Absenken]". So in drei echten Menübäumen. Unter
+Heizkreis > Vorlauf steht "Vorlauf Max", die Obergrenze des Vorlaufs: Am
+Display lässt sie sich nur mit Passwort stellen, hier wird sie nur gelesen
+und im Bild der Heizkurve gezeigt, siehe const.HEIZKURVE_ZAHLEN. Gesucht
+wird nur über den Namen, nie über die Kennung: Die Werte werden
+beschrieben. Führt ein Block einen Namen doppelt, gilt der erste.
+"""
+
+
+def heizkurve_objekte(praefix):
+    """Die Schlüssel der Heizkurve eines Heizkreises und die Namen, unter denen sie stehen."""
+    return {f"{praefix}_{teil}": namen for teil, namen in HEIZKURVE_TEILE.items()}
+
+
 HEIZZEITEN = ["Heizkreis", "Heizzeiten"]
 """Darunter liegt das Zeitprogramm eines Heizkreises.
 
@@ -1572,6 +1600,15 @@ async def async_discover_uris(
                 uri = gefunden.get("@uri") if gefunden is not None else None
             else:
                 uri = _finde_nach_namen(fub, weg)
+            if uri:
+                discovered[key] = uri
+
+    for definition in THERMOSTATE.values():
+        fub = fubs_by_role.get(definition["role"])
+        if fub is None:
+            continue
+        for key, namen in heizkurve_objekte(definition["praefix"]).items():
+            uri = next((u for name in namen if (u := _finde_nach_namen(fub, name))), None)
             if uri:
                 discovered[key] = uri
 

@@ -147,6 +147,8 @@ class FakeSession:
         """Diese URIs melden in /user/varinfo keine Einheit - wie Werte eines nicht eingerichteten Teils."""
         self.texte: dict[str, str] = {}
         """Diese URIs melden in /user/var genau diesen Text, etwa "xxx" für etwas nicht Eingerichtetes."""
+        self.varinfos: dict[str, str] = {}
+        """Diese URIs melden in /user/varinfo genau diese Antwort, etwa als beschreibbar."""
         self.werte: dict[str, dict] = {}
         """Diese URIs melden in /user/var genau diesen Wert, angegeben wie für var_xml - etwa mit einer anderen Einheit."""
         self.schreiben_erlaubt = True
@@ -406,6 +408,8 @@ class FakeSession:
         if not self.varinfo_unterstuetzt:
             return FakeResponse("", status=404)
         pfad = url.split("/user/varinfo", 1)[-1]
+        if pfad in self.varinfos:
+            return self._tracked(self.varinfos[pfad])
         if pfad in self.zeitfenster:
             return self._tracked(self._zeitfenster_varinfo(pfad))
         if pfad in self.absenkwerte:

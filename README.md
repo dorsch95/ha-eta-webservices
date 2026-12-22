@@ -425,6 +425,7 @@ Die Karte zeigt je nach Breite 2 (Handy), 3 (Tablet) oder 4 Spalten (ab 1040 px)
 - **Reihenfolge der Teile:** Teile auswählen und in die gewünschte Reihenfolge ziehen.
 - **Stellen:** Mit Schreibzugriff stellst du am Heizkreis die Betriebsart und, mit Thermostat, **Raum Soll** in Schritten von 0,5 °C. Im Anlagenbild und in der Kompaktansicht klappt ein Tipp auf den Heizkreis die Tasten auf.
 - **Eigene Werte:** Über das **Zahnrad** oben an der Karte wählst du je Teil bis zu drei Entitäten, die dort zusätzlich stehen, etwa die Volllaststunden am Kessel oder einen der [weiteren Werte](#weitere-werte). Das Dashboard musst du dafür nicht bearbeiten. Die Auswahl gilt für jede Karte dieser Heizung, das Zahnrad sehen nur Administratoren. Je Wert stellst du dort auch ein, ob er **immer** dasteht oder erst **beim Antippen** erscheint: in den Kacheln mit einem Tipp auf den Namen der Kachel, in der Kompaktansicht mit einem Tipp auf die Zeile. Ein Pfeil zeigt, wo noch etwas steckt. So bleibt eine Kachel schlank. Das Anlagenbild hat wenig Platz und zeigt eigene Werte von sich aus alle erst nach einem Tipp auf das Teil; in den Einstellungen der Karte legst du fest, dass es sich an deine Wahl am Zahnrad hält. Ein Tipp auf den Wert öffnet seinen Verlauf.
+- **Heizkurve:** Am Heizkreis öffnet der Knopf mit der Kurve ein Diagramm der Heizkurve: Vorlauftemperatur über der Außentemperatur, die Kurve für das Absenken, beide Heizgrenzen, die maximale Vorlauftemperatur und der aktuelle Betriebspunkt. Darunter stehen Vorlauf bei −10 °C und +10 °C, die Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - mit Schreibzugriff einstellbar, siehe [Heizkurve](#heizkurve).
 - **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard). Nur mit Schreibzugriff.
 - **Anlage melden:** Unten im Fenster hinter dem Zahnrad. Lädt die Diagnose-Datei herunter und öffnet das GitHub-Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein, siehe [Fehlersuche](#-fehlersuche).
 - **Nur ansehen:** In den Einstellungen der Karte blendet **Nur ansehen** alle Knöpfe zum Stellen und Schalten aus, auch Zahnrad und Uhr - etwa für ein Tablet im Flur, für Eltern oder Gäste. Die Werte bleiben, ein Tipp öffnet weiter den Verlauf eines Messwerts. Thermostat, Schalter und Zahlenfelder öffnen sich nicht, beim Heizkreis zeigt der Tipp den Vorlauf. Das gilt nur für diese eine Karte.
@@ -615,6 +616,20 @@ Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenk
 | Aus | Der Heizkreis wird über seine Ein/Aus-Taste abgeschaltet | `aus` |
 
 Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_4_`) als **Tag** oder **Absenk**, in Automatisierungen `heizzeit` oder `absenkzeit`.
+
+### Heizkurve
+
+Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am Knopf mit der Kurve. Mit Schreibzugriff und wenn die Anlage die Werte als beschreibbar meldet, entstehen dazu am Gerät unter **Konfiguration**:
+
+| Entität | Was sie stellt |
+|---|---|
+| `number.eta_heizung_heizkreis_vorlauf_bei_minus_10_grad` | Vorlauf bei −10 °C außen |
+| `number.eta_heizung_heizkreis_vorlauf_bei_plus_10_grad` | Vorlauf bei +10 °C außen |
+| `number.eta_heizung_heizkreis_vorlauf_absenkung` | Differenz der Vorlauftemperatur im Absenkbetrieb zur Tag-Temperatur, in Kelvin |
+| `number.eta_heizung_heizkreis_heizgrenze_heizen` | Heizgrenze im Heizbetrieb: Liegt die Außentemperatur darüber, schaltet der Heizkreis ab |
+| `number.eta_heizung_heizkreis_heizgrenze_absenken` | Heizgrenze im Absenkbetrieb |
+
+Heizkreis 2 bis 4 heißen `number.eta_heizung_heizkreis_2_…` usw. Jede Änderung steht im Logbuch. Die maximale Vorlauftemperatur („Vorlauf Max“) zeigt das Diagramm als Linie. Einstellbar ist sie nicht, am Display ist sie durch ein Passwort geschützt. Das Diagramm stellt die Heizkurve vereinfacht als Gerade durch die beiden Vorlaufwerte dar.
 
 ### Thermostat und Raumfühler aus Home Assistant
 
