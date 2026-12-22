@@ -339,7 +339,6 @@ Gut zu wissen:
 | `sensor.eta_heizung_aschebox_status` | „459/1000kg“ für die Dashboard-Anzeige | Text |
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
 | `sensor.eta_heizung_aktive_fehler` | Anzahl der anstehenden Störungen | |
-| `sensor.eta_heizung_komponente_*` | Marker je eingerichteter Komponente | |
 | `binary_sensor.eta_heizung_verbindung` | aus, solange die Heizung nicht antwortet. Seit wann, steht in der Karte | Verbunden/Getrennt |
 | `binary_sensor.eta_heizung_storung` | an, sobald eine Störung ansteht | |
 | `binary_sensor.eta_heizung_aschebox_leeren` | an, sobald die Schwelle erreicht ist | |

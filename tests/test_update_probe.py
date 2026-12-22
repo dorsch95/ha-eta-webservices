@@ -41,6 +41,14 @@ WURZEL = Path(__file__).resolve().parents[1]
 INTEGRATION = WURZEL / "custom_components" / "eta_heating_ws"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
+ABSICHTLICH_ENTFERNT = re.compile(r"_komponente_[a-z0-9]+$")
+"""Entitäten, die ein Update mit Absicht entfernt - nur sie dürfen fehlen.
+
+Die Marker "Komponente …" brauchte nur die alte YAML-Karte; nach 0.32
+sind beide weg. Fehlt nach dem Update eine andere Entität, ist das ein
+Fehler.
+"""
+
 KOMPONENTEN = [
     "kessel",
     "puffer",
@@ -234,13 +242,14 @@ async def test_nach_dem_update_ist_alles_noch_da(tmp_path, heizung):
         fehlen = {
             uid: vorher["entitaeten"][uid][0]
             for uid in vorher["entitaeten"]
-            if uid not in nachher["entitaeten"]
+            if uid not in nachher["entitaeten"] and not ABSICHTLICH_ENTFERNT.search(uid)
         }
+        assert not [uid for uid in nachher["entitaeten"] if ABSICHTLICH_ENTFERNT.search(uid)]
         assert not fehlen, f"nach dem Update verschwunden: {fehlen}"
         anders = {
             alt[0]: nachher["entitaeten"][uid][0]
             for uid, alt in vorher["entitaeten"].items()
-            if nachher["entitaeten"][uid][:2] != alt[:2]
+            if uid in nachher["entitaeten"] and nachher["entitaeten"][uid][:2] != alt[:2]
         }
         assert not anders, f"ID oder Aktivierung geändert: {anders}"
         verwaist = [

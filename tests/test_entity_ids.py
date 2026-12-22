@@ -65,11 +65,6 @@ ERWARTETE_IDS = {
     "kessel_strom": "sensor.eta_heizung_kessel_stromverbrauch",
     "umfeld_strom": "sensor.eta_heizung_heizungsumfeld_stromverbrauch",
     "kessel_zustand": "sensor.eta_heizung_kessel_zustand",
-    "komponente_brenner": "sensor.eta_heizung_komponente_brenner",
-    "komponente_fernleitung": "sensor.eta_heizung_komponente_fernleitung",
-    "komponente_fremdwaerme": "sensor.eta_heizung_komponente_fremdwarme",
-    "komponente_puffer2": "sensor.eta_heizung_komponente_pufferspeicher_2",
-    "komponente_puffer3": "sensor.eta_heizung_komponente_pufferspeicher_3",
     "lager_bestellen_bis": "sensor.eta_heizung_lager_bestellen_bis",
     "lager_fuellstand": "sensor.eta_heizung_lager_fullstand",
     "lager_maximum": "sensor.eta_heizung_lager_fassungsvermogen",
@@ -151,7 +146,6 @@ ERWARTETE_IDS = {
             ("fuehler_1", "fuhler_1"),
         )
     },
-    **{f"komponente_puffer{n}": f"sensor.eta_heizung_komponente_pufferspeicher_{n}" for n in range(4, 9)},
     **{
         f"fwm{n}_{teil}": f"sensor.eta_heizung_warmwasser_{n}_{endung}"
         for n in range(2, 9)
@@ -161,7 +155,6 @@ ERWARTETE_IDS = {
             ("zirkulationspumpe", "zirkulationspumpe"),
         )
     },
-    **{f"komponente_fwm{n}": f"sensor.eta_heizung_komponente_warmwasser_{n}" for n in range(2, 9)},
     "fwm_zustand": "sensor.eta_heizung_fwm_zustand",
     "fwm_ladepumpe": "sensor.eta_heizung_fwm_ladepumpe",
     "fwm_pufferpumpe": "sensor.eta_heizung_fwm_pufferpumpe",
@@ -182,6 +175,10 @@ ERWARTETE_IDS = {
 }
 
 
+ENTFALLEN = ("komponente_",)
+"""Entitäten, die es nach 0.32 mit Absicht nicht mehr gibt: die Marker der alten YAML-Karte."""
+
+
 def feste_ids() -> dict[str, dict[str, str]]:
     from eta_heating_ws.entitaets_ids import feste_ids as lesen
 
@@ -199,6 +196,9 @@ def test_bis_0_32_kam_die_id_aus_dem_namen():
     ids = feste_ids()
     for plattform, eintraege in namen.items():
         for key, name in eintraege.items():
+            if key.startswith(ENTFALLEN):
+                assert key not in ids[plattform], key
+                continue
             assert ids[plattform][key] == f"{plattform}.{slugify(f'{GERAET} {name}')}", key
 
 

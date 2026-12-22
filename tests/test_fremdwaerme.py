@@ -144,9 +144,7 @@ async def test_sensoren_entstehen_und_lesen_den_zustand(hass):
         "Fremdwärme Temperatur",
         "Fremdwärme Speichertemperatur",
         "Fremdwärme Ladepumpe",
-        "Komponente Fremdwärme",
     ):
         assert name in by_name, name
     assert by_name["Fremdwärme Zustand"].native_value == "Heizen"
     assert by_name["Fremdwärme Temperatur"].native_unit_of_measurement == "°C"
-    assert by_name["Komponente Fremdwärme"].native_value == "fremdwaerme"

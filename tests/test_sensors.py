@@ -25,7 +25,6 @@ async def test_setup_legt_entitaeten_an(hass, entry):
     assert coordinator.sensor_defs
     assert "Kesseltemperatur" in by_name
     assert "Aschebox Status" in by_name
-    assert "Komponente Kessel" in by_name
 
 
 async def test_messwert_hat_feste_einheit_und_geraet(hass, entry):
@@ -379,28 +378,20 @@ async def test_ohne_menuebaum_ist_die_integration_nicht_bereit(hass, entry):
         await setup_integration(hass, entry)
 
 
-async def test_marker_je_gewaehlter_komponente(hass, entry):
-    coordinator, by_name = await setup_integration(hass, entry)
-    for key in coordinator.components:
-        marker = next(
-            e for e in by_name.values() if e.translation_key == f"komponente_{key}"
-        )
-        assert marker.native_value == key
-        assert marker.entity_category == "diagnostic"
+async def test_keine_marker_der_alten_karte_mehr(hass, entry):
+    """Die Sensoren "Komponente …" brauchte nur die alte YAML-Karte - es gibt sie nicht mehr."""
+    from eta_heating_ws import sensor as sensor_platform
 
-
-async def test_marker_bleibt_bei_stoerung_verfuegbar(hass, entry):
-    coordinator, by_name = await setup_integration(hass, entry)
-    marker = by_name["Komponente FWM"]
-    coordinator.last_update_success = False
-    assert marker.available is True
+    await setup_integration(hass, entry)
+    entitaeten: list = []
+    await sensor_platform.async_setup_entry(hass, entry, entitaeten.extend)
+    assert not [e for e in entitaeten if (e.translation_key or "").startswith("komponente_")]
 
 
 async def test_abgewaehlte_komponente_erzeugt_keine_entitaeten(hass, entry):
     entry.data["components"] = ["kessel", "puffer"]
     coordinator, by_name = await setup_integration(hass, entry)
 
-    assert "Komponente FWM" not in by_name
     assert not [n for n in by_name if n.startswith("FWM")]
     assert not [n for n in by_name if n.startswith("Heizkreis")]
     assert not [k for k in coordinator.sensor_defs if k.startswith("fwm")]
@@ -422,7 +413,7 @@ async def test_altes_anlagenschema_laeuft_weiter(hass, entry):
 
     assert coordinator.components == ["kessel", "puffer", "fwm", "hk1"]
     assert "Heizkreis Vorlauftemperatur" in by_name
-    assert "Komponente Heizkreis 2" not in by_name
+    assert "Heizkreis 2 Vorlauftemperatur" not in by_name
 
 
 async def test_verbrauchszaehler_liefern_langzeitstatistik(hass, entry):
@@ -693,7 +684,6 @@ async def test_kesselzustand_wird_als_text_gelesen(hass, entry):
 async def test_solar_entsteht_nur_bei_angekreuzter_komponente(hass, entry):
     _, by_name = await setup_integration(hass, entry)
     assert "Solar Kollektortemperatur" not in by_name
-    assert "Komponente Solar" not in by_name
 
 
 async def test_solar_mit_waermemengenmessung(hass, entry):
@@ -701,7 +691,6 @@ async def test_solar_mit_waermemengenmessung(hass, entry):
     coordinator, by_name = await setup_integration(hass, entry)
 
     assert "Solar Kollektortemperatur" in by_name
-    assert "Komponente Solar" in by_name
     for name in (
         "Solar Leistung",
         "Solar Wärmemenge",
@@ -788,7 +777,6 @@ async def test_pv_heizmodul_liefert_nur_lesende_werte(hass, entry):
     entry.data["enable_switches"] = True
     coordinator, by_name = await setup_integration(hass, entry)
 
-    assert "Komponente PV-Heizmodul" in by_name
     assert by_name["PV-Heizmodul Heizstab"].native_unit_of_measurement == "kW"
     assert by_name["PV-Heizmodul Temperatur oben"].native_unit_of_measurement == "°C"
     assert by_name["PV-Heizmodul Gesamtenergie"].state_class == "total_increasing"
@@ -1111,6 +1099,7 @@ async def test_lager_austragung_ist_klartext(hass, entry):
         ("solar_kollektor", False),
         ("puffer_fuehler_7", True),
         ("komponente_lager", False),
+        ("komponente_kessel", False),
         ("kessel_schalter", True),
         ("heizkreis_schalter", False),
         ("heizkreis3_betriebsart", False),

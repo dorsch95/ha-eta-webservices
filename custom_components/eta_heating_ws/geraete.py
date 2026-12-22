@@ -5,7 +5,7 @@ Pufferspeicher, Warmwasser, Heizkreise, Pelletlager und die übrigen Teile
 sind eigene Geräte unter "ETA Heizung", jedes mit eigenem Namen und auf
 Wunsch eigenem Raum - der Heizkreis 1 etwa im Wohnzimmer. Was die ganze
 Anlage betrifft, bleibt am Hauptgerät: Verbindung, Störung, Außentemperatur,
-Prognose, Animationen, Pelletpreis und die Marker der Komponenten.
+Prognose, Animationen und Pelletpreis.
 
 Welches Teil eine Entität hat, folgt aus ihrem Übersetzungsschlüssel, siehe
 teil_der_entitaet. Ihre Namen tragen das Teil deshalb nicht mehr davor:
@@ -42,7 +42,6 @@ AM_HAUPTGERAET = {
 """Übersetzungsschlüssel, die die ganze Anlage betreffen und am Hauptgerät bleiben."""
 
 ZUORDNUNG = (
-    (re.compile(r"^komponente_"), None),
     (re.compile(r"^heizkreis(\d?)_"), "hk"),
     (re.compile(r"^puffer(\d?)_"), "puffer"),
     (re.compile(r"^fwm(\d?)_"), "fwm"),

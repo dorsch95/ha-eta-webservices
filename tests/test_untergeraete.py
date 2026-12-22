@@ -55,7 +55,6 @@ def feld(geraet, name):
         ("stoerung", None),
         ("pellet_preis", None),
         ("pellet_prognose_morgen", None),
-        ("komponente_kessel", None),
         ("animationen", None),
         (None, None),
     ],
@@ -187,7 +186,6 @@ async def test_entitaeten_haengen_am_geraet_ihres_teils(hass, entry):
         ("eta_heating_ws", f"{entry.entry_id}_kessel")
     }
     assert nach_schluessel["aussentemperatur"].device_info == coordinator.device_info
-    assert nach_schluessel["komponente_hk2"].device_info == coordinator.device_info
     assert feld(coordinator.geraet("twin"), "identifiers") == {("eta_heating_ws", f"{entry.entry_id}_kessel")}
     assert coordinator.geraet("lager") == coordinator.device_info, "nicht gewählt"
     assert coordinator.geraet(None) == coordinator.device_info

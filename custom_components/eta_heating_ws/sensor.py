@@ -82,9 +82,6 @@ async def async_setup_entry(
         entities.append(ETAAscheboxPlanSensor(coordinator))
     if coordinator.enable_errors:
         entities.append(ETAErrorSensor(coordinator))
-    entities.extend(
-        ETAComponentMarkerSensor(coordinator, key) for key in coordinator.components
-    )
 
     ids_vorschlagen(coordinator.feste_ids, "sensor", entities)
     geraete_zuordnen(coordinator, entities)
@@ -738,36 +735,6 @@ class ETAPelletEnergySensor(ETABaseSensor):
             return float(verbrauch.value) * self.coordinator.pellet_kwh_per_kg
         except (TypeError, ValueError):
             return None
-
-
-class ETAComponentMarkerSensor(ETABaseSensor):
-    """Meldet, dass eine Anlagenkomponente eingerichtet ist.
-
-    Der Marker liefert konstant den Komponentenschlüssel und bleibt auch
-    bei gestörter Abfrage verfügbar - Dashboards und Automatisierungen
-    können sich danach richten.
-    """
-
-    _attr_icon = "mdi:puzzle-outline"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, coordinator: ETADataUpdateCoordinator, component: str) -> None:
-        super().__init__(coordinator, f"komponente_{component}")
-        self._component = component
-        self._attr_translation_key = f"komponente_{component}"
-
-    @property
-    def available(self) -> bool:
-        return True
-
-    @property
-    def native_value(self):
-        return self._component
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """Der Name des Funktionsblocks an der Anlage."""
-        return {"funktionsblock": self.coordinator.funktionsblock(self._component)}
 
 
 def _datum(wert: date | None) -> str | None:

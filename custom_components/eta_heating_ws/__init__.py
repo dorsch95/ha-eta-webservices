@@ -546,6 +546,8 @@ _ENTFALLEN = {"puffer_energieinhalt", *(f"{komponente}_volumen" for komponente i
 """Schlüssel früherer Entitäten, die es nicht mehr gibt.
 
 Die Sensoren "Puffer effektives Volumen" und "Puffer Energieinhalt".
+Ebenso entfallen alle "komponente_…": Diese Marker brauchte nur die
+alte YAML-Karte, siehe entitaet_vorgesehen.
 """
 _STOERUNG = {"aktive_fehler", "stoerung"}
 
@@ -626,7 +628,7 @@ def entitaet_vorgesehen(
     if fuehler:
         return fuehler.group(1) in aktiv
     if key.startswith("komponente_"):
-        return key.removeprefix("komponente_") in aktiv
+        return False
     return None
 
 
