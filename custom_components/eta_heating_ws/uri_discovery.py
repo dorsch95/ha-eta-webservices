@@ -29,7 +29,7 @@ from .const import (
     absenkwert_schluessel,
     zeitfenster_schluessel,
 )
-from .weitere_werte import gesperrt
+from .weitere_werte import gesperrt, verborgen
 from .zuordnung import zuordenbar
 
 _LOGGER = logging.getLogger(__name__)
@@ -241,6 +241,16 @@ NAMENSSUCHE = {
 Nur für diese Schlüssel, weil ihr Zweig je nach Anlage unterschiedlich
 tief im Menü liegt. Für die übrigen bleibt es beim festen Pfad - Namen
 wie "Vorlauf" kommen mehrfach vor.
+"""
+
+WT_REINIGUNG = "0/11043/0"
+"""Der Ausgang "Wärmetauscher Reinigung" im Block des Kessels.
+
+Einen SH gibt es mit und ohne automatische Reinigung, ein eSH hat sie
+immer. Ohne sie bewegt man die Wirbulatoren mit einem Hebel an der Seite,
+siehe ETADataUpdateCoordinator.reinigungshebel. Die Nummer stammt vom
+Pelletkessel und vom Pelletteil eines SH TWIN, der vollständige Menübaum
+eines SH mit Hebel führt sie nicht.
 """
 
 TWIN_SCHLUESSEL = {
@@ -1483,6 +1493,26 @@ def _nummerierte_fuehler(eingaenge):
     return found
 
 
+def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
+    """Woran sich die Bauart des Kessels zeigt, je Merkmal die Adressen im Menübaum.
+
+    diagnose: der Funktionsblock Diagnose - gezeigt wird er nirgends, siehe
+    weitere_werte. wt_reinigung: die automatische Reinigung des
+    Wärmetauschers, siehe WT_REINIGUNG. glutbett: alles im Kessel, was so
+    heißt; ob es ein Messwert in Prozent ist, sagt erst seine Einheit.
+    Ausgewertet wird das in ETADataUpdateCoordinator.kesselbauart.
+    """
+    reinigung = _finde_nach_kennung(kessel, WT_REINIGUNG)
+    merkmale = {
+        "diagnose": [fub.get("@uri", "") for fub in fubs if isinstance(fub, dict) and verborgen(fub)],
+        "wt_reinigung": [reinigung] if reinigung else [],
+        "glutbett": [
+            uri for pfad, uri in _block_eintraege(kessel or {}) if pfad[-1].casefold().startswith("glutbett")
+        ],
+    }
+    return {merkmal: adressen for merkmal, adressen in merkmale.items() if adressen}
+
+
 async def async_discover_uris(
     client,
     fub_name_overrides=None,
@@ -1493,6 +1523,7 @@ async def async_discover_uris(
     von_hand=None,
     menue=None,
     fub_adressen=None,
+    merkmale=None,
 ):
     """Ruft /user/menu ab und ermittelt die URIs anhand der Namenspfade.
 
@@ -1517,7 +1548,9 @@ async def async_discover_uris(
     Schlüssel, bei denen sie gegriffen hat. Ist der Menübaum schon gelesen,
     kommt er als menue mit und wird nicht noch einmal geholt.
     fub_adressen sind die gespeicherten Adressen der Funktionsblöcke je
-    Rolle; sie gehen den Namen vor, siehe _resolve_fubs_by_role.
+    Rolle; sie gehen den Namen vor, siehe _resolve_fubs_by_role. In
+    merkmale, falls übergeben, landet, woran sich die Bauart des Kessels
+    zeigt, siehe _merkmale_des_kessels.
     """
     discovered = {}
 
@@ -1525,6 +1558,8 @@ async def async_discover_uris(
 
     fubs = _as_list(parsed.get("eta", {}).get("menu", {}).get("fub"))
     fubs_by_role = _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen)
+    if merkmale is not None:
+        merkmale.update(_merkmale_des_kessels(fubs, fubs_by_role.get("kessel")))
     if fub_namen is not None:
         fub_namen.update(
             {rolle: fub["@name"] for rolle, fub in fubs_by_role.items() if fub.get("@name")}

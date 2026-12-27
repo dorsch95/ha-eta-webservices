@@ -200,7 +200,7 @@ const twin = q.get("kesselart") === "twin";
 if (twin) {
   s("twin_einschub", q.get("einschub") ?? 45, "%");
   if (!q.get("kessel")) s("kessel_zustand", "Pellet Betrieb");
-  Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bloecke: ["Kessel", "Twin"] });
+  Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bauart: "sh", bloecke: ["Kessel", "Twin"] });
   for (const id of ["aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen"]) delete ent[id];
 }
 /* solarziel=fwm|puffer,fwm: Solar lädt den Warmwasserspeicher, mit Umschaltventil auch den Puffer (wie ziele aus der

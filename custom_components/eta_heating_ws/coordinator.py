@@ -45,6 +45,7 @@ from .const import (
     HACKGUT_KWH_PER_KG,
     HACKGUT_NACHLAUF,
     HEIZKREISE,
+    KESSELNUMMERN,
     HEIZKURVE_ZAHLEN,
     PUFFER_FUEHLER_MINDEST,
     PARTIKEL_BEIWERTE,
@@ -377,6 +378,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.zuordnungen_verworfen: dict[str, str] = {}
         """Zuordnungen von Hand, deren Eintrag beim Laden nicht mehr zum Messwert passte."""
         self.fub_namen: dict[str, str] = {}
+        self.merkmale: dict[str, list[str]] = {}
+        """Woran sich die Bauart des Kessels zeigt, siehe uri_discovery._merkmale_des_kessels und kesselbauart."""
         self.thermostat_defs: dict[str, dict] = {}
         self.zeitprogramm_defs: dict[str, dict[tuple[str, int], dict]] = {}
         """Je Heizkreis mit beschreibbarem Zeitprogramm seine 21 Zeitfenster, siehe zeitplan.py."""
@@ -1018,6 +1021,45 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         die Namen der Verbrauchswerte und ihr Zähler.
         """
         return "kessel_austragung" in self.discovered_uris
+
+    @property
+    def kesselbauart(self) -> str:
+        """Welchen Kessel die Karte zeichnet: pellets, hack, ehack, sh oder esh.
+
+        Einen Hackgutkessel erkennt hackgut. Misst er sein Glutbett in
+        Prozent, ist es ein eHACK, sein Vorgänger HACK kann das nicht,
+        siehe _glutbett_pruefen.
+
+        Die übrigen unterscheidet die Nummer ihres Funktionsblocks, siehe
+        const.KESSELNUMMERN. Eine unbekannte Nummer gilt als
+        Stückholzkessel, wenn der Kessel keinen Gesamtverbrauch zählt: Ein
+        Pelletkessel tut das, ein Stückholzkessel misst seinen Verbrauch
+        nicht. Von den Stückholzkesseln haben eSH und eSH TWIN einen Block
+        Diagnose, SH und SH TWIN nicht.
+        """
+        if self.hackgut:
+            return "ehack" if "glutbett" in self.merkmale else "hack"
+        uris = self.discovered_uris
+
+        def block(key: str) -> list[str]:
+            return uris.get(key, "").strip("/").split("/")[:2]
+
+        kessel = block("kessel_zustand") if "kessel_zustand" in uris else block("kessel_temperatur")
+        art = KESSELNUMMERN.get(kessel[-1][:-1])
+        if art is None and len(kessel) == 2 and block("pellet_gesamtverbrauch") != kessel:
+            art = "stueckholz"
+        if art != "stueckholz":
+            return art or "pellets"
+        return "esh" if "diagnose" in self.merkmale else "sh"
+
+    @property
+    def reinigungshebel(self) -> bool:
+        """Reinigt man den Wärmetauscher mit einem Hebel an der Seite?
+
+        Nur am SH ohne automatische Reinigung, siehe
+        uri_discovery.WT_REINIGUNG. Die Karte zeichnet den Hebel dann mit.
+        """
+        return self.kesselbauart == "sh" and "wt_reinigung" not in self.merkmale
 
     @property
     def verbrauchszaehler(self) -> str | None:
@@ -1828,6 +1870,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         über zehn Sekunden verzögern.
         """
         self.von_hand.clear()
+        self.merkmale.clear()
         try:
             self.discovered_uris, indices = await async_discover_uris(
                 self.client,
@@ -1838,6 +1881,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 zuordnungen=await self._zuordnungen_pruefen(),
                 von_hand=self.von_hand,
                 fub_adressen=fub_adressen,
+                merkmale=self.merkmale,
             )
         except ETAApiError as err:
             raise ConfigEntryNotReady(
@@ -1845,6 +1889,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             ) from err
 
         await self._kombi_pruefen()
+        await self._glutbett_pruefen()
         self.sensor_defs = build_sensor_defs(
             self.discovered_uris,
             indices,
@@ -1929,6 +1974,18 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     "Warmwasserbereichs hat keine Einheit",
                     komponente,
                 )
+
+    async def _glutbett_pruefen(self) -> None:
+        """Lässt das Merkmal glutbett nur stehen, wenn der Hackgutkessel es in Prozent misst.
+
+        So heißt an manchen Kesseln auch ein Schalteingang ohne Einheit.
+        Antwortet die Anlage gerade nicht, entscheidet der Menübaum.
+        """
+        if not self.hackgut or "glutbett" not in self.merkmale:
+            return
+        gelesen = await self.client.async_get_values({uri: uri for uri in self.merkmale["glutbett"]})
+        if gelesen and not any(wert.unit == "%" for wert in gelesen.values()):
+            del self.merkmale["glutbett"]
 
     def funktionsblock(self, komponente: str) -> str:
         """Wie der Funktionsblock dieser Komponente an der Anlage heißt.
