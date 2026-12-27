@@ -323,6 +323,73 @@ async def test_austragung_und_stoker_stehen_da_wie_die_heizung_sie_nennt(hass, h
     assert {"hackgut_austragung", "hackgut_stoker"} <= set(coordinator.schnelle_uris), "sie laufen nur Sekunden"
 
 
+ANFORDERUNG = f"{BLOCK}/0/0/12058"
+
+
+@pytest.mark.parametrize(("prozent", "laeuft"), [("100", True), ("7", True), ("0", False)])
+async def test_die_anforderung_in_prozent_sagt_ob_das_lager_in_betrieb_ist(hass, hackgut, prozent, laeuft):
+    """Bei 100 % läuft die Austragung durchgehend, bei 0 % steht sie - auch wenn sie gerade eine Pause macht."""
+    hass.session.werte[ANFORDERUNG] = {"value": prozent, "str_value": prozent, "unit": "%"}
+    coordinator, nach_schluessel = await einrichten(hass, hackgut)
+    sensor = nach_schluessel["hackgut_anforderung"]
+    assert (sensor.native_value, sensor.native_unit_of_measurement) == (float(prozent), "%")
+    assert sensor.entity_id == "sensor.eta_heizung_hackgut_austragung_anforderung"
+    assert nach_schluessel["hackgut_austragung"].native_value == "Halt"
+    for key in ("hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"):
+        assert nach_schluessel[key].extra_state_attributes["in_betrieb"] is laeuft
+    assert "hackgut_anforderung" not in coordinator.schnelle_uris, "sie ändert sich langsam"
+
+
+async def test_null_prozent_gilt_sofort_auch_kurz_nach_dem_foerdern(hass, hackgut):
+    hass.session.werte[ANFORDERUNG] = {"value": "0", "str_value": "0", "unit": "%"}
+    hass.session.texte[f"{BLOCK}/0/2203/2001"] = "Vor"
+    coordinator, _ = await einrichten(hass, hackgut)
+    assert coordinator.hackgut_in_betrieb is False
+
+
+@pytest.fixture
+async def ohne_prozent(hass, hackgut, monkeypatch):
+    """Eine Anlage, die an dieser Stelle einen Text statt Prozent nennt, mit einer stellbaren Uhr."""
+    from eta_heating_ws import coordinator as modul
+
+    hass.session.texte[ANFORDERUNG] = "Bereit"
+    uhr = SimpleNamespace(jetzt=1000.0)
+    monkeypatch.setattr(modul, "time", SimpleNamespace(monotonic=lambda: uhr.jetzt))
+    coordinator, nach_schluessel = await einrichten(hass, hackgut)
+    assert "hackgut_anforderung" not in nach_schluessel
+    return coordinator, uhr
+
+
+async def test_ohne_prozent_zaehlt_ein_kurzer_lauf_noch_fuenf_minuten(hass, ohne_prozent):
+    coordinator, uhr = ohne_prozent
+    assert coordinator.hackgut_in_betrieb is False, "seit dem Start lief nichts"
+    hass.session.texte[f"{BLOCK}/0/2203/2001"] = "Vor"
+    await coordinator.async_schnell_lesen()
+    hass.session.texte[f"{BLOCK}/0/2203/2001"] = "Halt"
+    await coordinator.async_schnell_lesen()
+    uhr.jetzt += 299
+    assert coordinator.hackgut_in_betrieb is True
+    uhr.jetzt += 2
+    assert coordinator.hackgut_in_betrieb is False
+
+
+async def test_ohne_prozent_verraet_der_zaehler_einen_verpassten_lauf(hass, ohne_prozent):
+    coordinator, uhr = ohne_prozent
+    hass.session.werte[ENTASCHUNG] = {"value": "2", "str_value": "2", "unit": "kg"}
+    await coordinator.async_refresh()
+    assert coordinator.hackgut_in_betrieb is False, "zurückgestellt durch die Entaschung, nicht gefördert"
+    hass.session.werte[ENTASCHUNG] = {"value": "3", "str_value": "3", "unit": "kg"}
+    await coordinator.async_refresh()
+    assert coordinator.hackgut_in_betrieb is True
+
+
+async def test_rueckwaerts_ist_kein_foerdern(hass, ohne_prozent):
+    coordinator, _ = ohne_prozent
+    hass.session.texte |= {f"{BLOCK}/0/2203/2001": "Zurück", f"{BLOCK}/0/2201/2001": "Rückwärts"}
+    await coordinator.async_schnell_lesen()
+    assert coordinator.hackgut_in_betrieb is False
+
+
 async def test_unter_anderem_namen_findet_die_kennung_die_austragung(hass, hackgut):
     hass.session.menu = menu_hackgut(
         HACKGUT.replace('0/2203/0" name="Austragung"', '0/2203/0" name="Discharge"').replace('name="Stoker">', 'name="Feeder">')

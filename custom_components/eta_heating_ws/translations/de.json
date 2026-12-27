@@ -1731,6 +1731,9 @@
       "hackgut_prognose_treffsicherheit": {
         "name": "Hackgutprognose Treffsicherheit"
       },
+      "hackgut_anforderung": {
+        "name": "Austragung Anforderung"
+      },
       "hackgut_austragung": {
         "name": "Austragung"
       },

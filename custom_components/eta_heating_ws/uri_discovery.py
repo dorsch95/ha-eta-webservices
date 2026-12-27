@@ -55,6 +55,7 @@ DISCOVERY_PATHS = {
     ),
     "kessel_soll": ("kessel", ["Kessel", "Kessel", "Kessel Soll"]),
     "kessel_austragung": ("kessel", ["Austragung"]),
+    "hackgut_anforderung": ("kessel", ["Austragung"]),
     "hackgut_austragung": ("kessel", ["Ausgänge", "Austragung", "Anforderung"]),
     "hackgut_stoker": ("kessel", ["Ausgänge", "Stoker", "Anforderung"]),
     "restsauerstoff": ("kessel", ["Eingänge", "Restsauerstoff", "Restsauerstoff"]),
@@ -195,7 +196,7 @@ MERKMALE = ("kessel_austragung",)
 kessel_austragung: Ein Hackgutkessel führt seine Austragung im
 Funktionsblock des Kessels, gleich auf der ersten Ebene. Ein Pelletkessel
 hat dafür den Block Lager, ein Stückholzkessel gar keine. Gelesen wird
-das Objekt nicht.
+dasselbe Objekt als hackgut_anforderung.
 """
 
 PUMPEN = {

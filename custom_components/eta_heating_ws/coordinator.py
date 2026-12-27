@@ -40,7 +40,9 @@ from .const import (
     VERBRAUCHSKORREKTUR_ZAHL,
     ZAHLEN,
     DOMAIN,
+    HACKGUT_FOERDERT,
     HACKGUT_KWH_PER_KG,
+    HACKGUT_NACHLAUF,
     HEIZKREISE,
     HEIZKURVE_ZAHLEN,
     PUFFER_FUEHLER_MINDEST,
@@ -273,6 +275,15 @@ def _angaben_der_anlage(info: dict) -> dict | None:
     }
 
 
+def _foerdert(wert: ETAValue | None) -> bool:
+    """Sagt dieser Zustand von Austragung oder Stoker, dass sie gerade fördern?"""
+    if wert is None:
+        return False
+    if wert.is_text:
+        return wert.text.strip() in HACKGUT_FOERDERT
+    return (wert.value or 0) > 0
+
+
 def puffer_fuehler_schluessel(sensor_defs, komponente="puffer"):
     """Die Fühler eines Puffers, oben zuerst."""
     praefix = f"{komponente}_fuehler_"
@@ -335,6 +346,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.pellet_kwh_per_kg = pellet_kwh_per_kg
         self.pellet_preis = 0.0
         self.hackgut_korrektur = DEFAULT_HACKGUT_KORREKTUR
+        self._hackgut_gefoerdert: float | None = None
         self.lager_maximum_eingetragen = 0.0
         self.kessel_sperre = False
         self.kesselsperre = None
@@ -612,6 +624,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 nach_uri = {}
                 _LOGGER.debug("ETA: schnelle Gruppe nicht lesbar: %s", err)
         gelesen = {key: nach_uri[uri] for key, uri in uris.items() if uri in nach_uri}
+        self._foerdern_merken(gelesen)
         if not gelesen:
             self._schnell_uris = None
             self._schnell_pause = SCHNELL_PAUSE * min(
@@ -1004,6 +1017,54 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def brennstoff_kwh_per_kg(self) -> float:
         """Heizwert dessen, was verbrannt wird - für Pellets der eingestellte."""
         return HACKGUT_KWH_PER_KG if self.hackgut else self.pellet_kwh_per_kg
+
+    @callback
+    def _foerdern_merken(self, gelesen: dict[str, ETAValue]) -> None:
+        """Merkt sich, wann der Hackgutkessel zuletzt Hackgut geholt hat, siehe hackgut_in_betrieb.
+
+        Zu erkennen an Austragung und Stoker, solange sie laufen, oder
+        daran, dass sein Verbrauchszähler seit dem letzten Lesen gestiegen
+        ist. So fällt auch ein Lauf auf, der zwischen zwei Abfragen lag.
+        """
+        if not self.hackgut:
+            return
+        zaehler = self.verbrauchszaehler
+        davor, jetzt = (self.data or {}).get(zaehler), gelesen.get(zaehler)
+        gestiegen = (
+            davor is not None
+            and jetzt is not None
+            and None not in (davor.value, jetzt.value)
+            and jetzt.value > davor.value
+        )
+        if gestiegen or any(
+            _foerdert(gelesen.get(key)) for key in ("hackgut_austragung", "hackgut_stoker")
+        ):
+            self._hackgut_gefoerdert = time.monotonic()
+
+    @property
+    def hackgut_anforderung(self) -> float | None:
+        """Wie viel die Austragung gerade fördern soll, in Prozent - None, wenn die Heizung es nicht so nennt.
+
+        100 heißt, sie läuft durchgehend, 0, sie steht. Dazwischen läuft
+        sie in kurzen Takten.
+        """
+        wert = (self.data or {}).get("hackgut_anforderung")
+        return None if wert is None or wert.is_text or wert.unit != "%" else wert.value
+
+    @property
+    def hackgut_in_betrieb(self) -> bool:
+        """Holt der Kessel gerade Hackgut?
+
+        Das sagt die Anforderung der Austragung. Nennt die Heizung sie
+        nicht in Prozent, zählt, ob in den letzten HACKGUT_NACHLAUF
+        Sekunden gefördert wurde.
+        """
+        if (anforderung := self.hackgut_anforderung) is not None:
+            return anforderung > 0
+        return (
+            self._hackgut_gefoerdert is not None
+            and time.monotonic() - self._hackgut_gefoerdert < HACKGUT_NACHLAUF
+        )
 
     @property
     def verbrauch_faktor(self) -> float:
@@ -1975,6 +2036,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 f"(0/{len(uris)} Werte gelesen)"
             )
 
+        self._foerdern_merken(values)
         await self._fehler_lesen()
 
         for key in uris:

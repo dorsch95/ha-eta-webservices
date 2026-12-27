@@ -213,6 +213,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_rucklauftemperatur` | Rücklauftemperatur | °C |
 | `sensor.eta_heizung_abgastemperatur` | Abgastemperatur | °C |
 | `sensor.eta_heizung_verbrauch_seit_entaschung` | Verbrauch seit Entaschung | kg |
+| `sensor.eta_heizung_hackgut_austragung_anforderung` | Austragung Anforderung | % |
 | `sensor.eta_heizung_hackgut_austragung` | Austragung | Text |
 | `sensor.eta_heizung_hackgut_stoker` | Stoker | Text |
 | `sensor.eta_heizung_hackgutverbrauch_heute` … `_diese_woche`, `_dieses_jahr`, `_diese_saison`, `_letzte_saison` | am Hackgutkessel statt des Pelletverbrauchs, Richtwert, siehe [Hackgutkessel](#hackgutkessel) | kg |
@@ -502,7 +503,7 @@ Ein Hackgutkessel führt keinen Gesamtverbrauch. Er zählt aber die Kilogramm se
 - **Richtwert:** Die Heizung wiegt das Hackgut nicht, sie errechnet die Kilogramm selbst. Wassergehalt und Dichte des Hackguts verändern das Ergebnis. Der Vergleich zwischen Tagen und Heizsaisons ist aussagekräftig, solange das Hackgut ähnlich bleibt. Kosten und Kilowattstunden berechnet die Integration daraus nicht.
 - **Korrekturfaktor:** Weißt du, wie viel wirklich verbrannt wurde, gleichst du den Verbrauch mit `number.eta_heizung_hackgut_korrekturfaktor` an. Du findest das Feld am Gerät *Kessel*. Teile dafür die wirkliche Menge durch die angezeigte: 10 t geliefert und verbrannt, 8 t angezeigt, ergibt 1,25. Der Faktor gilt sofort und auch rückwirkend für Verbrauch, Heizsaison und Prognose. Die Zähler der Heizung selbst bleiben unverändert, an die Heizung wird nichts geschrieben. Führt deine Heizung im Menü selbst eine **Verbrauchskorrektur**, nimm diese und lass den Faktor auf 1.
 - **Aschebox:** Steht **Aschebox leeren nach** an der Heizung auf 0 kg, ist die Meldung dort ausgeschaltet. Dann zeigt die Integration nur den Verbrauch seit dem letzten Leeren, ohne Schwelle, Datum und Erinnerung. Stellst du dort später eine Menge ein, erscheint das Datum nach einem Neustart von Home Assistant. Auf Verbrauch und Prognose hat das keinen Einfluss.
-- **Hackgutlager:** Die Karte „ETA Übersicht“ zeichnet es neben dem Kessel, mit dem Zustand von Austragung und Stoker. Das Rührwerk dreht sich, solange die Austragung fördert. Einen Füllstand nennt die Heizung nicht. Hast du einen eigenen Sensor dafür, wählst du ihn über das Zahnrad der Karte.
+- **Hackgutlager:** Die Karte „ETA Übersicht“ zeichnet es neben dem Kessel, mit dem Zustand von Austragung und Stoker. Maßgeblich ist die Anforderung der Austragung: Bei 100 % läuft sie durchgehend, dazwischen in kurzen Takten, bei 0 % steht sie. Über 0 % gilt das Lager als „In Betrieb“, und das Rührwerk dreht sich. Nennt die Heizung keine Prozent, zählt, ob der Kessel in den letzten fünf Minuten Hackgut geholt hat. Für Automationen steht das im Attribut `in_betrieb` dieser Sensoren. Einen Füllstand nennt die Heizung nicht. Hast du einen eigenen Sensor dafür, wählst du ihn über das Zahnrad der Karte.
 
 ---
 

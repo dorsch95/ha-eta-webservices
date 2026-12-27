@@ -1731,6 +1731,9 @@
       "hackgut_prognose_treffsicherheit": {
         "name": "Wood chip prognosis accuracy"
       },
+      "hackgut_anforderung": {
+        "name": "Fuel feed demand"
+      },
       "hackgut_austragung": {
         "name": "Fuel feed"
       },

@@ -687,13 +687,6 @@ const FREMDWAERME_STOERUNG = "Störung";
 const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
 const SOLAR_STOERUNG = "Störung";
 const LAGER_FOERDERT = "Fördern";
-/**
- * Woran sich zeigt, dass Austragung oder Stoker eines Hackgutkessels
- * gerade fördern. Eine echte Anlage nennt für ihre Austragschnecke Halt,
- * Vor und Zurück, für ihren Stoker Aus, Vorwärts und Rückwärts, für
- * andere Ausgänge Aus und Ein.
- */
-const HACKGUT_FOERDERT = ["Vor", "Vorwärts", "Ein"];
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];
 
@@ -2252,14 +2245,16 @@ function anlageLesen(hass, struktur, t, fussboden) {
       };
     },
     /**
-     * Das Hackgutlager zeigt, ob gerade gefördert wird, und den Verbrauch
-     * von heute, einen Richtwert der Heizung. Austragung und Stoker
-     * stehen da, wie die Heizung sie nennt.
+     * Das Hackgutlager zeigt, ob der Kessel gerade Hackgut holt, und den
+     * Verbrauch von heute, einen Richtwert der Heizung. Bei der Austragung
+     * steht ihre Anforderung in Prozent, sonst ihr Zustand in den Worten
+     * der Heizung, ebenso beim Stoker. Beide laufen immer nur kurz,
+     * deshalb kommt "in_betrieb" von der Integration.
      */
     hackgutlager() {
-      const austragung = wert("hackgut_austragung"), stoker = wert("hackgut_stoker");
-      const foerdert = (w) => Boolean(w) && (w.n === null ? HACKGUT_FOERDERT.includes(w.roh) : w.n > 0);
-      return { austragung, stoker, foerdert: foerdert(austragung) || foerdert(stoker), heute: wert("pellet_verbrauch_heute") };
+      const austragung = wert("hackgut_anforderung") || wert("hackgut_austragung"), stoker = wert("hackgut_stoker");
+      const foerdert = ["hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"].some((key) => stand(key)?.attributes?.in_betrieb === true);
+      return { austragung, stoker, foerdert, heute: wert("pellet_verbrauch_heute") };
     },
     /**
      * Ob die Solaranlage liefert, sagt ihre Kollektorpumpe. Ohne sie

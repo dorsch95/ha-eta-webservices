@@ -240,8 +240,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
 def _hackgutlager(coordinator) -> dict | None:
     """Das Hackgutlager neben dem Kessel oder None, wo es keines zu zeigen gibt.
 
-    Einen Vorrat misst die Heizung nicht, die Karte zeigt nur, ob
-    Austragung oder Stoker gerade fördern. Störungen meldet der Block des
+    Einen Vorrat misst die Heizung nicht, die Karte zeigt nur, ob der
+    Kessel gerade Hackgut holt. Störungen meldet der Block des
     Kessels, sie stehen deshalb dort.
     """
     if not coordinator.hackgut or "lager" in coordinator.components:

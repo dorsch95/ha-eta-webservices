@@ -25,6 +25,7 @@ ERWARTETE_IDS = {
     "aschebox_schwelle": "sensor.eta_heizung_aschebox_leeren_nach",
     "aschebox_status": "sensor.eta_heizung_aschebox_status",
     "aschebox_verbrauch": "sensor.eta_heizung_aschebox_verbrauch_seit_leerung",
+    "hackgut_anforderung": "sensor.eta_heizung_hackgut_austragung_anforderung",
     "hackgut_austragung": "sensor.eta_heizung_hackgut_austragung",
     "hackgut_stoker": "sensor.eta_heizung_hackgut_stoker",
     "aussentemperatur": "sensor.eta_heizung_aussentemperatur",

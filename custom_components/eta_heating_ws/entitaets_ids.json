@@ -153,6 +153,7 @@
     "fwm_warmwasser_unten": "sensor.eta_heizung_fwm_warmwassertemperatur_unten",
     "fwm_zirkulationspumpe": "sensor.eta_heizung_fwm_zirkulationspumpe",
     "fwm_zustand": "sensor.eta_heizung_fwm_zustand",
+    "hackgut_anforderung": "sensor.eta_heizung_hackgut_austragung_anforderung",
     "hackgut_austragung": "sensor.eta_heizung_hackgut_austragung",
     "hackgut_prognose_morgen": "sensor.eta_heizung_hackgutprognose_morgen",
     "hackgut_prognose_status": "sensor.eta_heizung_hackgutprognose_status",

@@ -41,7 +41,9 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [
         _messwert(coordinator, key, info)
         for key, info in coordinator.sensor_defs.items()
-        if "platform" not in info and key not in berechnet
+        if "platform" not in info
+        and key not in berechnet
+        and (key != "hackgut_anforderung" or _nennt_prozent(coordinator, key))
     ]
     entities.extend(
         ETAPufferLadezustandSensor(coordinator, komponente) for komponente in berechnet.values()
@@ -94,6 +96,12 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
+def _nennt_prozent(coordinator: ETADataUpdateCoordinator, key: str) -> bool:
+    """Ob dieser Messwert in Prozent kommt. Ohne Antwort beim Start gilt es als ja."""
+    wert = (coordinator.data or {}).get(key)
+    return wert is None or (not wert.is_text and wert.unit == "%")
+
+
 def _aschebox_mit_datum(hass: HomeAssistant, coordinator: ETADataUpdateCoordinator) -> bool:
     """Ob es "Aschebox voll am" gibt: nur mit beiden Werten der Aschebox und einer Schwelle über 0 kg.
 
@@ -126,6 +134,8 @@ def _messwert(coordinator: ETADataUpdateCoordinator, key: str, info: dict) -> Se
         return ETALagerMaximumSensor(coordinator, info)
     if info.get("uri") and info["component"] == "partikelabscheider" and key.endswith("_leistung"):
         return ETAPartikelLeistungSensor(coordinator, key, info)
+    if info.get("nur_hackgut"):
+        return ETAHackgutSensor(coordinator, key, info)
     return (ETAMeasurementSensor if info.get("uri") else ETAPlaceholderSensor)(
         coordinator, key, info
     )
@@ -346,6 +356,23 @@ class ETAPartikelLeistungSensor(ETAMeasurementSensor):
             elif wert.value is not None:
                 attribute[name] = wert.value
         return attribute
+
+
+class ETAHackgutSensor(ETAMeasurementSensor):
+    """Austragung oder Stoker eines Hackgutkessels: die Anforderung in Prozent oder der Zustand.
+
+    Den Zustand nennt die Heizung in ihren Worten. Beide laufen immer nur
+    kurz. Das Attribut "in_betrieb" sagt deshalb, ob der Kessel gerade
+    Hackgut holt, siehe ETADataUpdateCoordinator.hackgut_in_betrieb. Danach
+    richtet sich das Hackgutlager in der Karte.
+    """
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {
+            **super().extra_state_attributes,
+            "in_betrieb": self.coordinator.hackgut_in_betrieb,
+        }
 
 
 class ETAPlaceholderSensor(ETAMeasurementSensor):

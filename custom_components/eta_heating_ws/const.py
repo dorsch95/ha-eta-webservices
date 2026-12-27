@@ -116,6 +116,20 @@ Damit rechnet nur der Ausgleich der Puffer in der Prognose, wo eine grobe
 Zahl genügt. Der eingestellte Heizwert gilt den Pellets.
 """
 
+HACKGUT_FOERDERT = ("Vor", "Vorwärts", "Ein")
+"""Woran sich zeigt, dass Austragung oder Stoker eines Hackgutkessels gerade fördern.
+
+Eine echte Anlage nennt für ihre Austragschnecke Halt, Vor und Zurück, für
+ihren Stoker Aus, Vorwärts und Rückwärts, für andere Ausgänge Aus und Ein.
+"""
+HACKGUT_NACHLAUF = 300
+"""So viele Sekunden nach dem letzten Fördern gilt das Hackgutlager noch als in Betrieb.
+
+Nur, wo die Heizung nicht in Prozent nennt, wie viel gefördert werden
+soll. Austragung und Stoker laufen beim Heizen immer nur kurz. Ohne
+Nachlauf stünde in der Karte fast immer "Ruht".
+"""
+
 CONF_HACKGUT_KORREKTUR = "hackgut_korrektur"
 """Womit der Verbrauch eines Hackgutkessels malgenommen wird, 1 heißt: wie die Heizung ihn zählt.
 
@@ -1508,6 +1522,16 @@ SENSORS = {
         "device_class": SensorDeviceClass.WEIGHT,
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kg",
+    },
+    "hackgut_anforderung": {
+        "component": "kessel",
+        "name": "Hackgut Austragung Anforderung",
+        "translation_key": "hackgut_anforderung",
+        "nur_wenn_vorhanden": True,
+        "nur_hackgut": True,
+        "icon": "mdi:screw-lag",
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "%",
     },
     "hackgut_austragung": {
         "component": "kessel",
