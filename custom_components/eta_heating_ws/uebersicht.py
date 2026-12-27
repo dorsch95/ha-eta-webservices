@@ -50,7 +50,7 @@ from .const import (
     WARMWASSER_SPEICHER,
     fremderzeuger_sperrt,
 )
-from .meldung import hinweis_offen
+from .meldung import karte_zeigt
 from .uri_discovery import HEIZKURVE_TEILE
 from .verbindungen import ZIELE_MIT_WARMWASSER, verbindungen, ziele
 
@@ -439,8 +439,8 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     Formular auf GitHub ein. direkt_melden: dass sich die Anlage auch ohne
     GitHub melden lässt, siehe meldung.py. alles_lesen: dass die Meldung
     dafür alle Werte der Heizung liest. Auch das fehlt nach einem Update
-    ohne Neustart. melden_hinweis: ob die Karte darauf hinweist, siehe
-    meldung.hinweis_offen.
+    ohne Neustart, ebenso nachrichten. Dazu kommt, was die Karte von sich
+    aus zur Meldung zeigt, siehe meldung.karte_zeigt.
 
     Ein Teil, das die Anlage nicht führt, fehlt - und mit ihm die Leitung
     zu allem, was laut Auswahl an ihm hängt.
@@ -483,7 +483,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "version": VERSION,
         "direkt_melden": True,
         "alles_lesen": True,
-        "melden_hinweis": hinweis_offen(hass, eintrag),
+        **karte_zeigt(hass, eintrag),
         "teile": teile,
         "entitaeten": entitaeten(hass, eintrag.entry_id),
         "eigene": eigene,

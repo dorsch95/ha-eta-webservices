@@ -16,7 +16,7 @@ from eta_heating_ws.auslesen import GLEICHZEITIG, async_alles_lesen, menuepunkte
 from eta_heating_ws.meldung import MeldungFehler, async_alles_ergaenzen, async_senden, async_vorschau
 
 from .conftest import FIXTURES
-from .test_meldung import ANGABE, ablage, anlage, gegenstelle  # noqa: F401
+from .test_meldung import ANGABE
 
 MENUE = """<eta version="1.0"><menu uri="/user/menu">
 <fub uri="/120/10101" name="HK">
@@ -225,7 +225,7 @@ async def test_der_rohwert_kommt_so_wie_die_anlage_ihn_schickt(hass):
     assert {"text": "42,3", "roh": "423", "einheit": "°C", "faktor": "10"}.items() <= (await client.async_get_rohwert("/2")).items()
 
 
-async def test_die_vorschau_waechst_um_alle_werte_und_genau_die_wird_gesendet(hass, anlage, gegenstelle):  # noqa: F811
+async def test_die_vorschau_waechst_um_alle_werte_und_genau_die_wird_gesendet(hass, anlage, gegenstelle):
     kurz = await async_vorschau(hass, anlage)
     ganz = await async_alles_ergaenzen(hass, anlage, kurz["nummer"], lambda *_: None)
 
@@ -240,7 +240,7 @@ async def test_die_vorschau_waechst_um_alle_werte_und_genau_die_wird_gesendet(ha
     assert hass.session.gesetzte_werte == [], "gelesen, nicht geschrieben"
 
 
-async def test_ohne_gueltige_vorschau_wird_nicht_gelesen(hass, anlage):  # noqa: F811
+async def test_ohne_gueltige_vorschau_wird_nicht_gelesen(hass, anlage):
     with pytest.raises(MeldungFehler) as fehler:
         await async_alles_ergaenzen(hass, anlage, "erfunden", lambda *_: None)
     assert fehler.value.grund == "veraltet"
@@ -267,7 +267,7 @@ class Aufrufer:
 
 
 @pytest.fixture
-def hintergrund(anlage):  # noqa: F811
+def hintergrund(anlage):
     """Aufgaben der Anlage laufen wie in Home Assistant nebenher."""
     aufgaben: list[asyncio.Task] = []
 
@@ -286,7 +286,7 @@ def lesen_anfordern(hass, eintrag, nummer, id_=5):
     return verbindung
 
 
-async def test_die_karte_sieht_den_fortschritt_und_bekommt_am_ende_die_ganze_fassung(hass, anlage, hintergrund):  # noqa: F811
+async def test_die_karte_sieht_den_fortschritt_und_bekommt_am_ende_die_ganze_fassung(hass, anlage, hintergrund):
     nummer = (await async_vorschau(hass, anlage))["nummer"]
     verbindung = lesen_anfordern(hass, anlage.entry_id, nummer)
     await asyncio.gather(*hintergrund)
@@ -300,7 +300,7 @@ async def test_die_karte_sieht_den_fortschritt_und_bekommt_am_ende_die_ganze_fas
     assert hass.data[meldung.LESEN] == {}
 
 
-async def test_schliesst_jemand_das_fenster_endet_das_lesen(hass, anlage, hintergrund):  # noqa: F811
+async def test_schliesst_jemand_das_fenster_endet_das_lesen(hass, anlage, hintergrund):
     nummer = (await async_vorschau(hass, anlage))["nummer"]
     verbindung = lesen_anfordern(hass, anlage.entry_id, nummer)
     await asyncio.sleep(0)
@@ -310,7 +310,7 @@ async def test_schliesst_jemand_das_fenster_endet_das_lesen(hass, anlage, hinter
     assert hass.data[meldung.VORSCHAU][anlage.entry_id][0] == nummer, "die kurze Fassung gilt weiter"
 
 
-async def test_ein_neues_lesen_beendet_das_alte(hass, anlage, hintergrund):  # noqa: F811
+async def test_ein_neues_lesen_beendet_das_alte(hass, anlage, hintergrund):
     nummer = (await async_vorschau(hass, anlage))["nummer"]
     erste = lesen_anfordern(hass, anlage.entry_id, nummer, 5)
     zweite = lesen_anfordern(hass, anlage.entry_id, nummer, 6)
@@ -320,7 +320,7 @@ async def test_ein_neues_lesen_beendet_das_alte(hass, anlage, hintergrund):  # n
     assert erste.ereignisse[-1] == {"fehler": "veraltet"}, "sein Fenster wartet nicht ewig"
 
 
-async def test_fehler_kommen_als_ereignis(hass, anlage, hintergrund):  # noqa: F811
+async def test_fehler_kommen_als_ereignis(hass, anlage, hintergrund):
     verbindung = lesen_anfordern(hass, anlage.entry_id, "erfunden")
     await asyncio.gather(*hintergrund)
     assert verbindung.ereignisse == [{"fehler": "veraltet"}]

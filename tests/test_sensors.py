@@ -192,6 +192,9 @@ async def test_karten_werden_aus_der_integration_ausgeliefert():
         "eta_heating_ws/meldung_senden",
         "eta_heating_ws/meldung_zurueckziehen",
         "eta_heating_ws/meldung_hinweis",
+        "eta_heating_ws/nachrichten",
+        "eta_heating_ws/nachricht_erledigen",
+        "eta_heating_ws/rueckfragen",
     }
 
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import json
 import os
 import sys
 from datetime import UTC, datetime, timedelta
@@ -762,6 +763,8 @@ class FakeHass:
     """Nachbildung der HomeAssistant-Teile, die die Integration benutzt."""
 
     class Config:
+        language = "de"
+
         def __init__(self, root: str) -> None:
             self._root = root
 
@@ -1059,6 +1062,38 @@ def sperre_meldungen(monkeypatch) -> list[str]:
 
 
 @pytest.fixture(autouse=True)
+def nachrichten_ohne_hass(monkeypatch) -> SimpleNamespace:
+    """Zeitgeber und Benachrichtigungen aus nachrichten.py ohne laufendes Home Assistant.
+
+    takt: der bestellte Takt - ein Test ruft ihn selbst auf. abstand: wie
+    oft er liefe. meldungen: je Benachrichtigung der Text und die übrigen
+    Angaben, solange sie nicht weggenommen ist.
+    """
+    from eta_heating_ws import meldung, nachrichten
+
+    protokoll = SimpleNamespace(takt=None, abstand=None, beendet=0, meldungen={})
+
+    def zeitgeber(_hass, takt, abstand):
+        protokoll.takt, protokoll.abstand = takt, abstand
+
+        def beenden() -> None:
+            protokoll.beendet += 1
+
+        return beenden
+
+    benachrichtigungen = SimpleNamespace(
+        async_create=lambda _hass, text, title, notification_id: protokoll.meldungen.update(
+            {notification_id: (title, text)}
+        ),
+        async_dismiss=lambda _hass, notification_id: protokoll.meldungen.pop(notification_id, None),
+    )
+    monkeypatch.setattr(nachrichten, "async_track_time_interval", zeitgeber)
+    monkeypatch.setattr(nachrichten, "persistent_notification", benachrichtigungen)
+    monkeypatch.setattr(meldung, "persistent_notification", benachrichtigungen)
+    return protokoll
+
+
+@pytest.fixture(autouse=True)
 def puffer_meldungen(monkeypatch) -> list[tuple[str, dict]]:
     """Fängt die Meldungen ab, die ein an der Anlage geändertes Puffervolumen ankündigen.
 
@@ -1114,3 +1149,84 @@ def entry() -> FakeConfigEntry:
             "scan_interval": 30,
         }
     )
+
+
+class Gegenstelle:
+    """Die Annahmestelle: antwortet mit status oder wirft fehler. anfragen: was hinausging."""
+
+    def __init__(self) -> None:
+        self.anfragen: list[SimpleNamespace] = []
+        self.status = {"POST": 201, "DELETE": 200, "GET": 200}
+        self.nachrichten: object = {"nachrichten": []}
+        self.fehler: Exception | None = None
+
+    def request(self, methode, adresse, *, data=None, headers=None, timeout=None, allow_redirects=True):
+        self.anfragen.append(
+            SimpleNamespace(
+                methode=methode, adresse=adresse, kopf=headers,
+                inhalt=None if data is None else json.loads(data), umleiten=allow_redirects,
+            )
+        )
+        gegenstelle = self
+
+        class Antwort:
+            async def __aenter__(self):
+                if gegenstelle.fehler is not None:
+                    raise gegenstelle.fehler
+                return SimpleNamespace(status=gegenstelle.status[methode], json=self.json)
+
+            async def json(self):
+                if isinstance(gegenstelle.nachrichten, Exception):
+                    raise gegenstelle.nachrichten
+                return copy.deepcopy(gegenstelle.nachrichten)
+
+            async def __aexit__(self, *_):
+                return False
+
+        return Antwort()
+
+
+@pytest.fixture
+def gegenstelle(monkeypatch) -> Gegenstelle:
+    """Fängt ab, was sonst ins Internet ginge."""
+    from eta_heating_ws import meldung
+
+    stelle = Gegenstelle()
+    monkeypatch.setattr(meldung, "async_get_clientsession", lambda _hass: stelle)
+    return stelle
+
+
+@pytest.fixture
+def ablage(monkeypatch) -> dict:
+    """Was zu Meldungen gespeichert ist, wie es auf der Platte läge."""
+    from eta_heating_ws import meldung
+
+    dateien: dict = {}
+
+    class Speicher:
+        def __init__(self, hass, version, schluessel):
+            self.schluessel = schluessel
+
+        async def async_load(self):
+            return copy.deepcopy(dateien.get(self.schluessel))
+
+        async def async_save(self, daten):
+            dateien[self.schluessel] = copy.deepcopy(daten)
+
+        async def async_remove(self):
+            dateien.pop(self.schluessel, None)
+
+    monkeypatch.setattr(meldung, "Store", Speicher)
+    return dateien
+
+
+@pytest.fixture
+async def anlage(hass, entry, gegenstelle, ablage):
+    """Eine eingerichtete Anlage, deren Meldung an gegenstelle ginge."""
+    import eta_heating_ws
+
+    entry.unique_id = "192.0.2.10:8080"
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    await entry.runtime_data.zeitprogramme_bereit()
+    hass.config_entries.geladen.append(entry)
+    return entry

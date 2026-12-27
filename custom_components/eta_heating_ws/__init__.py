@@ -101,7 +101,8 @@ from .saison import ETASaisonKoordinator
 from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
 from .meldung import async_entfernt as meldung_entfernt
-from .meldung import async_hinweis_vorbereiten, async_meldung_anmelden
+from .meldung import async_gemerktes_laden, async_meldung_anmelden
+from .nachrichten import async_nachrichten_anmelden, async_taeglich_nachsehen
 from .seitenleiste import async_seitenleiste_anmelden
 from .zeitplan import ZeitplanAbgleich
 from .zeitplan import speicher as zeitplan_speicher
@@ -118,7 +119,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     Home Assistant liefert die Karten "ETA Übersicht" und "ETA Zeitprogramm"
     direkt aus dem Ordner der Integration aus, ohne Zwischenspeicher im
     Browser, damit eine geänderte Karte nach einem Update sofort ankommt.
-    Siehe zeitprogramm.py, uebersicht.py, seitenleiste.py und meldung.py.
+    Siehe zeitprogramm.py, uebersicht.py, seitenleiste.py, meldung.py und
+    nachrichten.py.
     """
     await hass.http.async_register_static_paths(
         [StaticPathConfig(URL_OBERFLAECHE, str(OBERFLAECHE), cache_headers=False)]
@@ -128,6 +130,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_uebersicht_anmelden(hass)
     async_seitenleiste_anmelden(hass)
     async_meldung_anmelden(hass)
+    async_nachrichten_anmelden(hass)
     return True
 
 
@@ -252,7 +255,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     _schnelle_abfrage_starten(hass, entry, coordinator)
     _weitere_abfrage_starten(hass, entry, coordinator)
     coordinator.zeitprogramme_im_hintergrund_pruefen()
-    await async_hinweis_vorbereiten(hass, entry)
+    await async_gemerktes_laden(hass, entry)
+    entry.async_on_unload(async_taeglich_nachsehen(hass, entry))
     aenderungen_melden(hass, entry, coordinator)
     return True
 

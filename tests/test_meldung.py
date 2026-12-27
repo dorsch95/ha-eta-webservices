@@ -1,7 +1,7 @@
 """Eine Anlage direkt melden, siehe meldung.py: zeigen, zustimmen, senden, zurückziehen.
 
-Hier geht nichts ins Internet: Gegenstelle merkt sich, was hinausginge,
-und antwortet wie die Annahmestelle.
+Hier geht nichts ins Internet: Gegenstelle in conftest.py merkt sich, was
+hinausginge, und antwortet wie die Annahmestelle.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import pytest
 import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
-import eta_heating_ws
 from eta_heating_ws import meldung
 from eta_heating_ws.const import VERSION
 from eta_heating_ws.diagnostics import async_get_config_entry_diagnostics
@@ -29,7 +28,7 @@ from eta_heating_ws.meldung import (
     KESSELTYPEN,
     MeldungFehler,
     async_entfernt,
-    async_hinweis_vorbereiten,
+    async_gemerktes_laden,
     async_hinweis_wegnehmen,
     async_senden,
     async_vorschau,
@@ -40,74 +39,10 @@ from eta_heating_ws.meldung import (
 
 from .test_uebersicht import als_admin, uebersicht
 
+NICHTS = {"gesendet": None, "ungewiss": False, "rueckfragen": False}
+"""Der Stand für die Karte, wenn keine Meldung vorliegt."""
+
 ANGABE = {"kessel": "Pellets", "modell": " ePE 20 ", "software": "", "fehlt": "Solar Leistung zeigt -"}
-
-
-class Gegenstelle:
-    """Die Annahmestelle: antwortet mit status oder wirft fehler. anfragen: was hinausging."""
-
-    def __init__(self) -> None:
-        self.anfragen: list[SimpleNamespace] = []
-        self.status = {"POST": 201, "DELETE": 200}
-        self.fehler: Exception | None = None
-
-    def request(self, methode, adresse, *, data=None, headers=None, timeout=None, allow_redirects=True):
-        self.anfragen.append(
-            SimpleNamespace(
-                methode=methode, adresse=adresse, kopf=headers,
-                inhalt=None if data is None else json.loads(data), umleiten=allow_redirects,
-            )
-        )
-        gegenstelle = self
-
-        class Antwort:
-            async def __aenter__(self):
-                if gegenstelle.fehler is not None:
-                    raise gegenstelle.fehler
-                return SimpleNamespace(status=gegenstelle.status[methode])
-
-            async def __aexit__(self, *_):
-                return False
-
-        return Antwort()
-
-
-@pytest.fixture
-def gegenstelle(monkeypatch) -> Gegenstelle:
-    stelle = Gegenstelle()
-    monkeypatch.setattr(meldung, "async_get_clientsession", lambda _hass: stelle)
-    return stelle
-
-
-@pytest.fixture
-def ablage(monkeypatch) -> dict:
-    """Der gespeicherte Stand, wie er auf der Platte läge."""
-    dateien: dict = {}
-
-    class Speicher:
-        def __init__(self, hass, version, schluessel):
-            self.schluessel = schluessel
-
-        async def async_load(self):
-            return copy.deepcopy(dateien.get(self.schluessel))
-
-        async def async_save(self, daten):
-            dateien[self.schluessel] = copy.deepcopy(daten)
-
-        async def async_remove(self):
-            dateien.pop(self.schluessel, None)
-
-    monkeypatch.setattr(meldung, "Store", Speicher)
-    return dateien
-
-
-@pytest.fixture
-async def anlage(hass, entry, gegenstelle, ablage):
-    entry.unique_id = "192.0.2.10:8080"
-    assert await eta_heating_ws.async_setup_entry(hass, entry)
-    await entry.runtime_data.zeitprogramme_bereit()
-    hass.config_entries.geladen.append(entry)
-    return entry
 
 
 def stand(ablage, entry_id="testeintrag") -> dict:
@@ -137,6 +72,7 @@ async def test_gesendet_wird_genau_die_gezeigte_fassung(hass, anlage, gegenstell
     assert anfrage.umleiten is False
     assert anfrage.inhalt == {
         "angaben": {"kessel": "Pellets", "modell": "ePE 20", "fehlt": "Solar Leistung zeigt -"},
+        "rueckfragen": False,
         **gezeigt,
     }, "leere Angaben fehlen, sonst nichts anders"
     assert anfrage.kopf["User-Agent"] == f"eta-heating-ws/{VERSION}"
@@ -167,7 +103,7 @@ async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
         "menuebaum", "messwerte", "zustandstexte", "konfiguration", "erkennung", "weitere_werte",
         "schreibzugriff",
     }
-    assert set(fertig["data"]["konfiguration"]) <= {"components", "fub_names", "puffer_volumen"}
+    assert set(fertig["data"]["konfiguration"]) <= {"components", "fub_names", "fub_adressen", "puffer_volumen"}
     assert set(fertig["data"]["erkennung"]) <= {"webservice_version", "von_hand_zugeordnet"}
     assert [w["name"] for w in fertig["data"]["weitere_werte"]["werte"]] == [
         "HK › Heizkreis › Urlaub › Beginn", "HK › Heizkreis › Zeitprogramm › Montag › Zeitfenster 1",
@@ -303,7 +239,7 @@ async def test_bricht_die_verbindung_ab_laesst_sich_die_meldung_zurueckziehen(
 
     gegenstelle.fehler = None
     if ungewiss:
-        assert await async_zurueckziehen(hass, anlage) == {"gesendet": None, "ungewiss": False}
+        assert await async_zurueckziehen(hass, anlage) == NICHTS
         assert gegenstelle.anfragen[-1].methode == "DELETE"
     else:
         with pytest.raises(MeldungFehler) as nichts:
@@ -324,7 +260,7 @@ async def test_zurueckziehen(hass, anlage, gegenstelle, ablage):
     await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
     kennung = stand(ablage)["kennung"]
 
-    assert await async_zurueckziehen(hass, anlage) == {"gesendet": None, "ungewiss": False}
+    assert await async_zurueckziehen(hass, anlage) == NICHTS
 
     anfrage = gegenstelle.anfragen[-1]
     assert (anfrage.methode, anfrage.adresse, anfrage.inhalt) == ("DELETE", f"{ADRESSE}/meldung", None)
@@ -448,7 +384,10 @@ async def test_die_karte_erfaehrt_dass_es_den_weg_gibt(hass, anlage):
 
 
 def test_nichts_geschieht_von_allein():
-    """Außer den drei Befehlen der Karte ruft nichts in der Integration das Senden auf."""
+    """Außer den Befehlen der Karte ruft nichts in der Integration das Senden auf.
+
+    Nach Nachrichten sieht sie mit Erlaubnis selbst, siehe test_nachrichten.py.
+    """
     ordner = inspect.getfile(meldung).rsplit("/", 1)[0]
     from pathlib import Path
 
@@ -480,7 +419,7 @@ async def test_weggetippt_kommt_der_hinweis_nie_wieder(hass, seit_einer_woche, g
     await async_hinweis_wegnehmen(hass, seit_einer_woche)
     assert hinweis_offen(hass, seit_einer_woche) is False
 
-    await async_hinweis_vorbereiten(hass, seit_einer_woche)
+    await async_gemerktes_laden(hass, seit_einer_woche)
     assert hinweis_offen(hass, seit_einer_woche) is False, "auch nach einem Neustart"
     assert gegenstelle.anfragen == []
     assert "kennung" not in stand(ablage)
@@ -505,7 +444,7 @@ async def test_nach_einer_meldung_kommt_kein_hinweis_auch_nicht_nach_dem_zurueck
     await async_senden(hass, seit_einer_woche, (await async_vorschau(hass, seit_einer_woche))["nummer"], ANGABE)
     assert hinweis_offen(hass, seit_einer_woche) is False
     await async_zurueckziehen(hass, seit_einer_woche)
-    await async_hinweis_vorbereiten(hass, seit_einer_woche)
+    await async_gemerktes_laden(hass, seit_einer_woche)
     assert hinweis_offen(hass, seit_einer_woche) is False
 
 

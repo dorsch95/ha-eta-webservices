@@ -93,7 +93,7 @@ const TEXTE = {
     melden_liest_beginn: "Das Auslesen beginnt …",
     melden_liest_teil: "Die Heizung hat nicht alle Werte geliefert. Die Meldung enthält, was gelesen wurde.",
     melden_liest_nicht: "Die Heizung ließ sich nicht vollständig auslesen. Die Meldung enthält die Messwerte der Integration.",
-    melden_inhalt_anlage: "die eingerichteten Komponenten mit ihren Namen und dem Puffervolumen",
+    melden_inhalt_anlage: "die eingerichteten Komponenten mit ihren Namen, ihrem Platz im Menü und dem Puffervolumen",
     melden_inhalt_nicht_verwendet: "die Werte der Temperaturfühler von Teilen, die im Menü der Heizung stehen, aber nicht eingerichtet sind",
     melden_inhalt_zeiten: "die Zeitprogramme mit ihren Uhrzeiten",
     melden_inhalt_version: "die Version der Integration und der Webservices",
@@ -126,6 +126,26 @@ const TEXTE = {
     melden_grund_ungewiss: "Die Verbindung ist abgebrochen. Ob die Meldung angekommen ist, ist nicht bekannt. Du kannst sie erneut senden oder zurückziehen.",
     melden_grund_ungewiss_zurueck: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal.",
     melden_grund_veraltet: "Der angezeigte Inhalt ist nicht mehr aktuell. Bitte öffne das Fenster noch einmal.",
+    melden_grund_zurueckgenommen: "Diese Nachricht wurde inzwischen zurückgenommen.",
+    melden_grund_geschlossen_antwort: "Zurzeit werden keine Antworten angenommen. Bitte versuche es später noch einmal.",
+    melden_grund_ungewiss_antwort: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal.",
+    nachricht: "Antwort zu deiner Meldung",
+    nachricht_mehrere: "{n} Nachrichten zu deiner Meldung",
+    nachricht_lesen: "Zum Lesen antippen",
+    nachricht_antwort: "Deine Antwort",
+    nachricht_wohin: "Sie geht an den Entwickler dieser Integration und wird nicht veröffentlicht. Bitte nenne keine persönlichen Daten.",
+    nachricht_senden: "Antwort senden",
+    nachricht_ohne: "Nicht antworten",
+    nachricht_gelesen: "Gelesen",
+    nachricht_gesendet: "Vielen Dank, deine Antwort ist angekommen.",
+    nachricht_keine: "Es gibt keine weiteren Nachrichten.",
+    rueckfragen: "Rückfragen erlauben",
+    rueckfragen_text: "Home Assistant sieht dann einmal am Tag nach, ob es eine Nachricht zu deiner Meldung gibt. Das kann eine Rückfrage sein oder der Hinweis, dass etwas behoben ist. Ob du antwortest, entscheidest du.",
+    rueckfragen_frage: "Rückfragen zu deiner Meldung erlauben?",
+    rueckfragen_ja: "Erlauben",
+    rueckfragen_nein: "Nein, danke",
+    rueckfragen_an: "Gespeichert. Home Assistant sieht einmal am Tag nach, ob es eine Nachricht zu deiner Meldung gibt.",
+    rueckfragen_aus: "Gespeichert. Nachrichten zu deiner Meldung siehst du nur noch, wenn du dieses Fenster öffnest.",
     zurueck: "Zurück",
     eigene_hinweis_wann: "„Beim Antippen“ zeigt einen Wert erst, wenn das Teil angetippt wird - erkennbar am Pfeil. „Als Kurve“ zeigt ihn dann zusätzlich mit seinem Verlauf der letzten 24 Stunden.",
     eigene_wann: "Anzeigen",
@@ -404,7 +424,7 @@ const TEXTE = {
     melden_liest_beginn: "Starting to read …",
     melden_liest_teil: "The heating system did not provide all values. The report contains what was read.",
     melden_liest_nicht: "The heating system could not be read out completely. The report contains the measured values of the integration.",
-    melden_inhalt_anlage: "the configured components with their names and the buffer volume",
+    melden_inhalt_anlage: "the configured components with their names, their place in the menu and the buffer volume",
     melden_inhalt_nicht_verwendet: "the temperature sensor readings of parts that are listed in the heater's menu but not configured",
     melden_inhalt_zeiten: "the time programs with their times",
     melden_inhalt_version: "the version of the integration and of the web services",
@@ -437,6 +457,26 @@ const TEXTE = {
     melden_grund_ungewiss: "The connection was lost. It is not known whether the report arrived. You can send it again or withdraw it.",
     melden_grund_ungewiss_zurueck: "The connection was lost. Please try again.",
     melden_grund_veraltet: "The displayed content is no longer current. Please open the window again.",
+    melden_grund_zurueckgenommen: "This message has been withdrawn in the meantime.",
+    melden_grund_geschlossen_antwort: "No replies are accepted at the moment. Please try again later.",
+    melden_grund_ungewiss_antwort: "The connection was lost. Please try again.",
+    nachricht: "Reply to your report",
+    nachricht_mehrere: "{n} messages about your report",
+    nachricht_lesen: "Tap to read",
+    nachricht_antwort: "Your answer",
+    nachricht_wohin: "It goes to the developer of this integration and is not published. Please do not include personal data.",
+    nachricht_senden: "Send answer",
+    nachricht_ohne: "Do not answer",
+    nachricht_gelesen: "Mark as read",
+    nachricht_gesendet: "Thank you, your answer has arrived.",
+    nachricht_keine: "There are no further messages.",
+    rueckfragen: "Allow questions",
+    rueckfragen_text: "Home Assistant then checks once a day whether there is a message about your report. It may be a question or the note that something has been fixed. Whether you answer is up to you.",
+    rueckfragen_frage: "Allow questions about your report?",
+    rueckfragen_ja: "Allow",
+    rueckfragen_nein: "No, thanks",
+    rueckfragen_an: "Saved. Home Assistant checks once a day whether there is a message about your report.",
+    rueckfragen_aus: "Saved. You will only see messages about your report when you open this window.",
     zurueck: "Back",
     eigene_hinweis_wann: "“On tap” shows a value only once the part is tapped - marked by the arrow. “As chart” then also shows its history of the last 24 hours.",
     eigene_wann: "Show",
@@ -769,7 +809,8 @@ const STIL = `
   .eta-banner b { font-weight: 500; }
   .eta-banner:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .eta-kompakt .eta-banner { margin: 0; }
-  .eta-banner[data-art="getrennt"] { background: var(--flaeche); color: var(--text); }
+  .eta-banner:is([data-art="getrennt"], [data-art="nachricht"]) { background: var(--flaeche); color: var(--text); }
+  .eta-banner[data-art="nachricht"] { cursor: pointer; }
   .eta[data-getrennt] .eta-kachel svg { filter: grayscale(1); opacity: .55; }
   .eta[data-getrennt] .eta-banner svg { filter: none; opacity: 1; }
   .eta-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--metall-dunkel); flex: none; }
@@ -923,7 +964,7 @@ const STIL = `
   }
   .eta-formular-knoepfe { display: flex; justify-content: flex-end; gap: 8px; }
   .eta-formular-knoepfe button { min-height: 44px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
-  .eta-formular-knoepfe button[type="submit"] { background: var(--akzent); color: var(--auf-akzent); }
+  .eta-formular-knoepfe button:is([type="submit"], [data-antworten]) { background: var(--akzent); color: var(--auf-akzent); }
   .eta-formular-knoepfe button:disabled { opacity: .5; cursor: default; }
   .eta-letzte { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .eta-melden { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--rand); }
@@ -948,6 +989,11 @@ const STIL = `
   .eta-bericht a { color: var(--text); }
   .eta-bericht .eta-haken { grid-template-columns: none; align-items: center; }
   .eta-bericht .eta-haken input { flex: none; }
+  .eta-bericht .eta-haken:has(small) { align-items: flex-start; }
+  .eta-haken small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-2); line-height: 1.4; }
+  .eta-nachrichten, .eta-nachricht { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .eta-nachricht { padding: 14px; border: 1px solid var(--rand); border-radius: 12px; font-size: 14px; line-height: 1.5; }
+  .eta-nachricht > p[data-text] { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
   .eta-melde-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--rund); background: var(--karte); border: 1px solid var(--rand); }
   .eta-melde-hinweis > span { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .eta-melde-hinweis small { font-size: 13px; color: var(--text-2); line-height: 1.4; }
@@ -1341,6 +1387,7 @@ const ICON = {
   kurve: sym('<path d="M4 4v16h16"/><path d="M7 8c4 1 6 4 7 6s2 3 4 3"/>'),
   saison: sym('<path d="M4 20h16"/><path d="M7.5 16.5V13M12 16.5V5M16.5 16.5V9"/>'),
   zu: sym('<path d="M6 6l12 12M18 6 6 18"/>'),
+  brief: sym('<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4.2 7l7.8 6 7.8-6"/>'),
   kamera: sym('<rect x="3.5" y="7" width="11.5" height="10" rx="2"/><path d="M15 11l5.5-3v8L15 13"/>'),
   oeffnen: sym('<path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V14"/><path d="M14 5h5v5M19 5l-8 8"/>'),
   zahnrad: sym('<path d="M10.2 5.5L10.6 3.3L13.4 3.3L13.8 5.5L15.3 6.2L17.2 4.9L19.1 6.8L17.8 8.7L18.5 10.2L20.7 10.6L20.7 13.4L18.5 13.8L17.8 15.3L19.1 17.2L17.2 19.1L15.3 17.8L13.8 18.5L13.4 20.7L10.6 20.7L10.2 18.5L8.7 17.8L6.8 19.1L4.9 17.2L6.2 15.3L5.5 13.8L3.3 13.4L3.3 10.6L5.5 10.2L6.2 8.7L4.9 6.8L6.8 4.9L8.7 6.2z"/><circle cx="12" cy="12" r="2.8"/>'),
@@ -3254,12 +3301,33 @@ class EtaUebersichtKarte extends HTMLElement {
    * Der Hinweis unten in der Karte, dass sich die Anlage freiwillig
    * melden lässt. Er steht nur für Administratoren da, erst einige Tage
    * nach dem Einrichten und nur, bis jemand gemeldet oder ihn weggetippt
-   * hat - danach nie wieder, siehe meldung.hinweis_offen.
+   * hat - danach nie wieder, siehe meldung.hinweis_offen. Wer mit einer
+   * Version gemeldet hat, die das Häkchen für Rückfragen noch nicht
+   * kannte, wird an derselben Stelle einmal danach gefragt.
    */
   _meldeHinweis() {
-    if (!this._struktur?.melden_hinweis || this._nurAnsehen || this._getrennt || !this._hass?.user?.is_admin) return "";
-    const t = this._t;
-    return `<div class="eta-melde-hinweis" role="note"><span><b>${e(t.melden)}</b><small>${e(t.melden_hinweis)}</small></span><div><button type="button" class="eta-textknopf" data-aktion="anlage-melden">${e(t.melden_ansehen)}</button><button type="button" class="eta-textknopf" data-aktion="melden-nie">${e(t.melden_nie)}</button></div></div>`;
+    const s = this._struktur, t = this._t;
+    if (this._nurAnsehen || this._getrennt || !this._hass?.user?.is_admin) return "";
+    const kasten = (titel, text, ...knoepfe) => `<div class="eta-melde-hinweis" role="note"><span><b>${e(titel)}</b><small>${e(text)}</small></span><div>${knoepfe.map(([aktion, name]) => `<button type="button" class="eta-textknopf" data-aktion="${aktion}">${e(name)}</button>`).join("")}</div></div>`;
+    if (s?.rueckfragen_offen) return kasten(t.rueckfragen_frage, t.rueckfragen_text, ["rueckfragen-ja", t.rueckfragen_ja], ["rueckfragen-nein", t.rueckfragen_nein]);
+    if (s?.melden_hinweis) return kasten(t.melden, t.melden_hinweis, ["anlage-melden", t.melden_ansehen], ["melden-nie", t.melden_nie]);
+    return "";
+  }
+
+  /** Beantwortet die Frage nach den Rückfragen. Scheitert das Speichern, erscheint sie beim nächsten Laden wieder. */
+  _rueckfragenAntwort(erlaubt) {
+    if (!this._struktur?.rueckfragen_offen) return;
+    this._struktur.rueckfragen_offen = false;
+    this._neuZeichnen = true;
+    this._zeichnen();
+    this._hass.callWS({ type: "eta_heating_ws/rueckfragen", eintrag: this._struktur.eintrag, erlaubt }).catch(() => {});
+  }
+
+  /** Oben in der Karte: Zur gemeldeten Anlage liegt eine ungelesene Nachricht vor, siehe nachrichten.py. Nur für Administratoren. */
+  _nachrichtHinweis() {
+    const n = this._struktur?.nachrichten, t = this._t;
+    if (!n || this._nurAnsehen || !this._hass?.user?.is_admin) return "";
+    return `<button type="button" class="eta-banner" data-art="nachricht" data-aktion="nachrichten">${ICON.brief}<ul><li><b>${e(n > 1 ? t.nachricht_mehrere.replace("{n}", n) : t.nachricht)}</b></li><li>${e(t.nachricht_lesen)}</li></ul></button>`;
   }
 
   /** Nimmt den Hinweis weg und lässt die Integration es sich merken. Scheitert das, erscheint er beim nächsten Laden wieder. */
@@ -3611,7 +3679,7 @@ class EtaUebersichtKarte extends HTMLElement {
     if (anlage.aussen) chips.push(`<button type="button" class="eta-chip" data-info="${e(anlage.aussen.id)}">${ICON.thermo}${e(t.aussen)} ${e(anlage.aussen.text)}</button>`);
     if (kessel?.zustand) chips.push(`<button type="button" class="eta-chip" data-info="${e(kessel.zustand.id)}"><i class="eta-punkt" ${kessel.bild !== "aus" && kessel.bild !== "stoerung" ? "data-an" : ""}></i>${e(t.kessel)}: ${e(kessel.zustand.text)}</button>`);
     if (anlage.fehler && !anlage.getrennt) chips.push(`<button type="button" class="eta-chip" ${anlage.stoerung ? 'data-art="stoer"' : ""} data-info="${e(anlage.fehler)}">${anlage.stoerung ? ICON.warn : ICON.haken}${e(anlage.stoerung ? t.stoerung : t.keine_stoerung)}</button>`);
-    return `<div class="eta-kopf">${titel ? `<h2 class="eta-titel">${e(titel)}</h2>` : "<span></span>"}<div class="eta-chips">${chips.join("")}${this._einstellKnopf()}</div></div>${this._banner(anlage)}`;
+    return `<div class="eta-kopf">${titel ? `<h2 class="eta-titel">${e(titel)}</h2>` : "<span></span>"}<div class="eta-chips">${chips.join("")}${this._einstellKnopf()}</div></div>${this._banner(anlage)}${this._nachrichtHinweis()}`;
   }
 
   /**
@@ -4157,7 +4225,7 @@ class EtaUebersichtKarte extends HTMLElement {
       ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(erster, tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
       : "";
     return `<section class="eta-kachel eta-kompakt" ${kessel ? this._kesselMerkmale(kessel) : 'data-zustand="aus"'}>
-      ${this._banner(anlage)}
+      ${this._banner(anlage)}${this._nachrichtHinweis()}
       <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}${this._einstellKnopf()}</header>
       ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${meldet(kessel)} ${this._info(kessel.temperatur)}>${this._meldezeichen(kessel)}${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}
       <div class="eta-liste">${liste}</div>
@@ -4681,6 +4749,80 @@ class EtaUebersichtKarte extends HTMLElement {
     }
   }
 
+  /** Warum etwas an der Meldung nicht ging, in Worten. art unterscheidet, wobei. */
+  _meldegrund(fehler, art = "") {
+    const t = this._t;
+    return t[`melden_grund_${fehler?.code}${art}`] || t[`melden_grund_${fehler?.code}`] || fehler?.message || String(fehler);
+  }
+
+  /** Das Fenster mit den ungelesenen Nachrichten zur gemeldeten Anlage, siehe _nachrichtenZeigen. */
+  async _nachrichtenFenster() {
+    if (this._fensterOffen || !this._struktur) return;
+    const t = this._t, inhalt = document.createElement("div"), kasten = document.createElement("div");
+    inhalt.className = "eta-formular eta-bericht";
+    kasten.innerHTML = `<p class="eta-hinweis" role="status">${e(t.laedt)}</p>`;
+    inhalt.append(kasten);
+    this._fensterOeffnen(t.nachricht, inhalt);
+    try {
+      const { nachrichten } = await this._hass.callWS({ type: "eta_heating_ws/nachrichten", eintrag: this._struktur.eintrag });
+      this._nachrichtenZeigen(kasten, nachrichten);
+    } catch (fehler) {
+      kasten.innerHTML = `<p class="eta-fehler" role="alert">${e(this._meldegrund(fehler))}</p>`;
+    }
+  }
+
+  /**
+   * Zeigt in kasten jede Nachricht mit ihrem Datum, zu einer Rückfrage
+   * dazu ein Textfeld. Der Text stammt vom Server und wird nie als HTML
+   * gelesen. Eine Antwort geht erst mit "Antwort senden" hinaus. Weg ist
+   * eine Nachricht erst, wenn sie beantwortet oder abgehakt ist: Dann
+   * löscht sie auch der Server, siehe nachrichten.py.
+   */
+  _nachrichtenZeigen(kasten, nachrichten, mitTitel = false) {
+    const t = this._t, eintrag = this._struktur.eintrag;
+    const datum = (zeit) => new Date(zeit).toLocaleString(this._sprache || "de", { dateStyle: "medium", timeStyle: "short" });
+    const antwortfeld = `<label><span>${e(t.nachricht_antwort)}</span><span class="eta-eingabe"><textarea maxlength="2000" rows="3"></textarea></span><small>${e(t.nachricht_wohin)}</small></label>`;
+    const knoepfe = (frage) => (frage ? `<button type="button" data-ohne>${e(t.nachricht_ohne)}</button><button type="button" data-antworten>${e(t.nachricht_senden)}</button>` : `<button type="button" data-ohne>${e(t.nachricht_gelesen)}</button>`);
+    kasten.className = "eta-nachrichten";
+    kasten.innerHTML =
+      (mitTitel ? `<b>${e(t.nachricht)}</b>` : "") +
+      (nachrichten.map((n) => `<section class="eta-nachricht" data-nachricht="${e(String(n.id))}"><small>${e(datum(n.id))}</small><p data-text>${e(n.text)}</p>${n.frage ? antwortfeld : ""}<p class="eta-fehler" role="alert" hidden></p><div class="eta-formular-knoepfe">${knoepfe(n.frage)}</div></section>`).join("") || `<p class="eta-hinweis">${e(t.nachricht_keine)}</p>`);
+    kasten.addEventListener("click", async (ereignis) => {
+      const knopf = ereignis.target.closest("[data-ohne], [data-antworten]");
+      if (!knopf) return;
+      const nachricht = knopf.closest("[data-nachricht]"), feld = nachricht.querySelector("textarea"), fehler = nachricht.querySelector(".eta-fehler");
+      const antwortet = knopf.hasAttribute("data-antworten"), text = feld?.value.trim();
+      if (antwortet && !text) {
+        feld.focus();
+        return;
+      }
+      const alle = [...nachricht.querySelectorAll("button, textarea")], beschriftung = knopf.textContent;
+      for (const x of alle) x.disabled = true;
+      if (antwortet) knopf.textContent = t.melden_sendet;
+      fehler.hidden = true;
+      let schluss = antwortet ? t.nachricht_gesendet : "";
+      try {
+        await this._hass.callWS({ type: "eta_heating_ws/nachricht_erledigen", eintrag, nachricht: Number(nachricht.dataset.nachricht), ...(antwortet ? { text } : {}) });
+      } catch (grund) {
+        if (grund?.code !== "zurueckgenommen") {
+          for (const x of alle) x.disabled = false;
+          knopf.textContent = beschriftung;
+          fehler.textContent = `${antwortet ? t.melden_nicht_gesendet : t.nicht_gespeichert}: ${this._meldegrund(grund, "_antwort")}`;
+          fehler.hidden = false;
+          return;
+        }
+        schluss = this._meldegrund(grund);
+      }
+      const letzte = kasten.querySelectorAll("[data-nachricht]").length === 1;
+      const zeile = document.createElement("p");
+      zeile.className = "eta-hinweis";
+      zeile.setAttribute("role", "status");
+      zeile.textContent = schluss || t.nachricht_keine;
+      if (schluss || letzte) nachricht.replaceWith(zeile);
+      else nachricht.remove();
+    });
+  }
+
   /**
    * "Anlage melden" ohne GitHub, siehe meldung.py: zeigt im selben
    * Fenster, was gesendet würde - als Aufzählung und auf Wunsch jede
@@ -4692,7 +4834,10 @@ class EtaUebersichtKarte extends HTMLElement {
    * ein eigenes Fenster und schließt.
    *
    * Liegt schon eine Meldung vor, steht sie oben und lässt sich
-   * zurückziehen - auch wenn die Heizung gerade nicht antwortet.
+   * zurückziehen - auch wenn die Heizung gerade nicht antwortet. Dann
+   * wirkt dort auch das Häkchen "Rückfragen erlauben" sofort. Ohne
+   * bisherige Meldung gehört es zu den Angaben und gilt ab dem Senden.
+   * Beim Öffnen sieht die Integration nach, ob es Nachrichten gibt.
    */
   async _meldenFenster(davor) {
     if (!davor && this._fensterOffen) return;
@@ -4717,7 +4862,7 @@ class EtaUebersichtKarte extends HTMLElement {
       rahmen.replaceChildren(davor);
     };
     const knoepfe = (senden) => `<p class="eta-fehler" role="alert" hidden></p><div class="eta-formular-knoepfe"><button type="button" data-zurueck>${e(davor ? t.zurueck : t.schliessen)}</button>${senden ? `<button type="submit">${e(t.melden_senden)}</button>` : ""}</div>`;
-    const grund = (fehler, art = "") => t[`melden_grund_${fehler?.code}${art}`] || t[`melden_grund_${fehler?.code}`] || fehler?.message || String(fehler);
+    const grund = (fehler, art) => this._meldegrund(fehler, art);
     const zeigen = (text) => {
       const zeile = formular.querySelector(".eta-fehler");
       zeile.textContent = text;
@@ -4739,6 +4884,13 @@ class EtaUebersichtKarte extends HTMLElement {
         const bisher = formular.querySelector("[data-bisher]");
         bisher.setAttribute("role", "status");
         bisher.textContent = t.melden_zurueckgezogen;
+        vorschau.gesendet = null;
+        formular.querySelector(".eta-nachrichten")?.remove();
+        const haken = formular.elements.rueckfragen;
+        if (haken) {
+          haken.checked = false;
+          formular.querySelector("[data-rueckfragen]").textContent = t.rueckfragen_text;
+        }
       } catch (fehler) {
         zeigen(`${t.melden_nicht_zurueckgezogen}: ${grund(fehler, "_zurueck")}`);
         knopf.disabled = false;
@@ -4756,8 +4908,34 @@ class EtaUebersichtKarte extends HTMLElement {
     if (!formular.isConnected) return;
     const datum = (text) => new Date(text).toLocaleString(this._sprache || "de", { dateStyle: "medium", timeStyle: "short" });
     const bisher = vorschau.ungewiss ? zurueckziehbar(t.melden_offen) : vorschau.gesendet ? zurueckziehbar(t.melden_zuletzt.replace("{datum}", datum(vorschau.gesendet))) : "";
+    const kennt = typeof this._struktur.nachrichten === "number";
+    const rueckfragen = kennt ? `<label class="eta-haken"><input type="checkbox" name="rueckfragen" ${vorschau.rueckfragen ? "checked" : ""}><span>${e(t.rueckfragen)}<small role="status" data-rueckfragen>${e(t.rueckfragen_text)}</small></span></label>` : "";
+    const oben = bisher + (vorschau.gesendet ? rueckfragen : "");
+    formular.addEventListener("change", async ({ target: haken }) => {
+      if (haken.name !== "rueckfragen" || !vorschau.gesendet) return;
+      haken.disabled = true;
+      zeigen("");
+      try {
+        await this._hass.callWS({ type: "eta_heating_ws/rueckfragen", eintrag, erlaubt: haken.checked });
+        formular.querySelector("[data-rueckfragen]").textContent = haken.checked ? t.rueckfragen_an : t.rueckfragen_aus;
+      } catch (fehler) {
+        haken.checked = !haken.checked;
+        zeigen(`${t.nicht_gespeichert}: ${grund(fehler)}`);
+      }
+      haken.disabled = false;
+    });
+    const nachsehen = () => {
+      if (!kennt || !vorschau.gesendet) return;
+      this._hass.callWS({ type: "eta_heating_ws/nachrichten", eintrag, nachsehen: true }).then(({ nachrichten }) => {
+        if (!nachrichten.length || !formular.isConnected || !vorschau.gesendet) return;
+        const kasten = document.createElement("div");
+        formular.prepend(kasten);
+        this._nachrichtenZeigen(kasten, nachrichten, true);
+      }).catch(() => {});
+    };
     if (!vorschau.inhalt) {
-      formular.innerHTML = `${bisher}<p class="eta-hinweis">${e(t.melden_heizung)}</p>${knoepfe(false)}`;
+      formular.innerHTML = `${oben}<p class="eta-hinweis">${e(t.melden_heizung)}</p>${knoepfe(false)}`;
+      nachsehen();
       return;
     }
     let nummer = vorschau.nummer, inhalt = vorschau.inhalt;
@@ -4779,20 +4957,23 @@ class EtaUebersichtKarte extends HTMLElement {
     };
     const feld = (name, text, eingabe, hilfe = "") => `<label><span>${e(text)}</span><span class="eta-eingabe">${eingabe}</span>${hilfe ? `<small>${e(hilfe)}</small>` : ""}</label>`;
     formular.innerHTML =
-      bisher +
+      oben +
       feld("kessel", t.melden_kessel, `<select name="kessel" required><option value="">${e(t.melden_waehlen)}</option>${MELDEN_KESSEL.map(([wert, text]) => `<option value="${e(wert)}">${e(text ? t[`melden_kessel_${text}`] : wert)}</option>`).join("")}</select>`) +
       feld("modell", t.melden_modell, `<input name="modell" maxlength="40" autocomplete="off" placeholder="${e(t.melden_modell_beispiel)}">`) +
       feld("software", t.melden_software, `<input name="software" maxlength="20" autocomplete="off" placeholder="3.66.1">`, t.melden_software_hilfe) +
       feld("fehlt", t.melden_fehlt, `<textarea name="fehlt" maxlength="500" rows="3" placeholder="${e(t.melden_fehlt_beispiel)}"></textarea>`) +
+      (vorschau.gesendet ? "" : rueckfragen) +
       (liest ? `<div class="eta-lesen"><span>${e(t.melden_liest)}</span><progress max="1" value="0" aria-label="${e(t.melden_liest)}"></progress><span class="eta-neben" role="status">${e(t.melden_liest_beginn)}</span></div>` : "") +
       `<div class="eta-bericht-inhalt"><b>${e(t.melden_inhalt)}</b><ul>${umfang()}</ul><details><summary>${e(t.melden_vollstaendig)}</summary><pre tabindex="0"></pre></details><p>${e(t.melden_nicht)}</p></div>` +
       `<p class="eta-hinweis">${e(t.melden_wohin)} <a href="${e(vorschau.adresse)}" target="_blank" rel="noopener noreferrer">${e(t.melden_datenschutz)}</a></p>` +
       `<label class="eta-haken"><input type="checkbox" name="zustimmen" required><span>${e(t.melden_zustimmen)}</span></label>` +
       knoepfe(true);
     const angaben = () => Object.fromEntries(["kessel", "modell", "software", "fehlt"].map((name) => [name, formular.elements[name].value.trim()]).filter(([, wert]) => wert));
+    const erlaubt = () => (kennt ? { rueckfragen: formular.elements.rueckfragen.checked } : {});
+    nachsehen();
     const ganz = formular.querySelector("details");
     const fuellen = () => {
-      if (ganz.open) ganz.querySelector("pre").textContent = JSON.stringify({ angaben: angaben(), ...inhalt }, null, 1);
+      if (ganz.open) ganz.querySelector("pre").textContent = JSON.stringify({ angaben: angaben(), ...erlaubt(), ...inhalt }, null, 1);
     };
     if (liest) this._allesLesen(formular, eintrag, nummer, (fertig) => {
       if (fertig) ({ nummer, inhalt } = fertig);
@@ -4811,7 +4992,7 @@ class EtaUebersichtKarte extends HTMLElement {
       knopf.textContent = t.melden_sendet;
       zeigen("");
       try {
-        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer, angaben: angaben() });
+        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer, angaben: angaben(), ...erlaubt() });
         formular.innerHTML = zurueckziehbar(`${t.melden_danke} ${t.melden_danke_mehr}`) + knoepfe(false);
         formular.querySelector("[data-bisher]").setAttribute("role", "status");
         formular.querySelector("[data-zurueck]").focus();
@@ -4900,6 +5081,14 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "melden-nie") {
       this._meldenNie();
+      return;
+    }
+    if (aktion === "rueckfragen-ja" || aktion === "rueckfragen-nein") {
+      this._rueckfragenAntwort(aktion === "rueckfragen-ja");
+      return;
+    }
+    if (aktion === "nachrichten") {
+      this._nachrichtenFenster();
       return;
     }
     if (aktion === "heizkurve") {

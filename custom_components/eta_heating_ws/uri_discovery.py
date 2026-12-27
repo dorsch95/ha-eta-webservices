@@ -251,8 +251,13 @@ sein Zähler, "Laufzeit Wirbulator" oder der Menüpunkt "Entaschung". Die
 Nummern stammen von einem Pelletkessel. Einen SH gibt es mit und ohne
 automatische Reinigung, ein eSH hat sie immer.
 """
-TWIN_NUMMER = "1040"
-"""Die Nummer des Funktionsblocks Twin ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
+NEBEN_DEM_KESSEL = {"twin": "1040", "brennwert": "1085"}
+"""Funktionsblöcke, die etwas über den Kessel verraten, mit ihrer Nummer ohne die letzte Ziffer.
+
+Der Pelletteil eines SH TWIN und der Brennwert-Wärmetauscher eines
+ePE-BW, siehe bloecke.NUMMERN. Es zählt, dass die Anlage sie führt, auch
+wenn sie nicht eingerichtet sind.
+"""
 AUSGAENGE = "0/0/10991"
 """Der Menüpunkt "Ausgänge", unter dem die Reinigung stehen müsste.
 
@@ -1504,21 +1509,24 @@ def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
     """Woran sich die Bauart des Kessels zeigt, je Merkmal die Adressen im Menübaum.
 
     diagnose: der Funktionsblock Diagnose - gezeigt wird er nirgends, siehe
-    weitere_werte. twin: der Pelletteil eines SH TWIN, auch wenn er nicht
-    eingerichtet ist. wt_reinigung: die automatische Reinigung des
-    Wärmetauschers, siehe WT_REINIGUNG. ausgaenge: ob der Kessel seine
-    Ausgänge überhaupt zeigt, siehe AUSGAENGE. glutbett: alles im Kessel,
-    was so heißt; ob es ein Messwert in Prozent ist, sagt erst seine
-    Einheit. Ausgewertet wird das in ETADataUpdateCoordinator.kesselbauart.
+    weitere_werte. twin und brennwert: siehe NEBEN_DEM_KESSEL.
+    wt_reinigung: die automatische Reinigung des Wärmetauschers, siehe
+    WT_REINIGUNG. ausgaenge: ob der Kessel seine Ausgänge überhaupt zeigt,
+    siehe AUSGAENGE. glutbett: alles im Kessel, was so heißt; ob es ein
+    Messwert in Prozent ist, sagt erst seine Einheit. Ausgewertet wird das
+    in ETADataUpdateCoordinator.kesselbauart.
     """
     ausgaenge = _finde_nach_kennung(kessel, AUSGAENGE)
     merkmale = {
         "diagnose": [fub.get("@uri", "") for fub in fubs if isinstance(fub, dict) and verborgen(fub)],
-        "twin": [
-            uri
-            for fub in fubs
-            if isinstance(fub, dict) and (uri := fub.get("@uri", "")).rsplit("/", 1)[-1][:-1] == TWIN_NUMMER
-        ],
+        **{
+            merkmal: [
+                uri
+                for fub in fubs
+                if isinstance(fub, dict) and (uri := fub.get("@uri", "")).rsplit("/", 1)[-1][:-1] == nummer
+            ]
+            for merkmal, nummer in NEBEN_DEM_KESSEL.items()
+        },
         "wt_reinigung": [uri for kennung in WT_REINIGUNG if (uri := _finde_nach_kennung(kessel, kennung))],
         "ausgaenge": [ausgaenge] if ausgaenge else [],
         "glutbett": [

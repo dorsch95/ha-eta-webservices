@@ -60,7 +60,7 @@ async def bauart(hass, menue: str, komponenten=("kessel",), **angaben) -> str:
     [
         (load_menu(), "epe"),
         (mit(load_menu(), DIAGNOSE), "epe"),
-        (datei("menu_epe.xml"), "epe"),
+        (datei("menu_epe.xml"), "epebw"),
         (datei("menu_alt.xml"), "pellets"),
         (menu_hackgut(), "hack"),
         (mit(menu_hackgut(), DIAGNOSE), "hack"),
@@ -128,12 +128,13 @@ async def test_glutbett_am_pelletkessel_aendert_nichts(hass):
     assert await bauart(hass, menue) == "epe"
 
 
-async def test_mit_eingerichtetem_brennwert_ist_ein_epe_ein_epe_bw(hass):
-    """Er hat eine weiße Front. Gewählt ist der Wärmetauscher bei der Einrichtung."""
-    menue = datei("menu_epe.xml")
-    assert await bauart(hass, menue, ("kessel", "brennwert")) == "epebw"
-    assert await bauart(hass, menue, ("kessel",)) == "epe"
-    assert await bauart(hass, datei("menu_alt.xml"), ("kessel", "brennwert")) == "pellets"
+async def test_mit_brennwert_waermetauscher_ist_ein_epe_ein_epe_bw(hass):
+    """Er hat eine weiße Front. Es zählt, dass die Heizung den Block führt, nicht ob er eingerichtet ist."""
+    brennwert = datei("fub_brennwert.xml")
+    assert await bauart(hass, mit(load_menu(), brennwert)) == "epebw"
+    assert await bauart(hass, mit(load_menu(), brennwert), ("kessel", "brennwert")) == "epebw"
+    assert await bauart(hass, load_menu(), ("kessel", "brennwert")) == "epe"
+    assert await bauart(hass, mit(datei("menu_alt.xml"), brennwert)) == "pellets", "ein PC behält sein Bild"
 
 
 REINIGUNG = '<object uri="/48/10391/0/11043/0" name="Wärmetauscher Reinigung" />'

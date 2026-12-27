@@ -6,7 +6,7 @@
 [![Downloads](https://img.shields.io/github/downloads/dorsch95/ha-eta-webservices/total?label=Downloads)](https://github.com/dorsch95/ha-eta-webservices/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home Assistant ein: Pellet-, Hackgut- und Stückholzkessel samt Pufferspeichern, Warmwasser, Heizkreisen, Solaranlage, PV-Heizmodul, Pelletlager, zweitem Wärmeerzeuger, Fremdwärme und Fernleitung. Alles läuft lokal im Heimnetz. Ins Internet geht nichts - außer einer Meldung über deine Anlage, wenn du sie selbst absendest, siehe [Anlage melden](#anlage-melden).
+Bindet **ETA-Heizungen** über die eingebauten Webservices (ETAtouch) in Home Assistant ein: Pellet-, Hackgut- und Stückholzkessel samt Pufferspeichern, Warmwasser, Heizkreisen, Solaranlage, PV-Heizmodul, Pelletlager, zweitem Wärmeerzeuger, Fremdwärme und Fernleitung. Alles läuft lokal im Heimnetz. Ins Internet geht nichts - außer einer Meldung über deine Anlage, wenn du sie selbst absendest. Nach Antworten darauf sieht Home Assistant nur nach, wenn du es erlaubst, siehe [Anlage melden](#anlage-melden).
 
 - **Einfach einzurichten:** Du gibst nur die IP-Adresse der Heizung ein. Was deine Anlage hat, liest die Integration selbst aus.
 - **Fertige Dashboard-Karten:** „ETA Übersicht“ zeigt deine Anlage als Anlagenbild, als Kacheln oder kompakt, ohne YAML und mit eigenen Zeichnungen, für PC, Tablet und Handy.
@@ -420,7 +420,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 | Anlagenbild | die Anlage als Schema: links die Erzeuger, dann Puffer und Verbraucher, dazwischen Leitungen. Fließt Wärme, hat die Leitung die Farbe ihrer Temperatur - blau bei 20 °C, rot ab 80 °C, wie im Speicher. Wird das Bild bei wenig Platz zur Liste, bleibt die Leitung am Rand rot |
 | Kompakt | das Wichtigste als Liste, für das Handy oder neben anderen Karten |
 
-- **Kesselbild:** Die Karte zeichnet deinen Kessel nach seinem Vorbild: Pelletkessel, ePE, ePE-BW, HACK, eHACK, SH oder eSH, die letzten beiden auch mit TWIN. Welcher es ist, erkennt sie am Menü der Heizung. Der weiße ePE-BW erscheint, sobald sein Brennwert-Wärmetauscher eingerichtet ist. Das Sichtfenster in der Front gibt es am echten Kessel nicht. Es zeigt, was im Brennraum geschieht: Zünden, Heizen, Glut oder Entaschen.
+- **Kesselbild:** Die Karte zeichnet deinen Kessel nach seinem Vorbild: Pelletkessel, ePE, ePE-BW, HACK, eHACK, SH oder eSH, die letzten beiden auch mit TWIN. Welcher es ist, erkennt sie am Menü der Heizung. Das Sichtfenster in der Front gibt es am echten Kessel nicht. Es zeigt, was im Brennraum geschieht: Zünden, Heizen, Glut oder Entaschen.
 - **Reihenfolge der Teile:** Teile auswählen und in die gewünschte Reihenfolge ziehen.
 - **Stellen:** Am Heizkreis stellst du die Betriebsart und, mit Thermostat, **Raum Soll** in Schritten von 0,5 °C. Im Anlagenbild und in der Kompaktansicht klappt ein Tipp auf den Heizkreis die Tasten auf.
 - **Eigene Werte:** Über das **Zahnrad** oben an der Karte wählst du je Teil bis zu drei Entitäten, die dort zusätzlich stehen, etwa die Volllaststunden am Kessel oder einen der [weiteren Werte](#weitere-werte). Das Dashboard musst du dafür nicht bearbeiten. Die Auswahl gilt für jede Karte dieser Heizung, das Zahnrad sehen nur Administratoren. Je Wert stellst du dort auch ein, ob er **immer** dasteht, erst **beim Antippen** erscheint oder **als Kurve**: in den Kacheln mit einem Tipp auf den Namen der Kachel, in der Kompaktansicht mit einem Tipp auf die Zeile. Ein Pfeil zeigt, wo noch etwas steckt. So bleibt eine Kachel schlank. **Als Kurve** zeigt den Wert beim Antippen zusätzlich mit seinem Verlauf der letzten 24 Stunden, das gibt es für Zahlen. Das Anlagenbild hat wenig Platz und zeigt eigene Werte von sich aus alle erst nach einem Tipp auf das Teil; in den Einstellungen der Karte legst du fest, dass es sich an deine Wahl am Zahnrad hält. Ein Tipp auf den Wert öffnet seinen Verlauf.
@@ -784,7 +784,7 @@ Heraus kommt `eta_bericht.txt` mit dem vollständigen Menübaum, die IP-Adresse 
 Jede gemeldete Anlage hilft, die Integration an weitere Heizungen anzupassen. Unten im Fenster hinter dem **Zahnrad** der Karte „ETA Übersicht“ gibt es dafür zwei Wege:
 
 - **Anlage melden** sendet direkt aus Home Assistant, ohne Konto. Du gibst den Kesseltyp an und auf Wunsch Modell, Softwareversion (am Display unter **Werkzeugkasten → Software → Versionsübersicht**) und was fehlt.
-- **Über GitHub** lädt die Diagnose-Datei herunter und öffnet das Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto. Dort kannst du Rückfragen beantworten.
+- **Über GitHub** lädt die Diagnose-Datei herunter und öffnet das Formular „Wert fehlt / meine Anlage ist anders“ mit deiner Version. Die Datei ziehst du dort hinein. Das Issue ist öffentlich, du brauchst ein GitHub-Konto. Rückfragen stehen dann dort.
 
 Für das direkte Senden gilt:
 
@@ -794,7 +794,8 @@ Für das direkte Senden gilt:
 - **Auslesen:** Beim Öffnen des Fensters liest die Integration die Heizung vollständig aus. Das dauert meist ein bis zwei Minuten, das Fenster zeigt den Fortschritt. Sie liest dabei nur und verändert nichts. Die laufende Abfrage geht weiter.
 - **Was nicht gesendet wird:** die Adresse der Heizung, die Verbrauchsprognose und alles Übrige aus Home Assistant.
 - **Wohin:** verschlüsselt an `eta-meldungen.eta-berichte.workers.dev`, einen Server bei Cloudflare, und von dort an den Entwickler dieser Integration. Die Meldung wird nicht veröffentlicht. Unter [dieser Adresse](https://eta-meldungen.eta-berichte.workers.dev) steht der Datenschutzhinweis mit Speicherdauer und Kontakt.
-- **Zurückziehen:** jederzeit über das **Zahnrad** → **Anlage melden**. Die Meldung wird dann gelöscht. Eine neue Meldung ersetzt die bisherige. Ziehe sie zurück, bevor du die Integration entfernst - danach geht es erst wieder, wenn du dieselbe Heizung neu eingerichtet hast.
+- **Rückfragen und Antworten:** Zu deiner Meldung kann eine Nachricht kommen, etwa eine Rückfrage oder der Hinweis, dass etwas behoben ist. Mit dem Haken **Rückfragen erlauben** sieht Home Assistant einmal am Tag auf demselben Server danach. Ab Werk ist er aus, dann geschieht das nur, wenn du das Fenster „Anlage melden“ öffnest. Eine Nachricht steht oben in der Karte, nur für Administratoren, dazu kommt eine Benachrichtigung in Home Assistant. Deine Antwort geht erst hinaus, wenn du sie abschickst. Wer seine Anlage mit einer früheren Version gemeldet hat, wird in der Karte einmal gefragt, ob er Rückfragen erlaubt.
+- **Zurückziehen:** jederzeit über das **Zahnrad** → **Anlage melden**. Die Meldung wird dann mit allen Nachrichten und Antworten gelöscht, und Home Assistant sieht nicht mehr nach. Eine neue Meldung ersetzt die bisherige. Ziehe sie zurück, bevor du die Integration entfernst - danach geht es erst wieder, wenn du dieselbe Heizung neu eingerichtet hast.
 
 ---
 

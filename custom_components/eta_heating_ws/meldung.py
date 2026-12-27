@@ -15,6 +15,8 @@ ohne Datei. Er führt ins Internet, deshalb gelten enge Regeln:
   ersetzt die alte. Die Kennung steht nicht in der Diagnose-Datei.
 - Darauf hingewiesen wird je Anlage höchstens einmal, siehe
   hinweis_offen.
+
+Was der Entwickler dazu zurückschreibt, steht in nachrichten.py.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ from typing import Any, Callable
 
 import aiohttp
 import voluptuous as vol
-from homeassistant.components import websocket_api
+from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -68,8 +70,8 @@ ANGABEN = vol.Schema(
 VORSCHAU = f"{DOMAIN}_meldung_vorschau"
 """Unter diesem Schlüssel liegt je Anlage die zuletzt gezeigte Fassung."""
 
-HINWEIS = f"{DOMAIN}_meldung_hinweis"
-"""Unter diesem Schlüssel stehen die Anlagen, für die der Hinweis noch nicht erledigt ist."""
+GEMERKT = f"{DOMAIN}_meldung_gemerkt"
+"""Unter diesem Schlüssel liegt je eingerichteter Anlage, was zu ihrer Meldung gespeichert ist, siehe gemerkt."""
 
 HINWEIS_NACH = timedelta(days=3)
 """So lange nach dem Einrichten bleibt die Karte ohne Hinweis - erst soll die Anlage laufen."""
@@ -126,48 +128,75 @@ def _stand(alle: dict[str, dict], hass: HomeAssistant, eintrag) -> dict[str, Any
     return {}
 
 
-async def async_hinweis_vorbereiten(hass: HomeAssistant, eintrag) -> None:
-    """Liest beim Einrichten, ob der Hinweis für diese Anlage schon erledigt ist.
+async def async_gemerktes_laden(hass: HomeAssistant, eintrag) -> None:
+    """Liest beim Einrichten, was zur Meldung dieser Anlage gespeichert ist."""
+    alle = await speicher(hass).async_load() or {}
+    hass.data.setdefault(GEMERKT, {})[eintrag.entry_id] = _stand(alle, hass, eintrag)
 
-    Erledigt ist er, sobald zu ihr irgendetwas gemerkt ist: eine Meldung,
-    der Versuch dazu oder dass jemand ihn weggetippt hat.
+
+def gemerkt(hass: HomeAssistant, eintrag) -> dict[str, Any] | None:
+    """Was zur Meldung dieser Anlage gespeichert ist, ohne auf die Datei zu warten. None vor dem Einrichten.
+
+    anlage: ihre Adresse als Kennzeichen. kennung: die zufällige Kennung
+    der Meldung. gesendet: wann zuletzt. ungewiss: ob offen ist, dass die
+    letzte ankam. rueckfragen, nachgesehen und nachrichten: siehe
+    nachrichten.py.
     """
-    offen = hass.data.setdefault(HINWEIS, set())
-    if _stand(await speicher(hass).async_load() or {}, hass, eintrag):
-        offen.discard(eintrag.entry_id)
-    else:
-        offen.add(eintrag.entry_id)
+    return hass.data.get(GEMERKT, {}).get(eintrag.entry_id)
+
+
+async def merken(hass: HomeAssistant, eintrag, alle: dict[str, dict]) -> None:
+    """Speichert den Stand aller Anlagen.
+
+    Ändert sich damit, was die Karte zeigt, erfahren es die offenen. Ist
+    keine Nachricht mehr ungelesen, verschwindet auch die Benachrichtigung.
+    """
+    vorher = karte_zeigt(hass, eintrag)
+    await speicher(hass).async_save(alle)
+    hass.data.setdefault(GEMERKT, {})[eintrag.entry_id] = dict(alle[eintrag.entry_id])
+    if karte_zeigt(hass, eintrag) != vorher:
+        async_dispatcher_send(hass, GEAENDERT)
+    if not alle[eintrag.entry_id].get("nachrichten"):
+        persistent_notification.async_dismiss(hass, benachrichtigung(eintrag))
+
+
+def benachrichtigung(eintrag) -> str:
+    """Die Kennung der Benachrichtigung über ungelesene Nachrichten, siehe nachrichten.py."""
+    return f"{DOMAIN}_nachricht_{eintrag.entry_id}"
+
+
+def karte_zeigt(hass: HomeAssistant, eintrag) -> dict[str, Any]:
+    """Was die Karte zur Meldung von sich aus zeigt, nur Administratoren.
+
+    melden_hinweis: siehe hinweis_offen. nachrichten: wie viele ungelesen
+    sind. rueckfragen_offen: ob sie einmal fragt, ob Rückfragen erlaubt
+    sind - nach einer Meldung aus einer Version, die das noch nicht fragte.
+    """
+    stand = gemerkt(hass, eintrag) or {}
+    return {
+        "melden_hinweis": hinweis_offen(hass, eintrag),
+        "nachrichten": len(stand.get("nachrichten") or []),
+        "rueckfragen_offen": bool(stand.get("gesendet")) and "rueckfragen" not in stand,
+    }
 
 
 def hinweis_offen(hass: HomeAssistant, eintrag) -> bool:
     """Ob die Karte einmal darauf hinweisen soll, dass sich die Anlage melden lässt.
 
-    Der Hinweis öffnet nur das Fenster, gesendet wird dadurch nichts. Die
-    Karte zeigt ihn nur Administratoren.
+    Erledigt ist der Hinweis, sobald zu ihr irgendetwas gespeichert ist:
+    eine Meldung, der Versuch dazu oder dass jemand ihn weggetippt hat. Er
+    öffnet nur das Fenster, gesendet wird dadurch nichts.
     """
-    return (
-        eintrag.entry_id in hass.data.get(HINWEIS, ())
-        and dt_util.utcnow() - eintrag.created_at >= HINWEIS_NACH
-    )
-
-
-def _hinweis_erledigt(hass: HomeAssistant, eintrag) -> None:
-    """Nimmt den Hinweis aus allen offenen Karten."""
-    offen = hass.data.get(HINWEIS, set())
-    if eintrag.entry_id in offen:
-        offen.discard(eintrag.entry_id)
-        async_dispatcher_send(hass, GEAENDERT)
+    return gemerkt(hass, eintrag) == {} and dt_util.utcnow() - eintrag.created_at >= HINWEIS_NACH
 
 
 async def async_hinweis_wegnehmen(hass: HomeAssistant, eintrag) -> dict[str, Any]:
     """Merkt sich dauerhaft, dass der Hinweis für diese Anlage nicht mehr erscheinen soll."""
     async with _riegel(hass):
-        ablage = speicher(hass)
-        alle = await ablage.async_load() or {}
+        alle = await speicher(hass).async_load() or {}
         if not _stand(alle, hass, eintrag):
             alle[eintrag.entry_id] = {"anlage": eintrag.unique_id}
-            await ablage.async_save(alle)
-    _hinweis_erledigt(hass, eintrag)
+            await merken(hass, eintrag, alle)
     return {}
 
 
@@ -212,7 +241,7 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
             "menuebaum": diagnose.get("menuebaum") or [],
             "messwerte": diagnose.get("messwerte") or {},
             "zustandstexte": diagnose.get("zustandstexte") or {},
-            "konfiguration": teil("konfiguration", "components", "fub_names", "puffer_volumen"),
+            "konfiguration": teil("konfiguration", "components", "fub_names", "fub_adressen", "puffer_volumen"),
             "erkennung": teil("erkennung", "webservice_version", "von_hand_zugeordnet"),
             "weitere_werte": {"werte": [*weitere, *nicht_verwendet]},
             "schreibzugriff": zeiten,
@@ -227,7 +256,11 @@ def _angaben(roh: dict[str, str]) -> dict[str, str]:
 
 def _fuer_karte(stand: dict[str, Any]) -> dict[str, Any]:
     """Der Stand für die Karte - ohne die Kennung, die gehört nicht in den Browser."""
-    return {"gesendet": stand.get("gesendet"), "ungewiss": bool(stand.get("ungewiss"))}
+    return {
+        "gesendet": stand.get("gesendet"),
+        "ungewiss": bool(stand.get("ungewiss")),
+        "rueckfragen": bool(stand.get("rueckfragen")),
+    }
 
 
 async def async_vorschau(hass: HomeAssistant, eintrag) -> dict[str, Any]:
@@ -278,8 +311,10 @@ async def async_alles_ergaenzen(
     return {"nummer": nummer, "inhalt": inhalt}
 
 
-async def _schicken(hass: HomeAssistant, methode: str, kennung: str, koerper: bytes | None) -> int:
-    """Eine Anfrage, ein Versuch. Gibt den Status der Antwort zurück.
+async def schicken(
+    hass: HomeAssistant, methode: str, pfad: str, kennung: str, koerper: bytes | None = None
+) -> tuple[int, Any]:
+    """Eine Anfrage, ein Versuch. Gibt den Status der Antwort zurück und bei GET, was darin steht.
 
     Nur wenn gar keine Verbindung zustande kam, ist sicher, dass nichts
     angekommen ist. Reißt sie später ab, bleibt es offen.
@@ -290,16 +325,17 @@ async def _schicken(hass: HomeAssistant, methode: str, kennung: str, koerper: by
     try:
         async with async_get_clientsession(hass).request(
             methode,
-            f"{ADRESSE}/meldung",
+            f"{ADRESSE}{pfad}",
             data=koerper,
             headers=kopf,
             timeout=aiohttp.ClientTimeout(total=FRIST),
             allow_redirects=False,
         ) as antwort:
-            return antwort.status
+            lesen = methode == "GET" and antwort.status == 200
+            return antwort.status, await antwort.json() if lesen else None
     except aiohttp.ClientConnectorError as err:
         raise MeldungFehler("keine_verbindung", "Keine Verbindung ins Internet") from err
-    except (aiohttp.ClientError, TimeoutError) as err:
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         raise MeldungFehler("ungewiss", "Die Verbindung ist abgebrochen") from err
 
 
@@ -309,9 +345,12 @@ def _ablehnung(status: int) -> MeldungFehler:
 
 
 async def async_senden(
-    hass: HomeAssistant, eintrag, nummer: str, angaben: dict[str, str]
+    hass: HomeAssistant, eintrag, nummer: str, angaben: dict[str, str], rueckfragen: bool | None = None
 ) -> dict[str, Any]:
     """Schickt die gezeigte Fassung mit den Angaben des Nutzers, ein einziges Mal.
+
+    rueckfragen sagt, ob er Rückfragen dazu erlaubt. Eine ältere Karte
+    fragt nicht danach, dann bleibt es bei dem, was gespeichert ist.
 
     Die Kennung wird vor dem ersten Senden gespeichert. Bricht danach
     etwas ab, lässt sich die Meldung trotzdem zurückziehen: Ob sie
@@ -321,53 +360,54 @@ async def async_senden(
         gezeigt = hass.data.get(VORSCHAU, {}).get(eintrag.entry_id)
         if gezeigt is None or gezeigt[0] != nummer:
             raise MeldungFehler("veraltet", "Die Vorschau ist nicht mehr aktuell")
+        alle = await speicher(hass).async_load() or {}
+        vorher = _stand(alle, hass, eintrag)
+        erlaubt = bool(vorher.get("rueckfragen")) if rueckfragen is None else rueckfragen
         koerper = json.dumps(
-            {"angaben": _angaben(angaben), **gezeigt[1]}, ensure_ascii=False
+            {"angaben": _angaben(angaben), "rueckfragen": erlaubt, **gezeigt[1]}, ensure_ascii=False
         ).encode()
         if len(koerper) > HOECHSTENS_BYTES:
             raise _ablehnung(413)
 
-        ablage = speicher(hass)
-        alle = await ablage.async_load() or {}
-        vorher = _stand(alle, hass, eintrag)
         stand = {
+            **vorher,
             "kennung": vorher.get("kennung") or secrets.token_hex(16),
             "anlage": eintrag.unique_id,
             "gesendet": vorher.get("gesendet"),
             "ungewiss": True,
         }
         alle[eintrag.entry_id] = stand
-        await ablage.async_save(alle)
-        _hinweis_erledigt(hass, eintrag)
+        await merken(hass, eintrag, alle)
 
         try:
-            status = await _schicken(hass, "POST", stand["kennung"], koerper)
+            status, _ = await schicken(hass, "POST", "/meldung", stand["kennung"], koerper)
             if status != 201:
                 raise _ablehnung(status)
         except MeldungFehler as fehler:
             if fehler.grund != "ungewiss":
                 stand["ungewiss"] = bool(vorher.get("ungewiss"))
-                await ablage.async_save(alle)
+                await merken(hass, eintrag, alle)
             raise
-        stand.update(gesendet=dt_util.utcnow().isoformat(), ungewiss=False)
-        await ablage.async_save(alle)
+        stand.update(gesendet=dt_util.utcnow().isoformat(), ungewiss=False, rueckfragen=erlaubt)
+        await merken(hass, eintrag, alle)
         hass.data[VORSCHAU].pop(eintrag.entry_id, None)
         return _fuer_karte(stand)
 
 
 async def async_zurueckziehen(hass: HomeAssistant, eintrag) -> dict[str, Any]:
-    """Lässt die eigene Meldung löschen. Die Kennung bleibt für eine spätere Meldung."""
+    """Lässt die eigene Meldung samt Nachrichten löschen. Nur die Kennung bleibt, für eine spätere Meldung."""
     async with _riegel(hass):
-        ablage = speicher(hass)
-        alle = await ablage.async_load() or {}
+        alle = await speicher(hass).async_load() or {}
         stand = _stand(alle, hass, eintrag)
         if not stand.get("gesendet") and not stand.get("ungewiss"):
             raise MeldungFehler("nichts_gesendet", "Es ist keine Meldung gesendet")
-        status = await _schicken(hass, "DELETE", stand["kennung"], None)
+        status, _ = await schicken(hass, "DELETE", "/meldung", stand["kennung"])
         if status != 200:
             raise _ablehnung(status)
-        stand.update(anlage=eintrag.unique_id, gesendet=None, ungewiss=False)
-        await ablage.async_save(alle)
+        alle[eintrag.entry_id] = stand = {
+            "kennung": stand["kennung"], "anlage": eintrag.unique_id, "gesendet": None, "ungewiss": False
+        }
+        await merken(hass, eintrag, alle)
         return _fuer_karte(stand)
 
 
@@ -378,7 +418,7 @@ async def async_entfernt(hass: HomeAssistant, eintrag) -> None:
     Anlage neu eingerichtet, lässt sie sich damit zurückziehen, siehe _stand.
     """
     hass.data.get(VORSCHAU, {}).pop(eintrag.entry_id, None)
-    hass.data.get(HINWEIS, set()).discard(eintrag.entry_id)
+    hass.data.get(GEMERKT, {}).pop(eintrag.entry_id, None)
     async with _riegel(hass):
         ablage = speicher(hass)
         alle = await ablage.async_load() or {}
@@ -497,6 +537,7 @@ def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
         vol.Required("eintrag"): str,
         vol.Required("nummer"): str,
         vol.Required("angaben"): ANGABEN,
+        vol.Optional("rueckfragen"): bool,
     }
 )
 @websocket_api.require_admin
@@ -507,7 +548,7 @@ async def _ws_senden(
     """Sendet die gezeigte Fassung. Die Karte ruft das erst nach ausdrücklicher Zustimmung auf."""
     await _beantworten(
         hass, connection, msg,
-        lambda eintrag: async_senden(hass, eintrag, msg["nummer"], msg["angaben"]),
+        lambda eintrag: async_senden(hass, eintrag, msg["nummer"], msg["angaben"], msg.get("rueckfragen")),
     )
 
 

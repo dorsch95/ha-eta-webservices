@@ -1041,7 +1041,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Stückholzkessel, wenn der Kessel keinen Gesamtverbrauch zählt: Ein
         Pelletkessel tut das, ein Stückholzkessel misst seinen Verbrauch
         nicht. Von den Stückholzkesseln haben eSH und eSH TWIN einen Block
-        Diagnose, SH und SH TWIN nicht. Ein ePE mit eingerichtetem
+        Diagnose, SH und SH TWIN nicht. Ein ePE mit
         Brennwert-Wärmetauscher ist ein ePE-BW.
         """
         if self.hackgut:
@@ -1055,7 +1055,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         art = KESSELNUMMERN.get(kessel[-1][:-1])
         if art is None and len(kessel) == 2 and block("pellet_gesamtverbrauch") != kessel:
             art = "stueckholz"
-        if art == "epe" and "brennwert" in self.components and "brennwert_zustand" in uris:
+        if art == "epe" and "brennwert" in self.merkmale:
             return "epebw"
         if art != "stueckholz":
             return art or "pellets"
