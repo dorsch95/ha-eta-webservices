@@ -732,6 +732,7 @@ const STIL = `
     --buehne: rgba(127, 127, 127, .08);
     --rund: 12px;
     --metall: #c3c9d2; --metall-hell: #dde2e9; --metall-dunkel: #8b93a0; --kammer: #1d2025;
+    --blech: #a2a5a9; --blech-hell: #d3d6d8; --blech-dunkel: #85888c; --bildschirm: #2d2f33; --bildschirm-rand: #43474e; --rost: #c9651c; --kiste: #30343a; --griff: #2e3136;
     --guss: #8b8e94; --guss-dunkel: #6c747b; --motor: #b4b8bf; --gelenk: #93492f;
     --kessel-gelb: #fcc10f; --kessel-rand: #d9a406; --kessel-dunkel: #3f434a; --kessel-sockel: #2c2f34;
     --akzent: #ff9b00; --auf-akzent: #1a1c20;
@@ -742,6 +743,7 @@ const STIL = `
   :host([vollbild]) { padding: 12px 16px 16px; box-sizing: border-box; }
   :host([dunkel]) {
     --metall: #5a606b; --metall-hell: #7a818d; --metall-dunkel: #3b4049; --kammer: #0a0b0d;
+    --blech: #6b7077; --blech-hell: #90959c; --blech-dunkel: #555a61; --bildschirm: #191b1e; --bildschirm-rand: #40444b; --rost: #ab581c; --kiste: #383c43; --griff: #4d525a;
     --guss: #585d66; --guss-dunkel: #4c535b; --motor: #747a85; --gelenk: #8f4b33;
     --kessel-gelb: #f2b70b; --kessel-rand: #c79405; --kessel-dunkel: #34373d; --kessel-sockel: #1f2125;
     --heiss: #f0595e; --kalt: #5b9bff; --pellet: #d1a04a; --pellet-hell: #e3b96c; --hack: #c09a68; --hack-hell: #e0c397; --hack-dunkel: #946c40;
@@ -1358,9 +1360,11 @@ const ICON = {
 const DEFS = `<svg class="eta-defs" aria-hidden="true"><defs>
   <radialGradient id="eta-schein" cx=".5" cy="1" r=".95"><stop offset="0" stop-color="#ff9b00" stop-opacity=".8"/><stop offset="1" stop-color="#ff9b00" stop-opacity="0"/></radialGradient>
   <linearGradient id="eta-boden" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="94"><stop offset="0" style="stop-color:var(--heiss)"/><stop offset="1" style="stop-color:var(--kalt)"/></linearGradient>
-  <linearGradient id="eta-glanz"><stop offset="0" stop-color="#e88a00" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>
+  <linearGradient id="eta-wand"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".17"/></linearGradient>
+  <linearGradient id="eta-blende"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="eta-bodenschatten"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".6" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="eta-glanz" x2="1" y2=".28"><stop offset="0" stop-color="#e88a00" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>
   <linearGradient id="eta-blech"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
-  <linearGradient id="eta-seite"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
   <linearGradient id="eta-rohr"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".35" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
   <linearGradient id="eta-walze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".26" stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
   <linearGradient id="eta-tauscher" gradientUnits="userSpaceOnUse" x1="0" y1="54" x2="0" y2="78"><stop offset="0" style="stop-color:var(--heiss)"/><stop offset="1" style="stop-color:var(--kalt)"/></linearGradient>
@@ -1391,51 +1395,63 @@ const FLAMME = `
 /** Holzscheite unter dem Feuer eines Stückholzkessels. */
 const SCHEITE = `<g class="k-scheite">${[[53, 99], [107, 99], [70, 99], [90, 99]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#7a4a24"/><circle cx="${x}" cy="${y}" r="7" fill="#e0ac74"/><circle cx="${x}" cy="${y}" r="3.8" fill="none" stroke="#a9713a" stroke-width="1.4"/>`).join("")}</g>`;
 
-/**
- * Zentralperspektive für die Kessel: Die Front steht gerade vor dem
- * Betrachter, alle Kanten nach hinten laufen auf einen Fluchtpunkt links
- * vom Kessel zu. tief(x, y, k) ist der Punkt der Front, um den Faktor k
- * nach hinten gerückt - 1 ist die Front selbst, 0,87 die Rückwand. So
- * passen Seiten, Deckel und Pelletteil zueinander.
- */
-const flucht = (fx, fy) => {
-  const tief = (x, y, k) => `${(fx + (x - fx) * k).toFixed(1)} ${(fy + (y - fy) * k).toFixed(1)}`;
-  return {
-    tief,
-    /** Ein Stück der linken Seitenwand an der Kante x, von oben bis unten und von Tiefe a bis b. */
-    seite: (x, oben, unten, a, b) => `M${tief(x, oben, a)}L${tief(x, oben, b)}L${tief(x, unten, b)}L${tief(x, unten, a)}Z`,
-    /** Ein Stück Deckel in Höhe y, von links bis rechts. */
-    deckel: (links, rechts, y, a, b) => `M${tief(links, y, a)}L${tief(rechts, y, a)}L${tief(rechts, y, b)}L${tief(links, y, b)}Z`,
-    linie: (x, y, a, b) => `M${tief(x, y, a)}L${tief(x, y, b)}`,
+/** Eckpunkte aus Text: "10,20 30,20" wird zu [[10, 20], [30, 20]]. */
+const ecken = (text) => text.trim().split(/\s+/).map((punkt) => punkt.split(",").map(Number));
+
+/** Der Umriss durch diese Eckpunkte. Mit r werden die Ecken rund. */
+function umriss(text, r = 0) {
+  const p = ecken(text), f = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  if (!r) return `M${p.map(f).join("L")}Z`;
+  const vor = (a, b) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(r, l / 2) / l;
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   };
-};
+  return `M${p.map((ecke, i) => `${f(vor(ecke, p.at(i - 1)))}Q${f(ecke)} ${f(vor(ecke, p[(i + 1) % p.length]))}`).join("L")}Z`;
+}
 
-const SH = flucht(-157, 24), ESH = flucht(-172, -10), HACK = flucht(-178, 34);
+/**
+ * Eine Fläche aus Eckpunkten in ihrer Farbe und darüber ihr Licht:
+ * eta-wand für Seitenwände, eta-blech für Fronten, eta-rohr für stehende
+ * und eta-walze für liegende Rohre, eta-glanz für die gelbe Front.
+ */
+const platte = (text, farbe, licht = "", r = 0) => `<path d="${umriss(text, r)}" fill="var(--${farbe})"/>${licht ? `<path d="${umriss(text, r)}" fill="url(#${licht})"/>` : ""}`;
+/** Schatten auf einer Fläche. */
+const dunkler = (text, wie, r = 0) => `<path d="${umriss(text, r)}" fill="#000" opacity="${wie}"/>`;
+/** Eine Kante, Fuge oder Stange als Linie. */
+const linie = (weg, farbe, breite, mehr = "") => `<path d="${weg}" fill="none" stroke="var(--${farbe})" stroke-width="${breite}" stroke-linecap="round" stroke-linejoin="round" ${mehr}/>`;
+const kreis = (x, y, rx, ry, farbe) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="var(--${farbe})"/>`;
+/** Der weiche Schatten auf dem Boden. */
+const boden = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#eta-bodenschatten)"/>`;
 
-/** Eine Form in ihrer Farbe und darüber ihr Licht: eta-walze für liegende, eta-rohr für stehende Rohre, eta-seite für Seitenwände, eta-blech für Fronten. */
+/** Die gelbe Front mit ihrer dunklen Dichtung, dem Glanz und der hellen Oberkante. */
+const front = (text, r = 0) => `<path d="${umriss(text, r)}" fill="var(--kessel-gelb)" stroke="var(--kessel-sockel)" stroke-width="6" stroke-linejoin="round"/><path d="${umriss(text, r)}" fill="url(#eta-glanz)"/>`;
+
+/** Ein Rohrstutzen auf dem Deckel, von x bis x2 breit und von y bis y2 hoch. */
+const stutzen = (x, x2, y, y2) => `${platte(`${x},${y} ${x2},${y} ${x2},${y2} ${x},${y2}`, "kessel-dunkel", "eta-rohr")}${kreis((x + x2) / 2, y, (x2 - x) / 2, (x2 - x) * 0.1, "kessel-sockel")}`;
+
+/**
+ * Der Bildschirm. text sind seine vier Ecken, links oben beginnend. Was
+ * er zeigt, liegt auf derselben schrägen Fläche: oben der gelbe Balken,
+ * in der Mitte der Kessel, außen kleine Zeilen.
+ */
+function bildschirm(text) {
+  const [a, b, c, d] = ecken(text);
+  const p = (u, v) => [0, 1].map((i) => a[i] * (1 - u) * (1 - v) + b[i] * u * (1 - v) + c[i] * u * v + d[i] * (1 - u) * v).map((n) => n.toFixed(1)).join(" ");
+  const feld = (u, v, u2, v2, wie) => `<path d="M${p(u, v)}L${p(u2, v)}L${p(u2, v2)}L${p(u, v2)}Z" ${wie}/>`;
+  const zeile = (u, u2, v) => `M${p(u, v)}L${p(u2, v)}`;
+  return `${feld(0, 0, 1, 1, 'fill="var(--bildschirm)" stroke="var(--bildschirm-rand)" stroke-width="5" stroke-linejoin="round"')}
+    ${feld(0.1, 0.17, 0.92, 0.88, 'fill="var(--kammer)"')}
+    ${feld(0.14, 0.25, 0.66, 0.39, 'class="k-anzeige"')}
+    ${feld(0.37, 0.5, 0.52, 0.8, 'fill="var(--kessel-gelb)"')}
+    <path d="${zeile(0.16, 0.29, 0.55)}${zeile(0.16, 0.25, 0.7)}${zeile(0.73, 0.86, 0.32)}${zeile(0.73, 0.86, 0.5)}${zeile(0.73, 0.83, 0.68)}" stroke="var(--metall-dunkel)" stroke-width="7" stroke-linecap="round"/>`;
+}
+
+/** Eine Form in ihrer Farbe und darüber ihr Licht - für die runden Teile der Stokereinheit. */
 const mitLicht = (form, farbe, licht, staerke = 1) => `<${form} fill="var(--${farbe})"/><${form} fill="url(#${licht})"${staerke === 1 ? "" : ` opacity="${staerke}"`}/>`;
 const flaeche = (weg, farbe, licht, staerke) => mitLicht(`path d="${weg}"`, farbe, licht, staerke);
 const kasten = (x, y, b, h, r, farbe, licht, staerke) => mitLicht(`rect x="${x}" y="${y}" width="${b}" height="${h}" rx="${r}"`, farbe, licht, staerke);
 const walze = (x, y, b, h, r, farbe) => kasten(x, y, b, h, r, farbe, "eta-walze");
 
-/** Ein kurzes Rohr auf dem Deckel: Mitte x, Fuß y, Höhe h, halbe Breite r. */
-const stutzen = (x, y, h, r) => `${flaeche(`M${x - r} ${y - h}v${h}h${2 * r}v${-h}z`, "kessel-dunkel", "eta-rohr")}<ellipse cx="${x}" cy="${y - h}" rx="${r}" ry="${(r * 0.3).toFixed(1)}" fill="var(--kessel-sockel)"/>`;
-
-/** Der Bildschirm, leicht geneigt: links oben an x, y, breit b, hoch h, um n zur Seite gekippt. */
-const bildschirm = (x, y, b, h, n, rahmen = "kessel-dunkel") => `<g transform="matrix(1 0 ${n} 1 ${x} ${y})">
-    <rect width="${b}" height="${h}" rx="1.6" fill="var(--${rahmen})"/>
-    <rect x="2" y="2.2" width="${b - 4}" height="${h - 5.6}" rx=".8" fill="var(--kammer)"/>
-    <rect class="k-anzeige" x="3.4" y="3.8" width="${(b * 0.36).toFixed(1)}" height="3.4" rx=".7"/>
-    <path d="M${(b * 0.52).toFixed(1)} 4.6h${(b * 0.3).toFixed(1)}M${(b * 0.52).toFixed(1)} 7.6h${(b * 0.2).toFixed(1)}M3.6 10.4h${(b * 0.5).toFixed(1)}" stroke="var(--metall-dunkel)" stroke-width="1.1" stroke-linecap="round"/>
-  </g>`;
-
-/** Die gelbe Front mit ihrer dunklen Dichtung und etwas Licht von rechts. */
-const front = (x, y, b, h, r) => `<rect x="${x - 0.8}" y="${y - 0.8}" width="${b + 1.6}" height="${h + 1.6}" rx="${r + 0.6}" fill="var(--kessel-dunkel)"/><rect class="k-front" x="${x}" y="${y}" width="${b}" height="${h}" rx="${r}"/><rect x="${x}" y="${y}" width="${b}" height="${h}" rx="${r}" fill="url(#eta-glanz)"/>`;
-
-/** Die Maße der Stokereinheit stammen vom echten Gerät; so passen sie in die Zeichnung. */
-const STOKER = "translate(-56 4.3) scale(.16)";
-/** So tief sitzt der Ausschnitt in der Seitenwand, in dem das Stokerrohr verschwindet, siehe flucht. */
-const STOKERWAND = 0.955;
 /** Schleuse, Motor und Stokerrohr liegen auf derselben Achse, die zum Kessel hin um 15 Grad ansteigt. */
 const STOKERACHSE = "translate(0 560) rotate(-15)";
 
@@ -1444,24 +1460,22 @@ const STOKERACHSE = "translate(0 560) rotate(-15)";
  * Es verschwindet in einem Ausschnitt der Seitenwand. Gezeichnet wird es
  * deshalb vor dem vorderen Stück der Wand, das sein Ende verdeckt.
  */
-const stokerrohr = () => `<path d="${HACK.seite(28, 124.5, 149, STOKERWAND, 0.922)}" fill="var(--kammer)"/>
-  <g transform="${STOKER}">
-    <g transform="${STOKERACHSE}">
-      ${walze(170, 298, 246, 82, 3, "kessel-dunkel")}
-      <path d="M316 310l11-19h84l-9 19z" fill="var(--motor)"/><path d="M316 310h100v8h-100z" fill="var(--metall-hell)"/>
-      ${[344, 368, 392].map((u) => `<path d="M${u} 292h9v7h-9z" fill="var(--metall-dunkel)"/>`).join("")}
-      <path d="M306 260h26v24h-26z" fill="#c8322b"/><path d="M306 284h26v9h-26z" fill="var(--kessel-sockel)"/>
-    </g>
-  </g>`;
+const stokerrohr = (lage) => `<g transform="${lage}"><g transform="${STOKERACHSE}">
+    ${walze(170, 298, 246, 82, 3, "kessel-dunkel")}
+    <path d="M316 310l11-19h84l-9 19z" fill="var(--motor)"/><path d="M316 310h100v8h-100z" fill="var(--metall-hell)"/>
+    ${[344, 368, 392].map((u) => `<path d="M${u} 292h9v7h-9z" fill="var(--metall-dunkel)"/>`).join("")}
+    <path d="M306 260h26v24h-26z" fill="#c8322b"/><path d="M306 284h26v9h-26z" fill="var(--kessel-sockel)"/>
+  </g></g>`;
 
 /**
  * Die Stokereinheit am Hackgutkessel, dem echten Gerät nachgezeichnet:
  * oben der Einwurf mit dem braunen Kugelgelenk, auf dem die Austragung
  * aus dem Lager sitzt - dort kommt im Anlagenbild die Leitung an, siehe
- * EIN.gelenk. Darunter lässt die Zellradschleuse das Hackgut nach unten in
- * das Stokerrohr. Davor liegen Getriebe und Motor, links der Kettenkasten.
+ * gelenk in GEHAEUSE. Darunter lässt die Zellradschleuse das Hackgut nach
+ * unten in das Stokerrohr. Davor liegen Getriebe und Motor, links der
+ * Kettenkasten.
  */
-const stokereinheit = () => `<g transform="${STOKER}">
+const stokereinheit = (lage) => `<g transform="${lage}">
   <path d="M194 900l14 96M224 905l9 112" stroke="var(--guss)" stroke-width="10" stroke-linecap="round"/>
   <path d="M176 962l46-8 5 13-46 9zM210 984l38-6 5 13-38 8z" fill="var(--motor)"/>
   <ellipse cx="208" cy="1004" rx="20" ry="8" fill="var(--kessel-sockel)"/><ellipse cx="234" cy="1026" rx="21" ry="8.5" fill="var(--kessel-sockel)"/>
@@ -1502,16 +1516,27 @@ const stokereinheit = () => `<g transform="${STOKER}">
 const stueckholz = (bauart) => bauart === "sh" || bauart === "esh";
 const hackgut = (bauart) => bauart === "hack" || bauart === "ehack";
 
-/** Wo das Sichtfenster sitzt: linke obere Ecke und Maßstab. */
-const fensterLage = ([x, y, f]) => `translate(${(x - 31 * f).toFixed(2)} ${(y - 56 * f).toFixed(2)}) scale(${f})`;
+/** Wo ein Sichtfenster sitzt: linke obere Ecke, Maßstab und Neigung in Grad, mit der es der Front folgt. ab ist die Ecke, von der aus es gezeichnet ist. */
+const fensterLage = ([x, y, f, n = 0], [abX, abY] = [31, 56]) => {
+  const s = Math.tan((n * Math.PI) / 180) * f;
+  return `matrix(${f} ${s.toFixed(4)} 0 ${f} ${(x - abX * f).toFixed(2)} ${(y - abY * f - abX * s).toFixed(2)})`;
+};
+
+/** Ein Stellmotor an der Seite des SH, die obere Kante bei y. */
+const stellmotor = (y) => `${kreis(521, y + 6, 8, 22, "kessel-sockel")}${platte(`425,${y + 2} 470,${y - 4} 470,${y + 76} 425,${y + 68}`, "blech-dunkel")}${platte(`466,${y} 516,${y + 3} 516,${y + 82} 466,${y + 74}`, "blech-hell", "", 8)}${kreis(490, y + 42, 14, 14, "kessel-sockel")}${kreis(490, y + 42, 6, 6, "metall-hell")}`;
+
+const STOKER_EHACK = "translate(106.8 49.2) scale(1.65)", STOKER_HACK = "translate(11 -80) scale(1.55)";
 
 /**
- * Die Gehäuse, je Bauart nach dem Vorbild der echten Kessel.
+ * Die Gehäuse, je Bauart nach dem Vorbild der echten Kessel. Die Punkte
+ * stammen vom Gerät selbst, so stimmen Verhältnisse und Perspektive. lage
+ * bringt sie auf die Größe der Zeichnung, die 104 breit und 180 hoch ist.
  *
  * links ist, wie weit die Zeichnung links über den Kessel hinausreicht -
- * dort sitzt am Hackgutkessel die Stokereinheit. fenster ist die Lage des
- * Sichtfensters, siehe fensterLage. seite ist, was der Pelletteil eines SH
- * TWIN verdecken würde, davor liegt über ihm.
+ * dort sitzt am Hackgutkessel die Stokereinheit, am TWIN der Pelletteil.
+ * fenster ist die Lage des Sichtfensters, siehe fensterLage, aus die
+ * Stelle, an der die Leitung den Kessel verlässt, gelenk die, an der das
+ * Hackgut ankommt. seite steht an der Seitenwand, davor liegt über allem.
  *
  * pellets: silberne Seite, gelbe Front, Bildschirm obenauf.
  * sh: Stückholzkessel mit kantiger Front, der Bildschirm sitzt seitlich an
@@ -1519,12 +1544,17 @@ const fensterLage = ([x, y, f]) => `translate(${(x - 31 * f).toFixed(2)} ${(y - 
  * hat nur ein SH ohne automatische Reinigung.
  * esh: Stückholzkessel mit runden Ecken, dunklem Rücken und dem
  * Bildschirm obenauf.
+ * shtwin, eshtwin: dieselben mit dem Pelletteil links daneben. Er ist ein
+ * eigener Schrank und steht ein Stück hinter der Tür. Am SH ist er grau,
+ * niedriger als der Kessel und hat eine vorstehende Aschebox, am eSH ist
+ * er dunkel, fast gleich hoch und hat die Ascheklappe im Sockel. Oben
+ * kommen die beiden Rohre vom Lager an.
  * ehack: hohe Front über der Aschebox, links die Stokereinheit.
  * hack: sein Vorgänger. Oben sitzt eine dunkle Blende mit dem Bildschirm,
  * darunter die Tür, die Seiten sind gelb, und die Aschebox hat Rollen.
  */
 const GEHAEUSE = {
-  pellets: { links: 0, fenster: [26.2, 96, 0.7], bild: `
+  pellets: { links: 0, fenster: [26.2, 96, 0.7], aus: [102.4, 54], bild: `
   <rect x="68" y="17" width="16" height="7" rx="1.5" fill="var(--kessel-dunkel)"/>
   <g transform="translate(62 1) skewX(-9)">
     <rect width="38" height="21" rx="2.5" fill="var(--kessel-dunkel)"/>
@@ -1540,112 +1570,153 @@ const GEHAEUSE = {
   <rect x="23" y="27" width="7" height="134" rx="3.5" fill="#fff" opacity=".16"/>
   <rect x="4" y="166" width="98" height="8" rx="2" fill="var(--kessel-sockel)"/>` },
 
-  sh: { links: 0, fenster: [32.6, 112, 0.66], bild: `
-  <path d="${SH.seite(28, 167, 173, 1, 0.87)}" fill="var(--kessel-sockel)"/>
-  <path d="M34 166h64v4h1v3h-9v-3H34z" fill="var(--kessel-sockel)"/>
-  <path d="${SH.seite(28, 8, 168, 1, 0.955)}" fill="var(--metall-hell)"/>
-  ${flaeche(SH.seite(28, 8, 168, 0.955, 0.87), "metall", "eta-seite")}
-  ${front(28, 8, 74, 160, 0.9)}`, seite: `
-  ${[106, 121].map((y) => `<path d="${SH.seite(28, y, y + 6.5, 0.95, 0.885)}" fill="var(--metall-hell)" stroke="var(--metall-dunkel)" stroke-width=".9" stroke-linejoin="round"/><path d="${SH.linie(28, y + 3.2, 0.935, 0.915)}" stroke="var(--kessel-dunkel)" stroke-width="2" stroke-linecap="round"/>`).join("")}`, hebel: `
-  <g class="k-hebel" fill="none" stroke="var(--kessel-sockel)" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 42H9.2Q7.8 42.2 8.2 43.8L10.8 54.5" stroke-width="2.2"/><path d="M10.9 55L13 64.5" stroke-width="3.6"/></g>`, davor: `
-  <path d="M22 37h7v5l-9-3z" fill="var(--kessel-sockel)"/>
-  ${bildschirm(7.5, 19, 24, 19, -0.17)}` },
+  sh: { links: 0, lage: "translate(-41.5 -4.6) scale(.0985)", fenster: [38.3, 122.2, 0.6, -3], aus: [102.4, 54], bild: `
+    ${boden(1075, 1802, 400, 34)}
+    ${platte("492,1600 660,1718 740,1735 706,1762 706,1818 728,1838 728,1846 700,1844 492,1686", "kessel-sockel")}
+    ${platte("1240,1750 1346,1744 1346,1796 1338,1803 1312,1803 1288,1788", "kessel-sockel")}
+    ${platte("456,110 662,84 662,1728 456,1585", "blech", "eta-wand")}
+    ${platte("660,84 737,84 737,1731 660,1727", "blech-hell")}
+    ${dunkler("660,388 737,380 737,449 660,449", 0.5)}
+    ${platte("734,82 764,78 764,1792 734,1734", "kessel-sockel")}
+    ${front("758,76 1461,82 1461,1749 758,1795")}`, seite: `
+    ${stellmotor(985)}${stellmotor(1128)}`, hebel: `<g class="k-hebel">
+    ${linie("M494 407H452Q436 408 440 426L481 524", "griff", 20)}${linie("M482 527L503 598", "griff", 31)}</g>`, davor: `
+    ${platte("700,322 746,296 746,438 716,398", "kessel-sockel")}
+    ${bildschirm("497,209 738,211 709,389 463,384")}` },
 
-  esh: { links: 0, fenster: [32.6, 114, 0.66], bild: `
-  <path d="${ESH.seite(28, 170, 174.5, 1, 0.88)}" fill="var(--kessel-sockel)"/><rect x="33" y="170" width="65" height="4" rx="1" fill="var(--kessel-sockel)"/>
-  <path d="M17.5 20.5a8.5 6.5 0 0 1 17 0" fill="none" stroke="var(--metall-dunkel)" stroke-width="2.4"/>
-  <path d="${ESH.deckel(28, 100, 25, 1, 0.88)}" fill="var(--kessel-dunkel)"/>
-  <path d="${ESH.deckel(28, 37, 25, 1, 0.91)}" fill="var(--metall-hell)"/><path d="${ESH.deckel(94, 100, 25, 1, 0.9)}" fill="var(--metall-hell)"/>
-  <path d="${ESH.seite(28, 25, 171, 0.91, 0.88)}" fill="var(--kessel-dunkel)" stroke="var(--kessel-dunkel)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="${ESH.seite(28, 25.5, 171, 1, 0.91)}" fill="var(--metall-hell)" stroke="var(--metall-hell)" stroke-width="1" stroke-linejoin="round"/><path d="${ESH.seite(28, 25.5, 171, 1, 0.91)}" fill="url(#eta-seite)" opacity=".7"/>
-  ${bildschirm(49, 3.5, 30, 20.5, 0.14)}
-  ${front(28, 25, 74, 146, 3.6)}`, seite: `
-  <path d="${ESH.seite(28, 38, 94, 0.972, 0.935)}" fill="none" stroke="var(--metall)" stroke-width=".9"/>
-  ${reihe(8, (i) => `<path d="${ESH.linie(28, 58 + i * 2.4, 0.962, 0.945)}" stroke="var(--metall-dunkel)" stroke-width=".9"/>`)}` },
+  esh: { links: 0, lage: "translate(-37.7 1) scale(.0925)", fenster: [35.6, 125.3, 0.62, -3.2], aus: [101.6, 56], bild: `
+    ${boden(1100, 1872, 430, 30)}
+    ${linie("M570 140A65 32 0 0 1 700 137", "metall", 11)}${linie("M584 140A51 21 0 0 1 686 137", "metall-dunkel", 6)}
+    ${platte("420,1676 434,1640 508,1700 702,1858 684,1877 664,1877 420,1685", "kessel-sockel")}
+    ${platte("408,158 426,140 930,133 930,200 520,200 520,1712 416,1628", "kessel-dunkel", "", 14)}
+    ${platte("500,176 522,155 930,150 1215,150 1482,188 760,200", "blech-hell")}
+    ${platte("676,181 945,177 1225,170 1336,171 1450,188 760,198", "kessel-sockel")}
+    ${platte("499,166 520,155 692,181 738,214 738,1888 706,1873 505,1702", "blech-hell", "", 12)}${dunkler("499,166 520,155 692,181 738,214 738,1888 706,1873 505,1702", 0.1, 12)}
+    ${dunkler("714,204 728,210 730,1884 720,1880", 0.22)}
+    ${platte("724,208 748,192 748,1896 731,1886", "kessel-sockel")}
+    ${front("735,197 1513,187 1505,1840 735,1894", 26)}`, seite: `
+    ${linie(umriss("581,267 668,287 668,960 584,920"), "blech-dunkel", 4)}
+    ${reihe(13, (i) => linie(`M603 ${509 + i * 16}L645 ${519 + i * 16}`, "blech-dunkel", 7))}`, davor: `
+    ${bildschirm("913,28 1192,25 1225,173 945,178")}` },
 
-  hack: { links: 61, fenster: [45.2, 82, 0.55], bild: `
-  <path d="${HACK.seite(28, 156, 171, 1, 0.874)}" fill="var(--kessel-sockel)"/>
-  ${flaeche(HACK.seite(28, 7, 157, STOKERWAND, 0.874), "kessel-gelb", "eta-seite")}
-  <path d="${HACK.linie(28, 20, STOKERWAND, 0.874)}" stroke="#000" stroke-opacity=".2" stroke-width=".7"/>
-  <path d="M-4 47.5L8 45V77L-4 79z" fill="var(--kessel-gelb)"/><path d="M-4 47.5L8 45V77L-4 79z" fill="#000" opacity=".2"/>
-  <path d="M8 45h8v31.5l-8 .5z" fill="var(--kessel-gelb)"/><path d="M8 45h8v31.5l-8 .5z" fill="#000" opacity=".06"/>
-  ${stokerrohr()}
-  <path d="${HACK.seite(28, 7, 157, 1, STOKERWAND)}" fill="var(--kessel-gelb)"/>
-  <g style="--guss:var(--guss-dunkel)">${stokereinheit()}</g>
-  <path d="M28 126h68v40H28z" fill="var(--kessel-sockel)"/>
-  <path d="M28 50h9v77.5h-9z" fill="var(--kessel-gelb)"/><path d="M28 50h9v77.5h-9z" fill="#000" opacity=".09"/>
-  <path d="M35.2 50h6v78h-6z" fill="var(--kessel-sockel)"/>
-  ${front(39.8, 50, 61, 77, 0.8)}
-  <path d="M28 7H97.5L102.5 28V53H28z" fill="var(--kessel-dunkel)"/><path d="M28 7H97.5L102.5 27.5H35z" fill="#000" opacity=".24"/><path d="M28 7L35 27.5V53H28z" fill="#000" opacity=".36"/><path d="M28.4 7.6h69" stroke="#fff" stroke-width=".7" opacity=".14"/>
-  ${kasten(35, 27.5, 67.5, 25.5, 0, "kessel-dunkel", "eta-blech")}<path d="M35.3 27.9h66.9" stroke="#fff" stroke-width=".7" opacity=".22"/>
-  <path d="${HACK.deckel(45, 99, 134.5, 1, 0.945)}" fill="var(--kessel-dunkel)"/><path d="${HACK.deckel(45, 99, 134.5, 1, 0.945)}" fill="#fff" opacity=".07"/>
-  <path d="${HACK.seite(45, 134.5, 170.5, 1, 0.945)}" fill="var(--kessel-sockel)" stroke="var(--kessel-dunkel)" stroke-width=".6"/>
-  <path d="M36.5 139l3.5 1.2v7l-3.5-1.2zM34.5 149.5l4 1.4v3l-4-1.4z" fill="var(--metall-dunkel)"/>
-  <rect x="45" y="134.5" width="54" height="36" rx=".6" fill="var(--kessel-dunkel)"/>
-  <path d="M45.5 136.8h53" stroke="#fff" stroke-width=".7" opacity=".16"/>
-  <circle cx="63" cy="141.5" r="1" fill="var(--metall-dunkel)"/><circle cx="63" cy="149" r="1" fill="var(--metall-dunkel)"/>
-  <path d="M44 172h56" stroke="var(--metall-dunkel)" stroke-width="1.4"/>
-  ${[43.8, 99.6].map((x) => `<ellipse cx="${x}" cy="171.5" rx="3.2" ry="4.3" fill="var(--kessel-sockel)"/><ellipse cx="${x}" cy="171.5" rx="1.2" ry="1.7" fill="var(--metall-dunkel)"/>`).join("")}`, davor: bildschirm(66.5, 9.5, 29, 16, 0.24, "motor") },
+  shtwin: { links: 62, lage: "translate(-70.4 -2.9) scale(.0965)", fenster: [40.3, 120.6, 0.58, -4.2], pelletfenster: [-40.7, 86, 1.08, -2.6], aus: [102.4, 54], bild: `
+    ${boden(1430, 1772, 375, 34)}
+    ${platte("1636,1736 1700,1730 1700,1776 1662,1778 1640,1764", "kessel-sockel")}
+    ${platte("803,57 1001,62 1001,1700 803,1600", "blech", "eta-wand")}
+    ${platte("999,62 1076,67 1076,1745 999,1700", "blech-hell")}
+    ${dunkler("999,372 1076,366 1076,424 999,412", 0.5)}
+    ${platte("1072,64 1098,70 1098,1780 1072,1742", "kessel-sockel")}
+    ${front("1092,70 1791,70 1791,1718 1092,1779")}`, pelletteil: `
+    ${boden(430, 1784, 340, 26)}
+    ${platte("98,328 190,358 190,1766 98,1613", "blech", "eta-wand")}
+    ${linie("M100 359L188 393", "kessel-sockel", 4)}
+    ${platte("98,328 330,324 780,320 806,326 944,352 190,362", "blech-hell")}
+    ${stutzen(140, 195, 281, 337)}${stutzen(228, 283, 278, 335)}
+    ${platte("938,352 1000,360 1000,1560 938,1560", "kessel-sockel")}
+    ${platte("190,362 942,353 942,1482 190,1538", "blech-dunkel", "eta-wand")}${linie("M195 366V1534", "blech-hell", 9)}
+    ${kreis(130, 985, 9, 26, "kessel-sockel")}${kreis(168, 1016, 9, 27, "kessel-sockel")}
+    ${platte("202,1537 942,1482 1036,1498 1036,1722 640,1742 203,1774", "kiste")}${dunkler("193,1764 640,1738 668,1756 193,1791", 0.55)}
+    ${platte("218,1786 238,1786 240,1802 216,1802", "kessel-sockel")}
+    ${platte("626,1544 742,1500 1004,1490 1032,1557 702,1580", "kessel-dunkel")}
+    ${platte("630,1545 704,1579 717,1851 643,1781", "kiste")}${dunkler("630,1545 704,1579 717,1851 643,1781", 0.35)}
+    ${platte("702,1579 1032,1556 1032,1826 717,1851", "kiste", "eta-blech")}${linie("M712 1600L1030 1577", "metall-dunkel", 3, 'opacity=".5"')}
+    ${linie("M660 1580V1640", "metall-hell", 11)}
+    ${linie("M948 1706Q962 1719 1000 1716L1066 1713", "metall-dunkel", 13)}${kreis(946, 1704, 17, 17, "kammer")}
+    ${kreis(736, 1862, 23, 9, "kessel-sockel")}${kreis(994, 1842, 23, 9, "kessel-sockel")}`, davor: `
+    ${platte("1040,310 1082,284 1082,430 1050,384", "kessel-sockel")}
+    ${bildschirm("893,195 1079,202 1046,378 838,368")}` },
 
-  ehack: { links: 61, fenster: [33.6, 86, 0.64], bild: `
-  ${stutzen(22.5, 13, 9.5, 6.5)}
-  <path d="${HACK.seite(28, 156, 171, 1, 0.874)}" fill="var(--kessel-sockel)"/>
-  ${flaeche(HACK.seite(28, 8, 157, STOKERWAND, 0.874), "metall", "eta-seite")}
-  ${[84, 123].map((y) => `<path d="${HACK.linie(28, y, STOKERWAND, 0.874)}" stroke="var(--metall-dunkel)" stroke-width=".7"/>`).join("")}
-  ${stokerrohr()}
-  <path d="${HACK.seite(28, 8, 157, 1, STOKERWAND)}" fill="var(--metall-hell)"/>
-  ${[84, 123].map((y) => `<path d="${HACK.linie(28, y, 1, STOKERWAND)}" stroke="var(--metall-dunkel)" stroke-width=".7"/>`).join("")}
-  ${stokereinheit()}
-  <rect x="34" y="137" width="62" height="8" fill="var(--kessel-sockel)"/>
-  ${front(28, 8, 74, 130, 0.9)}
-  <path d="${HACK.deckel(33, 103.5, 144, 1, 0.965)}" fill="#c9651c"/>
-  <path d="${HACK.seite(33, 144, 174, 1, 0.965)}" fill="var(--kessel-sockel)"/>
-  <rect x="33" y="144" width="70.5" height="30" rx=".8" fill="var(--kessel-dunkel)"/>
-  <path d="M35 147.5h66" stroke="#fff" stroke-width=".7" opacity=".14"/>
-  <path d="M40 174h6v1.8h-6zM91 174h6v1.8h-6z" fill="var(--kessel-sockel)"/>`, davor: bildschirm(5, 23, 24, 18, -0.12) },
+  eshtwin: { links: 62, lage: "translate(-70.1 -.8) scale(.0945)", fenster: [36, 121.8, 0.62, -1.6], pelletfenster: [-38.9, 96, 1.08, -0.8], aus: [101.8, 56], bild: `
+    ${boden(1440, 1846, 390, 26)}
+    ${linie("M976 100A70 36 0 0 1 1116 97", "metall", 11)}${linie("M991 100A55 24 0 0 1 1101 97", "metall-dunkel", 6)}
+    ${platte("795,112 822,100 1540,90 1612,122 1612,150 880,150 880,220 795,220", "kessel-dunkel", "", 14)}
+    ${platte("880,158 904,136 1560,127 1640,131 1822,206 1090,220 1062,250 1062,1800 880,1800", "blech-hell", "", 12)}${dunkler("880,158 904,136 1096,214 1064,236 1062,1800 880,1800", 0.12, 12)}
+    ${platte("1040,190 1255,182 1575,177 1660,204 1100,214", "kessel-sockel")}
+    ${platte("1068,1826 1818,1800 1832,1822 1100,1853", "kessel-sockel")}
+    ${platte("1056,250 1082,212 1082,1834 1056,1822", "kessel-sockel")}
+    ${front("1068,218 1822,205 1818,1804 1068,1829", 26)}`, pelletteil: `
+    ${boden(560, 1868, 470, 22)}
+    ${platte("238,1650 1058,1640 1058,1862 242,1879 124,1828 124,1788 222,1836", "kessel-sockel")}
+    ${platte("958,240 1056,252 1056,1660 958,1660", "kessel-sockel")}
+    ${platte("98,200 122,174 238,232 238,1816 220,1837 108,1785 98,1766", "blech", "eta-wand", 14)}
+    ${linie("M100 223L212 272", "blech-dunkel", 4)}
+    ${platte("98,198 124,172 832,160 952,212 236,228 212,250", "blech-hell", "", 12)}
+    ${stutzen(424, 489, 98, 169)}${stutzen(643, 708, 96, 165)}
+    ${linie(umriss("432,1692 741,1686 741,1864 432,1868"), "kammer", 5)}${platte("540,1753 652,1750 652,1776 540,1781", "metall-dunkel", "", 6)}
+    ${platte("212,227 975,212 975,1647 212,1661", "kessel-dunkel", "eta-blech", 28)}`, davor: `
+    ${bildschirm("1264,38 1538,33 1567,201 1290,204")}` },
+
+  ehack: { links: 61, lage: "translate(-71.4 -2.8) scale(.0972)", fenster: [28.2, 85.3, 0.62, -1.9], aus: [95, 54], gelenk: [-23.2, 99.8], bild: `
+    ${boden(1400, 1812, 400, 30)}${boden(420, 1722, 250, 26)}
+    ${stutzen(880, 1018, 62, 100)}
+    ${platte("655,1490 723,1530 875,1618 954,1622 954,1729 723,1563 655,1518", "kessel-sockel")}
+    ${platte("655,127 890,95 878,1622 655,1496", "blech", "eta-wand")}
+    ${linie("M655 800L889 867M655 1146L880 1268", "blech-dunkel", 5)}
+    ${platte("818,1234 880,1268 880,1450 818,1414", "kammer")}
+    ${stokerrohr(STOKER_EHACK)}
+    ${platte("888,95 968,92 957,1627 875,1622", "blech-hell")}
+    ${linie("M889 867L964 872M880 1268L958 1270", "blech-dunkel", 5)}
+    ${dunkler("886,376 964,368 964,452 886,440", 0.5)}
+    ${stokereinheit(STOKER_EHACK)}
+    ${platte("962,90 984,86 978,1426 953,1428", "kessel-sockel")}
+    ${platte("966,1416 1700,1388 1748,1426 1748,1446 966,1454", "kessel-sockel")}
+    ${front("974,88 1716,103 1701,1393 962,1423")}
+    ${platte("966,1446 1700,1410 1791,1451 1040,1477", "rost")}
+    ${platte("984,1446 1052,1443 1094,1465 1042,1470", "kessel-sockel")}${platte("1652,1423 1700,1419 1748,1445 1690,1448", "kessel-sockel")}
+    ${platte("950,1490 968,1446 1042,1475 1056,1838 1030,1842 950,1776", "kiste")}${dunkler("950,1490 968,1446 1042,1475 1056,1838 1030,1842 950,1776", 0.3)}${platte("975,1481 1025,1502 1025,1547 979,1527", "kammer")}
+    ${platte("1040,1475 1791,1451 1789,1776 1055,1837", "kiste", "eta-blech")}${linie("M1046 1482L1786 1458", "metall-dunkel", 4, 'opacity=".55"')}
+    ${linie("M1064 1546L1084 1516", "metall-dunkel", 14)}${kreis(1084, 1516, 8, 8, "metall-hell")}
+    ${linie("M1160 1826V1840M1640 1788V1806", "metall-dunkel", 9)}${kreis(1160, 1842, 21, 8, "kessel-sockel")}${kreis(1640, 1808, 21, 8, "kessel-sockel")}`, davor: `
+    ${platte("928,318 970,290 970,446 940,398", "kessel-sockel")}
+    ${bildschirm("733,255 960,258 936,377 705,373")}` },
+
+  hack: { links: 73, lage: "translate(-74.4 -10.3) scale(.12)", fenster: [48, 87.5, 0.46, -1.2], aus: [101, 50], gelenk: [-29.3, 93.6], bild: `
+    ${boden(1230, 1530, 250, 30)}${boden(330, 1530, 200, 22)}
+    ${platte("562,1326 908,1430 893,1443 866,1514 575,1411 562,1390", "kessel-sockel")}
+    ${platte("568,236 786,163 786,1398 560,1328", "kessel-gelb", "eta-wand")}
+    ${linie("M569 303L786 244", "kessel-rand", 4)}
+    ${platte("497,397 586,375 586,642 497,656", "kessel-gelb")}${dunkler("497,397 586,375 586,642 497,656", 0.2)}${platte("586,375 664,373 664,640 586,642", "kessel-gelb")}${dunkler("586,375 664,373 664,640 586,642", 0.05)}${linie("M586 377V640", "kessel-rand", 3)}
+    ${platte("730,1052 787,1048 787,1206 742,1196", "kammer")}
+    ${stokerrohr(STOKER_HACK)}
+    ${platte("784,163 904,123 908,1436 784,1398", "kessel-gelb")}${linie("M785 244L902 212M787 166V1396", "kessel-rand", 4)}
+    <g style="--guss:var(--guss-dunkel)">${stokereinheit(STOKER_HACK)}</g>
+    ${platte("904,1146 1384,1130 1384,1240 944,1260 944,1438 908,1437", "kessel-sockel")}
+    ${platte("902,515 958,512 958,1152 907,1154", "kessel-gelb")}${dunkler("902,515 958,512 958,1152 907,1154", 0.09)}
+    ${platte("955,512 992,511 992,1151 957,1153", "kessel-sockel")}
+    ${front("990,524 1427,534 1427,1135 990,1150")}
+    ${platte("902,127 923,119 1429,156 1464,331 1464,536 953,519 902,525", "kessel-dunkel")}
+    ${dunkler("922,119 1429,156 1464,331 953,311", 0.26)}${dunkler("902,127 923,119 954,311 954,519 902,525", 0.42)}
+    <path d="${umriss("953,311 1464,331 1464,536 953,519")}" fill="url(#eta-blende)"/>${linie("M955 312L1462 332", "metall-dunkel", 3, 'opacity=".6"')}
+    ${platte("943,1207 1000,1194 1450,1183 1449,1203 1000,1213", "kessel-dunkel")}${dunkler("943,1207 1000,1194 1450,1183 1449,1203 1000,1213", 0.3)}
+    ${platte("943,1206 1002,1212 1020,1513 943,1487", "kiste")}${dunkler("943,1206 1002,1212 1020,1513 943,1487", 0.35)}
+    ${platte("1000,1211 1449,1201 1445,1484 1018,1512", "kiste", "eta-blech")}${linie("M1006 1218L1445 1208", "metall-dunkel", 3, 'opacity=".55"')}
+    ${platte("981,1218 999,1222 1001,1266 983,1258", "metall-dunkel")}${platte("952,1292 988,1301 989,1324 952,1314", "metall-dunkel")}
+    ${kreis(1170, 1240, 7, 7, "metall-dunkel")}${kreis(1170, 1306, 7, 7, "metall-dunkel")}
+    ${linie("M1034 1523L1448 1494", "metall-dunkel", 10)}
+    ${kreis(1031, 1521, 26, 37, "kessel-sockel")}${kreis(1031, 1521, 9, 13, "metall-dunkel")}${kreis(1450, 1491, 24, 35, "kessel-sockel")}${kreis(1450, 1491, 8, 12, "metall-dunkel")}`, davor: `
+    ${bildschirm("1200,163 1412,178 1438,311 1222,301")}` },
 };
 
-/** So viel Platz braucht der Pelletteil eines SH TWIN links vom Kessel. */
-const TWIN_LINKS = 66;
+/** Der Schlüssel in GEHAEUSE: Mit Pelletteil hat ein Stückholzkessel sein eigenes Bild. */
+const gehaeuse = (kessel) => GEHAEUSE[stueckholz(kessel.bauart) && kessel.pelletteil ? `${kessel.bauart}twin` : kessel.bauart];
 
-/** Wie weit die Zeichnung links über den Kessel hinausreicht: für den Pelletteil des SH TWIN oder die Stokereinheit am Hackgutkessel. */
-const kesselLinks = (bauart, pelletbrenner) => (pelletbrenner ? TWIN_LINKS : GEHAEUSE[bauart].links);
+/** Ein Punkt der Zeichnung als Anteil ihrer Breite und Höhe, siehe EIN und AUS. */
+const amKessel = (kessel, stelle) => {
+  const { links, [stelle]: [x, y] } = gehaeuse(kessel);
+  return [(x + links) / (104 + links), y / 180];
+};
 
 /**
- * Der Pelletteil eines SH TWIN: ein eigener Schrank links am
- * Stückholzkessel, wo die Leitung vom Pelletlager ankommt. Er steht ein
- * Stück hinter dessen Tür, deshalb ist dazwischen die Seite des Kessels zu
- * sehen. Am SH ist er grau, niedriger als der Kessel, mit schwarzem
- * Sockel und vorstehender Aschebox. Am eSH ist er dunkel, fast gleich hoch
- * und hat die Ascheklappe im Sockel. Oben kommen die beiden Rohre vom Lager
- * an. Sein Sichtfenster zeigt, ob Pellets brennen.
+ * Der Pelletteil eines SH TWIN mit seinem eigenen Sichtfenster, das zeigt,
+ * ob Pellets brennen. Wie der Schrank aussieht, steht in GEHAEUSE.
  *
  * angaben sind die Merkmale für den Tipp darauf, titel der Text beim
  * Überfahren.
  */
-const pelletbrennerBild = (bauart, angaben, titel) => {
-  const schrank = bauart === "esh" ? `
-  <path d="${ESH.seite(-48, 27, 165, 1, 0.9)}" fill="var(--metall-hell)" stroke="var(--metall-hell)" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="${ESH.seite(-48, 27, 165, 1, 0.9)}" fill="url(#eta-seite)" opacity=".8"/>
-  <path d="${ESH.deckel(-48, 19, 27, 1, 0.9)}" fill="var(--metall-hell)" stroke="var(--metall-hell)" stroke-width="2" stroke-linejoin="round"/>
-  ${stutzen(-27, 25, 9, 3.2)}${stutzen(-6, 25, 9, 3.2)}
-  <path d="M-46.5 148H20V166.5H-46.5z" fill="var(--kessel-sockel)"/>
-  <rect x="-28" y="151.5" width="29" height="13.5" rx=".6" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".8"/><rect x="-19" y="156.5" width="11.5" height="2.6" rx="1.2" fill="var(--metall-dunkel)"/>
-  ${kasten(-48, 27, 68, 123, 2.6, "kessel-dunkel", "eta-blech")}` : `
-  ${flaeche(SH.seite(-52, 35, 161, 1, 0.9), "metall", "eta-seite")}
-  <path d="${SH.deckel(-52, 14, 35, 1, 0.9)}" fill="var(--metall-hell)"/>
-  ${stutzen(-55, 35, 8, 3.2)}${stutzen(-45.5, 35, 8, 3.2)}
-  <path d="M-52 142h66v19h-59v2h-4v-2h-3z" fill="var(--kessel-sockel)"/>
-  ${kasten(-52, 35, 66, 108, 0, "guss", "eta-blech")}<rect x="-52" y="35" width="66" height="108" fill="#fff" opacity=".22"/>
-  <path d="M14 36v124" stroke="var(--kessel-sockel)" stroke-width="1.6"/>
-  <path d="${SH.deckel(-10, 22, 150, 1, 0.95)}" fill="var(--kessel-dunkel)"/><path d="${SH.seite(-10, 150, 174, 1, 0.95)}" fill="var(--kessel-sockel)"/>
-  <rect x="-10" y="150" width="32" height="24" rx=".6" fill="var(--kessel-dunkel)"/><path d="M-8.5 152.5h29" stroke="#fff" stroke-width=".7" opacity=".14"/>
-  <rect x="11" y="160" width="9" height="2.6" rx="1.2" fill="var(--metall-dunkel)"/>
-  <path d="M-7 174h5v1.6h-5zM14 174h5v1.6h-5z" fill="var(--kessel-sockel)"/>`;
-  return `<g class="t-teil" ${angaben}>
+const pelletbrennerBild = ({ lage, pelletteil, pelletfenster }, angaben, titel) => `<g class="t-teil" ${angaben}>
   <title>${titel}</title>
-  ${schrank}
-  <g transform="translate(${bauart === "esh" ? "-39 96" : "-44 88"}) scale(1.08)">
+  <g transform="${lage}">${pelletteil}</g>
+  <g transform="${fensterLage(pelletfenster, [0, 0])}">
     <rect width="46" height="43" rx="5" fill="var(--kessel-sockel)"/>
     <rect x="3" y="3" width="40" height="37" rx="3.4" fill="var(--kammer)"/>
     <rect class="t-schein" x="3" y="3" width="40" height="37" rx="3.4" fill="url(#eta-schein)"/>
@@ -1656,7 +1727,6 @@ const pelletbrennerBild = (bauart, angaben, titel) => {
     <rect x="6.5" y="34.6" width="33" height="2.4" rx="1.2" fill="#737984"/>
   </g>
 </g>`;
-};
 
 /**
  * Der Kessel in seinem Gehäuse, siehe GEHAEUSE. Ein Sichtfenster in der
@@ -1666,23 +1736,23 @@ const pelletbrennerBild = (bauart, angaben, titel) => {
  *
  * tauscher ist das Sichtfenster des Brennwert-Wärmetauschers, wenn die
  * Anlage einen hat, siehe tauscherFenster. Es sitzt über dem Brennraum.
- * pelletbrenner ist der Pelletteil eines SH TWIN, siehe pelletbrennerBild,
- * hebel sagt, ob der Hebel zum Reinigen daran ist.
- * Alles, was links dazukommt, macht die Zeichnung breiter; der Kessel
- * selbst bleibt gleich groß, siehe kesselLinks.
+ * pelletbrenner ist der Pelletteil eines SH TWIN, siehe pelletbrennerBild.
+ * Er verdeckt, was sonst an der Seite zu sehen ist.
  */
-const kesselBild = (bauart, { tauscher = "", pelletbrenner = "", hebel = false } = {}) => `<svg class="eta-svg" data-bauart="${bauart}" viewBox="${-kesselLinks(bauart, pelletbrenner)} 0 ${104 + kesselLinks(bauart, pelletbrenner)} 180" aria-hidden="true">
-  ${GEHAEUSE[bauart].bild}
-  ${pelletbrenner || GEHAEUSE[bauart].seite || ""}
-  ${(hebel && GEHAEUSE[bauart].hebel) || ""}
-  ${GEHAEUSE[bauart].davor || ""}
+function kesselBild(kessel, tauscher = "", pelletbrenner = "") {
+  const haus = gehaeuse(kessel), holz = stueckholz(kessel.bauart);
+  const stueck = (name) => (haus[name] ? `<g ${haus.lage ? `transform="${haus.lage}"` : ""}>${haus[name]}</g>` : "");
+  return `<svg class="eta-svg" data-bauart="${kessel.bauart}" viewBox="${-haus.links} 0 ${104 + haus.links} 180" aria-hidden="true">
+  ${stueck("bild")}${stueck("seite")}${kessel.hebel ? stueck("hebel") : ""}
+  ${pelletbrenner}
+  ${stueck("davor")}
   ${tauscher}
-  <g transform="${fensterLage(GEHAEUSE[bauart].fenster)}">
+  <g transform="${fensterLage(haus.fenster)}">
   <rect x="31" y="56" width="98" height="68" rx="9" fill="var(--kessel-dunkel)"/>
   <rect x="37" y="62" width="86" height="56" rx="6" fill="var(--kammer)"/>
   <rect class="k-schein" x="37" y="62" width="86" height="56" rx="6" fill="url(#eta-schein)"/>
-  ${stueckholz(bauart) ? SCHEITE : ""}
-  <g class="z-flamme">${stueckholz(bauart) ? `<g transform="translate(8 4) scale(.9)">${FLAMME}</g>` : FLAMME}</g>
+  ${holz ? SCHEITE : ""}
+  <g class="z-flamme">${holz ? `<g transform="translate(8 4) scale(.9)">${FLAMME}</g>` : FLAMME}</g>
   <g class="z-glut">
     ${[50, 60, 70, 80, 90, 100, 110].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 104 : 105.5}" rx="6" ry="3.4" fill="#8f2a10"/>`).join("")}
     ${[54, 65, 76, 87, 98, 107].map((x, i) => `<ellipse class="gl" style="--i:${i}" cx="${x}" cy="${i % 2 ? 105 : 103.5}" rx="5" ry="2.8" fill="#ff6a24"/>`).join("")}
@@ -1708,6 +1778,7 @@ const kesselBild = (bauart, { tauscher = "", pelletbrenner = "", hebel = false }
   <rect class="k-rost" x="45" y="108" width="70" height="3.5" rx="1.75" fill="#737984"/>
   </g>
 </svg>`;
+}
 
 const heizkreisBild = () => `<svg class="eta-svg" viewBox="0 0 150 106" aria-hidden="true">
   <g class="h-wellen">${[46, 78, 110].map((x, i) => `<path style="--i:${i}" d="M${x} 28c-5-6 5-10 0-17"/>`).join("")}</g>
@@ -2271,9 +2342,9 @@ function pfad(punkte, r = 12) {
   return `${d} L${f(p[p.length - 1])}`;
 }
 
-/** Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von Breite und Höhe. gelenk ist das Kugelgelenk am Hackgutkessel, siehe stokereinheit. */
+/** Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von Breite und Höhe. Am Kessel hängt es von seiner Bauart ab, siehe amKessel; hier steht der Pelletkessel. */
 const AUS = { lager: [0.96, 0.935], hackgutlager: [0.96, 0.935], kessel: [0.985, 0.3], solar: [0.885, 0.69], pvm: [0.885, 0.69], brenner: [0.82, 0.5], fremdwaerme: [0.82, 0.55], puffer: [1, 0.14], fernleitung: [0.975, 0.31] };
-const EIN = { kessel: [0.015, 0.82], gelenk: [0.259, 0.563], puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55], solarspeicher: [0.02, 0.84], solarpuffer: [1, 0.86] };
+const EIN = { kessel: [0.015, 0.82], puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55], solarspeicher: [0.02, 0.84], solarpuffer: [1, 0.86] };
 
 /**
  * Wie ein Teil in der Karte heißt. Gibt es mehrere Puffer oder mehrere
@@ -2490,6 +2561,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
         pellets,
         brennt: feuer === "flamme" || pellets,
         bauart: kesselBauart(teil),
+        pelletteil: Boolean(teil.pelletbrenner),
         hebel: teil.hebel,
         brenner: teil.pelletbrenner ? [
           [t.stueckholzbrenner, zustand ? { id: zustand.id, text: mitPellets ? t.ruht : zustand.text } : null, feuer === "flamme"],
@@ -3495,11 +3567,11 @@ class EtaUebersichtKarte extends HTMLElement {
    * Einschub.
    */
   _kesselFigur(kessel, breite) {
-    const b = kessel.brennwert, pellets = kessel.brenner.at(-1), bauart = kessel.bauart;
+    const b = kessel.brennwert, pellets = kessel.brenner.at(-1), haus = gehaeuse(kessel);
     const zustand = !b ? "" : b.stoerung ? "stoerung" : b.spuelt ? "spuelt" : b.heizt ? "heizt" : "ruht";
     const tauscher = b ? tauscherFenster(zustand, this._info(b.zustand), e(`${this._t.brennwert}: ${b.zustand.text}`)) : "";
-    const twin = pellets ? pelletbrennerBild(bauart, this._info(pellets[1]), e(`${pellets[0]}: ${this._brennertext(pellets[1])}`)) : "";
-    return this._figur(kessel, kesselBild(bauart, { tauscher, pelletbrenner: twin, hebel: kessel.hebel }), Math.round((breite * (104 + kesselLinks(bauart, twin))) / 104));
+    const twin = haus.pelletteil ? pelletbrennerBild(haus, this._info(pellets[1]), e(`${pellets[0]}: ${this._brennertext(pellets[1])}`)) : "";
+    return this._figur(kessel, kesselBild(kessel, tauscher, twin), Math.round((breite * (104 + haus.links)) / 104));
   }
 
   /** Was ein Brenner am SH TWIN tut. Schiebt der Pelletbrenner Pellets ein, steht da, wie viel: "Einschub 45 %". */
@@ -3865,10 +3937,11 @@ class EtaUebersichtKarte extends HTMLElement {
       return [0, reihe.length < 2 ? 0.6 : 0.46 + (0.28 * reihe.indexOf(teil.id)) / (reihe.length - 1)];
     };
     const eingang = (teil) => EIN[teil.art === "warmwasser" ? teil.bauart : teil.art];
+    const ausgang = (teil) => (teil.art === "kessel" ? amKessel(teil, "aus") : AUS[teil.art]);
     const aktiv = (teil) => Boolean(teil.laedt || teil.heizt || teil.pumpt || teil.fliesst);
     for (const teil of anlage.teile) {
       const von = quelle(teil);
-      if (istLager(teil) && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS[teil.art], ...(hackgut(nachId.kessel.bauart) ? [EIN.gelenk, { fall: 24 }] : [EIN.kessel]));
+      if (istLager(teil) && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS[teil.art], ...(hackgut(nachId.kessel.bauart) ? [amKessel(nachId.kessel, "gelenk"), { fall: 24 }] : [EIN.kessel]));
       if (!von || istLager(teil) || teil.art === "kessel") continue;
       const speicher = speicherZiel(teil);
       if (speicher) {
@@ -3877,9 +3950,9 @@ class EtaUebersichtKarte extends HTMLElement {
       } else if (erzeugt(teil)) {
         kante(teil.id, von, teil.art === "pvm" ? "strom" : "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von), null, waerme(teil));
       } else if (nachId[von].art === "kessel" && teil.art === "puffer") {
-        kante(von, teil.id, "heiss", nachId[von].brennt, AUS.kessel, [0, 0.27], null, waerme(nachId[von]));
+        kante(von, teil.id, "heiss", nachId[von].brennt, ausgang(nachId[von]), [0, 0.27], null, waerme(nachId[von]));
       } else {
-        kante(von, teil.id, "heiss", aktiv(teil), AUS[nachId[von].art], eingang(teil), null, teil.art === "heizkreis" ? celsius(teil.vorlauf) : waerme(nachId[von]));
+        kante(von, teil.id, "heiss", aktiv(teil), ausgang(nachId[von]), eingang(teil), null, teil.art === "heizkreis" ? celsius(teil.vorlauf) : waerme(nachId[von]));
       }
     }
     this._kanten = kanten;
