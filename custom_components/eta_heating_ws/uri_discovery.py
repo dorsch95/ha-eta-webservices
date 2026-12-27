@@ -58,6 +58,11 @@ DISCOVERY_PATHS = {
     "hackgut_anforderung": ("kessel", ["Austragung"]),
     "hackgut_austragung": ("kessel", ["Ausgänge", "Austragung", "Anforderung"]),
     "hackgut_stoker": ("kessel", ["Ausgänge", "Stoker", "Anforderung"]),
+    "twin_einschub": ("twin", ["Kessel", "Einschub"]),
+    "twin_temperatur": ("twin", ["Eingänge", "Kessel"]),
+    "twin_abgas_temperatur": ("twin", ["Eingänge", "Abgas"]),
+    "twin_restsauerstoff": ("twin", ["Eingänge", "Restsauerstoff", "Restsauerstoff"]),
+    "twin_volllaststunden": ("twin", ["Zählerstände", "Volllaststunden"]),
     "restsauerstoff": ("kessel", ["Eingänge", "Restsauerstoff", "Restsauerstoff"]),
     "abgas_temperatur": ("kessel", ["Eingänge", "Abgas"]),
     "pellet_gesamtverbrauch": ("kessel", ["Zählerstände", "Gesamtverbrauch"]),
@@ -243,10 +248,12 @@ TWIN_SCHLUESSEL = {
 """Pelletwerte, die beim SH TWIN im Funktionsblock "Twin" stehen.
 
 Der Block "Kessel" ist dort der Stückholzteil und führt sie nicht.
-Temperaturen, Restsauerstoff und Zustand zeigen beide Blöcke gleich an,
-sie kommen weiter aus "Kessel". Gilt nur, wenn die Komponente "twin"
-angekreuzt ist - erkennbar daran, dass ihr Funktionsblock-Name im
-Formular gespeichert wurde.
+Temperaturen, Restsauerstoff und Volllaststunden führt jeder der beiden
+Brenner für sich: Der Stückholzteil hat die Messwerte des Kessels, der
+Pelletteil eigene, die mit "twin_" beginnen. Den Kessel-Zustand meldet
+nur "Kessel". Gilt nur, wenn die Komponente "twin" angekreuzt ist -
+erkennbar daran, dass ihr Funktionsblock-Name im Formular gespeichert
+wurde.
 """
 
 AUSWEICHPFADE = {
@@ -306,6 +313,11 @@ KENNUNGEN = {
     "aschebox_schwelle": "0/0/12120",
     "hackgut_austragung": "0/2203/2001",
     "hackgut_stoker": "0/2201/2001",
+    "twin_einschub": "0/0/12007",
+    "twin_temperatur": "0/11109/0",
+    "twin_abgas_temperatur": "0/11110/0",
+    "twin_restsauerstoff": "0/11108/2060",
+    "twin_volllaststunden": "0/0/12153",
     "kessel_zustand": "0/0/12000",
     "aussentemperatur": "0/11127/0",
     "puffer_ladezustand": "0/0/12528",
@@ -393,6 +405,9 @@ ANZEIGEWERTE = {
     "ruecklauf_temperatur": "0/0/12999",
     "restsauerstoff": "0/0/12164",
     "abgas_temperatur": "0/0/12162",
+    "twin_temperatur": "0/0/12161",
+    "twin_abgas_temperatur": "0/0/12162",
+    "twin_restsauerstoff": "0/0/12164",
     "aussentemperatur": "0/0/12197",
     **{f"{d['praefix']}_vorlauf": "0/0/12241" for d in THERMOSTATE.values()},
     **{f"{d['praefix']}_raum": "0/0/12634" for d in THERMOSTATE.values()},

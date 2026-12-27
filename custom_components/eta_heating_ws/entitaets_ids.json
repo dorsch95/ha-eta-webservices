@@ -364,6 +364,11 @@
     "solar_pumpe": "sensor.eta_heizung_solar_kollektorpumpe",
     "solar_waermemenge": "sensor.eta_heizung_solar_warmemenge",
     "solar_zustand": "sensor.eta_heizung_solar_zustand",
+    "twin_abgas_temperatur": "sensor.eta_heizung_pelletbrenner_abgastemperatur",
+    "twin_einschub": "sensor.eta_heizung_pelletbrenner_einschub",
+    "twin_restsauerstoff": "sensor.eta_heizung_pelletbrenner_restsauerstoff",
+    "twin_temperatur": "sensor.eta_heizung_pelletbrenner_kesseltemperatur",
+    "twin_volllaststunden": "sensor.eta_heizung_pelletbrenner_volllaststunden",
     "umfeld_strom": "sensor.eta_heizung_heizungsumfeld_stromverbrauch"
   },
   "switch": {

@@ -361,6 +361,27 @@ def _fuehrt_aschebox(coordinator: ETADataUpdateCoordinator) -> bool:
     )
 
 
+def _aschebox_am_kessel(coordinator: ETADataUpdateCoordinator) -> bool:
+    """Ob die Aschebox im selben Funktionsblock steht wie die Tasten, die der Aschebox-Plan drückt.
+
+    Am SH TWIN ist das nicht so: Die Aschebox gehört zum Pelletteil, und
+    der hat an einer gemeldeten Anlage eine eigene Ein/Aus-Taste und eine
+    eigene Entaschentaste. Der Plan schaltet nur den Stückholzteil ab.
+    Brennt der Pelletteil weiter, wäre seine Meldung, die Aschebox könne
+    geleert werden, falsch und gefährlich.
+    """
+
+    def block(uri: str | None) -> list[str]:
+        return (uri or "").strip("/").split("/")[:2]
+
+    tasten = block(coordinator.discovered_uris.get("kessel_schalter"))
+    return all(
+        block(uri) == tasten
+        for key in ASCHEBOX_WERTE
+        if (uri := coordinator.sensor_defs.get(key, {}).get("uri"))
+    )
+
+
 ASCHEBOX_PLAN_ENTITAETEN = ("aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen")
 """Die Entitäten des Aschebox-Plans - ohne den Knopf zum Entaschen, den es auch ohne Plan gibt."""
 
@@ -386,15 +407,20 @@ def _plan_bestaetigt(coordinator: ETADataUpdateCoordinator) -> bool:
 def _aschebox_moeglich(coordinator: ETADataUpdateCoordinator) -> bool:
     """Den Aschebox-Plan gibt es nur, wenn alles dafür bestätigt ist und die Anlage eine Aschebox hat.
 
-    Siehe _plan_bestaetigt und _fuehrt_aschebox. Den Knopf zum Entaschen
-    gibt es weiter überall, wo die Anlage die Taste hat.
+    Siehe _plan_bestaetigt, _fuehrt_aschebox und _aschebox_am_kessel. Den
+    Knopf zum Entaschen gibt es weiter überall, wo die Anlage die Taste hat.
 
-    Ist alles bestätigt und fehlt nur die Aschebox, nimmt das Einrichten
-    die Entitäten des Plans aus dem Register: Bis 0.31.0b2 bekam sie auch
-    ein Stückholzkessel. Ein Aussetzer der Anlage löst das nicht aus -
-    ohne ihre Antwort wären auch Schalter und Taste nicht bestätigt.
+    Ist alles bestätigt und fehlt nur die Aschebox am Kessel, nimmt das
+    Einrichten die Entitäten des Plans aus dem Register: Bis 0.31.0b2 bekam
+    sie auch ein Stückholzkessel, bis 0.34.1 auch der SH TWIN. Ein
+    Aussetzer der Anlage löst das nicht aus - ohne ihre Antwort wären auch
+    Schalter und Taste nicht bestätigt.
     """
-    return _plan_bestaetigt(coordinator) and _fuehrt_aschebox(coordinator)
+    return (
+        _plan_bestaetigt(coordinator)
+        and _fuehrt_aschebox(coordinator)
+        and _aschebox_am_kessel(coordinator)
+    )
 
 
 def _raumfuehler_starten(

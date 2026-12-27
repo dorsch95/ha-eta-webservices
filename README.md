@@ -322,6 +322,12 @@ Gut zu wissen:
 | `select.eta_heizung_partikelabscheider_bild` | Bild in der Karte „ETA Übersicht“: automatisch, kurze oder lange Elektrode | Auswahl |
 | **Brennwert-Wärmetauscher** | | |
 | `sensor.eta_heizung_brennwert_warmetauscher_zustand` | Brennwert-Wärmetauscher Zustand | Text |
+| **Pelletbrenner am SH TWIN** (die Werte des Stückholzkessels stehen unter Kessel) | | |
+| `sensor.eta_heizung_pelletbrenner_einschub` | Pelletbrenner Einschub | % |
+| `sensor.eta_heizung_pelletbrenner_kesseltemperatur` | Pelletbrenner Kesseltemperatur | °C |
+| `sensor.eta_heizung_pelletbrenner_abgastemperatur` | Pelletbrenner Abgastemperatur | °C |
+| `sensor.eta_heizung_pelletbrenner_restsauerstoff` | Pelletbrenner Restsauerstoff | % |
+| `sensor.eta_heizung_pelletbrenner_volllaststunden` | Pelletbrenner Volllaststunden | h |
 | **PV-Heizmodul** | | |
 | `sensor.eta_heizung_pv_heizmodul_ertrag_gestern` | Ertrag gestern | kWh |
 | `sensor.eta_heizung_pv_heizmodul_ertrag_heute` | Ertrag heute | kWh |
@@ -442,7 +448,7 @@ Welche Werte ankommen, entscheidet die Anlage.
 - **Pelletkessel** führen einen Gesamtverbrauch. Daraus entstehen Energiewert, Verbrauch je Zeitraum und Prognose. **Stückholzkessel** messen ihren Verbrauch nicht, die Pelletwerte fallen dort weg, siehe [Fehlende Werte](#fehlende-werte).
 - **Hackgutkessel** zählen die Kilogramm seit der letzten Entaschung. Daraus entstehen Verbrauch je Zeitraum, Heizsaison und Prognose, siehe [Hackgutkessel](#hackgutkessel).
 - **Ältere Stückholzkessel:** Belegt an einem SH30 von 2015. Kessel, Rücklauf, Abgas und Restsauerstoff stehen dort an anderer Stelle im Menü und werden trotzdem gefunden.
-- **TWIN:** für einen Stückholzkessel mit angebautem Pelletteil (SH TWIN). Dann erscheinen Pelletverbrauch, Tagesbehälter und Aschebox wie bei einem Pelletkessel.
+- **SH TWIN:** ein Stückholzkessel mit angebautem Pelletbrenner. Pelletverbrauch, Tagesbehälter und Aschebox erscheinen wie bei einem Pelletkessel. Der Pelletbrenner hat zusätzlich eigene Werte: Einschub (wie stark er gerade Pellets nachschiebt, in Prozent), Kesseltemperatur, Abgastemperatur, Restsauerstoff und Volllaststunden. Die Karte zeigt beide Brenner getrennt. „Kessel Ein/Aus“ und „Entaschen“ bedienen die Tasten des Stückholzkessels.
 - **Abgastemperatur:** nur, wenn der Kessel einen Abgasfühler im Menübaum führt.
 - **Pelletlager:** Vorrat, Warngrenze und Fassungsvermögen kommen von der Anlage, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung).
 - **Ältere Regelungen** (Webservices 1.1): Die Integration liest Pelletkessel, älteren Puffer, Warmwasserspeicher, Heizkreise, Pelletlager, Außentemperatur und Solaranlage. Den Ladezustand des Puffers rechnet sie selbst, das Fassungsvermögen des Lagers trägst du ein. Bedienen lässt sich die Heizung erst ab Webservices 1.2.
@@ -586,7 +592,7 @@ Was der Schalter sich gemerkt hat, übersteht einen Neustart. Nimmst du das Häk
 Findet die Integration die **Entaschentaste** (am Display unter *Sonstiges*), gibt es:
 
 - **`button.eta_heizung_kessel_entaschen`** drückt die Entaschentaste. Der Kessel geht in den Glutabbrand und entascht danach.
-- **Den Aschebox-Plan**, wenn deine Heizung eine Aschebox führt. Ein Stückholzkessel hat keine, nur sein angebauter Pelletteil (SH TWIN). Die Aschebox darf nur bei ausgeschaltetem Kessel abgenommen werden. Unter `datetime.eta_heizung_aschebox_leeren_um` stellst du ein, wann du leeren willst. Home Assistant
+- **Den Aschebox-Plan**, wenn dein Kessel eine Aschebox führt. Ein Stückholzkessel hat keine. Am SH TWIN gibt es den Plan nicht: Die Aschebox gehört dort zum Pelletbrenner, der eigene Tasten hat. Der Plan könnte nur den Stückholzkessel ausschalten. Die Aschebox darf nur bei ausgeschaltetem Kessel abgenommen werden. Unter `datetime.eta_heizung_aschebox_leeren_um` stellst du ein, wann du leeren willst. Home Assistant
   1. schaltet den Kessel rechtzeitig aus - beim ersten Mal 30 Minuten vorher, danach nach der gemessenen Dauer plus 5 Minuten,
   2. drückt die Entaschentaste, sobald der Kessel *Bereit* oder *Ausgeschaltet* meldet,
   3. meldet, wenn die Aschebox geleert werden kann,

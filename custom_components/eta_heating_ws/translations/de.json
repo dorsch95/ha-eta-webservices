@@ -1741,6 +1741,21 @@
       },
       "hackgut_stoker": {
         "name": "Stoker"
+      },
+      "twin_einschub": {
+        "name": "Pelletbrenner Einschub"
+      },
+      "twin_temperatur": {
+        "name": "Pelletbrenner Kesseltemperatur"
+      },
+      "twin_abgas_temperatur": {
+        "name": "Pelletbrenner Abgastemperatur"
+      },
+      "twin_restsauerstoff": {
+        "name": "Pelletbrenner Restsauerstoff"
+      },
+      "twin_volllaststunden": {
+        "name": "Pelletbrenner Volllaststunden"
       }
     },
     "switch": {

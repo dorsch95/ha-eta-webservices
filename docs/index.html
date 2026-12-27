@@ -195,6 +195,14 @@ if (q.get("ohnehkbild") !== "1") {
   const sortiert = plaetze.map((i) => teile[i]).sort((a, b) => trio.indexOf(a.art) - trio.indexOf(b.art));
   plaetze.forEach((i, k) => { teile[i] = sortiert[k]; });
 }
+/* kesselart=twin: ein Stückholzkessel mit angebautem Pelletbrenner. einschub=45: wie viel er gerade einschiebt, in Prozent. */
+const twin = q.get("kesselart") === "twin";
+if (twin) {
+  s("twin_einschub", q.get("einschub") ?? 45, "%");
+  if (!q.get("kessel")) s("kessel_zustand", "Pellet Betrieb");
+  Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bloecke: ["Kessel", "Twin"] });
+  for (const id of ["aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen"]) delete ent[id];
+}
 /* solarziel=fwm|puffer,fwm: Solar lädt den Warmwasserspeicher, mit Umschaltventil auch den Puffer (wie ziele aus der
    Integration). Das erste Warmwasser wird dafür zum Speicher. wwzustand=…: sein Zustand in den Worten der Anlage. */
 if (q.get("solarziel")) {
@@ -353,6 +361,7 @@ customElements.whenDefined("eta-uebersicht-karte").then(() => {
     link({ ansicht: "anlagenbild" }, en ? "System diagram" : "Anlagenbild", ansicht === "anlagenbild"),
     link({ ansicht: "kacheln" }, en ? "Tiles" : "Kacheln", ansicht === "kacheln"),
     link({ ansicht: "kompakt" }, en ? "Compact" : "Kompakt", ansicht === "kompakt"),
+    link({ kesselart: twin ? "pellets" : "twin" }, twin ? (en ? "Pellet boiler" : "Pelletkessel") : "SH TWIN", false),
     link({ dunkel: dunkel ? "0" : "1" }, dunkel ? (en ? "Light" : "Hell") : (en ? "Dark" : "Dunkel"), false),
     link({ sprache: en ? "de" : "en" }, en ? "Deutsch" : "English", false),
   ].join("");

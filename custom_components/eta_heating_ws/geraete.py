@@ -59,7 +59,7 @@ ZUORDNUNG = (
     (
         re.compile(
             r"^(kessel_|aschebox_|entaschung_|abgas_|restsauerstoff|ruecklauf_|umfeld_"
-            r"|brennwert_|pellet_|hackgut_)"
+            r"|brennwert_|pellet_|hackgut_|twin_)"
         ),
         "kessel",
     ),

@@ -1741,6 +1741,21 @@
       },
       "hackgut_stoker": {
         "name": "Stoker"
+      },
+      "twin_einschub": {
+        "name": "Pellet burner feed rate"
+      },
+      "twin_temperatur": {
+        "name": "Pellet burner boiler temperature"
+      },
+      "twin_abgas_temperatur": {
+        "name": "Pellet burner flue gas temperature"
+      },
+      "twin_restsauerstoff": {
+        "name": "Pellet burner residual oxygen"
+      },
+      "twin_volllaststunden": {
+        "name": "Pellet burner full-load hours"
       }
     },
     "switch": {

@@ -221,6 +221,9 @@ const TEXTE = {
     pvm: "PV-Heizmodul",
     partikelabscheider: "Partikelabscheider",
     brennwert: "Brennwert-WT",
+    stueckholzbrenner: "Stückholzbrenner",
+    pelletbrenner: "Pelletbrenner",
+    einschub: "Einschub",
     hochspannung: "Hochspannung",
     strom: "Strom",
     netzteil: "Netzteil",
@@ -521,6 +524,9 @@ const TEXTE = {
     pvm: "PV heating module",
     partikelabscheider: "Particle separator",
     brennwert: "Condensing exchanger",
+    stueckholzbrenner: "Log burner",
+    pelletbrenner: "Pellet burner",
+    einschub: "Feed rate",
     hochspannung: "High voltage",
     strom: "Current",
     netzteil: "Power supply",
@@ -671,6 +677,12 @@ function kesselArt(text) {
   const klein = text.toLowerCase();
   return KESSEL_STICHWORTE.find(([wort]) => klein.includes(wort))?.[1] || "aus";
 }
+/**
+ * So meldet der Kessel eines SH TWIN, dass nicht das Stückholz brennt,
+ * sondern der angebaute Pelletbrenner. Der Text steht in der Liste der
+ * möglichen Zustände einer echten Anlage.
+ */
+const PELLET_BETRIEB = "Pellet Betrieb";
 const PUFFER_LAEDT = ["Anfordern", "Laden", "Restwärme", "Abschöpfen"];
 const WARMWASSER_LAEDT = [...PUFFER_LAEDT, "Extra Laden"];
 const OHNE_FLUSS = ["Aus", "-", "", "unavailable", "unknown"];
@@ -723,9 +735,9 @@ const STIL = `
   .eta-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 2px 2px 14px; }
   .eta-titel { margin: 0; font-size: var(--ha-card-header-font-size, 1.25rem); font-weight: 500; line-height: 1.2; color: var(--ha-card-header-color, var(--text)); }
   .eta-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .eta-chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 15px; background: var(--karte); border: 1px solid var(--rand); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .eta-chip { display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 30px; padding: 2px 12px; border-radius: 15px; background: var(--karte); border: 1px solid var(--rand); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere; hyphens: auto; }
   button.eta-chip { cursor: pointer; }
-  .eta-chip.klein { height: 26px; padding: 0 10px; font-size: 12px; background: var(--flaeche); border-color: transparent; }
+  .eta-chip.klein { min-height: 28px; padding: 3px 10px; font-size: 12px; background: var(--flaeche); border-color: transparent; }
   .eta-chip .eta-icon { width: 16px; height: 16px; }
   .eta-chip[data-art="stoer"] { background: var(--stoer); border-color: transparent; color: #fff; }
   .eta-chip[data-art="stoer"] .eta-punkt { background: #fff; }
@@ -951,7 +963,7 @@ const STIL = `
   .eta-rund:disabled { opacity: .4; cursor: default; }
   .eta-zeit { width: 32px; height: 32px; background: var(--flaeche); color: var(--text-2); }
   .eta-zeit svg { width: 18px; height: 18px; }
-  .eta-kopf-rechts { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .eta-kopf-rechts { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; max-width: 100%; }
   .eta-name .eta-zeit, .eta-label .eta-zeit { display: inline-flex; vertical-align: middle; width: 26px; height: 26px; margin: -5px 0 -3px 6px; }
   .eta-name .eta-zeit svg, .eta-label .eta-zeit svg { width: 15px; height: 15px; }
   .eta-dialog { border: 0; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); border-radius: 16px; overflow: auto; background: var(--card-background-color, #fff); color: var(--text); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .45); }
@@ -981,12 +993,19 @@ const STIL = `
   [data-zustand="entaschen"] .k-rost { display: none; }
   .k-anzeige { fill: var(--akzent); }
   .k-front { fill: var(--kessel-gelb); stroke: var(--kessel-rand); stroke-width: 1; }
-  [data-zustand="aus"] .k-anzeige { fill: var(--metall-dunkel); }
+  [data-zustand="aus"]:not([data-pellets]) .k-anzeige { fill: var(--metall-dunkel); }
   [data-zustand="stoerung"] .k-anzeige { fill: var(--heiss); animation: eta-blinken 1s steps(2, jump-none) infinite; }
   .k-schein { opacity: 0; }
   [data-zustand="flamme"] .k-schein { opacity: 1; animation: eta-scheinen 1.6s ease-in-out infinite; }
   [data-zustand="glut"] .k-schein { opacity: .5; animation: eta-scheinen 3s ease-in-out infinite; }
   [data-zustand="zuendung"] .k-schein { opacity: .6; animation: eta-scheinen .45s ease-in-out infinite; }
+  .k-scheite { display: none; }
+  [data-zustand="flamme"] .k-scheite, [data-zustand="zuendung"] .k-scheite { display: inline; }
+  .t-teil { cursor: pointer; }
+  .t-feuer { display: none; }
+  [data-pellets] .t-feuer { display: inline; }
+  .t-schein { opacity: 0; }
+  [data-pellets] .t-schein { opacity: 1; animation: eta-scheinen 1.6s ease-in-out infinite; }
   .zf { fill: none; stroke: #fff3b0; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px #ffb020); animation: eta-zucken .8s steps(1, end) infinite; animation-delay: calc(var(--i) * -.27s); }
   .fl { transform-box: fill-box; transform-origin: 50% 100%; animation: eta-lodern 1.1s ease-in-out infinite; }
   .fl2 { animation-duration: .8s; animation-delay: -.3s; }
@@ -1119,6 +1138,7 @@ const STIL = `
   .eta-station .eta-figur { width: var(--b, 110px); }
   .eta-schild { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .eta-station:not(.quer) .eta-schild { max-width: 168px; }
+  .eta-station:has(.t-teil) .eta-schild { max-width: 240px; }
   .eta-bild:not([data-schmal]) .eta-station:is([data-art="lager"], [data-art="hackgutlager"]) .eta-schild { max-width: 150px; }
   .eta-knopfreihe { white-space: nowrap; }
   .eta-bild:not([data-schmal]) .eta-station:not(.quer) .eta-knopfreihe:has(:nth-child(3)) { display: block; margin: 5px 0 3px; }
@@ -1154,6 +1174,7 @@ const STIL = `
   .eta-bild[data-schmal] .eta-spalte { display: contents; }
   .eta-bild[data-schmal] .eta-station { flex-direction: row; align-items: center; text-align: left; gap: 14px; padding-left: 22px; }
   .eta-bild[data-schmal] .eta-station .eta-figur { --b: 88px !important; }
+  .eta-bild[data-schmal] .eta-station .eta-figur:has(.t-teil) { --b: 124px !important; }
   .eta-bild[data-schmal] [data-art="puffer"] .eta-figur { --tankhoehe: 176px !important; }
   .eta-bild[data-schmal] [data-art="puffer"][data-kombi] .eta-figur { --tankhoehe: 232px !important; }
   .eta-bild[data-schmal] .eta-station::before { content: ""; position: absolute; left: 3px; top: -9px; bottom: -9px; width: 6px; border-radius: 3px; background-color: var(--metall); }
@@ -1165,7 +1186,7 @@ const STIL = `
 
   .eta-kompakt { max-width: 480px; margin: 0 auto; }
   .eta-kompakt-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .eta-kompakt-kopf h3 { margin: 0; font-size: 18px; font-weight: 500; }
+  .eta-kompakt-kopf h3 { flex-shrink: 100000; margin: 0; font-size: 18px; font-weight: 500; }
   .eta-kompakt .eta-buehne { justify-content: space-between; padding: 12px; min-height: 0; }
   .eta-kompakt .eta-figur { width: var(--b); }
   .eta-kompakt .eta-haupt { flex: 0 1 auto; }
@@ -1189,6 +1210,7 @@ const STIL = `
   .eta-reihe-text b { font-weight: 500; }
   .eta-reihe-text span { font-size: 12px; color: var(--text-2); }
   .eta-reihe-wert { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eta-reihe-wert.wort { max-width: 52%; font-size: 15px; white-space: normal; text-align: right; }
   .eta-unter { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 0 10px 48px; font-size: 13px; }
   .eta-unter[data-info], .eta-unter[data-aktion] { cursor: pointer; }
   .eta-unter[data-aktion] { align-items: center; }
@@ -1327,6 +1349,48 @@ const DEFS = `<svg class="eta-defs" aria-hidden="true"><defs>
 
 const reihe = (anzahl, zeichnen) => Array.from({ length: anzahl }, (_, i) => zeichnen(i)).join("");
 
+/** Das Feuer in einem Sichtfenster des Kessels: Es steht bei 80, 108 auf dem Rost. */
+const FLAMME = `
+    <path class="fl" fill="#ff7a1a" d="M80 66C86 78 100 84 100 96C100 104 91 108 80 108C69 108 60 104 60 96C60 88 66 84 69 76C72 81 74 83 76 82C77 76 77 71 80 66Z"/>
+    <path class="fl fl2" fill="#ffb020" d="M80 78C85 86 93 90 93 98C93 104 87 108 80 108C73 108 67 104 67 98C67 93 71 90 73 85C75 88 77 89 78 88C78 84 78 81 80 78Z"/>
+    <path class="fl fl3" fill="#ffe08a" d="M80 90C83 94 87 97 87 101C87 105 84 108 80 108C76 108 73 105 73 101C73 97 77 94 80 90Z"/>
+  `;
+
+/** Holzscheite unter dem Feuer - nur am SH TWIN, damit man das Stückholz von den Pellets daneben unterscheidet. */
+const SCHEITE = `<g class="k-scheite">${[[53, 99], [107, 99], [70, 99], [90, 99]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#7a4a24"/><circle cx="${x}" cy="${y}" r="7" fill="#e0ac74"/><circle cx="${x}" cy="${y}" r="3.8" fill="none" stroke="#a9713a" stroke-width="1.4"/>`).join("")}</g>`;
+
+/** Wie viel breiter die Zeichnung mit dem Pelletbrenner ist, siehe kesselBild. */
+const TWIN_BREITE = 164 / 104;
+
+/**
+ * Der Pelletbrenner eines SH TWIN: Er ist seitlich an den
+ * Stückholzkessel angeflanscht und hat seinen eigenen Vorratsbehälter
+ * obenauf. Er steht links, wo die Leitung vom Pelletlager ankommt. Sein
+ * Sichtfenster zeigt, ob Pellets brennen.
+ *
+ * angaben sind die Merkmale für den Tipp darauf, titel der Text beim
+ * Überfahren.
+ */
+const pelletbrennerBild = (angaben, titel) => `<g class="t-teil" ${angaben}>
+  <title>${titel}</title>
+  <rect x="-8" y="112" width="14" height="30" fill="var(--metall)"/>
+  <path d="M-52 47H-10L-15 78H-47Z" fill="var(--metall-hell)" stroke="var(--metall)" stroke-width="1.2" stroke-linejoin="round"/>
+  <svg x="-44" y="52.5" width="26" height="19" viewBox="0 0 48 35"><rect width="48" height="35" rx="6" fill="url(#eta-pellets)"/></svg>
+  <rect x="-55" y="42" width="48" height="6.5" rx="2.2" fill="var(--kessel-dunkel)"/>
+  <rect x="-58" y="76" width="54" height="98" rx="5" fill="var(--kessel-dunkel)"/>
+  <rect class="k-front" x="-56" y="78" width="50" height="88" rx="4"/>
+  <rect x="-53" y="82" width="4.5" height="80" rx="2.2" fill="#fff" opacity=".16"/>
+  <rect x="-57" y="166" width="52" height="8" rx="2" fill="var(--kessel-sockel)"/>
+  <rect x="-51.5" y="98" width="43" height="45" rx="6" fill="var(--kessel-dunkel)"/>
+  <rect x="-48" y="101.5" width="36" height="38" rx="4" fill="var(--kammer)"/>
+  <rect class="t-schein" x="-48" y="101.5" width="36" height="38" rx="4" fill="url(#eta-schein)"/>
+  <g class="t-feuer">
+    ${reihe(4, (i) => `<ellipse cx="${-42 + i * 8}" cy="${i % 2 ? 132.6 : 131.8}" rx="3.6" ry="2" fill="var(--pellet)"/>`)}
+    <g transform="translate(-30 133) scale(.68) translate(-80 -108)">${FLAMME}</g>
+  </g>
+  <rect x="-45" y="133.4" width="30" height="2.6" rx="1.3" fill="#737984"/>
+</g>`;
+
 /**
  * Der Kessel: ein hoher Schrank mit gelber Front, silberner Seite, dunklem
  * Sockel und dem Bildschirm obenauf - so stehen die Kessel dieser Bauart
@@ -1336,8 +1400,12 @@ const reihe = (anzahl, zeichnen) => Array.from({ length: anzahl }, (_, i) => zei
  *
  * tauscher ist das Sichtfenster des Brennwert-Wärmetauschers, wenn die
  * Anlage einen hat, siehe tauscherFenster. Es sitzt über dem Brennraum.
+ * pelletbrenner ist der angebaute Brenner eines SH TWIN, siehe
+ * pelletbrennerBild. Die Zeichnung ist dann nach links breiter, der
+ * Kessel selbst bleibt gleich groß.
  */
-const kesselBild = (tauscher = "") => `<svg class="eta-svg" viewBox="0 0 104 180" aria-hidden="true">
+const kesselBild = (tauscher = "", pelletbrenner = "") => `<svg class="eta-svg" viewBox="${pelletbrenner ? "-60 0 164 180" : "0 0 104 180"}" aria-hidden="true">
+  ${pelletbrenner}
   <rect x="68" y="17" width="16" height="7" rx="1.5" fill="var(--kessel-dunkel)"/>
   <g transform="translate(62 1) skewX(-9)">
     <rect width="38" height="21" rx="2.5" fill="var(--kessel-dunkel)"/>
@@ -1357,11 +1425,8 @@ const kesselBild = (tauscher = "") => `<svg class="eta-svg" viewBox="0 0 104 180
   <rect x="31" y="56" width="98" height="68" rx="9" fill="var(--kessel-dunkel)"/>
   <rect x="37" y="62" width="86" height="56" rx="6" fill="var(--kammer)"/>
   <rect class="k-schein" x="37" y="62" width="86" height="56" rx="6" fill="url(#eta-schein)"/>
-  <g class="z-flamme">
-    <path class="fl" fill="#ff7a1a" d="M80 66C86 78 100 84 100 96C100 104 91 108 80 108C69 108 60 104 60 96C60 88 66 84 69 76C72 81 74 83 76 82C77 76 77 71 80 66Z"/>
-    <path class="fl fl2" fill="#ffb020" d="M80 78C85 86 93 90 93 98C93 104 87 108 80 108C73 108 67 104 67 98C67 93 71 90 73 85C75 88 77 89 78 88C78 84 78 81 80 78Z"/>
-    <path class="fl fl3" fill="#ffe08a" d="M80 90C83 94 87 97 87 101C87 105 84 108 80 108C76 108 73 105 73 101C73 97 77 94 80 90Z"/>
-  </g>
+  ${pelletbrenner && SCHEITE}
+  <g class="z-flamme">${pelletbrenner ? `<g transform="translate(0 -7)">${FLAMME}</g>` : FLAMME}</g>
   <g class="z-glut">
     ${[50, 60, 70, 80, 90, 100, 110].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 104 : 105.5}" rx="6" ry="3.4" fill="#8f2a10"/>`).join("")}
     ${[54, 65, 76, 87, 98, 107].map((x, i) => `<ellipse class="gl" style="--i:${i}" cx="${x}" cy="${i % 2 ? 105 : 103.5}" rx="5" ry="2.8" fill="#ff6a24"/>`).join("")}
@@ -2126,12 +2191,23 @@ function anlageLesen(hass, struktur, t, fussboden) {
      *
      * ascheVoll: der Tag, an dem die Aschebox nach der Verbrauchsprognose
      * voll ist. Ist das Leeren schon fällig, sagt das die Warnung.
+     *
+     * pellets: nur am SH TWIN - ob sein Pelletbrenner arbeitet. Einen
+     * eigenen Zustand meldet er nicht. Es zählt, dass er Pellets
+     * einschiebt oder der Kessel "Pellet Betrieb" meldet. feuer ist das
+     * Bild im großen Sichtfenster: bei "Pellet Betrieb" bleibt es dunkel,
+     * das Feuer brennt dann nebenan. brennt: einer von beiden heizt.
+     * brenner sind die zwei Zeilen dazu, das Stückholz in den Worten der
+     * Anlage.
      */
-    kessel() {
+    kessel(teil) {
       const tauscher = wert("brennwert_zustand"), wort = tauscher?.roh || "";
       const brennwert = tauscher ? { zustand: tauscher, spuelt: BRENNWERT_SPUELT.includes(wort), heizt: BRENNWERT_HEIZT.includes(wort), stoerung: BRENNWERT_STOERUNG.includes(wort) } : null;
       const zustand = wert("kessel_zustand");
       const bild = kesselArt(zustand?.roh);
+      const mitPellets = zustand?.roh === PELLET_BETRIEB, einschub = wert("twin_einschub");
+      const pellets = Boolean(teil.pelletbrenner) && (mitPellets || (einschub?.n ?? 0) > 0);
+      const feuer = teil.pelletbrenner && mitPellets ? "aus" : bild;
       const schalter = stand("kessel_schalter");
       const sperre = stand("kessel_sperre"), gesperrt = sperre?.state === "on";
       const plan = wert("aschebox_plan");
@@ -2141,6 +2217,13 @@ function anlageLesen(hass, struktur, t, fussboden) {
       return {
         zustand,
         bild,
+        feuer,
+        pellets,
+        brennt: feuer === "flamme" || pellets,
+        brenner: teil.pelletbrenner ? [
+          [t.stueckholzbrenner, zustand ? { id: zustand.id, text: mitPellets ? t.ruht : zustand.text } : null, feuer === "flamme"],
+          [t.pelletbrenner, { id: (einschub || zustand)?.id, text: pellets ? t.in_betrieb : t.ruht, menge: pellets && einschub?.n > 0 ? einschub.text : "" }, pellets],
+        ].filter(([, w]) => w) : [],
         temperatur: wert("kessel_temperatur"),
         soll: wert("kessel_soll"),
         zeilen: [[t.kessel_sperre, gesperrt ? { id: sperre.entity_id, text: t.gesperrt } : null], [t.ruecklauf, wert("ruecklauf_temperatur")], [t.druck, wert("kessel_druck")], [t.o2, wert("restsauerstoff")], [t.behaelter, wert("pellet_tagesbehälter")], [t.brennwert, brennwert ? { ...tauscher, html: brennwert.stoerung ? `<span class="eta-warnzeichen">${ICON.warn}</span> ${e(tauscher.text)}` : "" } : null]].filter(([, w]) => w),
@@ -3114,14 +3197,27 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /**
    * Der Kessel - mit dem Brennwert-Wärmetauscher als Sichtfenster in
-   * seiner Front, wenn die Anlage einen hat. Ein Tipp auf das Fenster
-   * öffnet den Zustand des Wärmetauschers.
+   * seiner Front, wenn die Anlage einen hat, und am SH TWIN mit dem
+   * Pelletbrenner an der Seite. Ein Tipp auf das Fenster öffnet den
+   * Zustand des Wärmetauschers, einer auf den Pelletbrenner seinen
+   * Einschub.
    */
   _kesselFigur(kessel, breite) {
-    const b = kessel.brennwert;
-    if (!b) return this._figur(kesselBild(), breite);
-    const zustand = b.stoerung ? "stoerung" : b.spuelt ? "spuelt" : b.heizt ? "heizt" : "ruht";
-    return this._figur(kesselBild(tauscherFenster(zustand, this._info(b.zustand), e(`${this._t.brennwert}: ${b.zustand.text}`))), breite);
+    const b = kessel.brennwert, pellets = kessel.brenner.at(-1);
+    const zustand = !b ? "" : b.stoerung ? "stoerung" : b.spuelt ? "spuelt" : b.heizt ? "heizt" : "ruht";
+    const tauscher = b ? tauscherFenster(zustand, this._info(b.zustand), e(`${this._t.brennwert}: ${b.zustand.text}`)) : "";
+    if (!pellets) return this._figur(kesselBild(tauscher), breite);
+    return this._figur(kesselBild(tauscher, pelletbrennerBild(this._info(pellets[1]), e(`${pellets[0]}: ${this._brennertext(pellets[1])}`))), Math.round(breite * TWIN_BREITE));
+  }
+
+  /** Was ein Brenner am SH TWIN tut. Schiebt der Pelletbrenner Pellets ein, steht da, wie viel: "Einschub 45 %". */
+  _brennertext(w) {
+    return w.menge ? `${this._t.einschub} ${w.menge}` : w.text;
+  }
+
+  /** Die Merkmale für das Bild des Kessels: was im großen Sichtfenster zu sehen ist und ob daneben Pellets brennen. */
+  _kesselMerkmale(kessel) {
+    return `data-zustand="${kessel.feuer}" ${kessel.pellets ? "data-pellets" : ""}`;
   }
 
   _kopf(anlage) {
@@ -3312,9 +3408,9 @@ class EtaUebersichtKarte extends HTMLElement {
       return `<article class="eta-kachel" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale}><header class="eta-kachelkopf" ${klappt ? this._aufklappen(teil) : ""}><h3>${this._meldezeichen(teil)}${e(teil.name)}</h3><span class="eta-kopf-rechts">${kopf}${this._knoepfe(teil)}${klappt ? ICON.pfeil : ""}</span></header>${this._teilmeldung(teil, anlage)}${inhalt}</article>`;
     };
     const zeichnen = {
-      kessel: (k) => kachel(k, `data-zustand="${k.bild}"`, k.zustand ? this._chip(k.zustand.text, k.bild !== "aus" && k.bild !== "stoerung", k.bild === "stoerung" ? "stoer" : "") : "", `
+      kessel: (k) => kachel(k, this._kesselMerkmale(k), k.zustand ? this._chip(k.zustand.text, k.bild !== "aus" && k.bild !== "stoerung", k.bild === "stoerung" ? "stoer" : "") : "", `
         <div class="eta-buehne" ${this._info(k.temperatur)}>${this._kesselFigur(k, 90)}${this._haupt(t.kesseltemperatur, k.temperatur, k.soll ? `${t.soll} ${k.soll.text}` : "")}</div>
-        ${this._zeilen(k.zeilen, k)}
+        ${this._zeilen([...k.brenner.map(([name, w]) => [name, { ...w, text: this._brennertext(w) }]), ...k.zeilen], k)}
         ${k.asche ? `<div class="eta-messung" ${this._info(k.ascheStatus || k.asche)}><div class="eta-messung-kopf"><span>${e(t.aschebox)}</span><b>${k.ascheFaellig ? `<span class="eta-warnzeichen">${ICON.warn}</span>` : ""}${e((k.ascheStatus || k.asche).text)}</b></div>${k.ascheAnteil === null ? "" : `<div class="eta-balken" ${k.ascheFaellig ? 'data-art="warn"' : ""}><i style="width:${(k.ascheAnteil * 100).toFixed(1)}%"></i></div>`}${k.ascheVoll ? `<span class="eta-neben">${e(t.aschebox_voll.replace("{datum}", k.ascheVoll.text))}</span>` : ""}</div>` : ""}
         ${this._bedienung(k, anlage)}`),
       puffer: (p) => kachel(p, "", p.zustand ? this._chip(p.zustand.text, p.laedt) : "", `
@@ -3415,9 +3511,9 @@ class EtaUebersichtKarte extends HTMLElement {
     const eigenZeilen = (teil) => fest(teil).map(([name, w]) => `<span class="eta-neben eta-eigen" ${this._info(w)}>${e(name)} <b>${e(w.text)}</b></span>`).join("");
     const eigenListe = (teil) => (beimTipp(teil).length ? `<dl class="eta-kennzahlen eta-eigen">${beimTipp(teil).map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${e(w.text)}</dd></div>`).join("")}</dl>` : "");
     const klappe = (teil) => `${teil.art === "heizkreis" || teil.art === "fremderzeuger" ? this._stellen(teil, anlage) : ""}${eigenListe(teil)}`;
-    const schild = (teil, w, neben, text = null, wort = false) => {
+    const schild = (teil, w, neben, text = null, wort = false, mehr = "") => {
       const knoepfe = this._knoepfe(teil);
-      return `<div class="eta-schild">${this._meldezeichen(teil)}<span class="eta-name">${e(teil.name)}${knoepfe ? `<span class="eta-knopfreihe">${knoepfe}</span>` : ""}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${eigenZeilen(teil)}</div>`;
+      return `<div class="eta-schild">${this._meldezeichen(teil)}<span class="eta-name">${e(teil.name)}${knoepfe ? `<span class="eta-knopfreihe">${knoepfe}</span>` : ""}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${mehr}${eigenZeilen(teil)}</div>`;
     };
     const station = (teil, klasse, merkmale, info, bild, text) => {
       const inhalt = info.includes('data-aktion="aufklappen"') ? "" : klappe(teil);
@@ -3430,7 +3526,11 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
       hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.ruht, !l.heute)),
-      kessel: (k) => station(k, "", `data-zustand="${k.bild}" ${k.bild === "flamme" ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, [k.gesperrt ? t.gesperrt : "", k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · "))),
+      kessel: (k) => {
+        const brenner = k.brenner.map(([name, w]) => `<span class="eta-neben" ${this._info(w)}>${e(name)}: ${e(this._brennertext(w))}</span>`).join("");
+        const neben = [k.gesperrt ? t.gesperrt : "", brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
+        return station(k, "", `${this._kesselMerkmale(k)} ${k.brennt ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, neben, null, false, brenner));
+      },
       solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
       pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
       partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(abscheiderBild(a.netzteile, a.bauform), 66), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
@@ -3478,7 +3578,7 @@ class EtaUebersichtKarte extends HTMLElement {
       } else if (erzeugt(teil)) {
         kante(teil.id, von, teil.art === "pvm" ? "strom" : "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von), null, waerme(teil));
       } else if (nachId[von].art === "kessel" && teil.art === "puffer") {
-        kante(von, teil.id, "heiss", nachId[von].bild === "flamme", AUS.kessel, [0, 0.27], null, waerme(nachId[von]));
+        kante(von, teil.id, "heiss", nachId[von].brennt, AUS.kessel, [0, 0.27], null, waerme(nachId[von]));
       } else {
         kante(von, teil.id, "heiss", aktiv(teil), AUS[nachId[von].art], eingang(teil), null, teil.art === "heizkreis" ? celsius(teil.vorlauf) : waerme(nachId[von]));
       }
@@ -3615,13 +3715,13 @@ class EtaUebersichtKarte extends HTMLElement {
     const erster = anlage.teile.find((teil) => teil.art === "puffer");
     const mehrere = anlage.teile.filter((teil) => teil.art === "puffer").length > 1;
     const meldet = (teil) => (teil?.meldungen.length ? "data-meldung" : "");
-    const zeile = (symbol, an, name, neben, w, extra = "", knopf = "", teil = null) => {
+    const zeile = (symbol, an, name, neben, w, extra = "", knopf = "", teil = null, wort = false) => {
       const klappt = teil && haeltZurueck(teil);
-      return `<div class="eta-reihe" ${meldet(teil)} ${klappt ? this._aufklappen(teil) : this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${this._meldezeichen(teil) || ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
+      return `<div class="eta-reihe" ${meldet(teil)} ${klappt ? this._aufklappen(teil) : this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${this._meldezeichen(teil) || ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert${wort ? " wort" : ""}">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
     };
     const balken = (anteil, art = "") => (anteil === null ? "" : `<div class="eta-balken" ${art ? `data-art="${art}"` : ""}><i style="width:${(anteil * 100).toFixed(1)}%"></i></div>`);
     const reihen = {
-      kessel: () => "",
+      kessel: (k) => k.brenner.map(([name, w, an]) => zeile("flamme", an, name, w.menge ? `${t.einschub} ${w.menge}` : "", w, "", "", null, true)).join(""),
       puffer: (p) =>
         (p === erster ? "" : zeile("thermo", p.laedt, p.name, p.zustand?.text || "", p.ladung || p.fuehler[0], "", this._knoepfe(p), p)) +
         (p.kombi ? zeile("tropfen", p.kombi.laedt, mehrere ? `${t.warmwasser} ${p.name}` : t.warmwasser_im_puffer, p.kombi.zustand?.text || "", p.kombi.temperatur) : ""),
@@ -3657,7 +3757,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const pufferTeil = erster
       ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
       : "";
-    return `<section class="eta-kachel eta-kompakt" data-zustand="${kessel ? kessel.bild : "aus"}">
+    return `<section class="eta-kachel eta-kompakt" ${kessel ? this._kesselMerkmale(kessel) : 'data-zustand="aus"'}>
       ${this._banner(anlage)}
       <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}${this._einstellKnopf()}</header>
       ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${meldet(kessel)} ${this._info(kessel.temperatur)}>${this._meldezeichen(kessel)}${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}

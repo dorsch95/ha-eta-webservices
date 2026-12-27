@@ -588,7 +588,9 @@ Sensoren ordnen sich über ihr Feld "component" hier zu.
 angeflanschtem Pelletteil (SH TWIN) führt ein eigener Funktionsblock
 "Twin" die Pelletwerte - Gesamtverbrauch, Tagesbehälter, Entaschung.
 Sie erscheinen auf der Kessel-Kachel, als hätte die Anlage einen
-Pelletkessel. Siehe TWIN_SCHLUESSEL in uri_discovery.py. Sie steht
+Pelletkessel. Siehe TWIN_SCHLUESSEL in uri_discovery.py. Was der
+Pelletbrenner für sich misst, beginnt mit "twin_"; die Karte zeichnet
+ihn damit seitlich am Kessel. Sie steht
 am Ende, weil sie nur wenige Anlagen betrifft und im Auswahlfeld sonst
 ganz oben stünde.
 
@@ -1562,6 +1564,55 @@ SENSORS = {
         "nur_hackgut": True,
         "icon": "mdi:screw-lag",
         "is_string": True,
+    },
+    "twin_einschub": {
+        "component": "twin",
+        "name": "Pelletbrenner Einschub",
+        "translation_key": "twin_einschub",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:screw-lag",
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "%",
+    },
+    "twin_temperatur": {
+        "component": "twin",
+        "name": "Pelletbrenner Kesseltemperatur",
+        "translation_key": "twin_temperatur",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:thermometer",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "°C",
+    },
+    "twin_abgas_temperatur": {
+        "component": "twin",
+        "name": "Pelletbrenner Abgastemperatur",
+        "translation_key": "twin_abgas_temperatur",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:smoke",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "°C",
+    },
+    "twin_restsauerstoff": {
+        "component": "twin",
+        "name": "Pelletbrenner Restsauerstoff",
+        "translation_key": "twin_restsauerstoff",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:percent",
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "%",
+    },
+    "twin_volllaststunden": {
+        "component": "twin",
+        "name": "Pelletbrenner Volllaststunden",
+        "translation_key": "twin_volllaststunden",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:timer-outline",
+        "device_class": SensorDeviceClass.DURATION,
+        "state_class": SensorStateClass.TOTAL_INCREASING,
+        "default_unit": "s",
+        "suggested_unit": "h",
     },
     "aschebox_schwelle": {
         "component": "kessel",

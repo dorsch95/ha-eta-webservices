@@ -182,7 +182,10 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     bauform: nur beim Partikelabscheider - lang am Hackgutkessel, sonst
     kurz, solange der Nutzer am Gerät nichts anderes wählt. saison: nur
     beim Kessel und nur, wenn es den Heizsaison-Rückblick gibt - dann zeigt
-    die Karte den Knopf zum Diagramm, siehe _ws_saison. heizkurve: nur
+    die Karte den Knopf zum Diagramm, siehe _ws_saison. pelletbrenner: nur
+    beim Kessel und nur am SH TWIN - dann zeichnet die Karte den
+    Pelletbrenner seitlich an den Stückholzkessel und zeigt beide
+    getrennt, siehe _pelletbrenner. heizkurve: nur
     beim Heizkreis, soweit die Anlage sie führt - Vorlauf bei -10 °C und
     +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
     die Kurve; stellen lässt sie sich über die Zahlenfelder, siehe
@@ -211,6 +214,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
         teil["bauform"] = "lang" if coordinator.hackgut else "kurz"
     if komponente == "kessel" and coordinator.saison is not None:
         teil["saison"] = True
+    if komponente == "kessel" and _pelletbrenner(coordinator):
+        teil["pelletbrenner"] = True
     if komponente in HEIZKREIS_NAMEN:
         if name := _heizkreisname(coordinator, komponente):
             teil["bezeichnung"] = name
@@ -235,6 +240,18 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
             else []
         )
     return teil
+
+
+def _pelletbrenner(coordinator) -> bool:
+    """Hat der Stückholzkessel einen angebauten Pelletbrenner, von dem es eigene Werte gibt?
+
+    Es genügt nicht, dass der TWIN gewählt ist: Zeigt er auf keinen
+    Funktionsblock, kommen die Pelletwerte aus dem Kessel, und einen
+    zweiten Brenner gibt es nicht.
+    """
+    return "twin" in coordinator.components and any(
+        key.startswith("twin_") for key in coordinator.discovered_uris
+    )
 
 
 def _hackgutlager(coordinator) -> dict | None:
