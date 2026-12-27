@@ -254,7 +254,7 @@ async def async_vorschau(hass: HomeAssistant, eintrag) -> dict[str, Any]:
 
 
 async def async_alles_ergaenzen(
-    hass: HomeAssistant, eintrag, nummer: str, fortschritt: Callable[[int, int], None]
+    hass: HomeAssistant, eintrag, nummer: str, fortschritt: Callable[[int, int, bool], None]
 ) -> dict[str, Any]:
     """Liest alle Werte der Heizung und ergänzt damit die gezeigte Vorschau.
 
@@ -448,7 +448,8 @@ async def _ws_vorschau(
 def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Liest alle Werte für die gezeigte Vorschau und meldet den Fortschritt. Sendet nichts.
 
-    Ereignisse: gelesen und gesamt, am Ende nummer und inhalt der
+    Ereignisse: gelesen und gesamt, mit angaben, sobald es um mögliche
+    Zustände und Grenzen geht, am Ende nummer und inhalt der
     ergänzten Fassung oder fehler. Schließt jemand das Fenster, endet das
     Lesen. Je Anlage läuft höchstens eines: Ein neues beendet das alte, und
     dessen Fenster erfährt, dass seine Vorschau nicht mehr gilt.
@@ -463,11 +464,11 @@ def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     def ereignis(**inhalt: Any) -> None:
         connection.send_message(websocket_api.event_message(msg["id"], inhalt))
 
-    def fortschritt(gelesen: int, gesamt: int) -> None:
+    def fortschritt(gelesen: int, gesamt: int, angaben: bool) -> None:
         nonlocal zuletzt
         if gelesen == gesamt or time.monotonic() - zuletzt >= FORTSCHRITT_ALLE:
             zuletzt = time.monotonic()
-            ereignis(gelesen=gelesen, gesamt=gesamt)
+            ereignis(gelesen=gelesen, gesamt=gesamt, **({"angaben": True} if angaben else {}))
 
     async def lesen() -> None:
         try:

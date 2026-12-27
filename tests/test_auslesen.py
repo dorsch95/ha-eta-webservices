@@ -36,28 +36,42 @@ MENUE = """<eta version="1.0"><menu uri="/user/menu">
 
 
 def test_gelesen_wird_das_ganze_menue_auch_urlaub_und_diagnose():
-    punkte = menuepunkte(xmltodict.parse(MENUE))
-    kurz = {uri.rsplit("/", 2)[-1] if "/0/0/" in uri else "vorlauf": mit for uri, mit in punkte.items() if "/120/" in uri}
-    assert kurz == {
-        "1": True, "vorlauf": True, "2": True, "3": True, "4": True, "5": True, "6": True, "7": False, "8": False,
-    }, "jede Adresse einmal, Dienstag ohne Beschreibung, keine Zugangsdaten"
-    assert punkte["/264/10911/0/0/1"] is True
+    """Jede Adresse einmal, in der Reihenfolge des Menüs, keine Zugangsdaten."""
+    assert menuepunkte(xmltodict.parse(MENUE)) == [
+        "/120/10101/0/0/1", "/120/10101/0/11060/0", "/120/10101/0/0/2", "/120/10101/0/0/3", "/120/10101/0/0/4",
+        "/120/10101/0/0/5", "/120/10101/0/0/6", "/120/10101/0/0/7", "/120/10101/0/0/8", "/264/10911/0/0/1",
+    ]
 
 
 @pytest.mark.parametrize("menue", [None, {}, {"eta": {"menu": None}}, {"eta": {"menu": {"fub": {"@uri": "/1/2", "@name": "X"}}}}])
 def test_ohne_menue_gibt_es_nichts_zu_lesen(menue):
-    assert menuepunkte(menue) == {}
+    assert menuepunkte(menue) == []
+
+
+AUS_EIN = {"Aus": "949", "Ein": "950"}
+MISCHER = {"Halt": "951", "Öffnen": "952", "Schließen": "953"}
+ZUSTAND = {"OK": "1000", "Unterbrechung": "1001"}
+
+
+def zahl(uri=""):
+    return {"text": "48,0", "roh": "480", "einheit": "°C", "faktor": "10"}
+
+
+def zustand(text, offset="950"):
+    return {"text": text, "roh": offset, "offset": offset}
 
 
 class Heizung:
     """Merkt sich, was gelesen wird und wie viel davon gleichzeitig."""
 
-    def __init__(self, worte=None, fehler=None) -> None:
+    def __init__(self, werte=None, worte=None, fehler=None, bekannt=None) -> None:
         self.gelesen: list[str] = []
         self.beschrieben: list[str] = []
         self.gleichzeitig = self.hoechstens = 0
+        self.werte = werte or {}
         self.worte = worte or {}
         self.fehler = fehler or (lambda uri: None)
+        self.beschreibungen = dict(bekannt or {})
 
     async def async_get_rohwert(self, uri):
         self.gleichzeitig += 1
@@ -67,36 +81,105 @@ class Heizung:
         self.gelesen.append(uri)
         if (fehler := self.fehler(uri)) is not None:
             raise fehler
-        return {"text": "48,0", "roh": "480", "einheit": "°C", "faktor": "10"}
+        return dict(self.werte.get(uri) or zahl())
 
-    async def async_get_varinfo(self, uri):
+    async def async_get_beschreibung(self, uri):
+        if uri in self.beschreibungen:
+            return self.beschreibungen[uri]
         self.beschrieben.append(uri)
-        return {"writable": uri.endswith("/6"), "raw_values": self.worte.get(uri, {}), "min_roh": None, "max_roh": 900.0}
+        if uri not in self.worte:
+            return None
+        self.beschreibungen[uri] = {"writable": False, "raw_values": self.worte[uri], "min_roh": None, "max_roh": None}
+        return self.beschreibungen[uri]
 
 
-async def test_jeder_wert_mit_einheit_worten_und_grenzen(hass):
-    aus_ein = {"Aus": "949", "Ein": "950"}
-    heizung = Heizung(worte={"/120/10101/0/0/1": aus_ein, "/120/10101/0/0/4": dict(aus_ein)})
-    stand: list = []
+def menue_aus(*adressen: str) -> dict:
+    objekte = "".join(f'<object uri="{uri}" name="Punkt {n}"/>' for n, uri in enumerate(adressen))
+    return xmltodict.parse(f'<eta><menu><fub uri="/120/10101" name="HK">{objekte}</fub></menu></eta>')
 
+
+async def test_jeder_wert_so_wie_die_anlage_ihn_schickt():
+    heizung, stand = Heizung(), []
     alles = await async_alles_lesen(heizung, xmltodict.parse(MENUE), True, lambda *s: stand.append(s))
-
     assert alles["vollstaendig"] is True
-    assert list(alles["werte"]) == list(menuepunkte(xmltodict.parse(MENUE)))
-    assert alles["worte"] == [aus_ein], "dieselbe Liste steht nur einmal da"
-    assert alles["werte"]["/120/10101/0/0/1"] == {
-        "text": "48,0", "roh": "480", "einheit": "°C", "faktor": "10", "worte": 0, "max": 900.0,
-    }
-    assert alles["werte"]["/120/10101/0/0/6"]["schreibbar"] is True
-    assert "/120/10101/0/0/8" in heizung.gelesen and "/120/10101/0/0/8" not in heizung.beschrieben
+    assert list(alles["werte"]) == menuepunkte(xmltodict.parse(MENUE))
+    assert alles["werte"]["/120/10101/0/0/1"] == zahl()
     assert heizung.hoechstens <= GLEICHZEITIG
-    assert stand[-1] == (len(alles["werte"]), len(alles["werte"]))
+    assert stand[-1] == (10, 10, False)
+    assert heizung.beschrieben == [], "zu reinen Zahlen wird nichts nachgefragt, das dauert der Heizung zu lang"
+
+
+async def test_moegliche_zustaende_werden_je_gruppe_nur_einmal_gelesen():
+    """Fühler teilen sich ihre Liste. Eine Pumpe und ein Mischer nicht, trotz derselben Nummer."""
+    fuehler = [f"/120/10101/0/{n}/2002" for n in (11060, 11061, 11062)]
+    pumpe, zweite, mischer = "/120/10101/0/11124/2001", "/121/10101/0/11124/2001", "/120/10101/0/11125/2001"
+    taste, andere = "/120/10101/0/0/12080", "/120/10101/0/0/12125"
+    werte = {uri: zustand("OK", "1000") for uri in fuehler}
+    werte |= {pumpe: zustand("Aus"), zweite: zustand("Ein"), mischer: zustand("Halt")}
+    werte |= {taste: zustand("Ein"), andere: zustand("Aus")}
+    worte = {fuehler[0]: ZUSTAND, pumpe: AUS_EIN, mischer: MISCHER, taste: AUS_EIN}
+    heizung, stand = Heizung(werte, worte), []
+
+    alles = await async_alles_lesen(heizung, menue_aus(*werte), True, lambda *s: stand.append(s))
+
+    assert sorted(heizung.beschrieben) == sorted([fuehler[0], pumpe, mischer, taste])
+    liste = {uri: alles["worte"][wert["worte"]] for uri, wert in alles["werte"].items()}
+    assert liste == {**dict.fromkeys(fuehler, ZUSTAND), pumpe: AUS_EIN, zweite: AUS_EIN, mischer: MISCHER, taste: AUS_EIN, andere: AUS_EIN}
+    assert len(alles["worte"]) == 3, "gleiche Listen stehen nur einmal da"
+    assert stand[-1] == (4, 4, True)
+
+
+async def test_ein_zustand_ausserhalb_der_liste_bekommt_sie_nicht():
+    eins, zwei = "/120/10101/0/0/1", "/120/10101/0/0/2"
+    heizung = Heizung({eins: zustand("Aus"), zwei: zustand("Störung")}, {eins: AUS_EIN})
+    alles = await async_alles_lesen(heizung, menue_aus(eins, zwei), True, lambda *_: None)
+    assert "worte" in alles["werte"][eins] and "worte" not in alles["werte"][zwei]
+
+
+async def test_was_die_integration_schon_weiss_kommt_ohne_anfrage_dazu():
+    """Das sind alle Menüpunkte, die sie stellen kann - mit Grenzen und "schreibbar"."""
+    korrektur, taste, andere = "/120/10101/0/0/14937", "/120/10101/0/0/12080", "/120/10101/0/0/12125"
+    bekannt = {
+        korrektur: {"writable": True, "raw_values": {}, "min_roh": 500.0, "max_roh": 1500.0},
+        andere: {"writable": True, "raw_values": AUS_EIN, "min_roh": None, "max_roh": None},
+        "/1/2/0/0/3": {"writable": True, "raw_values": {}, "min_roh": 0.0, "max_roh": 1.0},
+    }
+    heizung = Heizung({taste: zustand("Ein"), andere: zustand("Aus")}, bekannt=bekannt)
+    alles = await async_alles_lesen(heizung, menue_aus(korrektur, taste, andere), True, lambda *_: None)
+    assert heizung.beschrieben == []
+    assert alles["werte"][korrektur] == {**zahl(), "schreibbar": True, "min": 500.0, "max": 1500.0}
+    assert alles["werte"][andere]["schreibbar"] is True
+    assert alles["werte"][taste]["worte"] == alles["werte"][andere]["worte"]
+    assert "schreibbar" not in alles["werte"][taste], "nicht gelesen, also auch nicht behauptet"
 
 
 async def test_ohne_beschreibungen_wird_auch_nicht_danach_gefragt():
-    heizung = Heizung()
-    await async_alles_lesen(heizung, xmltodict.parse(MENUE), False, lambda *_: None)
-    assert heizung.beschrieben == []
+    eins = "/120/10101/0/0/1"
+    heizung = Heizung({eins: zustand("Aus")}, {eins: AUS_EIN})
+    alles = await async_alles_lesen(heizung, menue_aus(eins), False, lambda *_: None)
+    assert heizung.beschrieben == [] and alles["vollstaendig"] is True
+
+
+def viele_zustaende(anzahl: int) -> dict:
+    return {f"/120/10101/0/{n}/2001": zustand("Aus") for n in range(1, anzahl + 1)}
+
+
+async def test_beschreibungen_haben_ihre_eigene_frist(monkeypatch):
+    zeiten = iter(range(0, 10**6))
+    monkeypatch.setattr(auslesen, "time", SimpleNamespace(monotonic=lambda: next(zeiten)))
+    werte = viele_zustaende(300)
+    heizung = Heizung(werte, dict.fromkeys(werte, AUS_EIN))
+    alles = await async_alles_lesen(heizung, menue_aus(*werte), True, lambda *_: None)
+    assert alles["vollstaendig"] is True, "die Werte sind da"
+    assert 0 < len(heizung.beschrieben) < 100
+
+
+async def test_bleiben_beschreibungen_aus_wird_nicht_weiter_gefragt():
+    werte = viele_zustaende(100)
+    heizung = Heizung(werte)
+    alles = await async_alles_lesen(heizung, menue_aus(*werte), True, lambda *_: None)
+    assert alles["vollstaendig"] is True
+    assert len(heizung.beschrieben) < auslesen.STUMM + GLEICHZEITIG
 
 
 async def test_ueberschriften_ohne_wert_fehlen_und_zaehlen_als_gelesen():
@@ -210,7 +293,8 @@ async def test_die_karte_sieht_den_fortschritt_und_bekommt_am_ende_die_ganze_fas
 
     assert verbindung.ergebnisse == [5]
     *stand, ende = verbindung.ereignisse
-    assert stand and all(set(x) == {"gelesen", "gesamt"} for x in stand)
+    assert stand and all(set(x) - {"angaben"} == {"gelesen", "gesamt"} for x in stand)
+    assert [x for x in stand if x.get("angaben")][-1]["gelesen"] == stand[-1]["gesamt"], "zuletzt die Beschreibungen"
     assert len(stand) < 20, "nicht für jeden Wert eine Nachricht"
     assert set(ende) == {"nummer", "inhalt"}
     assert hass.data[meldung.LESEN] == {}
@@ -246,10 +330,24 @@ async def test_fehler_kommen_als_ereignis(hass, anlage, hintergrund):  # noqa: F
     assert fremd.fehler == ["nicht_gefunden"] and fremd.subscriptions == {}
 
 
-async def test_eine_grosse_anlage_passt_in_eine_meldung():
-    """Der größte bekannte Menübaum mit langen Zustandslisten bleibt weit unter der Grenze."""
+async def test_an_einer_echten_anlage_bleiben_wenige_beschreibungen():
+    """Der größte bekannte Menübaum, jeder Zustand mit einer der üblichen Listen."""
     menue = xmltodict.parse((FIXTURES / "menu_epe.xml").read_text(encoding="utf-8"))
-    worte = {uri: {f"Zustand {i} an {n % 40}": str(i) for i in range(30)} for n, uri in enumerate(menuepunkte(menue))}
-    alles = await async_alles_lesen(Heizung(worte=worte), menue, True, lambda *_: None)
-    assert len(alles["worte"]) == 40
+    werte = {}
+    for uri in menuepunkte(menue):
+        ende = uri.rsplit("/", 1)[1]
+        werte[uri] = zustand("OK", "1000") if ende == "2002" else zustand("Aus") if ende == "2001" else zahl()
+    heizung = Heizung(werte, {uri: ZUSTAND if uri.endswith("2002") else AUS_EIN for uri in werte})
+    alles = await async_alles_lesen(heizung, menue, True, lambda *_: None)
+    assert len(alles["werte"]) > 1000
+    assert len(heizung.beschrieben) < 60
     assert len(json.dumps(alles, ensure_ascii=False).encode()) < meldung.HOECHSTENS_BYTES / 2
+
+
+async def test_eine_gelesene_beschreibung_wird_nicht_noch_einmal_geholt(hass):
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    uri = "/264/10201/0/0/12790"
+    erste = await client.async_get_beschreibung(uri)
+    hass.session.varinfo_unterstuetzt = False
+    assert await client.async_get_beschreibung(uri) == erste and erste["writable"] is True
+    assert await client.async_get_varinfo(uri) is None, "wo es darauf ankommt, wird neu gelesen"

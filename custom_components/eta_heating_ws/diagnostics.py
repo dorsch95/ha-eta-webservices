@@ -223,7 +223,7 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
         if info.get("is_string") and info.get("uri")
     }
     beschreibungen = await asyncio.gather(
-        *(coordinator.client.async_get_varinfo(uri) for uri in texte.values())
+        *(coordinator.client.async_get_beschreibung(uri) for uri in texte.values())
     )
     zustandstexte = {
         key: beschreibung["valid_values"]

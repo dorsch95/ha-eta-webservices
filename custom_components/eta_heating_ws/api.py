@@ -152,6 +152,8 @@ class ETAApiClient:
         self._host = host
         self._port = port
         self._semaphore = asyncio.Semaphore(MAX_PARALLEL_REQUESTS)
+        self.beschreibungen: dict[str, dict[str, Any]] = {}
+        """Was /user/varinfo seit dem Start je Adresse geliefert hat, siehe async_get_beschreibung."""
 
     @property
     def base_url(self) -> str:
@@ -290,7 +292,7 @@ class ETAApiClient:
             for grenze in grenzen:
                 grenzen[grenze] = _zahl(werte.get(grenze))
 
-        return {
+        self.beschreibungen[uri] = {
             "name": variable.get("@name"),
             "full_name": variable.get("@fullName"),
             "unit": variable.get("@unit", ""),
@@ -308,6 +310,16 @@ class ETAApiClient:
                 else None
             ),
         }
+        return self.beschreibungen[uri]
+
+    async def async_get_beschreibung(self, uri: str) -> dict[str, Any] | None:
+        """Wie async_get_varinfo, aber eine schon gelesene Beschreibung kommt aus dem Gedächtnis.
+
+        Für Diagnose und Meldung: Eine Beschreibung kostet die Anlage fast
+        eine Sekunde und ändert sich im Betrieb nicht. Wo es darauf ankommt,
+        ob etwas gerade beschreibbar ist, wird sie neu gelesen.
+        """
+        return self.beschreibungen.get(uri) or await self.async_get_varinfo(uri)
 
     async def async_get_varinfo_text(self, uri: str) -> str:
         """Die Beschreibung einer Variable, so wie die Anlage sie schickt - für die Diagnose."""

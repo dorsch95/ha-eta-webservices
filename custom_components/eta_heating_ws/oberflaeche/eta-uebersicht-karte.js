@@ -77,10 +77,11 @@ const TEXTE = {
     melden_inhalt: "Das wird gesendet",
     melden_inhalt_menue: "der Menübaum der Heizung mit {n} Einträgen",
     melden_inhalt_werte: "{n} Messwerte mit ihrem letzten Stand",
-    melden_inhalt_alles: "alle {n} Werte und Einstellungen aus diesem Menü, mit Einheit, möglichen Zuständen und Grenzen",
-    melden_inhalt_alles_gleich: "alle Werte und Einstellungen aus diesem Menü, mit Einheit, möglichen Zuständen und Grenzen",
+    melden_inhalt_alles: "alle {n} Werte und Einstellungen aus diesem Menü mit ihrer Einheit, dazu mögliche Zustände und Grenzen",
+    melden_inhalt_alles_gleich: "alle Werte und Einstellungen aus diesem Menü mit ihrer Einheit, dazu mögliche Zustände und Grenzen",
     melden_liest: "Die Heizung wird vollständig ausgelesen. Du kannst das Formular inzwischen ausfüllen.",
     melden_liest_stand: "{n} von {gesamt} Werten gelesen",
+    melden_liest_angaben: "Alle Werte sind gelesen. Mögliche Zustände: {n} von {gesamt}",
     melden_liest_beginn: "Das Auslesen beginnt …",
     melden_liest_teil: "Die Heizung hat nicht alle Werte geliefert. Die Meldung enthält, was gelesen wurde.",
     melden_liest_nicht: "Die Heizung ließ sich nicht vollständig auslesen. Die Meldung enthält die Messwerte der Integration.",
@@ -376,10 +377,11 @@ const TEXTE = {
     melden_inhalt: "This will be sent",
     melden_inhalt_menue: "the menu tree of the heater with {n} entries",
     melden_inhalt_werte: "{n} measured values with their latest reading",
-    melden_inhalt_alles: "all {n} values and settings from this menu, with unit, possible states and limits",
-    melden_inhalt_alles_gleich: "all values and settings from this menu, with unit, possible states and limits",
+    melden_inhalt_alles: "all {n} values and settings from this menu with their unit, plus possible states and limits",
+    melden_inhalt_alles_gleich: "all values and settings from this menu with their unit, plus possible states and limits",
     melden_liest: "The heating system is being read out completely. You can fill in the form in the meantime.",
     melden_liest_stand: "{n} of {gesamt} values read",
+    melden_liest_angaben: "All values have been read. Possible states: {n} of {gesamt}",
     melden_liest_beginn: "Starting to read …",
     melden_liest_teil: "The heating system did not provide all values. The report contains what was read.",
     melden_liest_nicht: "The heating system could not be read out completely. The report contains the measured values of the integration.",
@@ -4128,7 +4130,7 @@ class EtaUebersichtKarte extends HTMLElement {
       } else {
         balken.max = x.gesamt;
         balken.value = x.gelesen;
-        stand.textContent = t.melden_liest_stand.replace("{n}", x.gelesen.toLocaleString(sprache)).replace("{gesamt}", x.gesamt.toLocaleString(sprache));
+        stand.textContent = (x.angaben ? t.melden_liest_angaben : t.melden_liest_stand).replace("{n}", x.gelesen.toLocaleString(sprache)).replace("{gesamt}", x.gesamt.toLocaleString(sprache));
       }
     };
     try {
