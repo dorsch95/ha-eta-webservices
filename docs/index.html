@@ -9,6 +9,8 @@
   .demo-kopf nav { display: flex; flex-wrap: wrap; gap: 6px; }
   .demo-kopf a { padding: 8px 12px; border-radius: 10px; background: rgba(127,127,127,.14); color: inherit; text-decoration: none; font-size: 13px; }
   .demo-kopf a[aria-current] { background: #ff9b00; color: #1a1c20; }
+  .demo-kopf select { padding: 7px 10px; border: 0; border-radius: 10px; background: rgba(127,127,127,.14); color: inherit; font: inherit; font-size: 13px; }
+  body.dunkel .demo-kopf option { background: #1c1c1c; }
   eta-uebersicht-karte { display: block; max-width: 1300px; margin: 0 auto; }
   body { margin: 0; padding: 16px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; background: #fafafa; color: #212121;
     --primary-text-color: #212121; --secondary-text-color: #727272; --card-background-color: #fff; --divider-color: rgba(0,0,0,.12); }
@@ -195,12 +197,30 @@ if (q.get("ohnehkbild") !== "1") {
   const sortiert = plaetze.map((i) => teile[i]).sort((a, b) => trio.indexOf(a.art) - trio.indexOf(b.art));
   plaetze.forEach((i, k) => { teile[i] = sortiert[k]; });
 }
-/* kesselart=twin: ein Stückholzkessel mit angebautem Pelletbrenner. einschub=45: wie viel er gerade einschiebt, in Prozent. */
-const twin = q.get("kesselart") === "twin";
+/* kesselart=pellets|hack|ehack|sh|esh|twin|etwin: welcher Kessel im Bild steht. twin und etwin sind SH und eSH mit angebautem
+   Pelletbrenner, einschub=45 sagt, wie viel er gerade einschiebt, in Prozent. */
+const kesselart = q.get("kesselart") || "pellets", twin = kesselart.endsWith("twin"), mitHackgut = kesselart.endsWith("hack");
+const ohnePellets = () => {
+  const lager = teile.findIndex((x) => x.id === "lager");
+  if (lager >= 0) teile.splice(lager, 1);
+  for (const id of Object.keys(ent)) if (/^lager_|^pellet_/.test(id)) delete ent[id];
+};
+if (mitHackgut) {
+  ohnePellets();
+  teile.find((x) => x.id === "kessel").bauart = kesselart;
+  s("hackgut_anforderung", 35, "%", { in_betrieb: true }); s("hackgut_austragung", "Vor", "", { in_betrieb: true }); s("hackgut_stoker", "Vorwärts", "", { in_betrieb: true });
+  s("pellet_verbrauch_heute", 64, "kg");
+  teile.splice(teile.findIndex((x) => x.id === "kessel") + 1, 0, { id: "hackgutlager", art: "hackgutlager", nummer: 1, block: "Kessel", bloecke: [], von: null });
+}
+if (kesselart === "sh" || kesselart === "esh") {
+  ohnePellets();
+  Object.assign(teile.find((x) => x.id === "kessel"), { bauart: kesselart, hebel: kesselart === "sh" });
+  for (const id of Object.keys(ent)) if (id.startsWith("aschebox_")) delete ent[id];
+}
 if (twin) {
   s("twin_einschub", q.get("einschub") ?? 45, "%");
   if (!q.get("kessel")) s("kessel_zustand", "Pellet Betrieb");
-  Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bauart: "sh", bloecke: ["Kessel", "Twin"] });
+  Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bauart: kesselart === "etwin" ? "esh" : "sh", bloecke: ["Kessel", "Twin"] });
   for (const id of ["aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen"]) delete ent[id];
 }
 /* solarziel=fwm|puffer,fwm: Solar lädt den Warmwasserspeicher, mit Umschaltventil auch den Puffer (wie ziele aus der
@@ -231,7 +251,7 @@ if (q.get("kurve") !== "0") {
    saison=erste: aufgezeichnet erst seit dem 14. Oktober. saison=zweite: ein Jahr später.
    saison=leer|rechnet|fehler: nichts aufgezeichnet, noch nicht
    gerechnet, Befehl scheitert. ohnepreis=1 und ohnegrad=1: ohne Pelletpreis, ohne Außentemperatur. */
-if (q.get("saison") !== "0") { const kessel = teile.find((x) => x.id === "kessel"); if (kessel) kessel.saison = true; }
+if (q.get("saison") !== "0" && kesselart !== "sh" && kesselart !== "esh") { const kessel = teile.find((x) => x.id === "kessel"); if (kessel) kessel.saison = true; }
 function saisonDaten() {
   const art = q.get("saison"), grad = q.get("ohnegrad") !== "1";
   if (art === "rechnet") return { bereit: false, monate: [] };
@@ -245,7 +265,7 @@ function saisonDaten() {
   if (art === "zweite") { for (const m of monate.slice(0, 3)) Object.assign(m, { vorjahr: null, temperatur_vorjahr: null }); Object.assign(monate[3], { vorjahr: 171, vorjahr_unvollstaendig: true }); }
   const summe = (werte) => Object.values(werte).reduce((n, [kg]) => n + kg, 0);
   return {
-    bereit: true, saison: "2026/27", vorsaison: "2025/26", monate: art === "leer" ? [] : monate, preis: q.get("ohnepreis") === "1" ? null : 345,
+    bereit: true, saison: "2026/27", vorsaison: "2025/26", monate: art === "leer" ? [] : monate, preis: q.get("ohnepreis") === "1" || mitHackgut ? null : 345, brennstoff: mitHackgut ? "hackgut" : "pellet",
     verbrauch: summe(jetzt), daten_ab: art === "zweite" ? "2025-10-14" : art === "erste" ? "2026-10-14" : "2025-07-01",
     ...(art === "erste" ? { verbrauch_vorsaison: null, vorsaison_vollstaendig: false, vergleich_ab: null, verbrauch_vergleich: null, vorjahr_bis_heute: null, vergleich: null }
       : art === "zweite" ? { verbrauch_vorsaison: null, vorsaison_vollstaendig: false, vergleich_ab: "2026-10-15", verbrauch_vergleich: 1275, vorjahr_bis_heute: 1338, vergleich: grad ? -4.1 : null }
@@ -361,10 +381,15 @@ customElements.whenDefined("eta-uebersicht-karte").then(() => {
     link({ ansicht: "anlagenbild" }, en ? "System diagram" : "Anlagenbild", ansicht === "anlagenbild"),
     link({ ansicht: "kacheln" }, en ? "Tiles" : "Kacheln", ansicht === "kacheln"),
     link({ ansicht: "kompakt" }, en ? "Compact" : "Kompakt", ansicht === "kompakt"),
-    link({ kesselart: twin ? "pellets" : "twin" }, twin ? (en ? "Pellet boiler" : "Pelletkessel") : "SH TWIN", false),
+    `<select data-kessel aria-label="${en ? "Boiler" : "Kessel"}">${[["pellets", en ? "Pellet boiler" : "Pelletkessel"], ["hack", "HACK"], ["ehack", "eHACK"], ["sh", "SH"], ["esh", "eSH"], ["twin", "SH TWIN"], ["etwin", "eSH TWIN"]].map(([wert, name]) => `<option value="${wert}" ${wert === kesselart ? "selected" : ""}>${name}</option>`).join("")}</select>`,
     link({ dunkel: dunkel ? "0" : "1" }, dunkel ? (en ? "Light" : "Hell") : (en ? "Dark" : "Dunkel"), false),
     link({ sprache: en ? "de" : "en" }, en ? "Deutsch" : "English", false),
   ].join("");
+  document.querySelector("[data-kessel]").addEventListener("change", (ereignis) => {
+    const neu = new URLSearchParams(location.search);
+    neu.set("kesselart", ereignis.target.value);
+    location.search = neu;
+  });
 }
 if (q.get("getrennt") === "1") for (const id of Object.keys(st)) if (id.startsWith("sensor.") || id === ent.stoerung) st[id] = { ...st[id], state: "unavailable" };
 window.neuerStand = (id, state) => { st[id] = { ...st[id], state: String(state) }; karte.hass = hass(); };
