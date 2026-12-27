@@ -67,6 +67,7 @@
     "heizkreis4_bild": "select.eta_heizung_heizkreis_4_bild",
     "heizkreis_betriebsart": "select.eta_heizung_heizkreis_1_betriebsart",
     "heizkreis_bild": "select.eta_heizung_heizkreis_1_bild",
+    "kessel_bild": "select.eta_heizung_kessel_bild",
     "partikelabscheider_bild": "select.eta_heizung_partikelabscheider_bild"
   },
   "sensor": {

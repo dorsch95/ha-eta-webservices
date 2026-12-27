@@ -258,6 +258,20 @@ Der Pelletteil eines SH TWIN und der Brennwert-Wärmetauscher eines
 ePE-BW, siehe bloecke.NUMMERN. Es zählt, dass die Anlage sie führt, auch
 wenn sie nicht eingerichtet sind.
 """
+GLUTBETT = "0/0/12939"
+"""Die Höhe des Glutbetts in Prozent, an den gemeldeten Hackgutanlagen "Eingänge > Glutbett".
+
+Daran zeigt sich der eHACK, sein Vorgänger HACK misst sie nicht. Einen
+Schalteingang gleichen Namens (0/11036/0) führen auch andere Kessel.
+"""
+DESIGNVARIANTE = "0/0/13603"
+"""Ob ein Kessel so aussieht wie "seit Anfang" oder wie "ab 2016", unter "Sonstiges"."""
+KESSELLEISTUNG = "12488/0/1053"
+"""Die größte Leistung von PU und PC in kW: "Rücklauf > Spreizung > Lin x2".
+
+Ihre Nennleistung zeigen sie nur am Display. An zwei gemeldeten Anlagen
+stehen hier 25 und 32 kW, der Punkt davor nennt 30 Prozent davon.
+"""
 AUSGAENGE = "0/0/10991"
 """Der Menüpunkt "Ausgänge", unter dem die Reinigung stehen müsste.
 
@@ -1511,12 +1525,18 @@ def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
     diagnose: der Funktionsblock Diagnose - gezeigt wird er nirgends, siehe
     weitere_werte. twin und brennwert: siehe NEBEN_DEM_KESSEL.
     wt_reinigung: die automatische Reinigung des Wärmetauschers, siehe
-    WT_REINIGUNG. ausgaenge: ob der Kessel seine Ausgänge überhaupt zeigt,
-    siehe AUSGAENGE. glutbett: alles im Kessel, was so heißt; ob es ein
-    Messwert in Prozent ist, sagt erst seine Einheit. Ausgewertet wird das
-    in ETADataUpdateCoordinator.kesselbauart.
+    WT_REINIGUNG. ausgaenge: ob der Kessel seine Ausgänge überhaupt zeigt.
+    glutbett, design und leistung: siehe GLUTBETT, DESIGNVARIANTE und
+    KESSELLEISTUNG. Ausgewertet wird das in
+    ETADataUpdateCoordinator.kesselbauart.
     """
-    ausgaenge = _finde_nach_kennung(kessel, AUSGAENGE)
+    kennungen = {
+        "wt_reinigung": WT_REINIGUNG,
+        "ausgaenge": (AUSGAENGE,),
+        "glutbett": (GLUTBETT,),
+        "design": (DESIGNVARIANTE,),
+        "leistung": (KESSELLEISTUNG,),
+    }
     merkmale = {
         "diagnose": [fub.get("@uri", "") for fub in fubs if isinstance(fub, dict) and verborgen(fub)],
         **{
@@ -1527,11 +1547,10 @@ def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
             ]
             for merkmal, nummer in NEBEN_DEM_KESSEL.items()
         },
-        "wt_reinigung": [uri for kennung in WT_REINIGUNG if (uri := _finde_nach_kennung(kessel, kennung))],
-        "ausgaenge": [ausgaenge] if ausgaenge else [],
-        "glutbett": [
-            uri for pfad, uri in _block_eintraege(kessel or {}) if pfad[-1].casefold().startswith("glutbett")
-        ],
+        **{
+            merkmal: [uri for kennung in gesucht if (uri := _finde_nach_kennung(kessel, kennung))]
+            for merkmal, gesucht in kennungen.items()
+        },
     }
     return {merkmal: adressen for merkmal, adressen in merkmale.items() if adressen}
 

@@ -64,6 +64,35 @@ def test_striche_heissen_kein_messwert(striche):
     assert reading.unit == "°C"
 
 
+@pytest.mark.parametrize("roh", ["0", "1234"])
+def test_xxx_heisst_auch_kein_messwert(roh):
+    """So zeigt die Heizung etwas, das es an ihr nicht gibt, etwa den Fühler eines fremden Kessels.
+
+    Der Rohwert daneben ist 0 oder eine alte Zahl. Ohne diese Prüfung
+    stünden in Home Assistant 0,0 °C.
+    """
+    reading = parse(var_xml(value=roh, str_value="xxx", unit="", scale="10"))
+    assert (reading.value, reading.display, reading.is_text) == (None, None, False)
+    assert reading.text == "xxx"
+
+
+@pytest.mark.parametrize("roh", ["0", "143"])
+@pytest.mark.parametrize("ueber_varset", [False, True])
+async def test_an_der_waermemessung_des_kessels_gilt_die_zahl_hinter_xxx(hass, roh, ueber_varset):
+    """Die Heizung blendet sie nur aus: Die Leistung ist genau Durchfluss mal Spreizung, ohne Durchfluss also 0."""
+    leistung, temperatur = "/264/10891/14877/0/2287", "/264/10891/0/11109/0"
+    for uri in (leistung, temperatur):
+        hass.session.werte[uri] = {"value": roh, "str_value": "xxx", "unit": "", "scale": "10"}
+    hass.session.varsets["probe"] = [leistung, temperatur]
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    if ueber_varset:
+        werte = await client.async_get_varset("probe")
+    else:
+        werte = await client.async_get_values({leistung: leistung, temperatur: temperatur})
+    assert werte[leistung].display == pytest.approx(int(roh) / 10)
+    assert werte[temperatur].display is None
+
+
 def test_minuswert_ist_ein_messwert():
     reading = parse(var_xml(value="-35", str_value="-3,5", unit="°C", scale="10"))
     assert reading.display == pytest.approx(-3.5)

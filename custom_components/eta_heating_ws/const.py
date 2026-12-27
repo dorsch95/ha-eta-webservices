@@ -502,7 +502,19 @@ KESSELNUMMERN = {"1002": "pellets", "1089": "epe", "1056": "hackgut", "1039": "s
 """Was für ein Kessel hinter der Nummer seines Funktionsblocks steht, ohne ihre letzte Ziffer.
 
 So an den gemeldeten Anlagen, siehe bloecke.NUMMERN und
-ETADataUpdateCoordinator.kesselbauart.
+ETADataUpdateCoordinator.kesselart. Hinter "pellets" stehen PU und PC.
+"""
+
+PC_AB_KW = 17
+"""Ab dieser Leistung ist ein Pelletkessel ein PC: Den PU gibt es bis 15 kW, den PC ab 20 kW."""
+
+PC_AB_KG = 35
+"""Mit so viel im Tagesbehälter ist er ein PC: Der des PU fasst 30 kg, der des PC 60 kg."""
+
+CONF_PC_ERKANNT = "pc_erkannt"
+"""Gemerkt, sobald der Tagesbehälter einmal mehr als PC_AB_KG enthielt, denn er wird auch wieder leer.
+
+Siehe ETADataUpdateCoordinator._tagesbehaelter_pruefen.
 """
 
 HEIZKREISE = ["hk1", "hk2", "hk3", "hk4"]
@@ -806,7 +818,24 @@ ebenfalls die lange - deshalb lässt sich das Bild auch von Hand wählen,
 siehe BILD_AUSWAHLEN.
 """
 
+KESSEL_BILDER = ["automatisch", "pu", "pugrau", "pc", "pcgrau", "epe", "epebw", "sh", "esh", "hack", "ehack"]
+"""Wie die Karte "ETA Übersicht" den Kessel zeichnet.
+
+Automatisch heißt: wie die Integration ihn einordnet, siehe
+ETADataUpdateCoordinator.kesselbauart. Nicht jede Heizung verrät genug
+dafür, deshalb lässt sich das Bild auch von Hand wählen, siehe
+BILD_AUSWAHLEN. Den Pelletteil eines SH TWIN zeichnet die Karte dazu.
+"""
+
 BILD_AUSWAHLEN = {
+    "kessel_bild": {
+        "component": "kessel",
+        "name": "Kessel Bild",
+        "translation_key": "kessel_bild",
+        "icon": "mdi:image-edit-outline",
+        "vorgabe": KESSEL_BILDER[0],
+        "optionen": KESSEL_BILDER,
+    },
     "partikelabscheider_bild": {
         "component": "partikelabscheider",
         "name": "Partikelabscheider Bild",
@@ -851,7 +880,7 @@ BILD_AUSWAHLEN = {
         )
     },
 }
-"""Je Erzeuger und je Heizkreis eine Auswahl des Bildes am Gerät, unter "Konfiguration".
+"""Für Kessel, Erzeuger und Heizkreise eine Auswahl des Bildes am Gerät, unter "Konfiguration".
 
 Die Auswahl ändert nichts an der Anlage. Die Karte "ETA Übersicht" fragt
 sie ab, siehe ERZEUGER_BILDER und HEIZKREIS_BILDER. vorgabe: das Bild,

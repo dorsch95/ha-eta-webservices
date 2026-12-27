@@ -285,6 +285,34 @@ async def test_strom_und_waerme_nehmen_eine_passende_einheit_der_anlage(hass, en
     assert ETAMeasurementSensor(coordinator, "kessel_strom", info).native_unit_of_measurement == "kWh"
 
 
+@pytest.mark.parametrize(
+    ("energie", "leistung", "ertrag"),
+    [("1234", 0.0, 7.0), ("xxx", None, None)],
+    ids=["misst seine Wärme", "ohne Wärmemessung"],
+)
+async def test_leistung_und_ertrag_hinter_xxx_gelten_nur_mit_waermemessung(hass, entry, menu_xml, energie, leistung, ertrag):
+    """Misst der Kessel seine Wärme, blendet die Heizung beide nur aus. Ohne Messung zeigt sie auch die Energie als "xxx"."""
+    from .test_sensors import setup_integration
+
+    zaehler = "/264/10891/14877/0"
+    hass.session.menu = menu_xml.replace(
+        '<object uri="/264/10891/0/0/12016" name="Gesamtverbrauch"/>',
+        '<object uri="/264/10891/0/0/12016" name="Gesamtverbrauch"/>' + WAERME_UND_STROM,
+    )
+    hass.session.werte |= {
+        f"{zaehler}/2273": {"value": "1234", "str_value": energie, "unit": "" if energie == "xxx" else "kWh"},
+        f"{zaehler}/2287": {"value": "0", "str_value": "xxx", "unit": ""},
+        f"{zaehler}/12350": {"value": "7", "str_value": "xxx", "unit": ""},
+    }
+    coordinator, _ = await setup_integration(hass, entry)
+    for _ in range(2):
+        assert coordinator.data["kessel_waermeleistung"].display == leistung
+        assert coordinator.data["kessel_ertrag_heute"].display == ertrag
+        assert coordinator.data["kessel_waermemenge"].display == (None if energie == "xxx" else 1234.0)
+        await coordinator.async_refresh()
+    assert coordinator.sensor_status("kessel_waermeleistung") == ("ok" if leistung == 0 else "kein_messwert")
+
+
 async def test_ohne_waerme_und_strommessung_keine_sensoren(hass):
     """Ältere Anlagen messen weder Strom noch Wärme - dann gibt es dafür nichts, auch keinen Platzhalter."""
     from eta_heating_ws.coordinator import build_sensor_defs

@@ -32,6 +32,7 @@ from eta_heating_ws.const import (
     CONF_FREMDERZEUGER_SPERREN_NACH,
     CONF_FREMDERZEUGER_SPERRT,
     CONF_KESSEL_GESPERRT,
+    CONF_PC_ERKANNT,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
     CONF_SEITENLEISTE,
@@ -110,6 +111,7 @@ ALLES = {
     CONF_EIGENE_ANTIPPEN: {"kessel": ["sensor.eta_heizung_kessel_volllaststunden"]},
     CONF_EIGENE_KURVE: {"kessel": ["sensor.eta_heizung_abgastemperatur"]},
     CONF_BEIM_TIPPEN: {"lager": "camera.pelletlager"},
+    CONF_PC_ERKANNT: True,
 }
 """Eine Einrichtung, in der jeder Schritt von Konfigurieren etwas gespeichert hat.
 

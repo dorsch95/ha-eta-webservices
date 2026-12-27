@@ -104,8 +104,8 @@ async def test_nicht_beschreibbar_keine_betriebsart(hass, entry):
     coordinator, auswahl = await aufbauen(hass, entry)
 
     assert coordinator.select_defs == {}
-    assert set(auswahl) == {"heizkreis_bild", "heizkreis2_bild"}, (
-        "nur die Bildauswahl der Heizkreise - sie schreibt nichts an die Anlage"
+    assert set(auswahl) == {"kessel_bild", "heizkreis_bild", "heizkreis2_bild"}, (
+        "nur die Bildauswahlen - sie schreiben nichts an die Anlage"
     )
 
 

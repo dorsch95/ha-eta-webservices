@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Callable
 from datetime import timedelta
@@ -14,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ETAApiClient, ETAApiError, ETAError, ETANotFoundError, ETAValue
@@ -45,7 +47,11 @@ from .const import (
     HACKGUT_KWH_PER_KG,
     HACKGUT_NACHLAUF,
     HEIZKREISE,
+    CONF_PC_ERKANNT,
+    GEAENDERT,
     KESSELNUMMERN,
+    PC_AB_KG,
+    PC_AB_KW,
     HEIZKURVE_ZAHLEN,
     PUFFER_FUEHLER_MINDEST,
     PARTIKEL_BEIWERTE,
@@ -380,6 +386,10 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.fub_namen: dict[str, str] = {}
         self.merkmale: dict[str, list[str]] = {}
         """Woran sich die Bauart des Kessels zeigt, siehe uri_discovery._merkmale_des_kessels und kesselbauart."""
+        self.kessel_ist_pc: bool | None = None
+        """Ob ein Pelletkessel ein PC ist, None heißt unbekannt, siehe _pelletkessel_pruefen."""
+        self.kessel_ganz_grau = False
+        """Ob PU oder PC noch so aussehen wie vor 2016, siehe _pelletkessel_pruefen."""
         self.thermostat_defs: dict[str, dict] = {}
         self.zeitprogramm_defs: dict[str, dict[tuple[str, int], dict]] = {}
         """Je Heizkreis mit beschreibbarem Zeitprogramm seine 21 Zeitfenster, siehe zeitplan.py."""
@@ -530,8 +540,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         "nicht_vorhanden": stand schon beim Einrichten nicht im Menübaum.
         "nicht_erreichbar": vorhanden, kam zuletzt aber nicht an.
-        "kein_messwert": kam an, die Anlage zeigt aber nur Striche - etwa
-        bei einem Fühler mit Unterbrechung.
+        "kein_messwert": kam an, die Anlage zeigt aber nur Striche oder
+        "xxx" - etwa bei einem Fühler mit Unterbrechung.
         """
         info = self.sensor_defs.get(key) or self.weitere_werte.get(key)
         if info is None or not info.get("uri"):
@@ -1029,37 +1039,44 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         return "kessel_austragung" in self.discovered_uris
 
     @property
-    def kesselbauart(self) -> str:
-        """Welchen Kessel die Karte zeichnet: pellets, epe, epebw, hack, ehack, sh oder esh.
+    def kesselart(self) -> str:
+        """Was für ein Kessel es ist: pellets, epe, hackgut oder stueckholz.
 
-        Einen Hackgutkessel erkennt hackgut. Misst er sein Glutbett in
-        Prozent, ist es ein eHACK, sein Vorgänger HACK kann das nicht,
-        siehe _glutbett_pruefen.
-
-        Die übrigen unterscheidet die Nummer ihres Funktionsblocks, siehe
-        const.KESSELNUMMERN. Eine unbekannte Nummer gilt als
-        Stückholzkessel, wenn der Kessel keinen Gesamtverbrauch zählt: Ein
-        Pelletkessel tut das, ein Stückholzkessel misst seinen Verbrauch
-        nicht. Von den Stückholzkesseln haben eSH und eSH TWIN einen Block
-        Diagnose, SH und SH TWIN nicht. Ein ePE mit
-        Brennwert-Wärmetauscher ist ein ePE-BW.
+        Einen Hackgutkessel erkennt hackgut, die übrigen unterscheidet die
+        Nummer ihres Funktionsblocks, siehe const.KESSELNUMMERN. Eine
+        unbekannte Nummer gilt als Stückholzkessel, wenn der Kessel keinen
+        Gesamtverbrauch zählt: Ein Pelletkessel tut das, ein
+        Stückholzkessel misst seinen Verbrauch nicht.
         """
         if self.hackgut:
-            return "ehack" if "glutbett" in self.merkmale else "hack"
+            return "hackgut"
         uris = self.discovered_uris
 
         def block(key: str) -> list[str]:
             return uris.get(key, "").strip("/").split("/")[:2]
 
         kessel = block("kessel_zustand") if "kessel_zustand" in uris else block("kessel_temperatur")
-        art = KESSELNUMMERN.get(kessel[-1][:-1])
-        if art is None and len(kessel) == 2 and block("pellet_gesamtverbrauch") != kessel:
-            art = "stueckholz"
-        if art == "epe" and "brennwert" in self.merkmale:
-            return "epebw"
-        if art != "stueckholz":
-            return art or "pellets"
-        return "esh" if "diagnose" in self.merkmale else "sh"
+        ohne_verbrauch = len(kessel) == 2 and block("pellet_gesamtverbrauch") != kessel
+        return KESSELNUMMERN.get(kessel[-1][:-1]) or ("stueckholz" if ohne_verbrauch else "pellets")
+
+    @property
+    def kesselbauart(self) -> str:
+        """Welchen Kessel die Karte zeichnet, eines der Bilder aus const.KESSEL_BILDER.
+
+        Ein ePE mit Brennwert-Wärmetauscher ist ein ePE-BW. Misst ein
+        Hackgutkessel sein Glutbett in Prozent, ist es ein eHACK, sonst sein
+        Vorgänger HACK. Von den Stückholzkesseln haben eSH und eSH TWIN
+        einen Block Diagnose, SH und SH TWIN nicht. PU und PC unterscheidet
+        _pelletkessel_pruefen; ist es unbekannt, steht der PU da. Passt das
+        Bild nicht, wählt man es am Gerät.
+        """
+        pelletkessel = ("pc" if self.kessel_ist_pc else "pu") + ("grau" if self.kessel_ganz_grau else "")
+        merkmal, mit, ohne = {
+            "epe": ("brennwert", "epebw", "epe"),
+            "hackgut": ("glutbett", "ehack", "hack"),
+            "stueckholz": ("diagnose", "esh", "sh"),
+        }.get(self.kesselart, ("", "", pelletkessel))
+        return mit if merkmal in self.merkmale else ohne
 
     @property
     def reinigungshebel(self) -> bool:
@@ -1905,7 +1922,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             ) from err
 
         await self._kombi_pruefen()
-        await self._glutbett_pruefen()
+        await self._pelletkessel_pruefen()
         self.sensor_defs = build_sensor_defs(
             self.discovered_uris,
             indices,
@@ -1991,17 +2008,66 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     komponente,
                 )
 
-    async def _glutbett_pruefen(self) -> None:
-        """Lässt das Merkmal glutbett nur stehen, wenn der Hackgutkessel es in Prozent misst.
+    async def _pelletkessel_pruefen(self) -> None:
+        """Liest, ob ein Pelletkessel ein PU oder ein PC ist und ob er noch ganz grau ist.
 
-        So heißt an manchen Kesseln auch ein Schalteingang ohne Einheit.
-        Antwortet die Anlage gerade nicht, entscheidet der Menübaum.
+        Beide haben denselben Funktionsblock. Es unterscheidet sie die
+        Leistung, siehe const.PC_AB_KW. Nennt die Heizung sie nicht, zeigt
+        es der Tagesbehälter, siehe _tagesbehaelter_pruefen.
+
+        Seit 2016 sind sie vorn dunkelgrau und gelb, vorher waren sie rundum
+        grau. Die Designvariante sagt dazu "seit Anfang" oder nennt ein
+        Jahr, etwa "ab 2016". Schweigt die Heizung, bleibt es bei den
+        heutigen Farben.
         """
-        if not self.hackgut or "glutbett" not in self.merkmale:
+        self.kessel_ist_pc = None
+        self.kessel_ganz_grau = False
+        if self.kesselart != "pellets":
             return
-        gelesen = await self.client.async_get_values({uri: uri for uri in self.merkmale["glutbett"]})
-        if gelesen and not any(wert.unit == "%" for wert in gelesen.values()):
-            del self.merkmale["glutbett"]
+        gelesen = await self.client.async_get_values(
+            {merkmal: self.merkmale[merkmal][0] for merkmal in ("leistung", "design") if merkmal in self.merkmale}
+        )
+        leistung, design = gelesen.get("leistung"), gelesen.get("design")
+        if leistung is not None and leistung.unit == "kW" and leistung.value:
+            self.kessel_ist_pc = leistung.value >= PC_AB_KW
+        elif self.config_entry.options.get(CONF_PC_ERKANNT):
+            self.kessel_ist_pc = True
+        if design is not None and design.is_text and design.text.strip(" -x"):
+            self.kessel_ganz_grau = re.search(r"\b20\d\d\b", design.text) is None
+
+    def _tagesbehaelter_pruefen(self, gelesen: dict[str, ETAValue]) -> None:
+        """Erkennt einen PC daran, dass sein Tagesbehälter mehr fasst als der eines PU.
+
+        Nötig ist das nur, wenn die Heizung die Leistung nicht nennt. Ein
+        fast leerer Behälter beweist nichts, auch der des PC wird leer.
+        Deshalb wird ein PC in den Optionen gemerkt, siehe CONF_PC_ERKANNT.
+        """
+        if self.kessel_ist_pc is not None or self.kesselart != "pellets":
+            return
+        inhalt = gelesen.get("pellet_tagesbehälter")
+        if inhalt is None or inhalt.unit != "kg" or (inhalt.value or 0) <= PC_AB_KG:
+            return
+        self.kessel_ist_pc = True
+        self.hass.config_entries.async_update_entry(
+            self.config_entry, options={**self.config_entry.options, CONF_PC_ERKANNT: True}
+        )
+        async_dispatcher_send(self.hass, GEAENDERT)
+
+    @staticmethod
+    def _ohne_waermemessung(werte: dict[str, ETAValue]) -> None:
+        """Lässt Leistung und Ertrag des Kessels weg, wenn er seine Wärme gar nicht misst.
+
+        Dann zeigt die Heizung bei allen dreien "xxx", auch bei der Energie.
+        Misst er, blendet sie Leistung und Ertrag manchmal nur aus, und die
+        Zahl dahinter gilt, siehe api._ohne_messwert.
+        """
+        energie = werte.get("kessel_waermemenge")
+        if energie is not None and energie.value is not None:
+            return
+        for key in ("kessel_waermeleistung", "kessel_ertrag_heute"):
+            wert = werte.get(key)
+            if wert is not None and wert.text.strip().casefold() == "xxx":
+                werte[key] = ETAValue(None, wert.text, wert.unit, False, wert.dec_places)
 
     def funktionsblock(self, komponente: str) -> str:
         """Wie der Funktionsblock dieser Komponente an der Anlage heißt.
@@ -2180,6 +2246,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         merged = dict(self.data or {})
         merged.update(values)
+        self._ohne_waermemessung(merged)
+        self._tagesbehaelter_pruefen(values)
         if self.data is None:
             merged.update(await self._weitere_portion())
         return merged

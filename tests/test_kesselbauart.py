@@ -1,11 +1,12 @@
-"""Welchen Kessel die Karte zeichnet: Pelletkessel, ePE, ePE-BW, HACK, eHACK, SH oder eSH.
+"""Welchen Kessel die Karte zeichnet: PU, PC, ePE, ePE-BW, HACK, eHACK, SH oder eSH.
 
 Die Bauart steht nirgends im Menü. Die Nummer des Funktionsblocks verrät,
-was für ein Kessel es ist. Ein ePE mit Brennwert-Wärmetauscher ist ein
-ePE-BW. Von den Stückholzkesseln führen eSH und eSH TWIN
-einen Block Diagnose, SH und SH TWIN nicht. Gezeigt wird dieser Block
-nirgends, siehe weitere_werte.VERBORGEN. Von den Hackgutkesseln misst nur
-der eHACK sein Glutbett in Prozent.
+was für ein Kessel es ist. PU und PC haben dieselbe, sie unterscheidet die
+Leistung; bis 2016 waren beide grau, das sagt die Designvariante. Ein ePE
+mit Brennwert-Wärmetauscher ist ein ePE-BW. Von den Stückholzkesseln
+führen eSH und eSH TWIN einen Block Diagnose, SH und SH TWIN nicht.
+Gezeigt wird dieser Block nirgends, siehe weitere_werte.VERBORGEN. Von den
+Hackgutkesseln misst nur der eHACK sein Glutbett in Prozent.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ import re
 
 import pytest
 
+from eta_heating_ws import coordinator as coordinator_modul
+from eta_heating_ws.const import GEAENDERT, KESSEL_BILDER
 from eta_heating_ws.uebersicht import anlage
 from eta_heating_ws.uri_discovery import WT_REINIGUNG
 
@@ -23,8 +26,15 @@ from .test_fehlende_werte import STUECKHOLZ, _eintraege, einrichtung
 from .test_hackgut import BLOCK, HACKGUT, einrichten, menu_hackgut
 from .test_twin import PELLETTEIL
 
-GLUTBETT = f"{BLOCK}/0/0/19999"
-"""Eine erfundene Adresse: Gesucht wird nach dem Namen, die echte Nummer ist nicht bekannt."""
+GLUTBETT = f"{BLOCK}/0/0/12939"
+"""Die Höhe des Glutbetts in Prozent, wie an zwei gemeldeten Hackgutanlagen."""
+
+PELLETS = "/40/10021"
+"""Der Block Kessel von PU und PC, hier aus einer Regelung von 2017."""
+
+LEISTUNG = f"{PELLETS}/12488/0/1053"
+DESIGN = f"{PELLETS}/0/0/13603"
+TAGESBEHAELTER = f"{PELLETS}/0/0/12011"
 
 DIAGNOSE = '<fub uri="/264/10911" name="Diagnose"><object uri="/264/10911/0/0/1" name="Bus"/></fub>'
 
@@ -61,7 +71,7 @@ async def bauart(hass, menue: str, komponenten=("kessel",), **angaben) -> str:
         (load_menu(), "epe"),
         (mit(load_menu(), DIAGNOSE), "epe"),
         (datei("menu_epe.xml"), "epebw"),
-        (datei("menu_alt.xml"), "pellets"),
+        (datei("menu_alt.xml"), "pu"),
         (menu_hackgut(), "hack"),
         (mit(menu_hackgut(), DIAGNOSE), "hack"),
         (STUECKHOLZ, "sh"),
@@ -86,7 +96,7 @@ async def test_mit_pelletteil_bleibt_es_ein_stueckholzkessel(hass, bloecke, erwa
 
 async def test_bei_unbekannter_nummer_entscheidet_der_gesamtverbrauch(hass):
     """Ein Pelletkessel zählt ihn, ein Stückholzkessel misst seinen Verbrauch nicht."""
-    assert await bauart(hass, andere_nummer(load_menu(), "10891", "19991")) == "pellets"
+    assert await bauart(hass, andere_nummer(load_menu(), "10891", "19991")) == "pu"
     assert await bauart(hass, andere_nummer(STUECKHOLZ, "10391", "19991")) == "sh"
     assert await bauart(hass, mit(andere_nummer(STUECKHOLZ, "10391", "19991"), DIAGNOSE)) == "esh"
 
@@ -98,34 +108,130 @@ async def test_ein_umbenannter_block_diagnose_zaehlt_auch(hass):
     assert await bauart(hass, mit(STUECKHOLZ, umbenannt)) == "esh"
 
 
-def menu_glutbett(name: str = "Glutbett") -> str:
-    """Der Hackgutkessel mit einem Menüpunkt Glutbett auf der zweiten Ebene."""
+def menu_glutbett(uri: str) -> str:
+    """Der Hackgutkessel mit einem Menüpunkt "Glutbett" auf der zweiten Ebene."""
     stelle = f'<object uri="{BLOCK}/0/0/10995" name="Entaschung">'
     assert stelle in HACKGUT
-    return menu_hackgut(HACKGUT.replace(stelle, f'<object uri="{GLUTBETT}" name="{name}" />{stelle}'))
+    return menu_hackgut(HACKGUT.replace(stelle, f'<object uri="{uri}" name="Glutbett" />{stelle}'))
 
 
-@pytest.mark.parametrize("name", ["Glutbett", "Glutbetthöhe", "glutbett"])
-async def test_ein_hackgutkessel_mit_glutbett_in_prozent_ist_ein_ehack(hass, name):
-    hass.session.werte[GLUTBETT] = {"value": "45", "str_value": "45", "unit": "%"}
-    assert await bauart(hass, menu_glutbett(name)) == "ehack"
+async def test_ein_hackgutkessel_mit_glutbett_in_prozent_ist_ein_ehack(hass):
+    assert await bauart(hass, menu_glutbett(GLUTBETT)) == "ehack"
 
 
-async def test_ein_glutbett_ohne_prozent_ist_nur_ein_schalteingang(hass):
-    """So einen führt der Pelletteil eines SH TWIN. Am Hackgutkessel macht er noch keinen eHACK."""
-    hass.session.texte[GLUTBETT] = "Ein"
-    assert await bauart(hass, menu_glutbett()) == "hack"
+async def test_der_schalteingang_glutbett_macht_noch_keinen_ehack(hass):
+    """So einen führen auch Pelletkessel und der Pelletteil eines SH TWIN."""
+    assert await bauart(hass, menu_glutbett(f"{BLOCK}/0/11036/0")) == "hack"
 
 
-async def test_ohne_antwort_zum_glutbett_entscheidet_der_menuebaum(hass):
-    hass.session.fail_uris.add(GLUTBETT)
-    assert await bauart(hass, menu_glutbett()) == "ehack"
+def menu_pellets(leistung: bool = True, design: bool = True) -> str:
+    """PU oder PC einer neueren Regelung: mit Spreizung am Rücklauf und Designvariante."""
+    menue = datei("menu_alt.xml")
+    ruecklauf = f'<object name="Rücklaufmischer" uri="{PELLETS}/0/0/12999" />'
+    sonstiges = f'<object name="Sonstiges" uri="{PELLETS}/0/0/12182">'
+    assert menue.count(ruecklauf) == 1 and menue.count(sonstiges) == 1
+    if leistung:
+        spreizung = f'<object name="Spreizung" uri="{PELLETS}/12488/0/0"><object name="Lin x2" uri="{LEISTUNG}" /></object>'
+        menue = menue.replace(ruecklauf, ruecklauf.replace(" />", f">{spreizung}</object>"))
+    if design:
+        menue = menue.replace(sonstiges, f'{sonstiges}<object name="Designvariante" uri="{DESIGN}" />')
+    return menue
 
 
-async def test_glutbett_am_pelletkessel_aendert_nichts(hass):
-    """Gefragt wird danach nur am Hackgutkessel, sonst kostet es keine Abfrage."""
-    menue = load_menu().replace('name="Restsauerstoff"', 'name="Glutbett"', 1)
-    assert await bauart(hass, menue) == "epe"
+@pytest.mark.parametrize(("kw", "erwartet"), [(7, "pu"), (11, "pu"), (15, "pu"), (20, "pc"), (25, "pc"), (32, "pc"), (50, "pc")])
+@pytest.mark.parametrize(
+    ("design", "zusatz"),
+    [("seit Anfang", "grau"), ("ab 2016", ""), ("ab 2020", ""), ("ab 2022", ""), ("since the beginning", "grau"), ("from 2016", "")],
+)
+async def test_pu_und_pc_unterscheidet_die_leistung_und_die_farbe_die_designvariante(hass, kw, erwartet, design, zusatz):
+    """Den PU gibt es bis 15 kW, den PC ab 20 kW. Nennt die Designvariante ein Jahr, ist es das neuere Aussehen."""
+    hass.session.werte[LEISTUNG] = {"value": str(kw * 10), "str_value": f"{kw},0", "unit": "kW", "scale": "10"}
+    hass.session.texte[DESIGN] = design
+    assert await bauart(hass, menu_pellets()) == erwartet + zusatz
+
+
+@pytest.mark.parametrize("text", ["xxx", "---", "", "-"])
+async def test_ohne_brauchbare_angaben_bleibt_es_beim_heutigen_pu(hass, text):
+    """Dann wählt der Besitzer das Bild am Gerät."""
+    hass.session.werte[LEISTUNG] = {"value": "320", "str_value": text, "unit": "", "scale": "10"}
+    hass.session.texte[DESIGN] = text
+    assert await bauart(hass, menu_pellets()) == "pu"
+
+
+async def test_antwortet_die_heizung_nicht_bleibt_es_beim_pu(hass):
+    hass.session.fail_uris.update({LEISTUNG, DESIGN})
+    assert await bauart(hass, menu_pellets()) == "pu"
+
+
+async def test_fehlt_einer_der_menuepunkte_zaehlt_der_andere(hass):
+    hass.session.werte[LEISTUNG] = {"value": "250", "str_value": "25,0", "unit": "kW", "scale": "10"}
+    hass.session.texte[DESIGN] = "seit Anfang"
+    assert await bauart(hass, menu_pellets(design=False)) == "pc"
+    assert await bauart(hass, menu_pellets(leistung=False)) == "pugrau"
+
+
+def behaelter(hass, kilogramm: float) -> None:
+    hass.session.werte[TAGESBEHAELTER] = {
+        "value": str(round(kilogramm * 10)), "str_value": str(kilogramm), "unit": "kg", "scale": "10"
+    }
+
+
+async def test_ohne_leistung_verraet_der_volle_tagesbehaelter_den_pc(hass, monkeypatch):
+    """Der des PU fasst 30 kg, der des PC 60 kg. Einmal erkannt, bleibt es ein PC, auch wenn der Behälter leer wird."""
+    hass.session.menu = menu_pellets(leistung=False)
+    hass.session.texte[DESIGN] = "ab 2016"
+    gemeldet = []
+    monkeypatch.setattr(coordinator_modul, "async_dispatcher_send", lambda _hass, signal: gemeldet.append(signal))
+    behaelter(hass, 12)
+    eintrag = einrichtung(("kessel",))
+    coordinator, _ = await einrichten(hass, eintrag)
+    assert coordinator.kesselbauart == "pu", "ein fast leerer Behälter beweist noch nichts"
+    assert gemeldet == [] and "pc_erkannt" not in eintrag.options
+
+    behaelter(hass, 30)
+    await coordinator.async_refresh()
+    assert coordinator.kesselbauart == "pu", "so voll wird auch der des PU"
+
+    behaelter(hass, 53.8)
+    await coordinator.async_refresh()
+    assert coordinator.kesselbauart == "pc"
+    assert eintrag.options["pc_erkannt"] is True
+    assert gemeldet == [GEAENDERT], "die offene Karte zeichnet ihn sofort"
+
+    behaelter(hass, 12)
+    await coordinator.async_refresh()
+    assert coordinator.kesselbauart == "pc"
+    nach_dem_neustart, _ = await einrichten(hass, eintrag)
+    assert nach_dem_neustart.kesselbauart == "pc"
+    assert gemeldet == [GEAENDERT]
+
+
+async def test_nennt_die_heizung_ihre_leistung_zaehlt_nur_sie(hass):
+    """Und an einem ePE oder Stückholzkessel sagt der Tagesbehälter ohnehin nichts."""
+    hass.session.werte[LEISTUNG] = {"value": "150", "str_value": "15,0", "unit": "kW", "scale": "10"}
+    behaelter(hass, 58)
+    assert await bauart(hass, menu_pellets()) == "pu"
+    hass.session.werte["/264/10891/0/0/12011"] = hass.session.werte[TAGESBEHAELTER]
+    assert await bauart(hass, load_menu()) == "epe"
+
+
+async def test_nur_pu_und_pc_werden_danach_gefragt(hass, monkeypatch):
+    """An den anderen Kesseln steht das Bild schon fest, die Frage kostete nur Zeit."""
+    menue = STUECKHOLZ.replace(
+        '<object uri="/48/10391/0/0/12182" name="Sonstiges">',
+        '<object uri="/48/10391/0/0/12182" name="Sonstiges"><object uri="/48/10391/0/0/13603" name="Designvariante" />',
+    )
+    assert "13603" in menue
+    gefragt, lesen = [], hass.session.get
+    monkeypatch.setattr(hass.session, "get", lambda url, timeout=None: gefragt.append(url) or lesen(url, timeout))
+    assert await bauart(hass, menue) == "sh"
+    assert gefragt and not [url for url in gefragt if url.endswith("/13603")]
+    assert await bauart(hass, menu_pellets()) == "pu"
+    assert [url for url in gefragt if url.endswith("/13603")]
+
+
+def test_jede_erkannte_bauart_steht_am_geraet_zur_wahl():
+    assert KESSEL_BILDER == ["automatisch", "pu", "pugrau", "pc", "pcgrau", "epe", "epebw", "sh", "esh", "hack", "ehack"]
 
 
 async def test_mit_brennwert_waermetauscher_ist_ein_epe_ein_epe_bw(hass):
@@ -134,7 +240,7 @@ async def test_mit_brennwert_waermetauscher_ist_ein_epe_ein_epe_bw(hass):
     assert await bauart(hass, mit(load_menu(), brennwert)) == "epebw"
     assert await bauart(hass, mit(load_menu(), brennwert), ("kessel", "brennwert")) == "epebw"
     assert await bauart(hass, load_menu(), ("kessel", "brennwert")) == "epe"
-    assert await bauart(hass, mit(datei("menu_alt.xml"), brennwert)) == "pellets", "ein PC behält sein Bild"
+    assert await bauart(hass, mit(datei("menu_alt.xml"), brennwert)) == "pu", "einen Brennwert-Wärmetauscher gibt es auch am PC"
 
 
 REINIGUNG = '<object uri="/48/10391/0/11043/0" name="Wärmetauscher Reinigung" />'

@@ -405,7 +405,7 @@ class ETAApiClient:
                 continue
             uri = variable.get("@uri", "")
             if uri:
-                werte[_normalisierte_uri(uri)] = _parse_value_node(variable)
+                werte[_normalisierte_uri(uri)] = _parse_value_node(variable, uri)
         return werte
 
     async def async_test_connection(self) -> bool:
@@ -430,7 +430,7 @@ class ETAApiClient:
         if not isinstance(root, dict) or "value" not in root:
             raise ETAApiError("Antwort enthält kein <value>-Element")
 
-        return _parse_value_node(root["value"])
+        return _parse_value_node(root["value"], uri)
 
     async def async_get_rohwert(self, uri: str) -> dict[str, str]:
         """Ein Messwert mit allen Angaben, so wie die Anlage ihn schickt.
@@ -541,19 +541,30 @@ def _zeitfenster_grenzen(werte) -> dict[str, Any] | None:
     }
 
 
-def _ohne_messwert(text: str) -> bool:
-    """Zeigt die Anlage statt eines Werts nur Striche?
+WAERMEZAEHLER = ("/14877/0/2287", "/14877/0/12350", "/14877/0/12769")
+"""Leistung und Ertrag der Wärmemessung eines Kessels, siehe _ohne_messwert."""
 
-    So meldet sie einen Fühler mit Unterbrechung oder Kurzschluss und
-    einen Wert, den gerade niemand liefert (etwa einen Raumfühler über
-    eine Schnittstelle). Der Rohwert daneben ist dann ein alter oder
-    erfundener Wert - bei einem abgerissenen Pufferfühler etwa 60,0 °C.
+
+def _ohne_messwert(text: str, uri: str) -> bool:
+    """Zeigt die Anlage statt eines Werts nur Striche oder "xxx"?
+
+    Mit Strichen meldet sie einen Fühler mit Unterbrechung oder Kurzschluss
+    und einen Wert, den gerade niemand liefert (etwa einen Raumfühler über
+    eine Schnittstelle), mit "xxx" etwas, das es an ihr nicht gibt. Der
+    Rohwert daneben ist dann ein alter oder erfundener Wert - bei einem
+    abgerissenen Pufferfühler etwa 60,0 °C, sonst oft 0.
+
+    Nur Leistung und Ertrag der Wärmemessung gelten trotz "xxx": An einer
+    gemeldeten Anlage war die Leistung dahinter genau Durchfluss mal
+    Spreizung. Hat der Kessel gar keine Wärmemessung, zeigt auch ihre
+    Energie "xxx", siehe ETADataUpdateCoordinator._ohne_waermemessung.
     """
-    kern = text.replace(" ", "").replace(",", "").replace(".", "")
-    return bool(kern) and set(kern) == {"-"}
+    if text.strip().casefold() == "xxx":
+        return not uri.endswith(WAERMEZAEHLER)
+    return set(text) - set(" ,.") == {"-"}
 
 
-def _parse_value_node(node: Any) -> ETAValue:
+def _parse_value_node(node: Any, uri: str = "") -> ETAValue:
     """Wandelt einen <value>-Knoten in einen ETAValue um.
 
     Aufbau laut ETAtouch-Dokumentation (Abschnitt 4.1):
@@ -577,7 +588,7 @@ def _parse_value_node(node: Any) -> ETAValue:
     dec_places = _ganzzahl(node, "@decPlaces")
     text_offset = _ganzzahl(node, "@advTextOffset")
 
-    if _ohne_messwert(text) and not text_offset:
+    if not text_offset and _ohne_messwert(text, uri):
         return ETAValue(None, text, einheit, False, dec_places)
 
     zahl = None

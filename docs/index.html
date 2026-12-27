@@ -197,15 +197,15 @@ if (q.get("ohnehkbild") !== "1") {
   const sortiert = plaetze.map((i) => teile[i]).sort((a, b) => trio.indexOf(a.art) - trio.indexOf(b.art));
   plaetze.forEach((i, k) => { teile[i] = sortiert[k]; });
 }
-/* kesselart=pellets|epe|epebw|hack|ehack|sh|esh|twin|etwin: welcher Kessel im Bild steht. twin und etwin sind SH und eSH mit angebautem
+/* kesselart=pu|pc|pugrau|pcgrau|epe|epebw|hack|ehack|sh|esh|twin|etwin: welcher Kessel im Bild steht. twin und etwin sind SH und eSH mit angebautem
    Pelletbrenner, einschub=45 sagt, wie viel er gerade einschiebt, in Prozent. */
-const kesselart = q.get("kesselart") || "pellets", twin = kesselart.endsWith("twin"), mitHackgut = kesselart.endsWith("hack");
+const kesselart = q.get("kesselart") || "pu", twin = kesselart.endsWith("twin"), mitHackgut = kesselart.endsWith("hack");
 const ohnePellets = () => {
   const lager = teile.findIndex((x) => x.id === "lager");
   if (lager >= 0) teile.splice(lager, 1);
   for (const id of Object.keys(ent)) if (/^lager_|^pellet_/.test(id)) delete ent[id];
 };
-if (kesselart.startsWith("epe")) teile.find((x) => x.id === "kessel").bauart = kesselart;
+if (/^(pu|pc|epe)/.test(kesselart)) teile.find((x) => x.id === "kessel").bauart = kesselart;
 if (kesselart === "epebw" && !q.get("brennwert")) { s("brennwert_zustand", "Heizen"); teile.find((x) => x.id === "kessel").bloecke = ["Kessel", "Brennwert-WT"]; }
 if (mitHackgut) {
   ohnePellets();
@@ -383,7 +383,7 @@ customElements.whenDefined("eta-uebersicht-karte").then(() => {
     link({ ansicht: "anlagenbild" }, en ? "System diagram" : "Anlagenbild", ansicht === "anlagenbild"),
     link({ ansicht: "kacheln" }, en ? "Tiles" : "Kacheln", ansicht === "kacheln"),
     link({ ansicht: "kompakt" }, en ? "Compact" : "Kompakt", ansicht === "kompakt"),
-    `<select data-kessel aria-label="${en ? "Boiler" : "Kessel"}">${[["pellets", en ? "Pellet boiler" : "Pelletkessel"], ["epe", "ePE"], ["epebw", "ePE-BW"], ["hack", "HACK"], ["ehack", "eHACK"], ["sh", "SH"], ["esh", "eSH"], ["twin", "SH TWIN"], ["etwin", "eSH TWIN"]].map(([wert, name]) => `<option value="${wert}" ${wert === kesselart ? "selected" : ""}>${name}</option>`).join("")}</select>`,
+    `<select data-kessel aria-label="${en ? "Boiler" : "Kessel"}">${[["pu", "PU"], ["pc", "PC"], ["pugrau", en ? "PU until 2016" : "PU bis 2016"], ["pcgrau", en ? "PC until 2016" : "PC bis 2016"], ["epe", "ePE"], ["epebw", "ePE-BW"], ["hack", "HACK"], ["ehack", "eHACK"], ["sh", "SH"], ["esh", "eSH"], ["twin", "SH TWIN"], ["etwin", "eSH TWIN"]].map(([wert, name]) => `<option value="${wert}" ${wert === kesselart ? "selected" : ""}>${name}</option>`).join("")}</select>`,
     link({ dunkel: dunkel ? "0" : "1" }, dunkel ? (en ? "Light" : "Hell") : (en ? "Dark" : "Dunkel"), false),
     link({ sprache: en ? "de" : "en" }, en ? "Deutsch" : "English", false),
   ].join("");

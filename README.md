@@ -226,6 +226,7 @@ Gut zu wissen:
 | `datetime.eta_heizung_aschebox_leeren_um` | Aschebox leeren um, startet den Aschebox-Plan | Datum/Uhrzeit |
 | `sensor.eta_heizung_aschebox_plan` | Schritt des Aschebox-Plans | Text |
 | `button.eta_heizung_aschebox_plan_abbrechen` | Aschebox-Plan abbrechen | Knopf |
+| `select.eta_heizung_kessel_bild` | Bild in der Karte „ETA Übersicht“: automatisch oder ein bestimmter Kessel | Auswahl |
 | **Pufferspeicher** | | |
 | `sensor.eta_heizung_puffer_ladezustand` | Ladezustand | % |
 | `sensor.eta_heizung_puffer_zustand` | Zustand | Text |
@@ -420,7 +421,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 | Anlagenbild | die Anlage als Schema: links die Erzeuger, dann Puffer und Verbraucher, dazwischen Leitungen. Fließt Wärme, hat die Leitung die Farbe ihrer Temperatur - blau bei 20 °C, rot ab 80 °C, wie im Speicher. Wird das Bild bei wenig Platz zur Liste, bleibt die Leitung am Rand rot |
 | Kompakt | das Wichtigste als Liste, für das Handy oder neben anderen Karten |
 
-- **Kesselbild:** Die Karte zeichnet deinen Kessel nach seinem Vorbild: Pelletkessel, ePE, ePE-BW, HACK, eHACK, SH oder eSH, die letzten beiden auch mit TWIN. Welcher es ist, erkennt sie am Menü der Heizung. Das Sichtfenster in der Front gibt es am echten Kessel nicht. Es zeigt, was im Brennraum geschieht: Zünden, Heizen, Glut oder Entaschen.
+- **Kesselbild:** Die Karte zeichnet deinen Kessel nach seinem Vorbild: PU, PC, ePE, ePE-BW, HACK, eHACK, SH oder eSH, die letzten beiden auch mit TWIN. PU und PC gibt es in den heutigen Farben und in Grau, wie sie bis 2016 waren. Welcher es ist, erkennt sie am Menü der Heizung, einen PC bei älteren Heizungen erst an seinem gefüllten Tagesbehälter. Passt das Bild nicht, wählst du es am Gerät „Kessel“ unter „Konfiguration“ → „Bild“. Das Sichtfenster in der Front gibt es am echten Kessel nicht. Es zeigt, was im Brennraum geschieht: Zünden, Heizen, Glut oder Entaschen.
 - **Reihenfolge der Teile:** Teile auswählen und in die gewünschte Reihenfolge ziehen.
 - **Stellen:** Am Heizkreis stellst du die Betriebsart und, mit Thermostat, **Raum Soll** in Schritten von 0,5 °C. Im Anlagenbild und in der Kompaktansicht klappt ein Tipp auf den Heizkreis die Tasten auf.
 - **Eigene Werte:** Über das **Zahnrad** oben an der Karte wählst du je Teil bis zu drei Entitäten, die dort zusätzlich stehen, etwa die Volllaststunden am Kessel oder einen der [weiteren Werte](#weitere-werte). Das Dashboard musst du dafür nicht bearbeiten. Die Auswahl gilt für jede Karte dieser Heizung, das Zahnrad sehen nur Administratoren. Je Wert stellst du dort auch ein, ob er **immer** dasteht, erst **beim Antippen** erscheint oder **als Kurve**: in den Kacheln mit einem Tipp auf den Namen der Kachel, in der Kompaktansicht mit einem Tipp auf die Zeile. Ein Pfeil zeigt, wo noch etwas steckt. So bleibt eine Kachel schlank. **Als Kurve** zeigt den Wert beim Antippen zusätzlich mit seinem Verlauf der letzten 24 Stunden, das gibt es für Zahlen. Das Anlagenbild hat wenig Platz und zeigt eigene Werte von sich aus alle erst nach einem Tipp auf das Teil; in den Einstellungen der Karte legst du fest, dass es sich an deine Wahl am Zahnrad hält. Ein Tipp auf den Wert öffnet seinen Verlauf.

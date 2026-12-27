@@ -800,6 +800,22 @@
           "absenken": "ECO"
         }
       },
+      "kessel_bild": {
+        "name": "Bild",
+        "state": {
+          "automatisch": "Automatisch erkennen",
+          "pu": "PU, ab 2016",
+          "pugrau": "PU, bis 2016 (grau)",
+          "pc": "PC, ab 2016",
+          "pcgrau": "PC, bis 2016 (grau)",
+          "epe": "ePE",
+          "epebw": "ePE-BW",
+          "sh": "SH",
+          "esh": "eSH",
+          "hack": "HACK",
+          "ehack": "eHACK"
+        }
+      },
       "partikelabscheider_bild": {
         "name": "Bild",
         "state": {

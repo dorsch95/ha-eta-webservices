@@ -16,7 +16,7 @@ import pytest
 
 from eta_heating_ws import entitaet_vorgesehen
 from eta_heating_ws import select as select_platform
-from eta_heating_ws.const import BILD_AUSWAHLEN, ERZEUGER_BILDER, ERZEUGER_VORGABE
+from eta_heating_ws.const import BILD_AUSWAHLEN, ERZEUGER_BILDER, ERZEUGER_VORGABE, KESSEL_BILDER
 
 from .conftest import UEBERSETZUNGEN
 from .test_sensors import setup_integration
@@ -44,7 +44,7 @@ def test_vier_bilder_stehen_zur_wahl():
 async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_an_einer_anlage_zum_lesen(hass, entry):
     bilder = await auswahlen(hass, entry, ["brenner", "fremdwaerme"])
 
-    assert set(bilder) == {"brenner_bild", "fremdwaerme_bild"}
+    assert set(bilder) == {"kessel_bild", "brenner_bild", "fremdwaerme_bild"}
     brenner = bilder["brenner_bild"]
     assert brenner.options == ARTEN
     assert brenner.current_option == "gas"
@@ -55,8 +55,23 @@ async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_an_einer_anlage_zum
     assert brenner.unique_id == f"eta_static_{entry.entry_id}_brenner_bild"
 
 
-async def test_ohne_brenner_und_fremdwaerme_keine_auswahl(hass, entry):
-    assert await auswahlen(hass, entry, []) == {}
+async def test_ohne_brenner_und_fremdwaerme_gibt_es_nur_die_des_kessels(hass, entry):
+    assert set(await auswahlen(hass, entry, [])) == {"kessel_bild"}
+
+
+async def test_das_bild_des_kessels_wird_erkannt_bis_man_eines_waehlt(hass, entry):
+    kessel = (await auswahlen(hass, entry, []))["kessel_bild"]
+    assert kessel.options == KESSEL_BILDER
+    assert kessel.current_option == "automatisch"
+    assert kessel.entity_category == "config"
+    assert kessel.entity_id == "select.eta_heizung_kessel_bild"
+    assert kessel.unique_id == f"eta_static_{entry.entry_id}_kessel_bild"
+
+    await kessel.async_select_option("pcgrau")
+    assert kessel.current_option == "pcgrau"
+    assert hass.session.gesetzte_werte == []
+    assert entitaet_vorgesehen("kessel_bild", ["kessel", "puffer"], True) is True
+    assert entitaet_vorgesehen("kessel_bild", ["puffer"], True) is False
 
 
 async def test_waehlen_schreibt_nichts_an_die_anlage(hass, entry):
@@ -106,7 +121,7 @@ async def test_je_heizkreis_waehlt_man_heizkoerper_oder_fussbodenheizung(hass, e
     """Was verbaut ist, weiß die Anlage nicht. Die Wahl steht am Gerät unter "Konfiguration", nicht mehr in der Karte."""
     bilder = await auswahlen(hass, entry, ["hk1", "hk2"])
 
-    assert set(bilder) == {"heizkreis_bild", "heizkreis2_bild"}
+    assert set(bilder) == {"kessel_bild", "heizkreis_bild", "heizkreis2_bild"}
     erster = bilder["heizkreis_bild"]
     assert erster.options == ["heizkoerper", "fussboden"]
     assert erster.current_option == "heizkoerper", "wie bisher gezeichnet, solange niemand wählt"

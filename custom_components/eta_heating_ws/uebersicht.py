@@ -188,7 +188,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     kurz, solange der Nutzer am Gerät nichts anderes wählt. saison: nur
     beim Kessel und nur, wenn es den Heizsaison-Rückblick gibt - dann zeigt
     die Karte den Knopf zum Diagramm, siehe _ws_saison. bauart: nur beim
-    Kessel - nach welchem Vorbild die Karte ihn zeichnet, siehe
+    Kessel - nach welchem Vorbild die Karte ihn zeichnet, solange der
+    Nutzer am Gerät nichts anderes wählt, siehe
     ETADataUpdateCoordinator.kesselbauart. hebel: nur beim SH, den man von
     Hand reinigt, siehe ETADataUpdateCoordinator.reinigungshebel. Am SH
     TWIN reinigt der Pelletteil ihn mit. pelletbrenner: nur
