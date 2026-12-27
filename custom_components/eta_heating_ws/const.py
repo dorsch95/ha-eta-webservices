@@ -130,6 +130,18 @@ soll. Austragung und Stoker laufen beim Heizen immer nur kurz. Ohne
 Nachlauf stünde in der Karte fast immer "Ruht".
 """
 
+CONF_HACKGUT_ECHTZEIT = "hackgut_echtzeit"
+"""Ob die Austragung alle ECHTZEIT_TAKT Sekunden gelesen wird, ab Werk aus.
+
+Dann zeigt die Karte jeden einzelnen Lauf der Austragung. Den Haken gibt
+es nur am Hackgutkessel, unter Konfigurieren > Abfrage. Siehe
+ETADataUpdateCoordinator.async_austragung_lesen.
+"""
+ECHTZEIT_TAKT = 1
+"""So viele Sekunden liegen bei der Austragung in Echtzeit zwischen zwei Abfragen."""
+ECHTZEIT_PAUSE = 10
+"""So viele Takte ruht sie, nachdem die Heizung nicht geantwortet hat."""
+
 CONF_HACKGUT_KORREKTUR = "hackgut_korrektur"
 """Womit der Verbrauch eines Hackgutkessels malgenommen wird, 1 heißt: wie die Heizung ihn zählt.
 

@@ -256,11 +256,13 @@
         "data": {
           "scan_interval": "Polling interval (seconds)",
           "schnell_intervall": "Fast polling (seconds, 0 = off)",
-          "enable_errors": "Read fault messages from the heating system"
+          "enable_errors": "Read fault messages from the heating system",
+          "hackgut_echtzeit": "Fuel feed in real time"
         },
         "data_description": {
           "scan_interval": "1 to 600. The shorter, the more often the system has to answer.",
-          "schnell_intervall": "Reads everything switchable, the boiler state, the room temperature and, at the fresh water module, hot water temperature, flow, buffer pump speed and circulation more often than the rest. Only applies if smaller than the polling interval."
+          "schnell_intervall": "Reads everything switchable, the boiler state, the room temperature and, at the fresh water module, hot water temperature, flow, buffer pump speed and circulation more often than the rest. Only applies if smaller than the polling interval.",
+          "hackgut_echtzeit": "Polls the fuel feed every second. The card then shows every single run. This means considerably more requests for the heater to answer. Without this option the agitator turns as long as the boiler requests wood chips."
         }
       },
       "pellets": {

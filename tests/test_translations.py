@@ -59,12 +59,21 @@ def test_jedes_teil_zum_auswaehlen_ist_uebersetzt():
 
 
 def test_die_einrichtung_beschriftet_ihre_einstellungen_wie_konfigurieren():
-    """Dieselben Felder stehen an zwei Stellen - mit denselben Worten."""
+    """Dieselben Felder stehen an zwei Stellen - mit denselben Worten.
+
+    Die Austragung in Echtzeit gibt es nur unter Konfigurieren: Beim
+    Einrichten ist noch nicht bekannt, ob es ein Hackgutkessel ist.
+    """
     for pfad in TRANSLATIONS:
         daten = json.loads(pfad.read_text(encoding="utf-8"))
         bereiche = daten["config"]["step"]["anlage"]["sections"]
         for abschnitt in ("abfrage", "pellets"):
-            schritt = daten["options"]["step"][abschnitt]
+            schritt = {
+                name: {k: v for k, v in text.items() if k != "hackgut_echtzeit"}
+                if isinstance(text, dict)
+                else text
+                for name, text in daten["options"]["step"][abschnitt].items()
+            }
             assert bereiche[abschnitt] == {
                 "name" if feld == "title" else feld: text for feld, text in schritt.items()
             }, (pfad.name, abschnitt)

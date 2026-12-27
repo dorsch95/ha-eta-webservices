@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import timedelta
+from typing import Awaitable, Callable
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -26,6 +27,8 @@ from .const import (
     CONF_ENABLE_ERRORS,
     CONF_PELLET_KWH_PER_KG,
     CONF_LAGER_MAXIMUM,
+    ECHTZEIT_TAKT,
+    CONF_HACKGUT_ECHTZEIT,
     CONF_HACKGUT_KORREKTUR,
     CONF_PELLET_PREIS,
     DEFAULT_HACKGUT_KORREKTUR,
@@ -158,6 +161,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     coordinator.zuordnungen = zuordnung.gueltige(config.get(CONF_ZUORDNUNGEN))
 
     coordinator.pellet_preis = config.get(CONF_PELLET_PREIS, DEFAULT_PELLET_PREIS)
+    coordinator.hackgut_echtzeit = bool(config.get(CONF_HACKGUT_ECHTZEIT))
     coordinator.hackgut_korrektur = config.get(CONF_HACKGUT_KORREKTUR, DEFAULT_HACKGUT_KORREKTUR)
     coordinator.lager_maximum_eingetragen = float(config.get(CONF_LAGER_MAXIMUM) or 0)
     sperrt = fremderzeuger_sperrt(config, components)
@@ -294,15 +298,26 @@ def _weitere_abfrage_starten(
 def _schnelle_abfrage_starten(
     hass: HomeAssistant, entry: ETAConfigEntry, coordinator: ETADataUpdateCoordinator
 ) -> None:
-    """Liest die schnelle Gruppe im eigenen Takt, siehe async_schnell_lesen.
+    """Liest die schnelle Gruppe im eigenen Takt, siehe async_schnell_lesen, und die Austragung in Echtzeit.
 
-    Nur, wenn der Takt kürzer ist als das Abfrageintervall - sonst liest
-    die volle Abfrage dieselben Werte ohnehin so oft.
+    Die schnelle Gruppe nur, wenn der Takt kürzer ist als das
+    Abfrageintervall - sonst liest die volle Abfrage dieselben Werte
+    ohnehin so oft. Die Austragung nur, wenn der Nutzer es so eingestellt
+    hat, siehe async_austragung_lesen.
     """
-    sekunden = coordinator.schnell_intervall
-    if sekunden <= 0 or sekunden >= coordinator.update_interval.total_seconds():
-        return
+    if 0 < coordinator.schnell_intervall < coordinator.update_interval.total_seconds():
+        _takt_starten(hass, entry, coordinator.schnell_intervall, lambda: coordinator.async_schnell_lesen())
+    if coordinator.hackgut_echtzeit_aktiv:
+        _takt_starten(hass, entry, ECHTZEIT_TAKT, lambda: coordinator.async_austragung_lesen())
 
+
+def _takt_starten(
+    hass: HomeAssistant,
+    entry: ETAConfigEntry,
+    sekunden: float,
+    lesen: Callable[[], Awaitable[None]],
+) -> None:
+    """Ruft lesen im Takt auf, bis die Integration entladen wird."""
     lauf: dict = {}
 
     def stoppen() -> None:
@@ -313,7 +328,7 @@ def _schnelle_abfrage_starten(
     async def takt(_jetzt) -> None:
         """Ein unerwarteter Fehler beendet die schnelle Abfrage - sonst stünde er alle paar Sekunden im Protokoll."""
         try:
-            await coordinator.async_schnell_lesen()
+            await lesen()
         except Exception:
             _LOGGER.exception(
                 "ETA: Die schnelle Abfrage ist an einem Fehler gescheitert und ruht "

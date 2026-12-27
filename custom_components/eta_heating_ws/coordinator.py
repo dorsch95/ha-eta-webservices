@@ -40,6 +40,7 @@ from .const import (
     VERBRAUCHSKORREKTUR_ZAHL,
     ZAHLEN,
     DOMAIN,
+    ECHTZEIT_PAUSE,
     HACKGUT_FOERDERT,
     HACKGUT_KWH_PER_KG,
     HACKGUT_NACHLAUF,
@@ -346,6 +347,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.pellet_kwh_per_kg = pellet_kwh_per_kg
         self.pellet_preis = 0.0
         self.hackgut_korrektur = DEFAULT_HACKGUT_KORREKTUR
+        self.hackgut_echtzeit = False
+        self._austragung_liest = False
+        self._austragung_pause = 0
         self._hackgut_gefoerdert: float | None = None
         self.lager_maximum_eingetragen = 0.0
         self.kessel_sperre = False
@@ -555,7 +559,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Frischwassermodul nur, woran sich das Zapfen zeigt:
         Warmwassertemperatur, Durchfluss, Drehzahl der Pufferpumpe und
         Zirkulationspumpe. Am Hackgutkessel Austragung und Stoker, die nur
-        für Sekunden laufen. Dazu die frei gewählten Werte, die der Nutzer
+        für Sekunden laufen - aber nur, wenn die Heizung ihre Anforderung
+        nicht in Prozent nennt. Dazu die frei gewählten Werte, die der Nutzer
         ausdrücklich schnell lesen lässt, siehe weitere_werte.py.
         """
         return self._schnelle_feste_uris | {
@@ -567,6 +572,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     @property
     def _schnelle_feste_uris(self) -> dict[str, str]:
         """Der feste Teil der schnellen Gruppe, siehe schnelle_uris."""
+        ohne_prozent = self.hackgut_anforderung is None
+        hackgut = ("hackgut_austragung", "hackgut_stoker") if ohne_prozent else ()
         return {
             key: info["uri"]
             for key, info in self.sensor_defs.items()
@@ -577,7 +584,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     info.get("component") in WARMWASSER_SPEICHER
                     and key.partition("_")[2] in SCHNELL_WARMWASSER
                 )
-                or key in ("kessel_zustand", "hackgut_austragung", "hackgut_stoker")
+                or key in ("kessel_zustand", *hackgut)
                 or (info.get("component") in HEIZKREISE and key.endswith("_raum"))
             )
         }
@@ -633,6 +640,42 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             self._schnell_fehlschlaege += 1
             return
         self._schnell_fehlschlaege = 0
+        self._schnell_uebernehmen(gelesen)
+
+    async def async_austragung_lesen(self) -> None:
+        """Liest die Austragung des Hackgutkessels, für "Austragung in Echtzeit" jede Sekunde.
+
+        Nur diesen einen Wert, damit es bei einer kleinen Anfrage je Takt
+        bleibt. Ist die vorige noch nicht beantwortet, fällt der Takt aus.
+        Antwortet die Heizung nicht, ruht das Lesen ECHTZEIT_PAUSE Takte;
+        ist sie nicht erreichbar, bis die volle Abfrage wieder gelingt.
+        """
+        if (
+            self.data is None
+            or self._schnell_beendet
+            or self._austragung_liest
+            or not self.last_update_success
+        ):
+            return
+        if self._austragung_pause > 0:
+            self._austragung_pause -= 1
+            return
+        key = self._austragung
+        self._austragung_liest = True
+        try:
+            gelesen = {key: await self.client.async_get_value(self.sensor_defs[key]["uri"])}
+        except ETAApiError as err:
+            _LOGGER.debug("ETA: Austragung nicht lesbar: %s", err)
+            self._austragung_pause = ECHTZEIT_PAUSE
+            return
+        finally:
+            self._austragung_liest = False
+        self._foerdern_merken(gelesen)
+        self._schnell_uebernehmen(gelesen)
+
+    @callback
+    def _schnell_uebernehmen(self, gelesen: dict[str, ETAValue]) -> None:
+        """Gibt weiter, was sich zwischen zwei vollen Abfragen geändert hat."""
         neu = {
             key: wert for key, wert in gelesen.items() if not _gleich(self.data.get(key), wert)
         }
@@ -1050,6 +1093,23 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """
         wert = (self.data or {}).get("hackgut_anforderung")
         return None if wert is None or wert.is_text or wert.unit != "%" else wert.value
+
+    @property
+    def _austragung(self) -> str | None:
+        """Der Messwert, der sagt, ob die Austragung läuft. Führt die Anlage ihn nicht, zählt der Stoker."""
+        return next(
+            (key for key in ("hackgut_austragung", "hackgut_stoker") if key in self.sensor_defs), None
+        )
+
+    @property
+    def hackgut_echtzeit_aktiv(self) -> bool:
+        """Wird die Austragung jede Sekunde gelesen, weil der Nutzer es so eingestellt hat?"""
+        return self.hackgut_echtzeit and self._austragung is not None
+
+    @property
+    def hackgut_laeuft(self) -> bool:
+        """Dreht sich die Austragung in diesem Augenblick?"""
+        return _foerdert((self.data or {}).get(self._austragung))
 
     @property
     def hackgut_in_betrieb(self) -> bool:

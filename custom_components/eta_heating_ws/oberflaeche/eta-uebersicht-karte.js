@@ -2249,12 +2249,14 @@ function anlageLesen(hass, struktur, t, fussboden) {
      * Verbrauch von heute, einen Richtwert der Heizung. Bei der Austragung
      * steht ihre Anforderung in Prozent, sonst ihr Zustand in den Worten
      * der Heizung, ebenso beim Stoker. Beide laufen immer nur kurz,
-     * deshalb kommt "in_betrieb" von der Integration.
+     * deshalb kommt "in_betrieb" von der Integration. Mit "Austragung in
+     * Echtzeit" bewegt sich das Bild nur, solange sie wirklich läuft.
      */
     hackgutlager() {
       const austragung = wert("hackgut_anforderung") || wert("hackgut_austragung"), stoker = wert("hackgut_stoker");
-      const foerdert = ["hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"].some((key) => stand(key)?.attributes?.in_betrieb === true);
-      return { austragung, stoker, foerdert, heute: wert("pellet_verbrauch_heute") };
+      const angaben = ["hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"].map((key) => stand(key)?.attributes || {});
+      const aktiv = angaben.some((a) => a.in_betrieb === true), echtzeit = angaben.some((a) => "laeuft" in a);
+      return { austragung, stoker, aktiv, foerdert: echtzeit ? angaben.some((a) => a.laeuft === true) : aktiv, heute: wert("pellet_verbrauch_heute") };
     },
     /**
      * Ob die Solaranlage liefert, sagt ihre Kollektorpumpe. Ohne sie
@@ -3328,7 +3330,7 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(lagerBild(l.anteil ?? 0), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
-      hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.foerdert ? t.in_betrieb : t.ruht, l.foerdert), `
+      hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.aktiv ? t.in_betrieb : t.ruht, l.aktiv), `
         <div class="eta-buehne" ${this._info(l.heute || l.austragung || l.stoker)}>${this._figur(hackgutBild(), 118)}${l.heute ? this._haupt(t.richtwert_heute, l.heute) : ""}</div>
         ${this._zeilen([[t.austragung, l.austragung], [t.stoker, l.stoker]], l)}`),
       solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.ruht), s.aktiv, s.stoerung ? "stoer" : ""), `
@@ -3425,7 +3427,7 @@ class EtaUebersichtKarte extends HTMLElement {
 
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
-      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.foerdert ? t.in_betrieb : t.ruht, !l.heute)),
+      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.ruht, !l.heute)),
       kessel: (k) => station(k, "", `data-zustand="${k.bild}" ${k.bild === "flamme" ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, [k.gesperrt ? t.gesperrt : "", k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · "))),
       solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
       pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
@@ -3630,7 +3632,7 @@ class EtaUebersichtKarte extends HTMLElement {
         return `<div class="eta-reihe" ${meldet(h)} data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${this._meldezeichen(h) || ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
-      hackgutlager: (l) => zeile("lager", l.foerdert, l.name, [l.foerdert ? t.in_betrieb : t.ruht, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
+      hackgutlager: (l) => zeile("lager", l.aktiv, l.name, [l.aktiv ? t.in_betrieb : t.ruht, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
       solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
       partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung, "", "", a),
       pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung, "", "", p),

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import voluptuous as vol
@@ -72,6 +73,8 @@ ALLES = {
     "prognose": False,
     "pellet_kwh_per_kg": 4.7,
     "pellet_preis": 289.0,
+    "hackgut_korrektur": 1.25,
+    "hackgut_echtzeit": True,
     "wetter": "weather.zuhause",
     "fub_names": {rolle: f"Block {rolle}" for rolle in fub_roles_for_components(KOMPONENTEN)},
     "fub_adressen": {
@@ -203,8 +206,9 @@ def test_menue_und_formulare_sind_beschriftet(datei):
     for abschnitt, felder in ABSCHNITTE.items():
         assert schritte[abschnitt]["title"]
         mehr = ["ohne_block"] if abschnitt == "anlage" else []
-        assert list(schritte[abschnitt]["data"]) == [*mehr, *felder]
-        assert set(schritte[abschnitt]["data_description"]) <= {*mehr, *felder}
+        dazu = ["hackgut_echtzeit"] if abschnitt == "abfrage" else []
+        assert list(schritte[abschnitt]["data"]) == [*mehr, *felder, *dazu]
+        assert set(schritte[abschnitt]["data_description"]) <= {*mehr, *felder, *dazu}
 
 
 @pytest.mark.parametrize(
@@ -327,7 +331,38 @@ async def test_pellets_speichert_nur_ihre_vier_felder(monkeypatch):
     assert ergebnis["data"]["pellet_preis"] == 289.0
 
 
+@pytest.mark.parametrize("hackgut", [True, False])
+async def test_die_austragung_in_echtzeit_gibt_es_nur_am_hackgutkessel(monkeypatch, hackgut):
+    monkeypatch.setattr(modul.ETAOptionsFlow, "_current", property(lambda self: ALLES))
+    monkeypatch.setattr(
+        modul.ETAOptionsFlow, "async_show_form", lambda self, **angaben: {"type": "form", **angaben}
+    )
+    monkeypatch.setattr(modul, "wetter_vorschlag", lambda hass, current: None)
+    flow = modul.ETAOptionsFlow()
+    flow.hass = None
+    eintrag = SimpleNamespace(runtime_data=SimpleNamespace(hackgut=hackgut))
+    monkeypatch.setattr(modul.ETAOptionsFlow, "config_entry", property(lambda self: eintrag))
+
+    abfrage = unveraendert(await flow.async_step_abfrage())
+    pellets = unveraendert(await flow.async_step_pellets())
+
+    assert abfrage.get("hackgut_echtzeit") is (True if hackgut else None)
+    assert "hackgut_echtzeit" not in pellets
+
+
+async def test_der_haken_fuer_die_echtzeit_laesst_sich_wieder_entfernen(monkeypatch):
+    _, flow_ergebnis = await options_schritt(monkeypatch, ALLES, {"scan_interval": 45}, "abfrage")
+    assert flow_ergebnis["data"]["hackgut_echtzeit"] is True, "nicht gefragt, also unverändert"
+    flow = modul.ETAOptionsFlow()
+    ergebnis = await flow.async_step_abfrage(
+        {"scan_interval": 45, "schnell_intervall": 5, "enable_errors": False, "hackgut_echtzeit": False}
+    )
+    assert ergebnis["data"]["hackgut_echtzeit"] is False
+    assert ergebnis["data"]["hackgut_korrektur"] == 1.25
+
+
 async def test_formulare_der_menuepunkte_sind_mit_dem_bisherigen_vorbelegt(monkeypatch):
+    monkeypatch.setattr(modul.ETAOptionsFlow, "_hackgut", False)
     monkeypatch.setattr(modul.ETAOptionsFlow, "_current", property(lambda self: ALLES))
     monkeypatch.setattr(
         modul.ETAOptionsFlow, "async_show_form", lambda self, **angaben: {"type": "form", **angaben}

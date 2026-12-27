@@ -22,7 +22,7 @@ import eta_heating_ws
 from eta_heating_ws import _statistik_ids, abhaengige, platzhalter
 from eta_heating_ws import number as number_platform
 from eta_heating_ws import sensor as sensor_platform
-from eta_heating_ws.api import ETAValue
+from eta_heating_ws.api import ETAApiError, ETAValue
 from eta_heating_ws.bloecke import bloecke_im_menue, vorschlagen
 from eta_heating_ws.entitaets_ids import feste_ids
 from eta_heating_ws.geraete import teil_der_entitaet
@@ -320,7 +320,9 @@ async def test_austragung_und_stoker_stehen_da_wie_die_heizung_sie_nennt(hass, h
     coordinator, nach_schluessel = await einrichten(hass, hackgut)
     assert nach_schluessel["hackgut_austragung"].native_value == "Halt"
     assert nach_schluessel["hackgut_stoker"].native_value == "Aus"
-    assert {"hackgut_austragung", "hackgut_stoker"} <= set(coordinator.schnelle_uris), "sie laufen nur Sekunden"
+    assert {"hackgut_austragung", "hackgut_stoker"} <= set(coordinator.schnelle_uris), (
+        "ohne Anforderung in Prozent: sie laufen nur Sekunden"
+    )
 
 
 ANFORDERUNG = f"{BLOCK}/0/0/12058"
@@ -337,7 +339,8 @@ async def test_die_anforderung_in_prozent_sagt_ob_das_lager_in_betrieb_ist(hass,
     assert nach_schluessel["hackgut_austragung"].native_value == "Halt"
     for key in ("hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"):
         assert nach_schluessel[key].extra_state_attributes["in_betrieb"] is laeuft
-    assert "hackgut_anforderung" not in coordinator.schnelle_uris, "sie ändert sich langsam"
+    assert not {"hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"} & set(coordinator.schnelle_uris)
+    assert "laeuft" not in sensor.extra_state_attributes
 
 
 async def test_null_prozent_gilt_sofort_auch_kurz_nach_dem_foerdern(hass, hackgut):
@@ -345,6 +348,79 @@ async def test_null_prozent_gilt_sofort_auch_kurz_nach_dem_foerdern(hass, hackgu
     hass.session.texte[f"{BLOCK}/0/2203/2001"] = "Vor"
     coordinator, _ = await einrichten(hass, hackgut)
     assert coordinator.hackgut_in_betrieb is False
+
+
+async def test_austragung_in_echtzeit_zeigt_jeden_einzelnen_lauf(hass, hackgut):
+    hackgut.options = {"hackgut_echtzeit": True}
+    hass.session.werte[ANFORDERUNG] = {"value": "35", "str_value": "35", "unit": "%"}
+    coordinator, nach_schluessel = await einrichten(hass, hackgut)
+    sensor = nach_schluessel["hackgut_austragung"]
+
+    assert (sensor.extra_state_attributes["in_betrieb"], sensor.extra_state_attributes["laeuft"]) == (True, False)
+    hass.session.texte[f"{BLOCK}/0/2203/2001"] = "Vor"
+    gemeldet: list = []
+    coordinator.async_add_listener(lambda: gemeldet.append(sensor.native_value))
+    await coordinator.async_austragung_lesen()
+    await coordinator.async_austragung_lesen()
+    assert sensor.extra_state_attributes["laeuft"] is True
+    assert gemeldet == ["Vor"], "nur die Änderung geht weiter"
+
+
+@pytest.mark.parametrize(("optionen", "takte"), [
+    ({"hackgut_echtzeit": True}, [1, 3]),
+    ({"hackgut_echtzeit": True, "schnell_intervall": 0}, [1]),
+    ({}, [3]),
+])
+async def test_nur_mit_dem_haken_wird_die_austragung_jede_sekunde_gelesen(hass, hackgut, monkeypatch, optionen, takte):
+    """Unabhängig von der schnellen Abfrage."""
+    gestellt: list = []
+    monkeypatch.setattr(
+        eta_heating_ws,
+        "async_track_time_interval",
+        lambda _hass, _ziel, abstand: gestellt.append(abstand.total_seconds()) or (lambda: None),
+    )
+    hackgut.options = optionen
+    await einrichten(hass, hackgut)
+    assert sorted(takt for takt in gestellt if takt <= 3) == takte
+
+
+async def test_antwortet_die_heizung_nicht_ruht_die_echtzeit(hass, hackgut, monkeypatch):
+    hackgut.options = {"hackgut_echtzeit": True}
+    coordinator, _ = await einrichten(hass, hackgut)
+    gelesen: list = []
+
+    async def lesen(uri):
+        gelesen.append(uri)
+        raise ETAApiError("weg")
+
+    monkeypatch.setattr(coordinator.client, "async_get_value", lesen)
+    for _ in range(12):
+        await coordinator.async_austragung_lesen()
+    assert gelesen == [f"{BLOCK}/0/2203/2001"] * 2, "nach zehn Takten Pause der nächste Versuch"
+    coordinator.last_update_success = False
+    coordinator._austragung_pause = 0
+    await coordinator.async_austragung_lesen()
+    assert len(gelesen) == 2
+
+
+async def test_eine_langsame_antwort_staut_keine_anfragen_auf(hass, hackgut, monkeypatch):
+    hackgut.options = {"hackgut_echtzeit": True}
+    coordinator, _ = await einrichten(hass, hackgut)
+    frei, anfragen = asyncio.Event(), []
+
+    async def langsam(uri):
+        anfragen.append(uri)
+        await frei.wait()
+        return ETAValue(0, "Vor", "", True)
+
+    monkeypatch.setattr(coordinator.client, "async_get_value", langsam)
+    erste = asyncio.create_task(coordinator.async_austragung_lesen())
+    await asyncio.sleep(0)
+    await coordinator.async_austragung_lesen()
+    frei.set()
+    await erste
+    assert len(anfragen) == 1
+    assert coordinator.hackgut_laeuft is True
 
 
 @pytest.fixture

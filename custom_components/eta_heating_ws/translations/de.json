@@ -256,11 +256,13 @@
         "data": {
           "scan_interval": "Abfrageintervall (Sekunden)",
           "schnell_intervall": "Schnelle Abfrage (Sekunden, 0 = aus)",
-          "enable_errors": "Störungsmeldungen der Anlage auslesen"
+          "enable_errors": "Störungsmeldungen der Anlage auslesen",
+          "hackgut_echtzeit": "Austragung in Echtzeit"
         },
         "data_description": {
           "scan_interval": "1 bis 600. Je kürzer, desto öfter muss die Anlage antworten.",
-          "schnell_intervall": "Liest alles Schaltbare, den Kessel-Zustand, die Raumtemperatur und am Frischwassermodul Warmwassertemperatur, Durchfluss, Drehzahl der Pufferpumpe und Zirkulation öfter als den Rest. Wirkt nur, wenn der Wert kleiner ist als das Abfrageintervall."
+          "schnell_intervall": "Liest alles Schaltbare, den Kessel-Zustand, die Raumtemperatur und am Frischwassermodul Warmwassertemperatur, Durchfluss, Drehzahl der Pufferpumpe und Zirkulation öfter als den Rest. Wirkt nur, wenn der Wert kleiner ist als das Abfrageintervall.",
+          "hackgut_echtzeit": "Fragt die Austragung jede Sekunde ab. Die Karte zeigt dann jeden einzelnen Lauf. Die Heizung muss dadurch deutlich mehr Anfragen beantworten. Ohne den Haken dreht sich das Rührwerk, solange der Kessel Hackgut anfordert."
         }
       },
       "pellets": {

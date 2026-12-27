@@ -89,6 +89,8 @@ from .const import (
     CONF_FEHLENDE_AUSBLENDEN,
     CONF_FUB_ADRESSEN,
     CONF_FUB_NAMES,
+    CONF_HACKGUT_ECHTZEIT,
+    CONF_HACKGUT_KORREKTUR,
     CONF_KESSEL_GESPERRT,
     CONF_KESSEL_SPERRE,
     CONF_LAGER_MAXIMUM,
@@ -1830,6 +1832,8 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             daten = {CONF_LIEFERUNGEN: self._current[CONF_LIEFERUNGEN], **daten}
         for schluessel in (
             CONF_PELLET_PREIS,
+            CONF_HACKGUT_ECHTZEIT,
+            CONF_HACKGUT_KORREKTUR,
             CONF_EIGENE_WERTE,
             CONF_EIGENE_ANTIPPEN,
             CONF_EIGENE_KURVE,
@@ -2101,6 +2105,11 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             return
         self._ohne_volumen = [komponente for komponente in ohne_volumen if komponente in ohne_liter]
 
+    @property
+    def _hackgut(self) -> bool:
+        """Hat diese Anlage einen Hackgutkessel? Solange sie nicht geladen ist, gilt das als nein."""
+        return bool(getattr(getattr(self.config_entry, "runtime_data", None), "hackgut", False))
+
     async def _abschnitt_schritt(
         self, abschnitt: str, user_input: dict[str, Any] | None
     ) -> ConfigFlowResult:
@@ -2108,11 +2117,21 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         if user_input is not None:
             self._beginnen(abschnitt, user_input)
             return await self._weiter(FOLGESCHRITTE[abschnitt])
+        schema = _abschnitt_schema(
+            abschnitt, self._current, wetter_vorschlag(self.hass, self._current)
+        )
+        if abschnitt == "abfrage" and self._hackgut:
+            schema = schema.extend(
+                {
+                    vol.Required(
+                        CONF_HACKGUT_ECHTZEIT,
+                        default=bool(self._current.get(CONF_HACKGUT_ECHTZEIT)),
+                    ): cv.boolean
+                }
+            )
         return self.async_show_form(
             step_id=abschnitt,
-            data_schema=_abschnitt_schema(
-                abschnitt, self._current, wetter_vorschlag(self.hass, self._current)
-            ),
+            data_schema=schema,
             last_step=None if abschnitt == "schalten" else True,
         )
 

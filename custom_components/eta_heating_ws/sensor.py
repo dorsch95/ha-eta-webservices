@@ -364,7 +364,8 @@ class ETAHackgutSensor(ETAMeasurementSensor):
     Den Zustand nennt die Heizung in ihren Worten. Beide laufen immer nur
     kurz. Das Attribut "in_betrieb" sagt deshalb, ob der Kessel gerade
     Hackgut holt, siehe ETADataUpdateCoordinator.hackgut_in_betrieb. Danach
-    richtet sich das Hackgutlager in der Karte.
+    richtet sich das Hackgutlager in der Karte. Mit "Austragung in
+    Echtzeit" kommt "laeuft" dazu: ob sie sich in diesem Augenblick dreht.
     """
 
     @property
@@ -372,6 +373,11 @@ class ETAHackgutSensor(ETAMeasurementSensor):
         return {
             **super().extra_state_attributes,
             "in_betrieb": self.coordinator.hackgut_in_betrieb,
+            **(
+                {"laeuft": self.coordinator.hackgut_laeuft}
+                if self.coordinator.hackgut_echtzeit_aktiv
+                else {}
+            ),
         }
 
 
