@@ -75,6 +75,7 @@ from .zeitplan import programm_zusammenfassen
 from .const import (
     COMPONENTS,
     CONF_COMPONENTS,
+    CONF_BEIM_TIPPEN,
     CONF_EIGENE_ANTIPPEN,
     CONF_EIGENE_KURVE,
     CONF_EIGENE_WERTE,
@@ -1837,6 +1838,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             CONF_EIGENE_WERTE,
             CONF_EIGENE_ANTIPPEN,
             CONF_EIGENE_KURVE,
+            CONF_BEIM_TIPPEN,
             CONF_WEITERE_WERTE,
             CONF_WEITERE_JE_ABFRAGE,
             CONF_WEITERE_INTERVALL,

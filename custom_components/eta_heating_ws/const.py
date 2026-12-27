@@ -208,6 +208,14 @@ Gewählt wird je Wert im Fenster hinter dem Zahnrad, siehe
 uebersicht.eigene_kurve.
 """
 
+CONF_BEIM_TIPPEN = "beim_tippen"
+"""Je Teil die Entität, die ein Tipp auf sein Bild in der Karte "ETA Übersicht" öffnet.
+
+Zum Beispiel die Kamera im Lager. Ein Teil ohne Eintrag öffnet wie sonst
+seinen Messwert. Gewählt wird sie im Fenster hinter dem Zahnrad, siehe
+uebersicht.beim_tippen.
+"""
+
 CONF_WEITERE_WERTE = "weitere_werte"
 """Die frei aus dem Menübaum gewählten Werte, siehe weitere_werte.py.
 

@@ -28,6 +28,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from .bloecke import eigener_name
 from .const import (
     COMPONENTS,
+    CONF_BEIM_TIPPEN,
     CONF_EIGENE_ANTIPPEN,
     CONF_EIGENE_KURVE,
     CONF_EIGENE_WERTE,
@@ -403,12 +404,31 @@ def ohne_kurve(antippen: dict[str, list[str]], kurve: dict[str, list[str]]) -> d
     return {teil: ids for teil, ids in bleibt.items() if ids}
 
 
+def beim_tippen(gespeichert: Any) -> dict[str, str]:
+    """Was ein Tipp auf das Bild eines Teils öffnet, bereinigt, siehe CONF_BEIM_TIPPEN.
+
+    Was kein Teil einer Anlage sein kann oder keine Entität ist, fällt weg.
+    Gibt es die Entität nicht mehr, öffnet die Karte wieder den Messwert.
+    """
+    if not isinstance(gespeichert, dict):
+        return {}
+    return {
+        teil: entitaet
+        for teil, entitaet in gespeichert.items()
+        if (teil in COMPONENTS or teil == HACKGUTLAGER)
+        and isinstance(entitaet, str)
+        and valid_entity_id(entitaet)
+    }
+
+
 def anlage(hass: HomeAssistant, eintrag) -> dict:
     """Eine Anlage für die Karte: Teile, Verbindungen, Entitäten, eigene Werte.
 
     eigene_antippen: welche der eigenen Werte erst beim Antippen des
     Teils erscheinen, siehe CONF_EIGENE_ANTIPPEN. eigene_kurve: welche
     beim Antippen als Kurve erscheinen, siehe CONF_EIGENE_KURVE.
+    beim_tippen: was ein Tipp auf das Bild eines Teils öffnet, siehe
+    CONF_BEIM_TIPPEN.
 
     vorrat_schreibbar: ob "Lieferung eintragen" den Vorrat an der Anlage
     erhöht - danach richtet sich der Hinweis vor dem OK. nachtragen: dass
@@ -472,6 +492,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
             eigene_kurve(optionen.get(CONF_EIGENE_KURVE), eigene),
         ),
         "eigene_kurve": eigene_kurve(optionen.get(CONF_EIGENE_KURVE), eigene),
+        "beim_tippen": beim_tippen(optionen.get(CONF_BEIM_TIPPEN)),
     }
 
 
@@ -591,6 +612,7 @@ def _ws_saison(
         vol.Required("werte"): {str: [str]},
         vol.Optional("antippen"): {str: [str]},
         vol.Optional("kurve"): {str: [str]},
+        vol.Optional("tippen"): {str: str},
     }
 )
 @websocket_api.require_admin
@@ -598,7 +620,7 @@ def _ws_saison(
 def _ws_eigene_werte(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
-    """Speichert, welche Entitäten die Karte bei welchem Teil zusätzlich zeigt.
+    """Speichert, was die Karte bei welchem Teil zusätzlich zeigt und was ein Tipp auf sein Bild öffnet.
 
     Das Zahnrad an der Karte schickt die Auswahl aller Teile auf einmal;
     sie ersetzt die bisherige. Gespeichert wird in den Optionen der
@@ -609,10 +631,12 @@ def _ws_eigene_werte(
 
     "antippen" nennt je Teil die Werte, die erst beim Antippen
     erscheinen, siehe CONF_EIGENE_ANTIPPEN, "kurve" die, die dann als
-    Kurve erscheinen, siehe CONF_EIGENE_KURVE. Fehlt eines davon, bleibt
-    dort die bisherige Wahl für alle Werte, die weiter gewählt sind: So
-    löscht eine Karte, die der Browser noch in einer älteren Fassung
-    hält, nichts davon. Ein Wert steht nie in beiden, die Kurve geht vor.
+    Kurve erscheinen, siehe CONF_EIGENE_KURVE. "tippen" nennt je Teil die
+    Entität hinter seinem Bild, siehe CONF_BEIM_TIPPEN. Fehlt eines davon,
+    bleibt dort die bisherige Wahl für alle Werte, die weiter gewählt
+    sind: So löscht eine Karte, die der Browser noch in einer älteren
+    Fassung hält, nichts davon. Ein Wert steht nie in beiden, die Kurve
+    geht vor.
     """
     eintrag = _geladen(hass, msg["eintrag"])
     if eintrag is None:
@@ -624,6 +648,7 @@ def _ws_eigene_werte(
         eigene_antippen(msg.get("antippen", eintrag.options.get(CONF_EIGENE_ANTIPPEN)), sauber),
         kurve,
     )
+    tippen = beim_tippen(msg.get("tippen", eintrag.options.get(CONF_BEIM_TIPPEN)))
     hass.config_entries.async_update_entry(
         eintrag,
         options={
@@ -631,9 +656,10 @@ def _ws_eigene_werte(
             CONF_EIGENE_WERTE: sauber,
             CONF_EIGENE_ANTIPPEN: antippen,
             CONF_EIGENE_KURVE: kurve,
+            CONF_BEIM_TIPPEN: tippen,
         },
     )
     connection.send_result(
-        msg["id"], {"eigene": sauber, "antippen": antippen, "kurve": kurve}
+        msg["id"], {"eigene": sauber, "antippen": antippen, "kurve": kurve, "tippen": tippen}
     )
     async_dispatcher_send(hass, GEAENDERT)

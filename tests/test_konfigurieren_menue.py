@@ -20,6 +20,7 @@ from eta_heating_ws.bloecke import rolle
 from eta_heating_ws.config_flow import ABSCHNITTE, FOLGESCHRITTE, _abschnitt_schema, _einstellung_felder
 from eta_heating_ws.const import (
     CONF_EIGENE_ANTIPPEN,
+    CONF_BEIM_TIPPEN,
     CONF_EIGENE_KURVE,
     CONF_EIGENE_WERTE,
     CONF_FEHLENDE_AUSBLENDEN,
@@ -108,6 +109,7 @@ ALLES = {
     CONF_EIGENE_WERTE: {"kessel": ["sensor.eta_heizung_kessel_volllaststunden"], "hk1": []},
     CONF_EIGENE_ANTIPPEN: {"kessel": ["sensor.eta_heizung_kessel_volllaststunden"]},
     CONF_EIGENE_KURVE: {"kessel": ["sensor.eta_heizung_abgastemperatur"]},
+    CONF_BEIM_TIPPEN: {"lager": "camera.pelletlager"},
 }
 """Eine Einrichtung, in der jeder Schritt von Konfigurieren etwas gespeichert hat.
 

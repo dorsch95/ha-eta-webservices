@@ -28,7 +28,7 @@ const DOPPELTIPP = 500;
 const UNGEWOEHNLICH_VIEL = 30000;
 const NACHTRAG_AB_TAGEN = 31;
 /** Bereiche, deren Fenster "Mehr Infos" nichts zum Stellen hat - nur diese öffnet die Karte mit "Nur ansehen", siehe _klick. */
-const NUR_LESEN = ["sensor", "binary_sensor", "weather", "sun"];
+const NUR_LESEN = ["sensor", "binary_sensor", "weather", "sun", "camera", "image"];
 /** Das Formular "Wert fehlt / meine Anlage ist anders" auf GitHub, siehe _melden. */
 const MELDEN_FORMULAR = "https://github.com/dorsch95/ha-eta-webservices/issues/new";
 /** Die Kesseltypen im Fenster "Anlage melden", wörtlich wie in der Meldung, dahinter der Text der Karte, falls er übersetzt wird. Dieselben wie meldung.KESSELTYPEN. */
@@ -46,6 +46,14 @@ const TEXTE = {
     feld_nur_ansehen: "Nur ansehen",
     hilfe_nur_ansehen: "Blendet alle Bedienelemente aus, zum Beispiel für ein Tablet im Flur oder für Gäste. Die Werte bleiben sichtbar, ein Tipp öffnet weiterhin den Verlauf.",
     eigene_werte: "Eigene Werte",
+    anpassen: "Karte anpassen",
+    tipp: "Tipp auf das Bild",
+    tipp_sonst: "Öffnet den Messwert",
+    tipp_oeffnet: "Öffnet",
+    tipp_waehlen: "Ändern",
+    tipp_weg: "Wieder den Messwert öffnen",
+    tipp_suchen: "Kamera oder anderes suchen",
+    tipp_keine_kamera: "Home Assistant kennt noch keine Kamera. Alles andere findest du über die Suche.",
     eigene_teil: "Teil der Anlage",
     eigene_dazu: "Wert hinzufügen",
     eigene_suchen: "Name suchen",
@@ -349,6 +357,14 @@ const TEXTE = {
     feld_nur_ansehen: "View only",
     hilfe_nur_ansehen: "Hides all controls, for example for a tablet in the hallway or for guests. The values stay visible, a tap still opens the history.",
     eigene_werte: "Own values",
+    anpassen: "Customise the card",
+    tipp: "Tap on the picture",
+    tipp_sonst: "Opens the reading",
+    tipp_oeffnet: "Opens",
+    tipp_waehlen: "Change",
+    tipp_weg: "Open the reading again",
+    tipp_suchen: "Search for a camera or anything else",
+    tipp_keine_kamera: "Home Assistant does not know a camera yet. Use the search to find anything else.",
     eigene_teil: "Part of the system",
     eigene_dazu: "Add a value",
     eigene_suchen: "Search by name",
@@ -784,7 +800,12 @@ const STIL = `
   .eta-buehne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px; border-radius: 12px; background: var(--buehne); min-height: 132px; }
   [data-info] { cursor: pointer; }
   [data-info]:focus-visible, .eta-knopf:focus-visible, .eta-modus:focus-visible, button.eta-chip:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-  .eta-figur { width: min(var(--b, 110px), 46%); flex: none; }
+  .eta-figur { position: relative; width: min(var(--b, 110px), 46%); flex: none; }
+  .eta-figur[data-info] { border-radius: 10px; }
+  .eta-tippzeichen { position: absolute; right: -5px; top: -5px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--karte); color: var(--text); box-shadow: 0 0 0 1px var(--rand), 0 1px 3px rgba(0, 0, 0, .18); }
+  .eta-tippzeichen .eta-icon { width: 15px; height: 15px; }
+  .eta-symbol .eta-tippzeichen { right: -6px; top: -6px; width: 18px; height: 18px; }
+  .eta-symbol .eta-tippzeichen .eta-icon { width: 12px; height: 12px; }
   .eta-svg { display: block; width: 100%; height: auto; overflow: visible; }
   .eta-haupt { flex: 1 1 96px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .eta-label { font-size: 12px; color: var(--text-2); }
@@ -879,6 +900,7 @@ const STIL = `
   .eta-saison .eta-wertzeile span { text-wrap: balance; }
   .eta-fehler { margin: 0; color: var(--error-color, #c62828); font-size: 13px; }
   .eta-formular label[hidden] { display: none; }
+  .eta-abschnitt { margin-bottom: -6px; font-size: 13px; font-weight: 500; color: var(--text-2); }
   .eta-wahlliste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .eta-wahl, .eta-treffer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 6px 4px 12px; border: 0; border-radius: 12px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 14px; text-align: left; }
   .eta-treffer { width: 100%; padding-right: 12px; cursor: pointer; }
@@ -1204,7 +1226,7 @@ const STIL = `
   .eta-pfeil { color: var(--text-2); transition: transform .2s; }
   [aria-expanded="true"] .eta-pfeil { transform: rotate(180deg); }
   .eta-klappe { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 14px; }
-  .eta-symbol { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--flaeche); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+  .eta-symbol { position: relative; width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--flaeche); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
   .eta-symbol[data-an] { background: var(--akzent); color: var(--auf-akzent); }
   .eta-reihe[data-meldung] .eta-symbol { background: var(--stoer); animation: eta-mahnen 1.8s ease-in-out infinite; }
   .eta-symbol .eta-meldezeichen { margin: 0; color: #fff; }
@@ -1316,6 +1338,8 @@ const ICON = {
   kurve: sym('<path d="M4 4v16h16"/><path d="M7 8c4 1 6 4 7 6s2 3 4 3"/>'),
   saison: sym('<path d="M4 20h16"/><path d="M7.5 16.5V13M12 16.5V5M16.5 16.5V9"/>'),
   zu: sym('<path d="M6 6l12 12M18 6 6 18"/>'),
+  kamera: sym('<rect x="3.5" y="7" width="11.5" height="10" rx="2"/><path d="M15 11l5.5-3v8L15 13"/>'),
+  oeffnen: sym('<path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V14"/><path d="M14 5h5v5M19 5l-8 8"/>'),
   zahnrad: sym('<path d="M10.2 5.5L10.6 3.3L13.4 3.3L13.8 5.5L15.3 6.2L17.2 4.9L19.1 6.8L17.8 8.7L18.5 10.2L20.7 10.6L20.7 13.4L18.5 13.8L17.8 15.3L19.1 17.2L17.2 19.1L15.3 17.8L13.8 18.5L13.4 20.7L10.6 20.7L10.2 18.5L8.7 17.8L6.8 19.1L4.9 17.2L6.2 15.3L5.5 13.8L3.3 13.4L3.3 10.6L5.5 10.2L6.2 8.7L4.9 6.8L6.8 4.9L8.7 6.2z"/><circle cx="12" cy="12" r="2.8"/>'),
   pfeil: sym('<path d="M6 9l6 6 6-6"/>', "eta-pfeil"),
   haken: sym('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -2295,6 +2319,8 @@ const eigeneFeld = (teilId) => `eigene_${teilId}`;
 const TREFFER_HOECHSTENS = 8;
 
 /** Arten von Entitäten, die keinen Wert zeigen - Knöpfe etwa. Sie stehen im Fenster "Eigene Werte" nicht zur Wahl. */
+/** Bereiche mit einem Bild. Sie stehen beim Tipp auf das Bild zuerst zur Wahl, siehe _eigeneFenster. */
+const KAMERAS = ["camera", "image"];
 const OHNE_WERT = ["button", "input_button", "scene", "script", "automation", "update", "event", "tts", "stt", "conversation", "notify", "zone"];
 
 /**
@@ -3129,7 +3155,7 @@ class EtaUebersichtKarte extends HTMLElement {
    */
   _einstellKnopf() {
     if (this._nurAnsehen || !this._hass?.user?.is_admin || !this._struktur?.teile?.length) return "";
-    const name = this._t.eigene_werte;
+    const name = this._t.anpassen;
     return `<button type="button" class="eta-rund eta-zeit" data-aktion="eigene-werte" title="${e(name)}" aria-label="${e(name)}">${ICON.zahnrad}</button>`;
   }
 
@@ -3436,8 +3462,29 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<div class="eta-haupt"><span class="eta-label">${e(label)}${knoepfe}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(w ? w.zahl : "–")}<small>${e(w ? w.einheit : "")}</small></span>${neben ? `<span class="eta-neben">${e(neben)}</span>` : ""}</div>`;
   }
 
-  _figur(inhalt, breite, stil = "") {
-    return `<div class="eta-figur" style="--b:${breite}px;${stil}">${inhalt}</div>`;
+  /** Die Zeichnung eines Teils. Hat der Nutzer dort etwas zum Öffnen gewählt, trägt sie ein kleines Zeichen, siehe _tipp. */
+  _figur(teil, inhalt, breite, stil = "") {
+    const [tipp, zeichen] = this._tipp(teil);
+    return `<div class="eta-figur" style="--b:${breite}px;${stil}" ${tipp}>${inhalt}${zeichen}</div>`;
+  }
+
+  /**
+   * Was ein Tipp auf das Bild eines Teils öffnet, wenn der Nutzer dort
+   * etwas gewählt hat, zum Beispiel die Kamera im Lager: die Merkmale für
+   * das Bild und das kleine Zeichen darauf. Sonst bleibt beides leer, und
+   * das Bild öffnet wie der Text daneben den Messwert - ebenso, wenn es die
+   * Entität nicht mehr gibt oder die Karte nur zum Ansehen da ist und sich
+   * dort etwas stellen ließe. In der Kompaktansicht gilt es für das Symbol
+   * am Anfang der Zeile.
+   */
+  _tipp(teil) {
+    const id = this._struktur?.beim_tippen?.[teil?.id], stand = id && this._hass.states[id], bereich = String(id).split(".")[0];
+    if (!stand || (this._nurAnsehen && !NUR_LESEN.includes(bereich))) return ["", ""];
+    const name = stand.attributes.friendly_name || id;
+    return [
+      `data-info="${e(id)}" tabindex="0" role="button" title="${e(name)}" aria-label="${e(`${this._t.tipp_oeffnet}: ${name}`)}"`,
+      `<span class="eta-tippzeichen">${KAMERAS.includes(bereich) ? ICON.kamera : ICON.oeffnen}</span>`,
+    ];
   }
 
   /**
@@ -3452,7 +3499,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const zustand = !b ? "" : b.stoerung ? "stoerung" : b.spuelt ? "spuelt" : b.heizt ? "heizt" : "ruht";
     const tauscher = b ? tauscherFenster(zustand, this._info(b.zustand), e(`${this._t.brennwert}: ${b.zustand.text}`)) : "";
     const twin = pellets ? pelletbrennerBild(bauart, this._info(pellets[1]), e(`${pellets[0]}: ${this._brennertext(pellets[1])}`)) : "";
-    return this._figur(kesselBild(bauart, { tauscher, pelletbrenner: twin, hebel: kessel.hebel }), Math.round((breite * (104 + kesselLinks(bauart, twin))) / 104));
+    return this._figur(kessel, kesselBild(bauart, { tauscher, pelletbrenner: twin, hebel: kessel.hebel }), Math.round((breite * (104 + kesselLinks(bauart, twin))) / 104));
   }
 
   /** Was ein Brenner am SH TWIN tut. Schiebt der Pelletbrenner Pellets ein, steht da, wie viel: "Einschub 45 %". */
@@ -3621,13 +3668,13 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeilen = p.fuehler.length;
     const mindest = Math.max(hoehe, zeilen * 26) + (p.kombi ? 44 : 0);
     const kombi = p.kombi ? p.kombi.temperatur.text : null;
-    return this._figur(tank(grade.length ? grade : [null], p.fuehler.map((f) => f.text), { laedt: p.laedt, kombi }), breite, `--tankhoehe:${mindest}px`);
+    return this._figur(p, tank(grade.length ? grade : [null], p.fuehler.map((f) => f.text), { laedt: p.laedt, kombi }), breite, `--tankhoehe:${mindest}px`);
   }
 
   _warmwasserBild(w, breite, hoehe) {
-    if (w.bauart === "fwm") return this._figur(fwmBild(), breite);
+    if (w.bauart === "fwm") return this._figur(w, fwmBild(), breite);
     const grad = w.temperatur?.n ?? null;
-    return this._figur(tank(grad === null ? [null] : [grad, grad - 24], [], { hahn: true, laedt: w.laedt }), breite, `--tankhoehe:${hoehe}px`);
+    return this._figur(w, tank(grad === null ? [null] : [grad, grad - 24], [], { hahn: true, laedt: w.laedt }), breite, `--tankhoehe:${hoehe}px`);
   }
 
   /** Was beim Warmwasser gerade geschieht, und ob es dafür arbeitet - für Schild und Punkt. */
@@ -3665,38 +3712,38 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(w.temperatur)}>${this._warmwasserBild(w, w.bauart === "fwm" ? 124 : 96, 108)}${this._haupt(w.bauart === "fwm" ? t.temperatur_modul : t.speichertemperatur, w.temperatur)}</div>
         ${this._zeilen([[t.ladepumpe, w.ladepumpe], [t.durchfluss, w.durchfluss], [t.zirkulation, this._umlauf(w.zirkulation, w.zirkuliert)]], w)}`),
       heizkreis: (h) => kachel(h, h.heizt ? "data-aktiv" : "", this._chip(this._heizkreisStatus(h), h.heizt), `
-        <div class="eta-buehne" ${h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf)}>${this._figur(h.boden ? fussbodenBild() : heizkreisBild(), 132)}${this._haupt(t.vorlauf, h.vorlauf)}</div>
+        <div class="eta-buehne" ${h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf)}>${this._figur(h, h.boden ? fussbodenBild() : heizkreisBild(), 132)}${this._haupt(t.vorlauf, h.vorlauf)}</div>
         ${this._zeilen([[t.raum, h.raum && h.raumSoll && !(anlage.schreiben && h.soll) ? { ...h.raum, text: `${h.raum.text} · ${t.soll} ${h.raumSoll}` } : h.raum], [t.zeitprogramm, h.programm], [t.anforderung, h.anforderung]], h)}
         ${this._raumSoll(h, anlage)}
         ${this._modi(h, anlage)}`),
       lager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", l.niedrig ? this._chip(t.vorrat_niedrig, false, "warn") : l.zustand ? this._chip(l.zustand.text, l.foerdert) : "", `
-        <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(lagerBild(l.anteil ?? 0), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
+        <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(l, lagerBild(l.anteil ?? 0), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
       hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.aktiv ? t.in_betrieb : t.ruht, l.aktiv), `
-        <div class="eta-buehne" ${this._info(l.heute || l.austragung || l.stoker)}>${this._figur(hackgutBild(), 118)}${l.heute ? this._haupt(t.richtwert_heute, l.heute) : ""}</div>
+        <div class="eta-buehne" ${this._info(l.heute || l.austragung || l.stoker)}>${this._figur(l, hackgutBild(), 118)}${l.heute ? this._haupt(t.richtwert_heute, l.heute) : ""}</div>
         ${this._zeilen([[t.austragung, l.austragung], [t.stoker, l.stoker]], l)}`),
       solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.ruht), s.aktiv, s.stoerung ? "stoer" : ""), `
-        <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
+        <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(s, solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
         ${this._zeilen([[t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
       pvm: (p) => kachel(p, p.aktiv ? "data-aktiv" : "", this._chip(p.zustand?.text || (p.aktiv ? t.heizt : t.ruht), p.aktiv), `
-        <div class="eta-buehne" ${this._info(p.leistung)}>${this._figur(pvmBild(), 132)}${this._haupt(t.heizstab, p.leistung)}</div>
+        <div class="eta-buehne" ${this._info(p.leistung)}>${this._figur(p, pvmBild(), 132)}${this._haupt(t.heizstab, p.leistung)}</div>
         ${this._zeilen([[t.speicher_oben, p.oben], [t.ertrag_heute, p.heute]], p)}`),
       partikelabscheider: (a) => kachel(a, a.aktiv ? "data-aktiv" : "", this._chip(a.zustand || (a.aktiv ? t.in_betrieb : t.ruht), a.aktiv, a.stoerung ? "stoer" : ""), `
-        <div class="eta-buehne" ${this._info(a.spannung || a.strom)}>${this._figur(abscheiderBild(a.netzteile, a.bauform), 104)}${this._haupt(t.hochspannung, a.spannung)}</div>
+        <div class="eta-buehne" ${this._info(a.spannung || a.strom)}>${this._figur(a, abscheiderBild(a.netzteile, a.bauform), 104)}${this._haupt(t.hochspannung, a.spannung)}</div>
         ${this._zeilen(a.netzteile.length > 1 ? a.netzteile.map((n) => [n.name, n.spannung || n.strom ? { ...(n.spannung || n.strom), text: [n.spannung?.text, n.strom?.text].filter(Boolean).join(" · ") } : null]) : [[t.strom, a.strom]], a)}`),
       brenner: (b) => kachel(b, b.aktiv ? "data-aktiv" : "", this._chip(b.aktiv ? t.heizt : t.ruht, b.aktiv), `
-        <div class="eta-buehne" ${this._info(b.temperatur || b.anforderung)}>${this._figur(b.erzeuger.bild(), 96)}${this._haupt(t.temperatur, b.temperatur)}</div>
+        <div class="eta-buehne" ${this._info(b.temperatur || b.anforderung)}>${this._figur(b, b.erzeuger.bild(), 96)}${this._haupt(t.temperatur, b.temperatur)}</div>
         ${this._zeilen([[t.anforderung, b.anforderung], [t.leistung_soll, b.leistung]], b)}`),
       fremdwaerme: (w) => kachel(w, w.heizt ? "data-aktiv" : "", this._chip(w.zustand?.text || (w.heizt ? t.heizt : t.ruht), w.heizt, w.stoerung ? "stoer" : ""), `
-        <div class="eta-buehne" ${this._info(w.temperatur || w.zustand)}>${this._figur(w.erzeuger.bild(), 96)}${this._haupt(t.temperatur, w.temperatur)}</div>
+        <div class="eta-buehne" ${this._info(w.temperatur || w.zustand)}>${this._figur(w, w.erzeuger.bild(), 96)}${this._haupt(t.temperatur, w.temperatur)}</div>
         ${this._zeilen([[t.ladepumpe, w.ladepumpe], [t.speichertemperatur, w.speicher]], w)}`),
       fremderzeuger: (w) => kachel(w, w.brennt ? "data-aktiv" : "", this._chip(w.zustand.text, w.brennt), `
-        <div class="eta-buehne" ${this._info(w.temperatur || w.melder)}>${this._figur(w.erzeuger.bild(), 96)}${w.temperatur ? this._haupt(t.temperatur, w.temperatur) : this._haupt(t.zustand, { zahl: w.zustand.text, einheit: "" })}</div>
+        <div class="eta-buehne" ${this._info(w.temperatur || w.melder)}>${this._figur(w, w.erzeuger.bild(), 96)}${w.temperatur ? this._haupt(t.temperatur, w.temperatur) : this._haupt(t.zustand, { zahl: w.zustand.text, einheit: "" })}</div>
         ${this._zeilen([[t.schalter, w.temperatur ? w.quelle : null], [t.kessel, w.sperre]], w)}
         ${this._ofenStellen(w)}`),
       fernleitung: (f) => kachel(f, f.pumpt ? "data-pumpt" : "", this._chip(f.status, f.pumpt, f.stoerung ? "stoer" : ""), `
-        <div class="eta-buehne" ${this._info(f.pumpe)}>${this._figur(fernBild(), 132)}${this._haupt(t.fernpumpe, f.pumpe)}</div>
+        <div class="eta-buehne" ${this._info(f.pumpe)}>${this._figur(f, fernBild(), 132)}${this._haupt(t.fernpumpe, f.pumpe)}</div>
         ${this._zeilen([], f)}`),
     };
     return `${this._kopf(anlage)}<div class="eta-raster">${anlage.teile.map((teil) => zeichnen[teil.art](teil)).join("")}</div>`;
@@ -3771,37 +3818,37 @@ class EtaUebersichtKarte extends HTMLElement {
     const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, warmwasser: 3 };
 
     const zeichnen = {
-      lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
-      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.ruht, !l.heute)),
+      lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(l, lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
+      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.ruht, !l.heute)),
       kessel: (k) => {
         const brenner = k.brenner.map(([name, w]) => `<span class="eta-neben" ${this._info(w)}>${e(name)}: ${e(this._brennertext(w))}</span>`).join("");
         const neben = [k.gesperrt ? t.gesperrt : "", brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
         return station(k, "", `${this._kesselMerkmale(k)} ${k.brennt ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, neben, null, false, brenner));
       },
-      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
-      pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
-      partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(abscheiderBild(a.netzteile, a.bauform), 66), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
-      brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.temperatur || b.anforderung), this._figur(b.erzeuger.bild(), 72), schild(b, b.temperatur, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "")),
-      fremdwaerme: (w) => station(w, "quer links", `${w.heizt ? "data-aktiv" : ""} ${w.aktiv ? "data-fluss" : ""}`, this._info(w.temperatur || w.zustand), this._figur(w.erzeuger.bild(), 72), schild(w, w.temperatur, w.zustand ? w.zustand.text : "")),
+      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(s, solarBild(), 92), schild(s, s.haupt, s.neben)),
+      pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(p, pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
+      partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(a, abscheiderBild(a.netzteile, a.bauform), 66), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
+      brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.temperatur || b.anforderung), this._figur(b, b.erzeuger.bild(), 72), schild(b, b.temperatur, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "")),
+      fremdwaerme: (w) => station(w, "quer links", `${w.heizt ? "data-aktiv" : ""} ${w.aktiv ? "data-fluss" : ""}`, this._info(w.temperatur || w.zustand), this._figur(w, w.erzeuger.bild(), 72), schild(w, w.temperatur, w.zustand ? w.zustand.text : "")),
       fremderzeuger: (w) => {
         const stellen = klappe(w), offen = this._offen === w.id;
         const tipp = stellen ? `data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"` : this._info(w.temperatur || w.melder);
         const text = schild(w, w.temperatur, [w.temperatur ? w.zustand.text : "", w.sperre?.an ? `${t.kessel} ${t.gesperrt.toLowerCase()}` : ""].filter(Boolean).join(" · "), w.temperatur ? null : w.zustand.text);
-        return `${station(w, "quer links", `${w.brennt ? "data-aktiv" : ""} ${w.heizt ? "data-fluss" : ""}`, tipp, this._figur(w.erzeuger.bild(), 72), text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
+        return `${station(w, "quer links", `${w.brennt ? "data-aktiv" : ""} ${w.heizt ? "data-fluss" : ""}`, tipp, this._figur(w, w.erzeuger.bild(), 72), text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
       },
       puffer: (p) => station(p, "", `${p.laedt ? "data-fluss" : ""} ${p.kombi ? "data-kombi" : ""}`, this._info(p.ladung || p.fuehler[0]), this._pufferBild(p, 118, 236), schild(p, p.ladung || p.fuehler[0], [p.zustand?.text, p.kombi ? `${t.warmwasser} ${p.kombi.temperatur.text}` : ""].filter(Boolean).join(" · "))),
       fernleitung: (f) => {
         const text = schild(f, null, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", f.status, true);
         return endet(f)
-          ? station(f, "quer", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(fernBild(), 96), text)
-          : station(f, "", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(fernBild(), 156), text);
+          ? station(f, "quer", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 96), text)
+          : station(f, "", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 156), text);
       },
       heizkreis: (h) => {
         const stellen = klappe(h), offen = this._offen === h.id;
         const tipp = stellen
           ? `data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"`
           : h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf);
-        const bild = this._figur(h.boden ? fussbodenBild() : heizkreisBild(), 96);
+        const bild = this._figur(h, h.boden ? fussbodenBild() : heizkreisBild(), 96);
         const text = schild(h, h.vorlauf, [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h)].filter(Boolean).join(" · "));
         return `${station(h, "quer", h.heizt ? "data-aktiv data-fluss" : "", tipp, bild, text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
       },
@@ -3971,9 +4018,13 @@ class EtaUebersichtKarte extends HTMLElement {
     const erster = anlage.teile.find((teil) => teil.art === "puffer");
     const mehrere = anlage.teile.filter((teil) => teil.art === "puffer").length > 1;
     const meldet = (teil) => (teil?.meldungen.length ? "data-meldung" : "");
+    const zeichen = (teil, symbol, an) => {
+      const [tipp, marke] = this._tipp(teil);
+      return `<span class="eta-symbol" ${an ? "data-an" : ""} ${tipp}>${this._meldezeichen(teil) || ICON[symbol]}${marke}</span>`;
+    };
     const zeile = (symbol, an, name, neben, w, extra = "", knopf = "", teil = null, wort = false) => {
       const klappt = teil && haeltZurueck(teil);
-      return `<div class="eta-reihe" ${meldet(teil)} ${klappt ? this._aufklappen(teil) : this._info(w)}><span class="eta-symbol" ${an ? "data-an" : ""}>${this._meldezeichen(teil) || ICON[symbol]}</span><div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert${wort ? " wort" : ""}">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
+      return `<div class="eta-reihe" ${meldet(teil)} ${klappt ? this._aufklappen(teil) : this._info(w)}>${zeichen(teil, symbol, an)}<div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert${wort ? " wort" : ""}">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
     };
     const balken = (anteil, art = "") => (anteil === null ? "" : `<div class="eta-balken" ${art ? `data-art="${art}"` : ""}><i style="width:${(anteil * 100).toFixed(1)}%"></i></div>`);
     const reihen = {
@@ -3987,7 +4038,7 @@ class EtaUebersichtKarte extends HTMLElement {
         const stellen = this._stellen(h, anlage);
         if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h), h);
         const offen = this._offen === h.id;
-        return `<div class="eta-reihe" ${meldet(h)} data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${this._meldezeichen(h) || ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+        return `<div class="eta-reihe" ${meldet(h)} data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}">${zeichen(h, "heizung", h.heizt)}<div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
       hackgutlager: (l) => zeile("lager", l.aktiv, l.name, [l.aktiv ? t.in_betrieb : t.ruht, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
@@ -4001,7 +4052,7 @@ class EtaUebersichtKarte extends HTMLElement {
         const stellen = this._stellen(w, anlage);
         if (!stellen) return zeile("flamme", w.brennt, w.name, neben, w.temperatur || w.zustand, "", this._knoepfe(w), w);
         const offen = this._offen === w.id;
-        return `<div class="eta-reihe" ${meldet(w)} data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${w.brennt ? "data-an" : ""}>${this._meldezeichen(w) || ICON.flamme}</span><div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+        return `<div class="eta-reihe" ${meldet(w)} data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}">${zeichen(w, "flamme", w.brennt)}<div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", { id: (f.zustand || f.pumpe)?.id, text: f.status }, "", "", f, true),
     };
@@ -4011,7 +4062,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const liste = (!kessel && anlage.aussen ? zeile("thermo", false, t.aussentemperatur, "", anlage.aussen) : "") + anlage.teile.map((teil) => reihen[teil.art](teil) + unter(teil)).join("") + (kessel?.asche ? zeile("box", false, t.aschebox, kessel.ascheVoll ? t.aschebox_voll.replace("{datum}", kessel.ascheVoll.text) : "", kessel.ascheStatus || kessel.asche, balken(kessel.ascheAnteil, kessel.ascheFaellig ? "warn" : "")) : "");
     const titel = this._konfig.titel ?? t.titel;
     const pufferTeil = erster
-      ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
+      ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(erster, tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
       : "";
     return `<section class="eta-kachel eta-kompakt" ${kessel ? this._kesselMerkmale(kessel) : 'data-zustand="aus"'}>
       ${this._banner(anlage)}
@@ -4150,8 +4201,10 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
-   * Das Fenster "Eigene Werte" hinter dem Zahnrad. Der Nutzer wählt ein
-   * Teil der Anlage und dazu bis zu EIGENE_HOECHSTENS Entitäten, die die
+   * Das Fenster "Karte anpassen" hinter dem Zahnrad. Der Nutzer wählt ein
+   * Teil der Anlage. Darunter stellt er ein, was ein Tipp auf dessen Bild
+   * öffnet, siehe _tipp: ab Werk den Messwert, sonst zum Beispiel eine
+   * Kamera. Dazu kommen bis zu EIGENE_HOECHSTENS Entitäten, die die
    * Karte dort zusätzlich zeigt. Vorgeschlagen werden die Entitäten
    * dieser Anlage, zuerst die mit dem Namen des Teils; die Suche findet
    * jede Entität von Home Assistant, die einen Wert zeigt, siehe
@@ -4174,6 +4227,8 @@ class EtaUebersichtKarte extends HTMLElement {
     const kenntKurve = this._struktur.eigene_kurve !== undefined;
     const antippen = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneAntippen(teil.id).filter((id) => auswahl[teil.id].includes(id))]));
     const kurve = Object.fromEntries(teile.map((teil) => [teil.id, this._eigeneKurve(teil.id).filter((id) => auswahl[teil.id].includes(id))]));
+    const kenntTipp = this._struktur.beim_tippen !== undefined;
+    const tippen = { ...this._struktur.beim_tippen };
     const name = (id) => hass.states[id]?.attributes.friendly_name || id;
     const wert = (id) => wertVon(hass, hass.states[id])?.text || "";
     const unsere = (id) => {
@@ -4196,7 +4251,8 @@ class EtaUebersichtKarte extends HTMLElement {
     formular.className = "eta-formular";
     formular.innerHTML =
       `<label><span>${e(t.eigene_teil)}</span><span class="eta-eingabe"><select name="teil">${teile.map((teil) => `<option value="${e(teil.id)}">${e(teil.name)}</option>`).join("")}</select></span></label>` +
-      `<div class="eta-wahlliste" data-gewaehlt></div>` +
+      (kenntTipp ? `<div class="eta-wahlliste" data-tipp></div>` : "") +
+      `<b class="eta-abschnitt">${e(t.eigene_werte)}</b><div class="eta-wahlliste" data-gewaehlt></div>` +
       `<label data-suche><span>${e(t.eigene_dazu)}</span><span class="eta-eingabe"><input type="search" name="suche" placeholder="${e(t.eigene_suchen)}" autocomplete="off" enterkeyhint="search"></span></label>` +
       `<div class="eta-wahlliste" data-treffer></div>` +
       `<p class="eta-hinweis">${e(kennt ? `${t.eigene_hinweis} ${t.eigene_hinweis_wann}` : t.eigene_hinweis)}</p>` +
@@ -4214,6 +4270,28 @@ class EtaUebersichtKarte extends HTMLElement {
       return Object.keys(hass.states)
         .filter((id) => !ids.includes(id) && !OHNE_WERT.includes(id.split(".")[0]) && (worte.length ? worte.every((wort) => `${name(id)} ${id}`.toLowerCase().includes(wort)) : unsere(id)))
         .sort((a, b) => rang(a) - rang(b) || name(a).localeCompare(name(b), this._sprache || "de"));
+    };
+    const passt = (id, suchtext) => suchtext.toLowerCase().split(/\s+/).filter(Boolean).every((wort) => `${name(id)} ${id}`.toLowerCase().includes(wort));
+    const tippTreffer = () => {
+      const suchtext = formular.elements.tippsuche.value, bild = (id) => KAMERAS.includes(id.split(".")[0]);
+      const alle = Object.keys(hass.states)
+        .filter((id) => (suchtext.trim() ? passt(id, suchtext) : bild(id)))
+        .sort((a, b) => bild(b) - bild(a) || name(a).localeCompare(name(b), this._sprache || "de"));
+      formular.querySelector("[data-tipptreffer]").innerHTML =
+        alle.slice(0, TREFFER_HOECHSTENS).map((id) => `<button type="button" class="eta-treffer" data-tippwahl="${e(id)}"><span><b>${e(name(id))}</b><small>${e(id)}</small></span>${bild(id) ? ICON.kamera : ICON.oeffnen}</button>`).join("") +
+        (alle.length ? "" : `<span class="eta-neben">${e(suchtext.trim() ? t.eigene_keine_treffer : t.tipp_keine_kamera)}</span>`) +
+        (alle.length > TREFFER_HOECHSTENS ? `<span class="eta-neben">${e(t.eigene_mehr)}</span>` : "");
+    };
+    const tippZeichnen = (offen = false) => {
+      const kasten = formular.querySelector("[data-tipp]"), ziel = tippen[formular.elements.teil.value];
+      if (!kasten) return;
+      const knopf = ziel
+        ? `<button type="button" class="eta-rund eta-zeit" data-tippweg title="${e(t.tipp_weg)}" aria-label="${e(t.tipp_weg)}">${ICON.zu}</button>`
+        : `<button type="button" class="eta-textknopf" data-tippoffen aria-expanded="${offen}">${e(t.tipp_waehlen)}</button>`;
+      kasten.innerHTML =
+        `<div class="eta-wahl"><span><b>${e(t.tipp)}</b><small>${e(ziel ? `${t.tipp_oeffnet}: ${name(ziel)}` : t.tipp_sonst)}</small></span>${knopf}</div>` +
+        (offen ? `<label><span class="eta-eingabe"><input type="search" name="tippsuche" placeholder="${e(t.tipp_suchen)}" aria-label="${e(t.tipp_suchen)}" autocomplete="off" enterkeyhint="search"></span></label><div class="eta-wahlliste" data-tipptreffer></div>` : "");
+      if (offen) tippTreffer();
     };
     const zeichnen = () => {
       const teil = teile.find((x) => x.id === formular.elements.teil.value) || teile[0];
@@ -4236,16 +4314,28 @@ class EtaUebersichtKarte extends HTMLElement {
     };
     formular.elements.teil.addEventListener("change", () => {
       suche.value = "";
+      tippZeichnen();
       zeichnen();
     });
     suche.addEventListener("input", zeichnen);
-    suche.addEventListener("keydown", (ereignis) => {
-      if (ereignis.key === "Enter") ereignis.preventDefault();
+    formular.addEventListener("input", (ereignis) => {
+      if (ereignis.target.name === "tippsuche") tippTreffer();
+    });
+    formular.addEventListener("keydown", (ereignis) => {
+      if (ereignis.key === "Enter" && ereignis.target.type === "search") ereignis.preventDefault();
     });
     formular.addEventListener("click", (ereignis) => {
-      const knopf = ereignis.target.closest?.("[data-weg], [data-dazu], [data-wann]");
+      const knopf = ereignis.target.closest?.("[data-weg], [data-dazu], [data-wann], [data-tippoffen], [data-tippwahl], [data-tippweg]");
       if (!knopf) return;
       const teilId = formular.elements.teil.value;
+      if (knopf.closest("[data-tipp]")) {
+        const oeffnen = knopf.hasAttribute("data-tippoffen") && knopf.getAttribute("aria-expanded") !== "true";
+        if (knopf.dataset.tippwahl) tippen[teilId] = knopf.dataset.tippwahl;
+        if (knopf.hasAttribute("data-tippweg")) delete tippen[teilId];
+        tippZeichnen(oeffnen);
+        (oeffnen ? formular.elements.tippsuche : formular.querySelector("[data-tipp] button")).focus();
+        return;
+      }
       const ids = auswahl[teilId];
       const { wann: wahl, id: gestellt } = knopf.dataset;
       if (wahl) {
@@ -4267,17 +4357,19 @@ class EtaUebersichtKarte extends HTMLElement {
     formular.addEventListener("submit", (ereignis) => {
       ereignis.preventDefault();
       this._formularAusfuehren(formular, async () => {
-        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl, ...(kennt ? { antippen } : {}), ...(kenntKurve ? { kurve } : {}) });
+        const antwort = await this._hass.callWS({ type: "eta_heating_ws/eigene_werte", eintrag: this._struktur.eintrag, werte: auswahl, ...(kennt ? { antippen } : {}), ...(kenntKurve ? { kurve } : {}), ...(kenntTipp ? { tippen } : {}) });
         this._struktur.eigene = antwort?.eigene || auswahl;
         if (kennt) this._struktur.eigene_antippen = antwort?.antippen || antippen;
         if (kenntKurve) this._struktur.eigene_kurve = antwort?.kurve || kurve;
+        if (kenntTipp) this._struktur.beim_tippen = antwort?.tippen || tippen;
         this._neuZeichnen = true;
         this._zeichnen();
         window.dispatchEvent(new CustomEvent(EIGENE_GEAENDERT, { detail: this }));
       });
     });
+    tippZeichnen();
     zeichnen();
-    this._fensterOeffnen(t.eigene_werte, formular);
+    this._fensterOeffnen(t.anpassen, formular);
   }
 
   /**

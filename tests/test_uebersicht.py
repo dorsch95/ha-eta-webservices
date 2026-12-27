@@ -16,12 +16,18 @@ import pytest
 from homeassistant.exceptions import Unauthorized
 
 import eta_heating_ws
-from eta_heating_ws.const import CONF_EIGENE_ANTIPPEN, CONF_EIGENE_KURVE, CONF_EIGENE_WERTE
+from eta_heating_ws.const import (
+    CONF_BEIM_TIPPEN,
+    CONF_EIGENE_ANTIPPEN,
+    CONF_EIGENE_KURVE,
+    CONF_EIGENE_WERTE,
+)
 from eta_heating_ws.uebersicht import (
     _stoerbloecke,
     _ws_aenderungen,
     _ws_eigene_werte,
     _ws_uebersicht,
+    beim_tippen,
     eigene_antippen,
     eigene_werte,
     karte_adresse,
@@ -541,12 +547,15 @@ async def test_das_zahnrad_der_karte_speichert_die_eigenen_werte_in_der_einricht
     )
 
     erwartet = {"kessel": [VOLLLAST], "fwm": [UNTEN], "hk1": []}
-    assert verbindung.ergebnisse == [(5, {"eigene": erwartet, "antippen": {}, "kurve": {}})]
+    assert verbindung.ergebnisse == [
+        (5, {"eigene": erwartet, "antippen": {}, "kurve": {}, "tippen": {}})
+    ]
     assert entry.options == {
         "scan_interval": 45,
         CONF_EIGENE_WERTE: erwartet,
         CONF_EIGENE_ANTIPPEN: {},
         CONF_EIGENE_KURVE: {},
+        CONF_BEIM_TIPPEN: {},
     }, "alles andere bleibt"
     assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
     [nachher] = await uebersicht(hass)
@@ -591,7 +600,7 @@ async def test_das_zahnrad_speichert_je_wert_ob_er_erst_beim_antippen_erscheint(
 
     werte = {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]}
     assert verbindung.ergebnisse == [
-        (5, {"eigene": werte, "antippen": {"kessel": [UNTEN]}, "kurve": {}})
+        (5, {"eigene": werte, "antippen": {"kessel": [UNTEN]}, "kurve": {}, "tippen": {}})
     ]
     assert entry.options[CONF_EIGENE_ANTIPPEN] == {"kessel": [UNTEN]}
     assert not getattr(hass.config_entries, "neu_laden_bestellt", 0)
@@ -655,6 +664,7 @@ async def test_das_zahnrad_speichert_welche_werte_als_kurve_erscheinen(hass, ent
                 "eigene": {"kessel": [VOLLLAST, UNTEN], "fwm": [UNTEN]},
                 "antippen": {"kessel": [VOLLLAST]},
                 "kurve": {"kessel": [UNTEN], "fwm": [UNTEN]},
+                "tippen": {},
             },
         )
     ]
@@ -687,6 +697,53 @@ async def test_eine_aeltere_karte_loescht_die_kurven_nicht(hass, entry):
 
     assert entry.options[CONF_EIGENE_KURVE] == {"kessel": [UNTEN]}
     assert entry.options[CONF_EIGENE_ANTIPPEN] == {}, "die Kurve geht vor"
+
+
+KAMERA = "camera.pelletlager"
+
+
+def tipp_speichern(hass, **angaben):
+    verbindung = als_admin()
+    _ws_eigene_werte(
+        hass,
+        verbindung,
+        {"id": 5, "type": "eta_heating_ws/eigene_werte", "eintrag": "testeintrag", "werte": {}, **angaben},
+    )
+    return verbindung.ergebnisse[0][1]["tippen"]
+
+
+async def test_ein_tipp_auf_das_bild_oeffnet_was_dort_gewaehlt_ist(hass, entry):
+    """Zum Beispiel die Kamera im Lager. Ohne Wahl fehlt das Teil, dann öffnet das Bild den Messwert."""
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    assert (await uebersicht(hass))[0]["beim_tippen"] == {}
+
+    assert tipp_speichern(hass, tippen={"lager": KAMERA, "kessel": "light.heizraum"}) == {
+        "lager": KAMERA,
+        "kessel": "light.heizraum",
+    }
+    assert (await uebersicht(hass))[0]["beim_tippen"] == entry.options[CONF_BEIM_TIPPEN]
+
+    assert tipp_speichern(hass, tippen={"lager": KAMERA}) == {"lager": KAMERA}
+    assert entry.options[CONF_BEIM_TIPPEN] == {"lager": KAMERA}, "die neue Wahl ersetzt die alte"
+
+
+async def test_eine_aeltere_karte_loescht_die_wahl_fuer_den_tipp_nicht(hass, entry):
+    """Der Browser hält nach einem Update manchmal noch die alte Karte. Sie schickt dazu nichts."""
+    assert await eta_heating_ws.async_setup_entry(hass, entry)
+    hass.config_entries.geladen.append(entry)
+    entry.options = {CONF_BEIM_TIPPEN: {"lager": KAMERA}}
+
+    assert tipp_speichern(hass) == {"lager": KAMERA}
+    assert entry.options[CONF_BEIM_TIPPEN] == {"lager": KAMERA}
+
+
+def test_beim_tippen_gilt_nur_fuer_teile_und_entitaeten():
+    assert beim_tippen(None) == {}
+    assert beim_tippen(["lager"]) == {}
+    assert beim_tippen(
+        {"lager": KAMERA, "hackgutlager": KAMERA, "garage": KAMERA, "kessel": "keine Entität", "hk1": 5, "fwm": None}
+    ) == {"lager": KAMERA, "hackgutlager": KAMERA}
 
 
 async def test_eigene_werte_aendert_nur_ein_administrator(hass, entry):
