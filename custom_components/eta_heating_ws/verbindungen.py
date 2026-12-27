@@ -33,7 +33,7 @@ Das Modul kommt ohne Home Assistant aus.
 
 from __future__ import annotations
 
-from .const import FERNLEITUNGEN, HEIZKREISE, PUFFER_SPEICHER, WARMWASSER_SPEICHER
+from .const import EXTERNE_ANFORDERUNGEN, FERNLEITUNGEN, HEIZKREISE, PUFFER_SPEICHER, WARMWASSER_SPEICHER
 
 KESSEL = "kessel"
 
@@ -62,7 +62,7 @@ def _puffer(komponenten) -> list[str]:
 
 
 def _verbraucht(teil: str) -> bool:
-    return teil in HEIZKREISE or teil in WARMWASSER_SPEICHER
+    return teil in HEIZKREISE or teil in WARMWASSER_SPEICHER or teil in EXTERNE_ANFORDERUNGEN
 
 
 def _speicher(komponenten, speicher) -> list[str]:
@@ -73,9 +73,9 @@ def _speicher(komponenten, speicher) -> list[str]:
 def moegliche_quellen(komponenten, teil: str, speicher=()) -> list[str]:
     """Was für dieses Teil zur Wahl steht.
 
-    Für Puffer, Fernleitung, Heizkreise und Warmwasser: woher die Wärme
-    kommt - Kessel, jeder Puffer, jede Fernleitung, nur nicht das Teil
-    selbst. Für Solar, PV-Heizmodul und Brenner: in welchen Puffer sie
+    Für Puffer, Fernleitung, Heizkreise, Warmwasser und externe
+    Anforderungen: woher die Wärme kommt - Kessel, jeder Puffer, jede
+    Fernleitung, nur nicht das Teil selbst. Für Solar, PV-Heizmodul und Brenner: in welchen Puffer sie
     laden, bei Solar auch in welchen Warmwasserspeicher (speicher: die
     Warmwasser, die Speicher sind).
     """
@@ -94,8 +94,8 @@ def vorgabe(komponenten, speicher=()) -> dict[str, str | None]:
     """Die Verbindungen, wie sie ohne Angabe gelten.
 
     Der Kessel lädt den ersten Puffer, weitere Puffer hängen
-    hintereinander. Fernleitungen gehen vom ersten Puffer ab, Heizkreise
-    und Warmwasser hängen am letzten. Solar, PV-Heizmodul und Brenner
+    hintereinander. Fernleitungen gehen vom ersten Puffer ab, Heizkreise,
+    Warmwasser und externe Anforderungen hängen am letzten. Solar, PV-Heizmodul und Brenner
     laden in den ersten Puffer. Ohne Puffer hängt alles am Kessel; Solar
     lädt dann den ersten Warmwasserspeicher, die übrigen Erzeuger haben
     kein Ziel.

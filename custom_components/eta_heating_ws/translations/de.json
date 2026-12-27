@@ -129,10 +129,22 @@
           "verbindung_fernleitung6": "Fernleitung 6 bekommt Wärme von",
           "verbindung_fernleitung7": "Fernleitung 7 bekommt Wärme von",
           "verbindung_fernleitung8": "Fernleitung 8 bekommt Wärme von",
+          "verbindung_externe_anforderung": "Externe Anforderung bekommt Wärme von",
+          "verbindung_externe_anforderung2": "Externe Anforderung 2 bekommt Wärme von",
+          "verbindung_externe_anforderung3": "Externe Anforderung 3 bekommt Wärme von",
+          "verbindung_externe_anforderung4": "Externe Anforderung 4 bekommt Wärme von",
+          "verbindung_externe_anforderung5": "Externe Anforderung 5 bekommt Wärme von",
+          "verbindung_externe_anforderung6": "Externe Anforderung 6 bekommt Wärme von",
+          "verbindung_externe_anforderung7": "Externe Anforderung 7 bekommt Wärme von",
+          "verbindung_externe_anforderung8": "Externe Anforderung 8 bekommt Wärme von",
           "verbindung_hk1": "Heizkreis 1 bekommt Wärme von",
           "verbindung_hk2": "Heizkreis 2 bekommt Wärme von",
           "verbindung_hk3": "Heizkreis 3 bekommt Wärme von",
           "verbindung_hk4": "Heizkreis 4 bekommt Wärme von",
+          "verbindung_hk5": "Heizkreis 5 bekommt Wärme von",
+          "verbindung_hk6": "Heizkreis 6 bekommt Wärme von",
+          "verbindung_hk7": "Heizkreis 7 bekommt Wärme von",
+          "verbindung_hk8": "Heizkreis 8 bekommt Wärme von",
           "verbindung_fwm": "Warmwasser bekommt Wärme von",
           "verbindung_fwm2": "Warmwasser 2 bekommt Wärme von",
           "verbindung_fwm3": "Warmwasser 3 bekommt Wärme von",
@@ -341,7 +353,15 @@
           "hk3_raumfuehler": "Heizkreis 3: Thermometer als Raumfühler",
           "hk3_zeitueberwachung": "Heizkreis 3: Zeitüberwachung (Minuten)",
           "hk4_raumfuehler": "Heizkreis 4: Thermometer als Raumfühler",
-          "hk4_zeitueberwachung": "Heizkreis 4: Zeitüberwachung (Minuten)"
+          "hk4_zeitueberwachung": "Heizkreis 4: Zeitüberwachung (Minuten)",
+          "hk5_raumfuehler": "Heizkreis 5: Thermometer als Raumfühler",
+          "hk5_zeitueberwachung": "Heizkreis 5: Zeitüberwachung (Minuten)",
+          "hk6_raumfuehler": "Heizkreis 6: Thermometer als Raumfühler",
+          "hk6_zeitueberwachung": "Heizkreis 6: Zeitüberwachung (Minuten)",
+          "hk7_raumfuehler": "Heizkreis 7: Thermometer als Raumfühler",
+          "hk7_zeitueberwachung": "Heizkreis 7: Zeitüberwachung (Minuten)",
+          "hk8_raumfuehler": "Heizkreis 8: Thermometer als Raumfühler",
+          "hk8_zeitueberwachung": "Heizkreis 8: Zeitüberwachung (Minuten)"
         }
       },
       "zeitplaene": {
@@ -351,7 +371,11 @@
           "hk1_zeitplan": "Heizkreis 1: Zeitplan",
           "hk2_zeitplan": "Heizkreis 2: Zeitplan",
           "hk3_zeitplan": "Heizkreis 3: Zeitplan",
-          "hk4_zeitplan": "Heizkreis 4: Zeitplan"
+          "hk4_zeitplan": "Heizkreis 4: Zeitplan",
+          "hk5_zeitplan": "Heizkreis 5: Zeitplan",
+          "hk6_zeitplan": "Heizkreis 6: Zeitplan",
+          "hk7_zeitplan": "Heizkreis 7: Zeitplan",
+          "hk8_zeitplan": "Heizkreis 8: Zeitplan"
         }
       },
       "verbindungen": {
@@ -374,10 +398,22 @@
           "verbindung_fernleitung6": "Fernleitung 6 bekommt Wärme von",
           "verbindung_fernleitung7": "Fernleitung 7 bekommt Wärme von",
           "verbindung_fernleitung8": "Fernleitung 8 bekommt Wärme von",
+          "verbindung_externe_anforderung": "Externe Anforderung bekommt Wärme von",
+          "verbindung_externe_anforderung2": "Externe Anforderung 2 bekommt Wärme von",
+          "verbindung_externe_anforderung3": "Externe Anforderung 3 bekommt Wärme von",
+          "verbindung_externe_anforderung4": "Externe Anforderung 4 bekommt Wärme von",
+          "verbindung_externe_anforderung5": "Externe Anforderung 5 bekommt Wärme von",
+          "verbindung_externe_anforderung6": "Externe Anforderung 6 bekommt Wärme von",
+          "verbindung_externe_anforderung7": "Externe Anforderung 7 bekommt Wärme von",
+          "verbindung_externe_anforderung8": "Externe Anforderung 8 bekommt Wärme von",
           "verbindung_hk1": "Heizkreis 1 bekommt Wärme von",
           "verbindung_hk2": "Heizkreis 2 bekommt Wärme von",
           "verbindung_hk3": "Heizkreis 3 bekommt Wärme von",
           "verbindung_hk4": "Heizkreis 4 bekommt Wärme von",
+          "verbindung_hk5": "Heizkreis 5 bekommt Wärme von",
+          "verbindung_hk6": "Heizkreis 6 bekommt Wärme von",
+          "verbindung_hk7": "Heizkreis 7 bekommt Wärme von",
+          "verbindung_hk8": "Heizkreis 8 bekommt Wärme von",
           "verbindung_fwm": "Warmwasser bekommt Wärme von",
           "verbindung_fwm2": "Warmwasser 2 bekommt Wärme von",
           "verbindung_fwm3": "Warmwasser 3 bekommt Wärme von",
@@ -470,6 +506,10 @@
         "hk2": "Heizkreis 2",
         "hk3": "Heizkreis 3",
         "hk4": "Heizkreis 4",
+        "hk5": "Heizkreis 5",
+        "hk6": "Heizkreis 6",
+        "hk7": "Heizkreis 7",
+        "hk8": "Heizkreis 8",
         "solar": "Solaranlage",
         "pvm": "PV-Heizmodul",
         "partikelabscheider": "Partikelabscheider",
@@ -485,6 +525,14 @@
         "fernleitung6": "Fernleitung 6",
         "fernleitung7": "Fernleitung 7",
         "fernleitung8": "Fernleitung 8",
+        "externe_anforderung": "Externe Anforderung",
+        "externe_anforderung2": "Externe Anforderung 2",
+        "externe_anforderung3": "Externe Anforderung 3",
+        "externe_anforderung4": "Externe Anforderung 4",
+        "externe_anforderung5": "Externe Anforderung 5",
+        "externe_anforderung6": "Externe Anforderung 6",
+        "externe_anforderung7": "Externe Anforderung 7",
+        "externe_anforderung8": "Externe Anforderung 8",
         "twin": "TWIN (Pelletteil am Stückholzkessel)"
       }
     },
@@ -604,6 +652,12 @@
     "fernleitung_nummer": {
       "name": "Fernleitung {nummer}"
     },
+    "externe_anforderung": {
+      "name": "Externe Anforderung"
+    },
+    "externe_anforderung_nummer": {
+      "name": "Externe Anforderung {nummer}"
+    },
     "partikelabscheider": {
       "name": "Partikelabscheider"
     },
@@ -648,6 +702,18 @@
         "name": "Thermostat"
       },
       "heizkreis4_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis5_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis6_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis7_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis8_thermostat": {
         "name": "Thermostat"
       },
       "heizkreis_thermostat": {
@@ -760,6 +826,66 @@
         "name": "Vorlauf Absenkung"
       },
       "heizkreis4_vorlauf_absenkung_stellen": {
+        "name": "Vorlauf Absenkung"
+      },
+      "heizkreis5_kurve_minus10_stellen": {
+        "name": "Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis5_kurve_plus10_stellen": {
+        "name": "Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis5_heizgrenze_heizen_stellen": {
+        "name": "Heizgrenze Heizen"
+      },
+      "heizkreis5_heizgrenze_absenken_stellen": {
+        "name": "Heizgrenze Absenken"
+      },
+      "heizkreis5_vorlauf_absenkung_stellen": {
+        "name": "Vorlauf Absenkung"
+      },
+      "heizkreis6_kurve_minus10_stellen": {
+        "name": "Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis6_kurve_plus10_stellen": {
+        "name": "Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis6_heizgrenze_heizen_stellen": {
+        "name": "Heizgrenze Heizen"
+      },
+      "heizkreis6_heizgrenze_absenken_stellen": {
+        "name": "Heizgrenze Absenken"
+      },
+      "heizkreis6_vorlauf_absenkung_stellen": {
+        "name": "Vorlauf Absenkung"
+      },
+      "heizkreis7_kurve_minus10_stellen": {
+        "name": "Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis7_kurve_plus10_stellen": {
+        "name": "Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis7_heizgrenze_heizen_stellen": {
+        "name": "Heizgrenze Heizen"
+      },
+      "heizkreis7_heizgrenze_absenken_stellen": {
+        "name": "Heizgrenze Absenken"
+      },
+      "heizkreis7_vorlauf_absenkung_stellen": {
+        "name": "Vorlauf Absenkung"
+      },
+      "heizkreis8_kurve_minus10_stellen": {
+        "name": "Vorlauf bei minus 10 Grad"
+      },
+      "heizkreis8_kurve_plus10_stellen": {
+        "name": "Vorlauf bei plus 10 Grad"
+      },
+      "heizkreis8_heizgrenze_heizen_stellen": {
+        "name": "Heizgrenze Heizen"
+      },
+      "heizkreis8_heizgrenze_absenken_stellen": {
+        "name": "Heizgrenze Absenken"
+      },
+      "heizkreis8_vorlauf_absenkung_stellen": {
         "name": "Vorlauf Absenkung"
       }
     },
@@ -878,6 +1004,70 @@
           "heizkoerper": "Heizkörper",
           "fussboden": "Fußbodenheizung"
         }
+      },
+      "heizkreis5_betriebsart": {
+        "name": "Betriebsart",
+        "state": {
+          "aus": "Aus",
+          "automatik": "Auto",
+          "heizen": "Dauer",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis5_bild": {
+        "name": "Bild",
+        "state": {
+          "heizkoerper": "Heizkörper",
+          "fussboden": "Fußbodenheizung"
+        }
+      },
+      "heizkreis6_betriebsart": {
+        "name": "Betriebsart",
+        "state": {
+          "aus": "Aus",
+          "automatik": "Auto",
+          "heizen": "Dauer",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis6_bild": {
+        "name": "Bild",
+        "state": {
+          "heizkoerper": "Heizkörper",
+          "fussboden": "Fußbodenheizung"
+        }
+      },
+      "heizkreis7_betriebsart": {
+        "name": "Betriebsart",
+        "state": {
+          "aus": "Aus",
+          "automatik": "Auto",
+          "heizen": "Dauer",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis7_bild": {
+        "name": "Bild",
+        "state": {
+          "heizkoerper": "Heizkörper",
+          "fussboden": "Fußbodenheizung"
+        }
+      },
+      "heizkreis8_betriebsart": {
+        "name": "Betriebsart",
+        "state": {
+          "aus": "Aus",
+          "automatik": "Auto",
+          "heizen": "Dauer",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis8_bild": {
+        "name": "Bild",
+        "state": {
+          "heizkoerper": "Heizkörper",
+          "fussboden": "Fußbodenheizung"
+        }
       }
     },
     "sensor": {
@@ -986,6 +1176,126 @@
       },
       "fernleitung8_zustand": {
         "name": "Zustand"
+      },
+      "externe_anforderung_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung2_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung2_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung2_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung2_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung2_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung3_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung3_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung3_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung3_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung3_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung4_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung4_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung4_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung4_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung4_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung5_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung5_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung5_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung5_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung5_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung6_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung6_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung6_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung6_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung6_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung7_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung7_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung7_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung7_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung7_leistung": {
+        "name": "Angeforderte Leistung"
+      },
+      "externe_anforderung8_zustand": {
+        "name": "Zustand"
+      },
+      "externe_anforderung8_angefordert": {
+        "name": "Angefordert"
+      },
+      "externe_anforderung8_pumpe": {
+        "name": "Pumpe"
+      },
+      "externe_anforderung8_temperatur": {
+        "name": "Angeforderte Temperatur"
+      },
+      "externe_anforderung8_leistung": {
+        "name": "Angeforderte Leistung"
       },
       "fwm_warmwasser": {
         "name": "Warmwassertemperatur"
@@ -1101,6 +1411,70 @@
         "name": "Vorlauftemperatur"
       },
       "heizkreis4_zeitprogramm": {
+        "name": "Zeitprogramm",
+        "state": {
+          "heizzeit": "Tag",
+          "absenkzeit": "Absenk"
+        }
+      },
+      "heizkreis5_anforderung": {
+        "name": "Anforderung"
+      },
+      "heizkreis5_raum": {
+        "name": "Raumtemperatur"
+      },
+      "heizkreis5_vorlauf": {
+        "name": "Vorlauftemperatur"
+      },
+      "heizkreis5_zeitprogramm": {
+        "name": "Zeitprogramm",
+        "state": {
+          "heizzeit": "Tag",
+          "absenkzeit": "Absenk"
+        }
+      },
+      "heizkreis6_anforderung": {
+        "name": "Anforderung"
+      },
+      "heizkreis6_raum": {
+        "name": "Raumtemperatur"
+      },
+      "heizkreis6_vorlauf": {
+        "name": "Vorlauftemperatur"
+      },
+      "heizkreis6_zeitprogramm": {
+        "name": "Zeitprogramm",
+        "state": {
+          "heizzeit": "Tag",
+          "absenkzeit": "Absenk"
+        }
+      },
+      "heizkreis7_anforderung": {
+        "name": "Anforderung"
+      },
+      "heizkreis7_raum": {
+        "name": "Raumtemperatur"
+      },
+      "heizkreis7_vorlauf": {
+        "name": "Vorlauftemperatur"
+      },
+      "heizkreis7_zeitprogramm": {
+        "name": "Zeitprogramm",
+        "state": {
+          "heizzeit": "Tag",
+          "absenkzeit": "Absenk"
+        }
+      },
+      "heizkreis8_anforderung": {
+        "name": "Anforderung"
+      },
+      "heizkreis8_raum": {
+        "name": "Raumtemperatur"
+      },
+      "heizkreis8_vorlauf": {
+        "name": "Vorlauftemperatur"
+      },
+      "heizkreis8_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
           "heizzeit": "Tag",
@@ -1863,6 +2237,18 @@
       "heizkreis4_schalter": {
         "name": "Ein/Aus"
       },
+      "heizkreis5_schalter": {
+        "name": "Ein/Aus"
+      },
+      "heizkreis6_schalter": {
+        "name": "Ein/Aus"
+      },
+      "heizkreis7_schalter": {
+        "name": "Ein/Aus"
+      },
+      "heizkreis8_schalter": {
+        "name": "Ein/Aus"
+      },
       "heizkreis_schalter": {
         "name": "Ein/Aus"
       },
@@ -1873,6 +2259,30 @@
         "name": "Sperren"
       },
       "fremderzeuger_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung2_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung3_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung4_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung5_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung6_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung7_schalter": {
+        "name": "Ein/Aus"
+      },
+      "externe_anforderung8_schalter": {
         "name": "Ein/Aus"
       }
     }

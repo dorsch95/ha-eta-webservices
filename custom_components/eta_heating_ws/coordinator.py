@@ -48,6 +48,8 @@ from .const import (
     HACKGUT_NACHLAUF,
     HEIZKREISE,
     CONF_PC_ERKANNT,
+    EXTERNE_ANFORDERUNGEN,
+    EXTERN_UNBENUTZT,
     GEAENDERT,
     KESSELNUMMERN,
     PC_AB_KG,
@@ -504,9 +506,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         Siehe geraete.py. Ohne Teil, ohne angelegtes Hauptgerät (geraet_id)
         oder wenn das Teil nicht gewählt ist, das Hauptgerät. Der
-        Fremderzeuger heißt, wie der Nutzer ihn genannt hat, ein am Display
-        umbenannter Heizkreis wie dort; die übrigen Teile tragen übersetzte
-        Namen.
+        Fremderzeuger heißt, wie der Nutzer ihn genannt hat, Heizkreise und
+        externe Anforderungen wie am Display, siehe name_am_display; die
+        übrigen Teile tragen übersetzte Namen.
         """
         if teil is None or self.geraet_id is None:
             return self.device_info
@@ -521,7 +523,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 name=einstellungen.get(CONF_FREMDERZEUGER_NAME) or DEFAULT_FREMDERZEUGER_NAME,
                 parent_device_id=self.geraet_id,
             )
-        if name := self.heizkreisname(teil):
+        if name := self.name_am_display(teil):
             return ChildDeviceInfo(
                 identifiers=kennung, name=name, parent_device_id=self.geraet_id
             )
@@ -1922,6 +1924,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             ) from err
 
         await self._kombi_pruefen()
+        await self._externe_pruefen()
         await self._pelletkessel_pruefen()
         self.sensor_defs = build_sensor_defs(
             self.discovered_uris,
@@ -2008,6 +2011,27 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     komponente,
                 )
 
+    async def _externe_pruefen(self) -> None:
+        """Nimmt von einer externen Anforderung nur, was ihre Art auch nutzt.
+
+        Es gibt mehrere Arten: Eine fordert über einen Kontakt an, eine
+        andere mit einer Temperatur oder einer Leistung, und nicht jede hat
+        eine eigene Pumpe. Was fehlt, steht oft trotzdem im Menü, siehe
+        EXTERN_UNBENUTZT. Antwortet die Anlage zu einem Menüpunkt gerade
+        nicht, bleibt er, ebenso, was der Nutzer von Hand zugeordnet hat.
+        """
+        vorhanden = EXTERNE_ANFORDERUNGEN.keys() & set(self.components)
+        gelesen = await self.client.async_get_values(
+            {
+                key: uri
+                for key, uri in self.discovered_uris.items()
+                if key not in self.von_hand and SENSORS.get(key, {}).get("component") in vorhanden
+            }
+        )
+        for key, wert in gelesen.items():
+            if wert.text.strip() in EXTERN_UNBENUTZT:
+                del self.discovered_uris[key]
+
     async def _pelletkessel_pruefen(self) -> None:
         """Liest, ob ein Pelletkessel ein PU oder ein PC ist und ob er noch ganz grau ist.
 
@@ -2078,9 +2102,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         rollen = COMPONENTS[komponente]["roles"]
         return (self.fub_namen.get(rollen[0]) if rollen else None) or COMPONENTS[komponente]["name"]
 
-    def heizkreisname(self, komponente: str) -> str | None:
-        """Der Name eines am Display umbenannten Heizkreises, etwa "HK Bernd", sonst None."""
-        if komponente not in HEIZKREISE:
+    def name_am_display(self, komponente: str) -> str | None:
+        """Wie jemand diesen Heizkreis oder diese externe Anforderung dort genannt hat, etwa "HK Bernd", sonst None."""
+        if komponente not in HEIZKREISE and komponente not in EXTERNE_ANFORDERUNGEN:
             return None
         name = self.fub_namen.get(COMPONENTS[komponente]["roles"][0])
         return name.strip() if eigener_name(name) else None

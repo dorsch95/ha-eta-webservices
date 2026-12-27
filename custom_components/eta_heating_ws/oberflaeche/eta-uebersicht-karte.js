@@ -279,6 +279,9 @@ const TEXTE = {
     leistung_soll: "Leistung Soll",
     fernleitung: "Fernleitung",
     fernpumpe: "Fernpumpe",
+    externe_anforderung: "Externe Anforderung",
+    pumpe: "Pumpe",
+    angefordert: "Angefordert",
     an_teil: "an",
     vorrat_niedrig: "Vorrat niedrig",
     bestellen_bis: "Bestellen bis",
@@ -610,6 +613,9 @@ const TEXTE = {
     leistung_soll: "Target power",
     fernleitung: "Transfer line",
     fernpumpe: "Line pump",
+    externe_anforderung: "External demand",
+    pumpe: "Pump",
+    angefordert: "Requested",
     an_teil: "on",
     vorrat_niedrig: "Stock low",
     bestellen_bis: "Order by",
@@ -756,7 +762,10 @@ const FREMDWAERME_STOERUNG = "Störung";
  */
 const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
 const SOLAR_STOERUNG = "Störung";
-const FERNLEITUNG_STOERUNG = "Störung";
+/** So nennen Fernleitung und externe Anforderung ihre Störung. */
+const ZUSTAND_STOERUNG = "Störung";
+/** Der Kontakt einer externen Anforderung ist geschlossen. */
+const JA = ["Ja", "Yes"];
 const LAGER_FOERDERT = "Fördern";
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];
@@ -1132,6 +1141,12 @@ const STIL = `
 
   .fe-rohr { fill: none; stroke: var(--metall-dunkel); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
   .fe-boden { fill: none; stroke: var(--metall); stroke-width: 2.5; stroke-linecap: round; }
+  .x-draht, .x-hebel { fill: none; stroke: var(--metall-dunkel); stroke-width: 5; stroke-linecap: round; }
+  .x-hebel { transform-origin: 60px 74px; transform: rotate(-28deg); transition: transform .5s ease; }
+  .x-klemme { fill: var(--metall-dunkel); }
+  [data-fordert] .x-hebel { transform: none; }
+  [data-fordert] :is(.x-hebel, .x-draht) { stroke: var(--akzent); }
+  [data-fordert] .x-klemme { fill: var(--akzent); }
   .fe-pumpe { fill: var(--karte); stroke: var(--metall-dunkel); stroke-width: 3; }
   .fe-rad { fill: none; stroke: var(--metall-dunkel); stroke-width: 3; stroke-linecap: round; transform-origin: 24px 26px; }
   [data-pumpt] .fe-rohr, [data-pumpt] .fe-pumpe { stroke: var(--heiss); }
@@ -1398,6 +1413,7 @@ const ICON = {
   umlaufAn: sym(UMLAUF, "eta-dreht"),
   blitz: sym('<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>'),
   rohr: sym('<path d="M3 8h5a3 3 0 0 1 3 3v2a3 3 0 0 0 3 3h7"/>'),
+  kontakt: sym('<path d="M2.5 15h3.6M17.9 15h3.6M7.6 14L16.5 8"/><circle cx="7.6" cy="15" r="1.5"/><circle cx="16.4" cy="15" r="1.5"/>'),
   tropfen: sym('<path d="M12 3.5s6 6.3 6 10.7a6 6 0 0 1-12 0c0-4.4 6-10.7 6-10.7z"/>'),
   heizung: sym('<rect x="3" y="6" width="18" height="11" rx="2"/><path d="M8 6v11M12 6v11M16 6v11M6 17v3M18 17v3"/>'),
   lager: sym('<path d="M5 21V10l7-6 7 6v11z"/><path d="M5 15h14"/>'),
@@ -2142,6 +2158,21 @@ const fernBild = () => {
   </svg>`;
 };
 
+/**
+ * Ein fremdes Gerät, das Wärme anfordert. Was es ist, weiß die Heizung
+ * nicht. Deshalb zeigt es nur seinen Kontakt: offen in Ruhe, geschlossen,
+ * solange es etwas anfordert.
+ */
+const externBild = () => `<svg class="eta-svg" viewBox="0 0 150 106" aria-hidden="true">
+  <path class="h-vor" d="M4 46h22"/><path class="h-rueck" d="M4 94h22"/>
+  <rect x="24" y="18" width="116" height="86" rx="10" fill="var(--metall)"/>
+  <path d="M24 28a10 10 0 0 1 10-10h96a10 10 0 0 1 10 10v8H24z" fill="var(--metall-hell)"/>
+  <rect x="36" y="45" width="92" height="48" rx="6" fill="var(--kammer)"/>
+  <path class="x-draht" d="M44 74h12M108 74h12"/><path class="x-hebel" d="M60 74h42"/>
+  <circle class="x-klemme" cx="60" cy="74" r="5.5"/><circle class="x-klemme" cx="104" cy="74" r="5.5"/>
+  <path class="h-fluss" d="M6 46h18"/><path class="h-fluss" d="M24 94H6"/>
+</svg>`;
+
 const brennerBild = () => `<svg class="eta-svg" viewBox="20 0 110 106" aria-hidden="true">
   <rect x="40" y="6" width="70" height="94" rx="10" fill="var(--metall)"/>
   <path d="M40 16a10 10 0 0 1 10-10h50a10 10 0 0 1 10 10v12H40z" fill="var(--metall-hell)"/>
@@ -2499,9 +2530,64 @@ function pfad(punkte, r = 12) {
   return `${d} L${f(p[p.length - 1])}`;
 }
 
+/** So weit laufen zwei Leitungen im Anlagenbild nebeneinander, wenn der Platz reicht. */
+const SPURABSTAND = 14;
+
+/**
+ * Legt fest, wo die Leitungen zwischen zwei Spalten senkrecht laufen,
+ * damit sie sich nicht kreuzen. Was aus derselben Quelle kommt, läuft
+ * gemeinsam in einem Strang. Mehrere Stränge ordnet sie so, dass kein
+ * waagerechtes Stück ein senkrechtes schneidet, und wo das nicht geht, so
+ * selten wie möglich. Sie rücken nur so weit, wie es dafür nötig ist.
+ *
+ * Jeder Weg bringt mit: gasse, die Lücke zwischen den Spalten, p, wo er
+ * beginnt, hoehe, auf der er sie verlässt, zurueck, wenn das nach links
+ * geschieht, mitte, wo er am liebsten liefe, und links und rechts, wie
+ * viel Platz er hat. mitte ist danach sein Platz.
+ */
+function spurenLegen(wege) {
+  const gassen = new Map();
+  for (const weg of wege) {
+    if (!gassen.has(weg.gasse)) gassen.set(weg.gasse, new Map());
+    const gasse = gassen.get(weg.gasse), strang = gasse.get(weg.von) || { wege: [], vonLinks: [weg.p[1]], nachRechts: [], links: -Infinity, rechts: Infinity, platz: Infinity };
+    gasse.set(weg.von, strang);
+    strang.wege.push(weg);
+    (weg.zurueck ? strang.vonLinks : strang.nachRechts).push(weg.hoehe);
+    strang.links = Math.max(strang.links, weg.links);
+    strang.rechts = Math.min(strang.rechts, weg.rechts);
+    strang.platz = Math.min(strang.platz, weg.mitte);
+  }
+  for (const gasse of gassen.values()) {
+    const straenge = [...gasse.values()].sort((a, b) => a.platz - b.platz);
+    for (const s of straenge) [s.oben, s.unten] = [Math.min, Math.max].map((grenze) => grenze(...s.vonLinks, ...s.nachRechts));
+    const zwischen = (y, s) => y > s.oben + 2 && y < s.unten - 2;
+    const kreuzt = (l, r) => r.vonLinks.filter((y) => zwischen(y, l)).length + l.nachRechts.filter((y) => zwischen(y, r)).length;
+    const reihe = [];
+    const einreihen = (s) => {
+      const kosten = (platz) => reihe.reduce((summe, r, i) => summe + (i < platz ? kreuzt(r, s) : kreuzt(s, r)), 0);
+      let bester = reihe.length;
+      for (let i = reihe.length - 1; i >= 0; i -= 1) if (kosten(i) < kosten(bester)) bester = i;
+      reihe.splice(bester, 0, s);
+    };
+    straenge.forEach(einreihen);
+    for (const s of straenge) einreihen(...reihe.splice(reihe.indexOf(s), 1));
+    const abstand = Math.min(SPURABSTAND, (Math.min(...reihe.map((s) => s.rechts)) - Math.max(...reihe.map((s) => s.links))) / (reihe.length + 1));
+    for (let runde = 0; runde < 40; runde += 1) {
+      reihe.forEach((s, i) => reihe.slice(0, i).forEach((r) => {
+        const fehlt = r.platz + abstand - s.platz;
+        if (fehlt <= 0 || r.unten <= s.oben + 2 || s.unten <= r.oben + 2) return;
+        r.platz -= fehlt / 2;
+        s.platz += fehlt / 2;
+      }));
+      if (reihe.length > 1) for (const s of reihe) s.platz = Math.max(s.links + abstand / 2, Math.min(s.rechts - abstand / 2, s.platz));
+    }
+    for (const s of reihe) for (const weg of s.wege) weg.mitte = s.platz;
+  }
+}
+
 /** Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von Breite und Höhe. Am Kessel hängt es von seiner Bauart ab, siehe amKessel; hier steht der Pelletkessel. */
 const AUS = { lager: [0.96, 0.935], hackgutlager: [0.96, 0.935], kessel: [0.985, 0.3], solar: [0.885, 0.69], pvm: [0.885, 0.69], brenner: [0.82, 0.5], fremdwaerme: [0.82, 0.55], puffer: [1, 0.14], fernleitung: [0.975, 0.31] };
-const EIN = { puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55], solarspeicher: [0.02, 0.84], solarpuffer: [1, 0.86] };
+const EIN = { puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], externe_anforderung: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55], solarspeicher: [0.02, 0.84], solarpuffer: [1, 0.86] };
 
 /**
  * Wie ein Teil in der Karte heißt. Gibt es mehrere Puffer oder mehrere
@@ -2515,6 +2601,7 @@ function teilName(teil, teile, t) {
   if (teil.art === "warmwasser") return mehrere ? teil.block : teil.bauart === "fwm" ? t.fwm : t.warmwasser;
   if (teil.art === "heizkreis") return teil.bezeichnung || `${t.heizkreis} ${teil.nummer}`;
   if (teil.art === "fernleitung") return mehrere ? teil.bezeichnung || `${t.fernleitung} ${teil.nummer}` : t.fernleitung;
+  if (teil.art === "externe_anforderung") return teil.bezeichnung || `${t.externe_anforderung}${mehrere ? ` ${teil.nummer}` : ""}`;
   if (teil.art === "fremderzeuger") return teil.bezeichnung || t.fremderzeuger;
   return t[teil.art] || teil.block || teil.id;
 }
@@ -2966,7 +3053,22 @@ function anlageLesen(hass, struktur, t, fussboden) {
     },
     fernleitung(teil) {
       const pumpe = wert(`${teil.id}_pumpe`), zustand = wert(`${teil.id}_zustand`), pumpt = an(pumpe);
-      return { pumpe, pumpt, zustand, stoerung: zustand?.roh === FERNLEITUNG_STOERUNG, status: zustand?.text || (pumpt ? t.in_betrieb : t.ruht) };
+      return { pumpe, pumpt, zustand, stoerung: zustand?.roh === ZUSTAND_STOERUNG, status: zustand?.text || (pumpt ? t.in_betrieb : t.ruht) };
+    },
+    /**
+     * Eine externe Anforderung. Es gibt sie in mehreren Arten, deshalb kann
+     * jeder dieser Werte fehlen. fordert: Der Kontakt ist geschlossen, oder
+     * das Gerät verlangt eine Temperatur oder Leistung; nur dann steht sie
+     * als angefordert da. Hat der Block keine Pumpe, fließt die Wärme,
+     * solange er etwas anfordert.
+     */
+    externe_anforderung(teil) {
+      const lies = (was) => wert(`${teil.id}_${was}`);
+      const pumpe = lies("pumpe"), zustand = lies("zustand"), anforderung = lies("angefordert");
+      const angefordert = [lies("temperatur"), lies("leistung")].find((w) => (w?.n ?? 0) > 0) || null;
+      const fordert = Boolean(angefordert) || JA.includes(anforderung?.roh);
+      const schalter = stand(`${teil.id}_schalter`);
+      return { schalter: schalter ? { id: schalter.entity_id, an: schalter.state === "on" } : null, pumpe, zustand, anforderung, fordert, pumpt: pumpe ? an(pumpe) : fordert, angefordert, stoerung: zustand?.roh === ZUSTAND_STOERUNG, status: zustand?.text || (fordert ? t.in_betrieb : t.ruht) };
     },
   };
 
@@ -3827,11 +3929,13 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /**
    * Was sich an einem Teil stellen lässt: am Heizkreis Raum Soll und
-   * Betriebsart, am Fremderzeuger Sperrtemperatur und Ein/Aus. Im
+   * Betriebsart, am Fremderzeuger Sperrtemperatur und Ein/Aus, an einer
+   * externen Anforderung Ein/Aus. Im
    * Anlagenbild und in der kompakten Ansicht klappt es beim Antippen auf.
    */
   _stellen(teil, anlage) {
     if (teil.art === "fremderzeuger") return this._ofenStellen(teil);
+    if (teil.art === "externe_anforderung") return anlage.schreiben ? this._einAus(teil) : "";
     return `${this._raumSoll(teil, anlage)}${this._modi(teil, anlage)}`;
   }
 
@@ -3849,10 +3953,13 @@ class EtaUebersichtKarte extends HTMLElement {
     const grad = w.stellen
       ? this._stufen((w.sperrt || []).length ? t.sperrt_ab : t.heizt_ab, w.name, w.stellen, { nachkomma: Number.isInteger(w.stellen.schritt) ? 0 : 1, einheit: w.stellen.einheit, weniger: t.niedriger, mehr: t.hoeher, ansage: t.sperrtemperatur, hinweis: t.sperrtemperatur_hinweis, info: true })
       : "";
-    const knopf = w.schalter
-      ? `<div class="eta-knoepfe"><button type="button" class="eta-knopf" data-aktion="ofen" data-ziel="${e(w.schalter.id)}" aria-pressed="${w.schalter.an}">${ICON.aus}<span>${e(`${w.name} ${w.schalter.an ? t.ein : t.aus}`)}</span></button></div>`
-      : "";
-    return grad + knopf;
+    return grad + this._einAus(w);
+  }
+
+  /** Der Ein/Aus-Knopf eines Teils, das einen eigenen Schalter hat. */
+  _einAus({ name, schalter }) {
+    if (!schalter) return "";
+    return `<div class="eta-knoepfe"><button type="button" class="eta-knopf" data-aktion="schalter" data-ziel="${e(schalter.id)}" aria-pressed="${schalter.an}">${ICON.aus}<span>${e(`${name} ${schalter.an ? this._t.ein : this._t.aus}`)}</span></button></div>`;
   }
 
   /**
@@ -3901,6 +4008,11 @@ class EtaUebersichtKarte extends HTMLElement {
     const t = this._t;
     if (!anlage.schreiben || !h.soll || !h.thermostat) return "";
     return this._stufen(t.raum_soll, h.name, { id: h.thermostat, ...h.soll }, { nachkomma: 1, einheit: "°C", weniger: t.kaelter, mehr: t.waermer });
+  }
+
+  /** Woran das Bild einer externen Anforderung zeigt, ob sie etwas anfordert und ob Wärme fließt. */
+  _externMerkmale(x) {
+    return `${x.fordert ? "data-fordert" : ""} ${x.pumpt ? "data-aktiv" : ""}`;
   }
 
   _heizkreisStatus(h) {
@@ -3996,6 +4108,10 @@ class EtaUebersichtKarte extends HTMLElement {
       fernleitung: (f) => kachel(f, f.pumpt ? "data-pumpt" : "", this._chip(f.status, f.pumpt, f.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(f.pumpe)}>${this._figur(f, fernBild(), 132)}${this._haupt(t.fernpumpe, f.pumpe)}</div>
         ${this._zeilen([], f)}`),
+      externe_anforderung: (x) => kachel(x, this._externMerkmale(x), this._chip(x.status, x.fordert, x.stoerung ? "stoer" : ""), `
+        <div class="eta-buehne" ${this._info(x.angefordert || x.anforderung || x.zustand)}>${this._figur(x, externBild(), 96)}${x.angefordert ? this._haupt(t.angefordert, x.angefordert) : x.anforderung ? this._haupt(t.anforderung, x.anforderung) : this._haupt(t.zustand, { zahl: x.status, einheit: "" })}</div>
+        ${this._zeilen([[t.pumpe, x.pumpe]], x)}
+        ${this._stellen(x, anlage)}`),
     };
     return `${this._kopf(anlage)}<div class="eta-raster">${anlage.teile.map((teil) => zeichnen[teil.art](teil)).join("")}</div>`;
   }
@@ -4055,7 +4171,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const beimTipp = (teil) => (immer ? teil.eigene.filter(([, , spaeter]) => spaeter) : teil.eigene);
     const eigenZeilen = (teil) => fest(teil).map(([name, w]) => `<span class="eta-neben eta-eigen" ${this._info(w)}>${e(name)} <b>${e(w.text)}</b></span>`).join("");
     const eigenListe = (teil) => (beimTipp(teil).length ? `<dl class="eta-kennzahlen eta-eigen">${beimTipp(teil).map(([name, w]) => `<div ${this._info(w)}><dt>${e(name)}</dt><dd>${e(w.text)}</dd></div>`).join("")}</dl>` : "");
-    const klappe = (teil) => `${teil.art === "heizkreis" || teil.art === "fremderzeuger" ? this._stellen(teil, anlage) : ""}${eigenListe(teil)}`;
+    const klappe = (teil) => `${["heizkreis", "fremderzeuger", "externe_anforderung"].includes(teil.art) ? this._stellen(teil, anlage) : ""}${eigenListe(teil)}`;
     const schild = (teil, w, neben, text = null, wort = false, mehr = "") => {
       const knoepfe = this._knoepfe(teil);
       return `<div class="eta-schild">${this._meldezeichen(teil)}<span class="eta-name">${e(teil.name)}${knoepfe ? `<span class="eta-knopfreihe">${knoepfe}</span>` : ""}</span><span class="eta-zahl${wort ? " wort" : ""}">${e(text ?? (w ? w.zahl : "–"))}<small>${e(text === null && w ? w.einheit : "")}</small></span><span class="eta-neben">${e(neben)}${erzeugt(teil) ? "" : anschluss(teil)}</span>${mehr}${eigenZeilen(teil)}</div>`;
@@ -4066,7 +4182,7 @@ class EtaUebersichtKarte extends HTMLElement {
       const tipp = inhalt ? `data-aktion="aufklappen" data-teil="${teil.id}" tabindex="0" role="button" aria-expanded="${offen}"` : info;
       return `<div class="eta-station ${klasse}" data-id="${teil.id}" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale} ${tipp}>${bild}${text}</div>${inhalt && offen ? `<div class="eta-klappe eta-inline">${inhalt}</div>` : ""}`;
     };
-    const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, warmwasser: 3 };
+    const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, externe_anforderung: 2.5, warmwasser: 3 };
 
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(l, lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
@@ -4094,6 +4210,7 @@ class EtaUebersichtKarte extends HTMLElement {
           ? station(f, "quer", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 96), text)
           : station(f, "", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 156), text);
       },
+      externe_anforderung: (x) => station(x, "quer", `${this._externMerkmale(x)} ${x.pumpt ? "data-fluss" : ""}`, this._info(x.zustand || x.anforderung), this._figur(x, externBild(), 96), schild(x, null, [x.angefordert ? `${t.angefordert} ${x.angefordert.text}` : "", x.pumpe ? `${t.pumpe} ${x.pumpe.text}` : ""].filter(Boolean).join(" · "), x.status, true)),
       heizkreis: (h) => {
         const stellen = klappe(h), offen = this._offen === h.id;
         const tipp = stellen
@@ -4147,7 +4264,7 @@ class EtaUebersichtKarte extends HTMLElement {
       drin.forEach((x, i) => {
         stelle[x.teil.id] = i;
       });
-      const quer = drin.every((x) => x.teil.art === "heizkreis" || x.teil.art === "warmwasser" || endet(x.teil));
+      const quer = drin.every((x) => ["heizkreis", "warmwasser", "externe_anforderung"].includes(x.teil.art) || endet(x.teil));
       return `<div class="eta-spalte ${quer ? "eta-verbraucher" : ""}">${drin.map((x) => zeichnen[x.teil.art](x.teil, frei)).join("")}</div>`;
     });
     const kessel = nachId.kessel;
@@ -4164,7 +4281,7 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /**
    * Misst aus, wo die Zeichnungen stehen, und legt die Leitungen
-   * dazwischen. Passt das Bild nicht in die Breite, rückt es erst enger
+   * dazwischen, möglichst ohne Kreuzung, siehe spurenLegen. Passt das Bild nicht in die Breite, rückt es erst enger
    * zusammen und wird dann zur Liste mit einer Leitung am Rand.
    *
    * Ob es passt, hängt an der Breite der Karte und an den Texten: Ein
@@ -4230,19 +4347,23 @@ class EtaUebersichtKarte extends HTMLElement {
       const station = bild.querySelector(`.eta-station[data-id="${id}"]`);
       return station ? station.getBoundingClientRect().right - rahmen.left : -Infinity;
     };
-    const knick = (p, q, weg) => {
-      const ziel = weg?.bis && anker(weg.bis, EIN.solarspeicher);
-      if (!ziel) return (p[0] + q[0]) / 2;
-      const links = Math.max(p[0], ...weg.ueber.map(rand));
-      return ziel[0] > links ? links + (ziel[0] - links) * 0.2 : (p[0] + q[0]) / 2;
+    const spalten = [...bild.querySelectorAll(".eta-spalte")];
+    const spalte = (id) => spalten.findIndex((el) => el.querySelector(`.eta-station[data-id="${id}"]`));
+    /** Die Lücke, in der eine Leitung senkrecht läuft: hinter ihrer Quelle. Von Solar zum Warmwasser führt sie unter allem hindurch bis vor den Warmwasserspeicher. */
+    const verlauf = (kante, p, q) => {
+      const ziel = kante.weg?.bis && anker(kante.weg.bis, EIN.solarspeicher), links = ziel ? Math.max(p[0], ...kante.weg.ueber.map(rand)) : p[0];
+      return ziel && ziel[0] > links
+        ? { gasse: spalte(kante.weg.bis) - 1, links, rechts: ziel[0], zurueck: q[0] <= links, mitte: links + (ziel[0] - links) * 0.2 }
+        : { gasse: spalte(kante.von), links: p[0], rechts: q[0], zurueck: false, mitte: (p[0] + q[0]) / 2 };
     };
     const wege = [];
     for (const kante of bild.hasAttribute("data-schmal") ? [] : this._kanten) {
       const p = kante.aus && anker(kante.von, kante.aus), q = kante.ein && anker(kante.nach, kante.ein);
       if (!p || !q) continue;
-      const mitte = knick(p, q, kante.weg), hoehe = q[1] - (kante.weg?.fall || 0);
-      wege.push({ ...kante, d: pfad([p, [mitte, p[1]], [mitte, hoehe], [q[0], hoehe], q]) });
+      wege.push({ ...kante, p, q, hoehe: q[1] - (kante.weg?.fall || 0), ...verlauf(kante, p, q) });
     }
+    spurenLegen(wege);
+    for (const w of wege) w.d = pfad([w.p, [w.mitte, w.p[1]], [w.mitte, w.hoehe], [w.q[0], w.hoehe], w.q]);
     wege.sort((a, b) => a.aktiv - b.aktiv);
     const gefaerbt = (w) => (w.aktiv && w.art === "heiss" && typeof w.grad === "number" ? `style="stroke:${farbe(Math.round(w.grad / 5) * 5)}"` : "");
     const rohre = wege.map((w) => `<path class="eta-rohr" data-art="${w.art}" ${w.aktiv ? "data-aktiv" : ""} ${gefaerbt(w)} d="${w.d}"/>`).join("") + wege.filter((w) => w.aktiv).map((w) => `<path class="eta-rohr-fluss" d="${w.d}"/>`).join("");
@@ -4278,6 +4399,11 @@ class EtaUebersichtKarte extends HTMLElement {
       const klappt = teil && haeltZurueck(teil);
       return `<div class="eta-reihe" ${meldet(teil)} ${klappt ? this._aufklappen(teil) : this._info(w)}>${zeichen(teil, symbol, an)}<div class="eta-reihe-text"><b>${e(name)}</b>${extra}${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert${wort ? " wort" : ""}">${e(w ? w.text : "–")}</span>${knopf}${klappt ? ICON.pfeil : ""}</div>`;
     };
+    /** Eine Zeile, unter der beim Antippen aufklappt, was sich an diesem Teil stellen lässt. */
+    const klappzeile = (teil, symbol, an, neben, rechts, stellen, wort = false) => {
+      const offen = this._offen === teil.id;
+      return `<div class="eta-reihe" ${meldet(teil)} data-aktion="aufklappen" data-teil="${teil.id}" tabindex="0" role="button" aria-expanded="${offen}">${zeichen(teil, symbol, an)}<div class="eta-reihe-text"><b>${e(teil.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert${wort ? " wort" : ""}">${e(rechts)}</span>${this._knoepfe(teil)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+    };
     const balken = (anteil, art = "") => (anteil === null ? "" : `<div class="eta-balken" ${art ? `data-art="${art}"` : ""}><i style="width:${(anteil * 100).toFixed(1)}%"></i></div>`);
     const reihen = {
       kessel: (k) => k.brenner.map(([name, w, an]) => zeile("flamme", an, name, w.menge ? `${t.einschub} ${w.menge}` : "", w, "", "", null, true)).join(""),
@@ -4289,8 +4415,7 @@ class EtaUebersichtKarte extends HTMLElement {
         const neben = [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h), h.raum ? `${t.raum} ${h.raum.text}` : ""].filter(Boolean).join(" · ");
         const stellen = this._stellen(h, anlage);
         if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h), h);
-        const offen = this._offen === h.id;
-        return `<div class="eta-reihe" ${meldet(h)} data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}">${zeichen(h, "heizung", h.heizt)}<div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+        return klappzeile(h, "heizung", h.heizt, neben, h.vorlauf ? h.vorlauf.text : "–", stellen);
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
       hackgutlager: (l) => zeile("lager", l.aktiv, l.name, [l.aktiv ? t.in_betrieb : t.ruht, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
@@ -4303,10 +4428,16 @@ class EtaUebersichtKarte extends HTMLElement {
         const neben = [w.temperatur ? w.zustand.text : "", w.sperre?.an ? `${t.kessel} ${t.gesperrt.toLowerCase()}` : ""].filter(Boolean).join(" · ");
         const stellen = this._stellen(w, anlage);
         if (!stellen) return zeile("flamme", w.brennt, w.name, neben, w.temperatur || w.zustand, "", this._knoepfe(w), w);
-        const offen = this._offen === w.id;
-        return `<div class="eta-reihe" ${meldet(w)} data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}">${zeichen(w, "flamme", w.brennt)}<div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
+        return klappzeile(w, "flamme", w.brennt, neben, (w.temperatur || w.zustand).text, stellen);
       },
       fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", { id: (f.zustand || f.pumpe)?.id, text: f.status }, "", "", f, true),
+      externe_anforderung: (x) => {
+        const neben = [x.angefordert ? `${t.angefordert} ${x.angefordert.text}` : "", x.pumpe ? `${t.pumpe} ${x.pumpe.text}` : ""].filter(Boolean).join(" · ");
+        const stellen = this._stellen(x, anlage);
+        return stellen
+          ? klappzeile(x, "kontakt", x.fordert, neben, x.status, stellen, true)
+          : zeile("kontakt", x.fordert, x.name, neben, { id: (x.zustand || x.anforderung)?.id, text: x.status }, "", "", x, true);
+      },
     };
     const ohneReihe = (teil) => teil.art === "kessel" || teil === erster;
     const mehr = (teil) => (ohneReihe(teil) && haeltZurueck(teil) ? `<div class="eta-unter" ${this._aufklappen(teil)}><span>${e(`${teil.name} · ${t.eigene_mehr_zeigen}`)}</span>${ICON.pfeil}</div>` : "");
@@ -5199,7 +5330,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const dienst = (bereich, name, daten) => this._hass.callService(bereich, name, daten);
     if (aktion === "kessel" && entitaeten.kessel_schalter) {
       dienst("switch", knopf.getAttribute("aria-pressed") === "true" ? "turn_off" : "turn_on", { entity_id: entitaeten.kessel_schalter });
-    } else if (aktion === "ofen") {
+    } else if (aktion === "schalter") {
       dienst("switch", knopf.getAttribute("aria-pressed") === "true" ? "turn_off" : "turn_on", { entity_id: knopf.dataset.ziel });
     } else if (aktion === "modus") {
       dienst("select", "select_option", { entity_id: knopf.dataset.ziel, option: knopf.dataset.modus });

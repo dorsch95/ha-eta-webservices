@@ -27,6 +27,7 @@ from homeassistant.components.sensor import SensorDeviceClass
 from .api import ETAApiClient, ETAValue
 from .const import (
     COMPONENTS,
+    EXTERNE_ANFORDERUNGEN,
     FERNLEITUNGEN,
     FUB_ROLE_DEFAULT_NAMES,
     HEIZKREISE,
@@ -55,6 +56,7 @@ TEILE_JE_ART: dict[str, tuple[str, ...]] = {
     "puffer": tuple(PUFFER_SPEICHER),
     "warmwasser": tuple(WARMWASSER_SPEICHER),
     "heizkreis": tuple(HEIZKREISE),
+    "externe_anforderung": tuple(EXTERNE_ANFORDERUNGEN),
 }
 TEILE_JE_ART |= {
     komponente: tuple(FERNLEITUNGEN) if komponente in FERNLEITUNGEN else (komponente,)
@@ -84,6 +86,7 @@ NUMMERN: dict[int, tuple[str, int]] = {
     1024: (SYS, 0),
     1028: ("brenner", 0),
     1029: ("fremdwaerme", 0),
+    1031: ("externe_anforderung", 0),
     1033: ("fernleitung", 0),
     1040: ("twin", 0),
     1057: ("partikelabscheider", 0),

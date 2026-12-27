@@ -13,7 +13,7 @@ const KARTE = "eta-zeitprogramm-karte";
 const TAGE = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const FENSTER_JE_TAG = 3;
 const NEU_LESEN_NACH = 60000;
-const HEIZKREISE = ["hk1", "hk2", "hk3", "hk4"];
+const HEIZKREISE = Array.from({ length: 8 }, (_, i) => `hk${i + 1}`);
 const ARTEN = ["heizzeiten", "puffer", "warmwasser", "zirkulation"];
 
 const TEXTE = {

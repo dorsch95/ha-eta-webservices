@@ -498,6 +498,23 @@ Die erste behält ihren Schlüssel aus der Zeit, als es nur eine gab
 (fernleitung_pumpe), die weiteren heißen fernleitung2_… bis fernleitung8_….
 """
 
+EXTERNE_ANZAHL = 8
+"""So viele externe Anforderungen lassen sich einrichten."""
+
+EXTERNE_ANFORDERUNGEN = {
+    "externe_anforderung": "",
+    **{f"externe_anforderung{nummer}": f" {nummer}" for nummer in range(2, EXTERNE_ANZAHL + 1)},
+}
+"""Die externen Anforderungen und der Zusatz in ihren Namen.
+
+Dahinter steht ein fremdes Gerät, das bei der Heizung Wärme anfordert, über
+einen Kontakt oder mit einer Temperatur. Welches es ist, weiß die Heizung
+nicht; am Display hat der Block deshalb meist einen eigenen Namen.
+"""
+
+EXTERN_UNBENUTZT = ("xxx", "Keine Klemme zugewiesen")
+"""So zeigt die Heizung einen Menüpunkt, den eine externe Anforderung dieser Art nicht nutzt."""
+
 KESSELNUMMERN = {"1002": "pellets", "1089": "epe", "1056": "hackgut", "1039": "stueckholz"}
 """Was für ein Kessel hinter der Nummer seines Funktionsblocks steht, ohne ihre letzte Ziffer.
 
@@ -517,7 +534,22 @@ CONF_PC_ERKANNT = "pc_erkannt"
 Siehe ETADataUpdateCoordinator._tagesbehaelter_pruefen.
 """
 
-HEIZKREISE = ["hk1", "hk2", "hk3", "hk4"]
+HEIZKREIS_ANZAHL = 8
+"""So viele Heizkreise führt die Integration."""
+
+HEIZKREIS_NAMEN = {
+    "hk1": ("heizkreis", "Heizkreis"),
+    **{
+        f"hk{nummer}": (f"heizkreis{nummer}", f"Heizkreis {nummer}")
+        for nummer in range(2, HEIZKREIS_ANZAHL + 1)
+    },
+}
+"""Je Heizkreis der Anfang seiner Schlüssel und sein Name.
+
+Der erste heißt aus der Zeit, als es nur einen gab, ohne Nummer.
+"""
+
+HEIZKREISE = list(HEIZKREIS_NAMEN)
 """Die Heizkreis-Komponenten, in der Reihenfolge der Anlage."""
 
 
@@ -548,25 +580,13 @@ COMPONENTS = {
     },
     **{k: _puffer_komponente(k, zusatz) for k, zusatz in PUFFER_SPEICHER.items()},
     **{k: _warmwasser_komponente(k, zusatz) for k, zusatz in WARMWASSER_SPEICHER.items()},
-    "hk1": {
-        "name": "Heizkreis 1",
-        "roles": ["hk"],
-        "discovery_prefixes": ["heizkreis_"],
-    },
-    "hk2": {
-        "name": "Heizkreis 2",
-        "roles": ["hk2"],
-        "discovery_prefixes": ["heizkreis2_"],
-    },
-    "hk3": {
-        "name": "Heizkreis 3",
-        "roles": ["hk3"],
-        "discovery_prefixes": ["heizkreis3_"],
-    },
-    "hk4": {
-        "name": "Heizkreis 4",
-        "roles": ["hk4"],
-        "discovery_prefixes": ["heizkreis4_"],
+    **{
+        heizkreis: {
+            "name": f"Heizkreis {nummer}",
+            "roles": ["hk" if nummer == 1 else heizkreis],
+            "discovery_prefixes": [f"{praefix}_"],
+        }
+        for nummer, (heizkreis, (praefix, _name)) in enumerate(HEIZKREIS_NAMEN.items(), start=1)
     },
     "lager": {
         "name": "Pelletlager",
@@ -616,6 +636,14 @@ COMPONENTS = {
         }
         for komponente, zusatz in FERNLEITUNGEN.items()
     },
+    **{
+        komponente: {
+            "name": f"Externe Anforderung{zusatz}",
+            "roles": [komponente],
+            "discovery_prefixes": [f"{komponente}_"],
+        }
+        for komponente, zusatz in EXTERNE_ANFORDERUNGEN.items()
+    },
     "twin": {
         "name": "TWIN",
         "roles": ["twin"],
@@ -643,6 +671,10 @@ brennt, erfährt die Regelung nicht - deshalb zählt seine Anforderung,
 kein Zustand. "fernleitung" ist die Leitung zu einem Nebengebäude; von
 ihr kommt nur, ob die Fernpumpe läuft, weil ihre Temperaturen an den
 meisten Anlagen nur errechnet sind. Beide nur lesend.
+
+"externe_anforderung" ist ein fremdes Gerät, das bei der Heizung Wärme
+anfordert, siehe EXTERNE_ANFORDERUNGEN. Schalten lässt sich nur ihre
+Ein/Aus-Taste, siehe SWITCHES.
 
 "fremdwaerme" ist eine Wärmequelle, die die ETA-Regelung nicht steuert,
 etwa ein Kaminofen mit Wassertasche: Sie misst ihre Temperatur und lädt
@@ -676,29 +708,22 @@ SWITCHES = {
         "translation_key": "kessel_schalter",
         "icon": "mdi:power",
     },
-    "heizkreis_schalter": {
-        "component": "hk1",
-        "translation_key": "heizkreis_schalter",
-        "icon": "mdi:radiator",
-        "nur_fuer_auswahl": True,
+    **{
+        f"{praefix}_schalter": {
+            "component": heizkreis,
+            "translation_key": f"{praefix}_schalter",
+            "icon": "mdi:radiator",
+            "nur_fuer_auswahl": True,
+        }
+        for heizkreis, (praefix, _name) in HEIZKREIS_NAMEN.items()
     },
-    "heizkreis2_schalter": {
-        "component": "hk2",
-        "translation_key": "heizkreis2_schalter",
-        "icon": "mdi:radiator",
-        "nur_fuer_auswahl": True,
-    },
-    "heizkreis3_schalter": {
-        "component": "hk3",
-        "translation_key": "heizkreis3_schalter",
-        "icon": "mdi:radiator",
-        "nur_fuer_auswahl": True,
-    },
-    "heizkreis4_schalter": {
-        "component": "hk4",
-        "translation_key": "heizkreis4_schalter",
-        "icon": "mdi:radiator",
-        "nur_fuer_auswahl": True,
+    **{
+        f"{komponente}_schalter": {
+            "component": komponente,
+            "translation_key": f"{komponente}_schalter",
+            "icon": "mdi:power",
+        }
+        for komponente in EXTERNE_ANFORDERUNGEN
     },
 }
 """Schaltbare Funktionen, je Komponente eine.
@@ -769,34 +794,14 @@ BETRIEBSART_AUS = "aus"
 """Der vierte Eintrag der Auswahl, der keiner eigenen Taste entspricht."""
 
 SELECTS = {
-    "heizkreis_betriebsart": {
-        "component": "hk1",
-        "role": "hk",
-        "schalter": "heizkreis_schalter",
-        "translation_key": "heizkreis_betriebsart",
+    f"{praefix}_betriebsart": {
+        "component": heizkreis,
+        "role": COMPONENTS[heizkreis]["roles"][0],
+        "schalter": f"{praefix}_schalter",
+        "translation_key": f"{praefix}_betriebsart",
         "icon": "mdi:home-thermometer",
-    },
-    "heizkreis2_betriebsart": {
-        "component": "hk2",
-        "role": "hk2",
-        "schalter": "heizkreis2_schalter",
-        "translation_key": "heizkreis2_betriebsart",
-        "icon": "mdi:home-thermometer",
-    },
-    "heizkreis3_betriebsart": {
-        "component": "hk3",
-        "role": "hk3",
-        "schalter": "heizkreis3_schalter",
-        "translation_key": "heizkreis3_betriebsart",
-        "icon": "mdi:home-thermometer",
-    },
-    "heizkreis4_betriebsart": {
-        "component": "hk4",
-        "role": "hk4",
-        "schalter": "heizkreis4_schalter",
-        "translation_key": "heizkreis4_betriebsart",
-        "icon": "mdi:home-thermometer",
-    },
+    }
+    for heizkreis, (praefix, _name) in HEIZKREIS_NAMEN.items()
 }
 """Je Heizkreis eine Auswahl der Betriebsart."""
 
@@ -874,10 +879,7 @@ BILD_AUSWAHLEN = {
             "vorgabe": HEIZKREIS_BILDER[0],
             "optionen": HEIZKREIS_BILDER,
         }
-        for nummer, (komponente, praefix) in enumerate(
-            [("hk1", "heizkreis"), ("hk2", "heizkreis2"), ("hk3", "heizkreis3"), ("hk4", "heizkreis4")],
-            start=1,
-        )
+        for nummer, (komponente, (praefix, _name)) in enumerate(HEIZKREIS_NAMEN.items(), start=1)
     },
 }
 """Für Kessel, Erzeuger und Heizkreise eine Auswahl des Bildes am Gerät, unter "Konfiguration".
@@ -913,15 +915,6 @@ rechnete Home Assistant sie für Fahrenheit falsch um.
 würde dieselbe Entitäts-ID, aus "°C" ein "degc". Gefunden werden sie über
 uri_discovery.HEIZKURVE_TEILE.
 """
-
-HEIZKREIS_NAMEN = {
-    "hk1": ("heizkreis", "Heizkreis"),
-    "hk2": ("heizkreis2", "Heizkreis 2"),
-    "hk3": ("heizkreis3", "Heizkreis 3"),
-    "hk4": ("heizkreis4", "Heizkreis 4"),
-}
-"""Präfix der Schlüssel und Name je Heizkreis, wie bei THERMOSTATE."""
-
 
 def heizkurve_zahl(praefix: str, teil: str) -> str:
     """Der Schlüssel des Zahlenfelds zu einem Wert der Heizkurve, etwa heizkreis_kurve_minus10_stellen."""
@@ -1032,10 +1025,12 @@ führt, merkt sich das Feld die Liter in Home Assistant.
 """
 
 THERMOSTATE = {
-    "hk1": {"role": "hk", "praefix": "heizkreis", "betriebsart": "heizkreis_betriebsart"},
-    "hk2": {"role": "hk2", "praefix": "heizkreis2", "betriebsart": "heizkreis2_betriebsart"},
-    "hk3": {"role": "hk3", "praefix": "heizkreis3", "betriebsart": "heizkreis3_betriebsart"},
-    "hk4": {"role": "hk4", "praefix": "heizkreis4", "betriebsart": "heizkreis4_betriebsart"},
+    heizkreis: {
+        "role": COMPONENTS[heizkreis]["roles"][0],
+        "praefix": praefix,
+        "betriebsart": f"{praefix}_betriebsart",
+    }
+    for heizkreis, (praefix, _name) in HEIZKREIS_NAMEN.items()
 }
 """Je Heizkreis ein Thermostat - nur, wenn er einen Raumfühler über die externe Schnittstelle hat.
 
@@ -1254,6 +1249,87 @@ def _fernleitung_sensoren():
             }
         )
     return sensoren
+
+
+def _externe_sensoren():
+    """Je externer Anforderung ihr Zustand, ob gerade Wärme angefordert ist, welche, und ihre Pumpe.
+
+    Zustand, Anforderung und Pumpe stehen in den Worten der Heizung da. Es
+    gibt mehrere Arten externer Anforderungen, nicht jede hat alles davon,
+    siehe ETADataUpdateCoordinator._externe_pruefen.
+    """
+    arten = {
+        "zustand": ("Zustand", {"icon": "mdi:electric-switch", "is_string": True}),
+        "angefordert": ("Angefordert", {"icon": "mdi:heat-wave", "is_string": True}),
+        "pumpe": ("Pumpe", {"icon": "mdi:pump", "is_string": True}),
+        "temperatur": (
+            "Angeforderte Temperatur",
+            {
+                "icon": "mdi:thermometer",
+                "device_class": SensorDeviceClass.TEMPERATURE,
+                "state_class": SensorStateClass.MEASUREMENT,
+                "default_unit": "°C",
+            },
+        ),
+        "leistung": (
+            "Angeforderte Leistung",
+            {
+                "icon": "mdi:fire",
+                "device_class": SensorDeviceClass.POWER,
+                "state_class": SensorStateClass.MEASUREMENT,
+                "default_unit": "kW",
+                "einheiten": ("W", "kW"),
+            },
+        ),
+    }
+    return {
+        f"{komponente}_{art}": {
+            "component": komponente,
+            "name": f"Externe Anforderung{zusatz} {bezeichnung}",
+            "translation_key": f"{komponente}_{art}",
+            "nur_wenn_vorhanden": True,
+            **angaben,
+        }
+        for komponente, zusatz in EXTERNE_ANFORDERUNGEN.items()
+        for art, (bezeichnung, angaben) in arten.items()
+    }
+
+
+def _heizkreis_sensoren():
+    """Je Heizkreis Vorlauf, Anforderung, Raumtemperatur und Zeitprogramm."""
+    temperatur = {
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "°C",
+    }
+    arten = {
+        "vorlauf": ("Vorlauftemperatur", {"icon": "mdi:thermometer", **temperatur}),
+        "anforderung": ("Anforderung", {"icon": "mdi:heat-wave", "is_string": True}),
+        "raum": (
+            "Raumtemperatur",
+            {"nur_wenn_vorhanden": True, "icon": "mdi:home-thermometer-outline", **temperatur},
+        ),
+        "zeitprogramm": (
+            "Zeitprogramm",
+            {
+                "nur_wenn_vorhanden": True,
+                "icon": "mdi:calendar-clock",
+                "device_class": SensorDeviceClass.ENUM,
+                "is_string": True,
+                "zustaende": ZEITPROGRAMM_ZUSTAENDE,
+            },
+        ),
+    }
+    return {
+        f"{praefix}_{art}": {
+            "component": heizkreis,
+            "name": f"{name} {bezeichnung}",
+            "translation_key": f"{praefix}_{art}",
+            **angaben,
+        }
+        for heizkreis, (praefix, name) in HEIZKREIS_NAMEN.items()
+        for art, (bezeichnung, angaben) in arten.items()
+    }
 
 
 def _kombi_sensoren():
@@ -1735,102 +1811,7 @@ SENSORS = {
     },
     **_weitere_puffer_sensoren(),
     **_kombi_sensoren(),
-    "heizkreis_vorlauf": {
-        "component": "hk1",
-        "name": "Heizkreis Vorlauftemperatur",
-        "translation_key": "heizkreis_vorlauf",
-        "icon": "mdi:thermometer",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis_anforderung": {
-        "component": "hk1",
-        "name": "Heizkreis Anforderung",
-        "translation_key": "heizkreis_anforderung",
-        "icon": "mdi:heat-wave",
-        "is_string": True,
-    },
-    "heizkreis_raum": {
-        "component": "hk1",
-        "name": "Heizkreis Raumtemperatur",
-        "translation_key": "heizkreis_raum",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:home-thermometer-outline",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis2_raum": {
-        "component": "hk2",
-        "name": "Heizkreis 2 Raumtemperatur",
-        "translation_key": "heizkreis2_raum",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:home-thermometer-outline",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis3_raum": {
-        "component": "hk3",
-        "name": "Heizkreis 3 Raumtemperatur",
-        "translation_key": "heizkreis3_raum",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:home-thermometer-outline",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis4_raum": {
-        "component": "hk4",
-        "name": "Heizkreis 4 Raumtemperatur",
-        "translation_key": "heizkreis4_raum",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:home-thermometer-outline",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis_zeitprogramm": {
-        "component": "hk1",
-        "name": "Heizkreis Zeitprogramm",
-        "translation_key": "heizkreis_zeitprogramm",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:calendar-clock",
-        "device_class": SensorDeviceClass.ENUM,
-        "is_string": True,
-        "zustaende": ZEITPROGRAMM_ZUSTAENDE,
-    },
-    "heizkreis2_zeitprogramm": {
-        "component": "hk2",
-        "name": "Heizkreis 2 Zeitprogramm",
-        "translation_key": "heizkreis2_zeitprogramm",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:calendar-clock",
-        "device_class": SensorDeviceClass.ENUM,
-        "is_string": True,
-        "zustaende": ZEITPROGRAMM_ZUSTAENDE,
-    },
-    "heizkreis3_zeitprogramm": {
-        "component": "hk3",
-        "name": "Heizkreis 3 Zeitprogramm",
-        "translation_key": "heizkreis3_zeitprogramm",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:calendar-clock",
-        "device_class": SensorDeviceClass.ENUM,
-        "is_string": True,
-        "zustaende": ZEITPROGRAMM_ZUSTAENDE,
-    },
-    "heizkreis4_zeitprogramm": {
-        "component": "hk4",
-        "name": "Heizkreis 4 Zeitprogramm",
-        "translation_key": "heizkreis4_zeitprogramm",
-        "nur_wenn_vorhanden": True,
-        "icon": "mdi:calendar-clock",
-        "device_class": SensorDeviceClass.ENUM,
-        "is_string": True,
-        "zustaende": ZEITPROGRAMM_ZUSTAENDE,
-    },
+    **_heizkreis_sensoren(),
     "fwm_warmwasser": {
         "component": "fwm",
         "name": "FWM Warmwassertemperatur",
@@ -1847,54 +1828,6 @@ SENSORS = {
         "name": "Kessel Zustand",
         "translation_key": "kessel_zustand",
         "icon": "mdi:fire",
-        "is_string": True,
-    },
-    "heizkreis2_vorlauf": {
-        "component": "hk2",
-        "name": "Heizkreis 2 Vorlauftemperatur",
-        "translation_key": "heizkreis2_vorlauf",
-        "icon": "mdi:thermometer",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis2_anforderung": {
-        "component": "hk2",
-        "name": "Heizkreis 2 Anforderung",
-        "translation_key": "heizkreis2_anforderung",
-        "icon": "mdi:heat-wave",
-        "is_string": True,
-    },
-    "heizkreis3_vorlauf": {
-        "component": "hk3",
-        "name": "Heizkreis 3 Vorlauftemperatur",
-        "translation_key": "heizkreis3_vorlauf",
-        "icon": "mdi:thermometer",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis3_anforderung": {
-        "component": "hk3",
-        "name": "Heizkreis 3 Anforderung",
-        "translation_key": "heizkreis3_anforderung",
-        "icon": "mdi:heat-wave",
-        "is_string": True,
-    },
-    "heizkreis4_vorlauf": {
-        "component": "hk4",
-        "name": "Heizkreis 4 Vorlauftemperatur",
-        "translation_key": "heizkreis4_vorlauf",
-        "icon": "mdi:thermometer",
-        "device_class": SensorDeviceClass.TEMPERATURE,
-        "state_class": SensorStateClass.MEASUREMENT,
-        "default_unit": "°C",
-    },
-    "heizkreis4_anforderung": {
-        "component": "hk4",
-        "name": "Heizkreis 4 Anforderung",
-        "translation_key": "heizkreis4_anforderung",
-        "icon": "mdi:heat-wave",
         "is_string": True,
     },
     "lager_vorrat": {
@@ -2138,6 +2071,7 @@ SENSORS = {
         "is_string": True,
     },
     **_fernleitung_sensoren(),
+    **_externe_sensoren(),
     **_partikel_sensoren(),
     "brennwert_zustand": {
         "component": "brennwert",
@@ -2213,9 +2147,7 @@ FUB_ROLE_DEFAULT_NAMES = {
         for nummer in range(2, WARMWASSER_ANZAHL + 1)
     },
     "hk": ["HK", "HK1", "HK 1"],
-    "hk2": ["HK2", "HK 2"],
-    "hk3": ["HK3", "HK 3"],
-    "hk4": ["HK4", "HK 4"],
+    **{f"hk{nummer}": [f"HK{nummer}", f"HK {nummer}"] for nummer in range(2, HEIZKREIS_ANZAHL + 1)},
     "lager": ["Lager"],
     "solar": ["Solar"],
     "pvm": ["PVM"],
@@ -2229,6 +2161,10 @@ FUB_ROLE_DEFAULT_NAMES = {
             f"Fernl {nummer}", f"Fernl{nummer}", f"Fernleitung {nummer}", f"Fernleitung{nummer}"
         ]
         for nummer in range(2, FERNLEITUNG_ANZAHL + 1)
+    },
+    **{
+        komponente: [f"Externe Anforderung{zusatz}", f"Ext. Anforderung{zusatz}"]
+        for komponente, zusatz in EXTERNE_ANFORDERUNGEN.items()
     },
 }
 

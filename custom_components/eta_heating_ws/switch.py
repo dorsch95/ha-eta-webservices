@@ -1,4 +1,4 @@
-"""Schalter für Kessel und Heizkreise, dazu Kesselsperre und Animationen.
+"""Schalter für Kessel und externe Anforderungen, dazu Kesselsperre und Animationen.
 
 Ein Schalter der Anlage entsteht nur, wenn die Anlage die Variable als
 beschreibbar meldet und genau zwei Zustände kennt. Die Rohwerte für Ein

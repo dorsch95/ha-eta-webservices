@@ -18,6 +18,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from homeassistant.core import callback
@@ -66,7 +67,7 @@ BLOECKE_AB_WERK = {
     "fremdwaerme": ("10291", "F.Wärme"),
     **{f"fernleitung{n if n > 1 else ''}": (f"1033{n}", f"Fernl {n}" if n > 1 else "Fernl") for n in range(1, 9)},
     "twin": ("10401", "Twin"),
-    **{f"hk{n}": (f"1010{n}", "HK" if n == 1 else f"HK{n}") for n in range(1, 5)},
+    **{f"hk{n}": (f"1010{n}", "HK" if n == 1 else f"HK{n}") for n in range(1, 9)},
     **{
         f"{teil}{n if n > 1 else ''}": (f"{gruppe}{n}", name if n == 1 else f"{name} {n}")
         for teil, gruppe, name in (("puffer", "1060", "PufferFlex"), ("fwm", "1053", "FWM"))

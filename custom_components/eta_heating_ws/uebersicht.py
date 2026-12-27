@@ -39,6 +39,7 @@ from .const import (
     DEFAULT_FREMDERZEUGER_NAME,
     DOMAIN,
     EIGENE_WERTE_HOECHSTENS,
+    EXTERNE_ANFORDERUNGEN,
     FERNLEITUNGEN,
     GEAENDERT,
     HEIZKREISE,
@@ -81,6 +82,10 @@ def async_uebersicht_anmelden(hass: HomeAssistant) -> None:
         add_extra_js_url(hass, karte_adresse())
 
 
+BENANNT = ("heizkreis", "externe_anforderung")
+"""Diese Teile heißen in Home Assistant und in der Karte wie am Display, siehe _name_des_teils."""
+
+
 @callback
 def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
     """Sagt den offenen Karten Bescheid, sobald diese Anlage fertig geladen ist.
@@ -90,7 +95,8 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
     einigen Minuten von selbst nachfragt. Ein zweites Mal kommt es, wenn
     die Zeitprogramme geprüft sind: Erst dann steht fest, welche Teile
     den Knopf für ihre Zeiten bekommen. Und jedes Mal, wenn jemand einen
-    Heizkreis in Home Assistant umbenennt, siehe _heizkreisname.
+    Heizkreis oder eine externe Anforderung in Home Assistant umbenennt,
+    siehe _name_des_teils.
     """
 
     @callback
@@ -106,8 +112,8 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
         daten = ereignis.data
         if daten["action"] != "update" or "name_by_user" not in daten["changes"]:
             return
-        kreise = [k for k in coordinator.components if k in HEIZKREIS_NAMEN]
-        geraete = (_untergeraet(coordinator, kreis) for kreis in kreise)
+        benannte = [k for k in coordinator.components if art(k) in BENANNT]
+        geraete = (_untergeraet(coordinator, teil) for teil in benannte)
         if daten["device_id"] in {geraet.id for geraet in geraete if geraet}:
             geladen()
 
@@ -117,7 +123,7 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
 
 
 def art(komponente: str) -> str:
-    """Wie die Karte dieses Teil zeichnet: puffer, warmwasser, heizkreis, fernleitung oder die Komponente selbst."""
+    """Wie die Karte dieses Teil zeichnet, bei mehreren gleichen für alle dasselbe, etwa puffer oder heizkreis."""
     if komponente in PUFFER_SPEICHER:
         return "puffer"
     if komponente in WARMWASSER_SPEICHER:
@@ -126,6 +132,8 @@ def art(komponente: str) -> str:
         return "heizkreis"
     if komponente in FERNLEITUNGEN:
         return "fernleitung"
+    if komponente in EXTERNE_ANFORDERUNGEN:
+        return "externe_anforderung"
     return komponente
 
 
@@ -158,14 +166,14 @@ def _untergeraet(coordinator, komponente: str) -> dr.ChildDeviceEntry | None:
     )
 
 
-def _heizkreisname(coordinator, komponente: str) -> str | None:
-    """Wie der Heizkreis in der Karte heißt, oder None für "Heizkreis 1".
+def _name_des_teils(coordinator, komponente: str) -> str | None:
+    """Wie ein Heizkreis oder eine externe Anforderung in der Karte heißt, oder None für "Heizkreis 1".
 
     Zuerst gilt der Name, den der Nutzer seinem Gerät in Home Assistant
     gegeben hat, dann der vom Display der Heizung.
     """
     geraet = _untergeraet(coordinator, komponente)
-    return (geraet.name_by_user if geraet else None) or coordinator.heizkreisname(komponente)
+    return (geraet.name_by_user if geraet else None) or coordinator.name_am_display(komponente)
 
 
 def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | None = None) -> dict:
@@ -199,9 +207,9 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     beim Heizkreis, soweit die Anlage sie führt - Vorlauf bei -10 °C und
     +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
     die Kurve; stellen lässt sie sich über die Zahlenfelder, siehe
-    const.HEIZKURVE_ZAHLEN. bezeichnung: der eigene
-    Name eines Heizkreises, siehe _heizkreisname, oder einer am Display
-    umbenannten Fernleitung.
+    const.HEIZKURVE_ZAHLEN. bezeichnung: der eigene Name eines Heizkreises
+    oder einer externen Anforderung, siehe _name_des_teils, oder der einer
+    am Display umbenannten Fernleitung.
 
     Der Fremderzeuger steht nicht im Menübaum: Statt Messwerten bekommt
     die Karte seinen Namen, die Entität, die sagt, ob er heizt, seinen
@@ -233,9 +241,9 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
             teil["hebel"] = True
     if komponente in FERNLEITUNGEN and eigener_name(block):
         teil["bezeichnung"] = block
+    if art(komponente) in BENANNT and (name := _name_des_teils(coordinator, komponente)):
+        teil["bezeichnung"] = name
     if komponente in HEIZKREIS_NAMEN:
-        if name := _heizkreisname(coordinator, komponente):
-            teil["bezeichnung"] = name
         praefix = HEIZKREIS_NAMEN[komponente][0]
         kurve = {
             stueck: coordinator.zahl(f"{praefix}_{stueck}")

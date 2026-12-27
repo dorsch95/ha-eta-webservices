@@ -93,6 +93,8 @@ def test_jedes_geraet_hat_einen_namen(sprache):
         ("hk4", None),
         ("fernleitung", None),
         ("fernleitung8", None),
+        ("externe_anforderung", None),
+        ("externe_anforderung8", None),
     ]:
         schluessel, platzhalter = geraetename(teil, frischwassermodul)
         name = texte[schluessel]["name"].format(**platzhalter)
@@ -120,6 +122,7 @@ DAVOR = {
         "brenner": r"Brenner ",
         "fremdwaerme": r"Fremdwärme ",
         "fernleitung": r"Fernleitung( \d)? ",
+        "externe_anforderung": r"Externe Anforderung( \d)? ",
         "fremderzeuger": r"Fremderzeuger",
         "partikelabscheider": r"Partikelabscheider",
     },
@@ -134,6 +137,7 @@ DAVOR = {
         "brenner": r"Burner ",
         "fremdwaerme": r"External heat ",
         "fernleitung": r"Transfer line( \d)? ",
+        "externe_anforderung": r"External demand( \d)? ",
         "fremderzeuger": r"Stand-alone heat source",
         "partikelabscheider": r"Particle separator",
     },
@@ -162,7 +166,7 @@ def test_gleiche_teile_heissen_gleich():
     texte = json.loads((UEBERSETZUNGEN / "de.json").read_text(encoding="utf-8"))["entity"]
     for plattform, eintraege in texte.items():
         for key, eintrag in eintraege.items():
-            for muster, erster in ((r"^heizkreis\d_", "heizkreis_"), (r"^puffer\d_", "puffer_"), (r"^fwm\d_", "fwm_")):
+            for muster, erster in ((r"^heizkreis\d_", "heizkreis_"), (r"^puffer\d_", "puffer_"), (r"^fwm\d_", "fwm_"), (r"^externe_anforderung\d_", "externe_anforderung_")):
                 if re.match(muster, key):
                     basis = re.sub(muster, erster, key)
                     if basis in eintraege:

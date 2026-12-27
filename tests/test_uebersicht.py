@@ -133,6 +133,39 @@ def test_mehrere_fernleitungen_gehen_vom_ersten_puffer_ab():
     assert vorgabe(["kessel", "fernleitung", "fernleitung2"])["fernleitung2"] == "kessel"
 
 
+@pytest.mark.parametrize("sprache", ["de", "en"])
+def test_jeder_verbraucher_laesst_sich_jedem_puffer_zuordnen(sprache):
+    """Heizkreis 1 kann am ersten Puffer hängen, Heizkreis 2 am zweiten - auch der achte und jede externe Anforderung."""
+    from eta_heating_ws.const import (
+        EXTERNE_ANFORDERUNGEN,
+        FERNLEITUNGEN,
+        HEIZKREISE,
+        PUFFER_SPEICHER,
+        WARMWASSER_SPEICHER,
+    )
+
+    from .conftest import UEBERSETZUNGEN
+
+    puffer = list(PUFFER_SPEICHER)
+    verbraucher = [*HEIZKREISE, *WARMWASSER_SPEICHER, *EXTERNE_ANFORDERUNGEN, *FERNLEITUNGEN]
+    teile = ["kessel", *puffer, *verbraucher]
+    assert len(puffer) == 8 and len(verbraucher) == 32
+    fragt = felder(teile)
+    for teil in verbraucher:
+        assert teil in fragt, teil
+        assert set(puffer) <= set(moegliche_quellen(teile, teil)), teil
+
+    wahl = {teil: puffer[platz % len(puffer)] for platz, teil in enumerate(verbraucher)}
+    wege = verbindungen(teile, wahl)
+    assert {teil: wege[teil] for teil in verbraucher} == wahl
+
+    texte = json.loads((UEBERSETZUNGEN / f"{sprache}.json").read_text(encoding="utf-8"))
+    for ablauf in ("config", "options"):
+        namen = texte[ablauf]["step"]["verbindungen"]["data"]
+        assert all(namen.get(feld(teil)) for teil in verbraucher), "jedes Feld hat einen Namen"
+    assert set(puffer) <= set(texte["selector"]["waermequelle"]["options"])
+
+
 def test_fernleitung_ohne_puffer_wird_gefragt():
     assert braucht_auswahl(["kessel", "fernleitung", "hk1"]), "der Heizkreis kann vor oder hinter ihr hängen"
     assert felder(["kessel", "fernleitung", "hk1"]) == ["hk1"]

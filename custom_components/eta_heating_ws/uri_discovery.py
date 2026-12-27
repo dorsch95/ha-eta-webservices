@@ -16,12 +16,15 @@ from .const import (
     BETRIEBSART_TASTEN,
     COMPONENTS,
     ENTASCHEN_TASTE,
+    EXTERNE_ANFORDERUNGEN,
     FERNLEITUNGEN,
     FUB_ROLE_DEFAULT_NAMES,
+    HEIZKREIS_NAMEN,
     PARTIKEL_NETZTEILE,
     PARTIKEL_WERTE,
     PUFFER_FUEHLER_MAX,
     PUFFER_SPEICHER,
+    SELECTS,
     THERMOSTATE,
     WARMWASSER_SPEICHER,
     WOCHENTAGE,
@@ -101,22 +104,16 @@ DISCOVERY_PATHS = {
         for k in WEITERE_PUFFER
     },
     **{f"{k}_ladezustand": (_rolle(k), ["Puffer", "Ladezustand"]) for k in WEITERE_PUFFER},
-    "heizkreis_vorlauf": ("hk", ["Eingänge", "Vorlauf"]),
-    "heizkreis_anforderung": ("hk", ["Ausgänge", "Heizkreispumpe", "Anforderung"]),
-    "heizkreis2_vorlauf": ("hk2", ["Eingänge", "Vorlauf"]),
-    "heizkreis2_anforderung": ("hk2", ["Ausgänge", "Heizkreispumpe", "Anforderung"]),
-    "heizkreis3_vorlauf": ("hk3", ["Eingänge", "Vorlauf"]),
-    "heizkreis3_anforderung": ("hk3", ["Ausgänge", "Heizkreispumpe", "Anforderung"]),
-    "heizkreis4_vorlauf": ("hk4", ["Eingänge", "Vorlauf"]),
-    "heizkreis4_anforderung": ("hk4", ["Ausgänge", "Heizkreispumpe", "Anforderung"]),
-    "heizkreis_raum": ("hk", ["Eingänge", "Raumtemperatur über externe Schnittstellen", "Raum"]),
-    "heizkreis2_raum": ("hk2", ["Eingänge", "Raumtemperatur über externe Schnittstellen", "Raum"]),
-    "heizkreis3_raum": ("hk3", ["Eingänge", "Raumtemperatur über externe Schnittstellen", "Raum"]),
-    "heizkreis4_raum": ("hk4", ["Eingänge", "Raumtemperatur über externe Schnittstellen", "Raum"]),
-    "heizkreis_zeitprogramm": ("hk", ["Heizkreis", "Heizzeiten", "Schaltzustand"]),
-    "heizkreis2_zeitprogramm": ("hk2", ["Heizkreis", "Heizzeiten", "Schaltzustand"]),
-    "heizkreis3_zeitprogramm": ("hk3", ["Heizkreis", "Heizzeiten", "Schaltzustand"]),
-    "heizkreis4_zeitprogramm": ("hk4", ["Heizkreis", "Heizzeiten", "Schaltzustand"]),
+    **{
+        f"{praefix}_{art}": (_rolle(heizkreis), weg)
+        for heizkreis, (praefix, _name) in HEIZKREIS_NAMEN.items()
+        for art, weg in {
+            "vorlauf": ["Eingänge", "Vorlauf"],
+            "anforderung": ["Ausgänge", "Heizkreispumpe", "Anforderung"],
+            "raum": ["Eingänge", "Raumtemperatur über externe Schnittstellen", "Raum"],
+            "zeitprogramm": ["Heizkreis", "Heizzeiten", "Schaltzustand"],
+        }.items()
+    },
     "fwm_warmwasser": ("fwm", ["Eingänge", "Warmwasser"]),
     **{f"{k}_warmwasser": (_rolle(k), ["Eingänge", "Warmwasser"]) for k in WEITERES_WARMWASSER},
     **{
@@ -198,7 +195,24 @@ DISCOVERY_PATHS = {
         f"{k}_zustand": (k, ["Fernleitung", "Fernleitung-Zustand detailliert"])
         for k in FERNLEITUNGEN
     },
+    **{
+        f"{k}_{art}": (k, weg)
+        for k in EXTERNE_ANFORDERUNGEN
+        for art, weg in {
+            "zustand": ["Externe Anforderung", "Externe Anforderung-Zustand detailliert"],
+            "angefordert": ["Eingänge", "Anforderung"],
+            "pumpe": ["Ausgänge", "Externe Pumpe"],
+            "temperatur": [],
+            "leistung": [],
+        }.items()
+    },
 }
+"""Je Messwert die Rolle seines Funktionsblocks und der Namenspfad darin.
+
+Ohne Pfad zählt nur die Kennung, siehe KENNUNGEN: "Angeforderte Temperatur"
+und "Angeforderte Leistung" einer externen Anforderung stehen in ihrem
+Block zweimal, und nur einer der beiden Punkte hat einen Wert.
+"""
 
 MERKMALE = ("kessel_austragung",)
 """Suchpfade, hinter denen kein Sensor steht: Sie sagen nur, ob die Anlage das Objekt führt.
@@ -355,6 +369,17 @@ KENNUNGEN = {
     "hackgut_austragung": "0/2203/2001",
     "hackgut_stoker": "0/2201/2001",
     **{f"{k}_zustand": "0/0/12424" for k in FERNLEITUNGEN},
+    **{
+        f"{k}_{art}": kennung
+        for k in EXTERNE_ANFORDERUNGEN
+        for art, kennung in {
+            "zustand": "0/0/12416",
+            "angefordert": "0/11116/0",
+            "pumpe": "0/11071/0",
+            "temperatur": "0/0/14557",
+            "leistung": "0/0/14556",
+        }.items()
+    },
     "twin_einschub": "0/0/12007",
     "twin_temperatur": "0/11109/0",
     "twin_abgas_temperatur": "0/11110/0",
@@ -366,18 +391,15 @@ KENNUNGEN = {
     "puffer_zustand": "0/0/12208",
     **{f"{k}_zustand": "0/0/12208" for k in WEITERE_PUFFER},
     **{f"{k}_ladezustand": "0/0/12528" for k in WEITERE_PUFFER},
-    "heizkreis_vorlauf": "0/11060/0",
-    "heizkreis_anforderung": "0/11124/2001",
-    "heizkreis2_vorlauf": "0/11060/0",
-    "heizkreis2_anforderung": "0/11124/2001",
-    "heizkreis3_vorlauf": "0/11060/0",
-    "heizkreis3_anforderung": "0/11124/2001",
-    "heizkreis4_vorlauf": "0/11060/0",
-    "heizkreis4_anforderung": "0/11124/2001",
-    "heizkreis_zeitprogramm": "12113/0/1109",
-    "heizkreis2_zeitprogramm": "12113/0/1109",
-    "heizkreis3_zeitprogramm": "12113/0/1109",
-    "heizkreis4_zeitprogramm": "12113/0/1109",
+    **{
+        f"{praefix}_{art}": kennung
+        for praefix, _name in HEIZKREIS_NAMEN.values()
+        for art, kennung in {
+            "vorlauf": "0/11060/0",
+            "anforderung": "0/11124/2001",
+            "zeitprogramm": "12113/0/1109",
+        }.items()
+    },
     **{f"{k}_warmwasser": "0/11148/0" for k in WARMWASSER_SPEICHER},
     **{f"{k}_warmwasser_unten": "0/11130/0" for k in WARMWASSER_SPEICHER},
     "lager_vorrat": "0/0/12015",
@@ -848,12 +870,7 @@ kein Schönheitsfehler. Was die Liste findet, prüft anschließend
 /user/varinfo noch einmal nach.
 """
 
-BETRIEBSART_ROLES = {
-    "heizkreis_betriebsart": "hk",
-    "heizkreis2_betriebsart": "hk2",
-    "heizkreis3_betriebsart": "hk3",
-    "heizkreis4_betriebsart": "hk4",
-}
+BETRIEBSART_ROLES = {schluessel: angaben["role"] for schluessel, angaben in SELECTS.items()}
 """Welcher Funktionsblock zu welcher Betriebsart-Auswahl gehört."""
 
 RAUM_EXTERN = ["Eingänge", "Raumtemperatur über externe Schnittstellen"]
@@ -1074,10 +1091,11 @@ def _weitere_zeitprogramme(fub, komponente, namen_aus):
 
 SWITCH_ROLES = {
     "kessel_schalter": "kessel",
-    "heizkreis_schalter": "hk",
-    "heizkreis2_schalter": "hk2",
-    "heizkreis3_schalter": "hk3",
-    "heizkreis4_schalter": "hk4",
+    **{
+        f"{praefix}_schalter": _rolle(heizkreis)
+        for heizkreis, (praefix, _name) in HEIZKREIS_NAMEN.items()
+    },
+    **{f"{k}_schalter": k for k in EXTERNE_ANFORDERUNGEN},
 }
 
 
@@ -1620,7 +1638,7 @@ async def async_discover_uris(
             if von_hand is not None:
                 von_hand.add(key)
             continue
-        found = _find_path(fub, path)
+        found = _find_path(fub, path) if path else None
         uri = found.get("@uri") if found is not None else None
         for ausweichpfad in AUSWEICHPFADE.get(key, []):
             if uri:

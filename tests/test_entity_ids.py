@@ -46,6 +46,17 @@ ERWARTETE_IDS = {
         for n in range(2, 9)
         for wert in ("pumpe", "zustand")
     },
+    **{
+        f"externe_anforderung{n}_{wert}": f"sensor.eta_heizung_externe_anforderung{f'_{n}' if n else ''}_{name}"
+        for n in ("", *range(2, 9))
+        for wert, name in {
+            "zustand": "zustand",
+            "angefordert": "angefordert",
+            "pumpe": "pumpe",
+            "temperatur": "angeforderte_temperatur",
+            "leistung": "angeforderte_leistung",
+        }.items()
+    },
     "fremdwaerme_ladepumpe": "sensor.eta_heizung_fremdwarme_ladepumpe",
     "fremdwaerme_speicher": "sensor.eta_heizung_fremdwarme_speichertemperatur",
     "fremdwaerme_temperatur": "sensor.eta_heizung_fremdwarme_temperatur",
@@ -64,6 +75,16 @@ ERWARTETE_IDS = {
     "heizkreis2_raum": "sensor.eta_heizung_heizkreis_2_raumtemperatur",
     "heizkreis3_raum": "sensor.eta_heizung_heizkreis_3_raumtemperatur",
     "heizkreis4_raum": "sensor.eta_heizung_heizkreis_4_raumtemperatur",
+    **{
+        f"heizkreis{n}_{wert}": f"sensor.eta_heizung_heizkreis_{n}_{name}"
+        for n in range(5, 9)
+        for wert, name in {
+            "anforderung": "anforderung",
+            "raum": "raumtemperatur",
+            "vorlauf": "vorlauftemperatur",
+            "zeitprogramm": "zeitprogramm",
+        }.items()
+    },
     "heizkreis_zeitprogramm": "sensor.eta_heizung_heizkreis_zeitprogramm",
     "heizkreis2_zeitprogramm": "sensor.eta_heizung_heizkreis_2_zeitprogramm",
     "heizkreis3_zeitprogramm": "sensor.eta_heizung_heizkreis_3_zeitprogramm",

@@ -129,10 +129,22 @@
           "verbindung_fernleitung6": "Transfer line 6 gets its heat from",
           "verbindung_fernleitung7": "Transfer line 7 gets its heat from",
           "verbindung_fernleitung8": "Transfer line 8 gets its heat from",
+          "verbindung_externe_anforderung": "External demand gets its heat from",
+          "verbindung_externe_anforderung2": "External demand 2 gets its heat from",
+          "verbindung_externe_anforderung3": "External demand 3 gets its heat from",
+          "verbindung_externe_anforderung4": "External demand 4 gets its heat from",
+          "verbindung_externe_anforderung5": "External demand 5 gets its heat from",
+          "verbindung_externe_anforderung6": "External demand 6 gets its heat from",
+          "verbindung_externe_anforderung7": "External demand 7 gets its heat from",
+          "verbindung_externe_anforderung8": "External demand 8 gets its heat from",
           "verbindung_hk1": "Heating circuit 1 gets its heat from",
           "verbindung_hk2": "Heating circuit 2 gets its heat from",
           "verbindung_hk3": "Heating circuit 3 gets its heat from",
           "verbindung_hk4": "Heating circuit 4 gets its heat from",
+          "verbindung_hk5": "Heating circuit 5 gets its heat from",
+          "verbindung_hk6": "Heating circuit 6 gets its heat from",
+          "verbindung_hk7": "Heating circuit 7 gets its heat from",
+          "verbindung_hk8": "Heating circuit 8 gets its heat from",
           "verbindung_fwm": "Hot water gets its heat from",
           "verbindung_fwm2": "Hot water 2 gets its heat from",
           "verbindung_fwm3": "Hot water 3 gets its heat from",
@@ -341,7 +353,15 @@
           "hk3_raumfuehler": "Heating circuit 3: thermometer as room sensor",
           "hk3_zeitueberwachung": "Heating circuit 3: time monitoring (minutes)",
           "hk4_raumfuehler": "Heating circuit 4: thermometer as room sensor",
-          "hk4_zeitueberwachung": "Heating circuit 4: time monitoring (minutes)"
+          "hk4_zeitueberwachung": "Heating circuit 4: time monitoring (minutes)",
+          "hk5_raumfuehler": "Heating circuit 5: thermometer as room sensor",
+          "hk5_zeitueberwachung": "Heating circuit 5: time monitoring (minutes)",
+          "hk6_raumfuehler": "Heating circuit 6: thermometer as room sensor",
+          "hk6_zeitueberwachung": "Heating circuit 6: time monitoring (minutes)",
+          "hk7_raumfuehler": "Heating circuit 7: thermometer as room sensor",
+          "hk7_zeitueberwachung": "Heating circuit 7: time monitoring (minutes)",
+          "hk8_raumfuehler": "Heating circuit 8: thermometer as room sensor",
+          "hk8_zeitueberwachung": "Heating circuit 8: time monitoring (minutes)"
         }
       },
       "zeitplaene": {
@@ -351,7 +371,11 @@
           "hk1_zeitplan": "Heating circuit 1: schedule",
           "hk2_zeitplan": "Heating circuit 2: schedule",
           "hk3_zeitplan": "Heating circuit 3: schedule",
-          "hk4_zeitplan": "Heating circuit 4: schedule"
+          "hk4_zeitplan": "Heating circuit 4: schedule",
+          "hk5_zeitplan": "Heating circuit 5: schedule",
+          "hk6_zeitplan": "Heating circuit 6: schedule",
+          "hk7_zeitplan": "Heating circuit 7: schedule",
+          "hk8_zeitplan": "Heating circuit 8: schedule"
         }
       },
       "verbindungen": {
@@ -374,10 +398,22 @@
           "verbindung_fernleitung6": "Transfer line 6 gets its heat from",
           "verbindung_fernleitung7": "Transfer line 7 gets its heat from",
           "verbindung_fernleitung8": "Transfer line 8 gets its heat from",
+          "verbindung_externe_anforderung": "External demand gets its heat from",
+          "verbindung_externe_anforderung2": "External demand 2 gets its heat from",
+          "verbindung_externe_anforderung3": "External demand 3 gets its heat from",
+          "verbindung_externe_anforderung4": "External demand 4 gets its heat from",
+          "verbindung_externe_anforderung5": "External demand 5 gets its heat from",
+          "verbindung_externe_anforderung6": "External demand 6 gets its heat from",
+          "verbindung_externe_anforderung7": "External demand 7 gets its heat from",
+          "verbindung_externe_anforderung8": "External demand 8 gets its heat from",
           "verbindung_hk1": "Heating circuit 1 gets its heat from",
           "verbindung_hk2": "Heating circuit 2 gets its heat from",
           "verbindung_hk3": "Heating circuit 3 gets its heat from",
           "verbindung_hk4": "Heating circuit 4 gets its heat from",
+          "verbindung_hk5": "Heating circuit 5 gets its heat from",
+          "verbindung_hk6": "Heating circuit 6 gets its heat from",
+          "verbindung_hk7": "Heating circuit 7 gets its heat from",
+          "verbindung_hk8": "Heating circuit 8 gets its heat from",
           "verbindung_fwm": "Hot water gets its heat from",
           "verbindung_fwm2": "Hot water 2 gets its heat from",
           "verbindung_fwm3": "Hot water 3 gets its heat from",
@@ -470,6 +506,10 @@
         "hk2": "Heating circuit 2",
         "hk3": "Heating circuit 3",
         "hk4": "Heating circuit 4",
+        "hk5": "Heating circuit 5",
+        "hk6": "Heating circuit 6",
+        "hk7": "Heating circuit 7",
+        "hk8": "Heating circuit 8",
         "solar": "Solar thermal system",
         "pvm": "PV heating module",
         "partikelabscheider": "Particle separator",
@@ -485,6 +525,14 @@
         "fernleitung6": "Transfer line 6",
         "fernleitung7": "Transfer line 7",
         "fernleitung8": "Transfer line 8",
+        "externe_anforderung": "External demand",
+        "externe_anforderung2": "External demand 2",
+        "externe_anforderung3": "External demand 3",
+        "externe_anforderung4": "External demand 4",
+        "externe_anforderung5": "External demand 5",
+        "externe_anforderung6": "External demand 6",
+        "externe_anforderung7": "External demand 7",
+        "externe_anforderung8": "External demand 8",
         "twin": "TWIN (pellet unit on the log wood boiler)"
       }
     },
@@ -604,6 +652,12 @@
     "fernleitung_nummer": {
       "name": "Transfer line {nummer}"
     },
+    "externe_anforderung": {
+      "name": "External demand"
+    },
+    "externe_anforderung_nummer": {
+      "name": "External demand {nummer}"
+    },
     "partikelabscheider": {
       "name": "Particle separator"
     },
@@ -648,6 +702,18 @@
         "name": "Thermostat"
       },
       "heizkreis4_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis5_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis6_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis7_thermostat": {
+        "name": "Thermostat"
+      },
+      "heizkreis8_thermostat": {
         "name": "Thermostat"
       },
       "heizkreis_thermostat": {
@@ -760,6 +826,66 @@
         "name": "Flow setback"
       },
       "heizkreis4_vorlauf_absenkung_stellen": {
+        "name": "Flow setback"
+      },
+      "heizkreis5_kurve_minus10_stellen": {
+        "name": "Flow at minus 10 degrees"
+      },
+      "heizkreis5_kurve_plus10_stellen": {
+        "name": "Flow at plus 10 degrees"
+      },
+      "heizkreis5_heizgrenze_heizen_stellen": {
+        "name": "Heating limit comfort"
+      },
+      "heizkreis5_heizgrenze_absenken_stellen": {
+        "name": "Heating limit setback"
+      },
+      "heizkreis5_vorlauf_absenkung_stellen": {
+        "name": "Flow setback"
+      },
+      "heizkreis6_kurve_minus10_stellen": {
+        "name": "Flow at minus 10 degrees"
+      },
+      "heizkreis6_kurve_plus10_stellen": {
+        "name": "Flow at plus 10 degrees"
+      },
+      "heizkreis6_heizgrenze_heizen_stellen": {
+        "name": "Heating limit comfort"
+      },
+      "heizkreis6_heizgrenze_absenken_stellen": {
+        "name": "Heating limit setback"
+      },
+      "heizkreis6_vorlauf_absenkung_stellen": {
+        "name": "Flow setback"
+      },
+      "heizkreis7_kurve_minus10_stellen": {
+        "name": "Flow at minus 10 degrees"
+      },
+      "heizkreis7_kurve_plus10_stellen": {
+        "name": "Flow at plus 10 degrees"
+      },
+      "heizkreis7_heizgrenze_heizen_stellen": {
+        "name": "Heating limit comfort"
+      },
+      "heizkreis7_heizgrenze_absenken_stellen": {
+        "name": "Heating limit setback"
+      },
+      "heizkreis7_vorlauf_absenkung_stellen": {
+        "name": "Flow setback"
+      },
+      "heizkreis8_kurve_minus10_stellen": {
+        "name": "Flow at minus 10 degrees"
+      },
+      "heizkreis8_kurve_plus10_stellen": {
+        "name": "Flow at plus 10 degrees"
+      },
+      "heizkreis8_heizgrenze_heizen_stellen": {
+        "name": "Heating limit comfort"
+      },
+      "heizkreis8_heizgrenze_absenken_stellen": {
+        "name": "Heating limit setback"
+      },
+      "heizkreis8_vorlauf_absenkung_stellen": {
         "name": "Flow setback"
       }
     },
@@ -878,6 +1004,70 @@
           "heizkoerper": "Radiator",
           "fussboden": "Underfloor heating"
         }
+      },
+      "heizkreis5_betriebsart": {
+        "name": "Mode",
+        "state": {
+          "aus": "Off",
+          "automatik": "Auto",
+          "heizen": "Continuous",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis5_bild": {
+        "name": "Picture",
+        "state": {
+          "heizkoerper": "Radiator",
+          "fussboden": "Underfloor heating"
+        }
+      },
+      "heizkreis6_betriebsart": {
+        "name": "Mode",
+        "state": {
+          "aus": "Off",
+          "automatik": "Auto",
+          "heizen": "Continuous",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis6_bild": {
+        "name": "Picture",
+        "state": {
+          "heizkoerper": "Radiator",
+          "fussboden": "Underfloor heating"
+        }
+      },
+      "heizkreis7_betriebsart": {
+        "name": "Mode",
+        "state": {
+          "aus": "Off",
+          "automatik": "Auto",
+          "heizen": "Continuous",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis7_bild": {
+        "name": "Picture",
+        "state": {
+          "heizkoerper": "Radiator",
+          "fussboden": "Underfloor heating"
+        }
+      },
+      "heizkreis8_betriebsart": {
+        "name": "Mode",
+        "state": {
+          "aus": "Off",
+          "automatik": "Auto",
+          "heizen": "Continuous",
+          "absenken": "ECO"
+        }
+      },
+      "heizkreis8_bild": {
+        "name": "Picture",
+        "state": {
+          "heizkoerper": "Radiator",
+          "fussboden": "Underfloor heating"
+        }
       }
     },
     "sensor": {
@@ -986,6 +1176,126 @@
       },
       "fernleitung8_zustand": {
         "name": "State"
+      },
+      "externe_anforderung_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung2_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung2_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung2_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung2_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung2_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung3_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung3_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung3_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung3_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung3_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung4_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung4_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung4_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung4_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung4_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung5_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung5_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung5_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung5_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung5_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung6_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung6_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung6_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung6_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung6_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung7_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung7_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung7_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung7_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung7_leistung": {
+        "name": "Requested power"
+      },
+      "externe_anforderung8_zustand": {
+        "name": "State"
+      },
+      "externe_anforderung8_angefordert": {
+        "name": "Requested"
+      },
+      "externe_anforderung8_pumpe": {
+        "name": "Pump"
+      },
+      "externe_anforderung8_temperatur": {
+        "name": "Requested temperature"
+      },
+      "externe_anforderung8_leistung": {
+        "name": "Requested power"
       },
       "fwm_warmwasser": {
         "name": "Hot water temperature"
@@ -1101,6 +1411,70 @@
         "name": "Flow temperature"
       },
       "heizkreis4_zeitprogramm": {
+        "name": "Schedule",
+        "state": {
+          "heizzeit": "Day",
+          "absenkzeit": "Setback"
+        }
+      },
+      "heizkreis5_anforderung": {
+        "name": "Demand"
+      },
+      "heizkreis5_raum": {
+        "name": "Room temperature"
+      },
+      "heizkreis5_vorlauf": {
+        "name": "Flow temperature"
+      },
+      "heizkreis5_zeitprogramm": {
+        "name": "Schedule",
+        "state": {
+          "heizzeit": "Day",
+          "absenkzeit": "Setback"
+        }
+      },
+      "heizkreis6_anforderung": {
+        "name": "Demand"
+      },
+      "heizkreis6_raum": {
+        "name": "Room temperature"
+      },
+      "heizkreis6_vorlauf": {
+        "name": "Flow temperature"
+      },
+      "heizkreis6_zeitprogramm": {
+        "name": "Schedule",
+        "state": {
+          "heizzeit": "Day",
+          "absenkzeit": "Setback"
+        }
+      },
+      "heizkreis7_anforderung": {
+        "name": "Demand"
+      },
+      "heizkreis7_raum": {
+        "name": "Room temperature"
+      },
+      "heizkreis7_vorlauf": {
+        "name": "Flow temperature"
+      },
+      "heizkreis7_zeitprogramm": {
+        "name": "Schedule",
+        "state": {
+          "heizzeit": "Day",
+          "absenkzeit": "Setback"
+        }
+      },
+      "heizkreis8_anforderung": {
+        "name": "Demand"
+      },
+      "heizkreis8_raum": {
+        "name": "Room temperature"
+      },
+      "heizkreis8_vorlauf": {
+        "name": "Flow temperature"
+      },
+      "heizkreis8_zeitprogramm": {
         "name": "Schedule",
         "state": {
           "heizzeit": "Day",
@@ -1863,6 +2237,18 @@
       "heizkreis4_schalter": {
         "name": "On/off"
       },
+      "heizkreis5_schalter": {
+        "name": "On/off"
+      },
+      "heizkreis6_schalter": {
+        "name": "On/off"
+      },
+      "heizkreis7_schalter": {
+        "name": "On/off"
+      },
+      "heizkreis8_schalter": {
+        "name": "On/off"
+      },
       "heizkreis_schalter": {
         "name": "On/off"
       },
@@ -1873,6 +2259,30 @@
         "name": "Lock"
       },
       "fremderzeuger_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung2_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung3_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung4_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung5_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung6_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung7_schalter": {
+        "name": "On/off"
+      },
+      "externe_anforderung8_schalter": {
         "name": "On/off"
       }
     }

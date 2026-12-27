@@ -129,7 +129,7 @@ Die IP-Adresse steht im Drei-Punkte-Menü unter **Neu konfigurieren**. Den Pelle
 
 ### Namen der Heizkreise
 
-Ein Heizkreis heißt in Home Assistant und in der Karte wie am Display der Heizung, wenn er dort umbenannt wurde, sonst „Heizkreis 1“ bis „Heizkreis 4“. Du kannst ihn auch in Home Assistant umbenennen: **Einstellungen → Geräte & Dienste → ETA Web-Services**, das Gerät des Heizkreises öffnen und den Stift oben rechts antippen. Dieser Name geht vor, und die Karte übernimmt ihn sofort. Am Display der Heizung ändert sich dadurch nichts.
+Ein Heizkreis heißt in Home Assistant und in der Karte wie am Display der Heizung, wenn er dort umbenannt wurde, sonst „Heizkreis 1“ bis „Heizkreis 8“. Du kannst ihn auch in Home Assistant umbenennen: **Einstellungen → Geräte & Dienste → ETA Web-Services**, das Gerät des Heizkreises öffnen und den Stift oben rechts antippen. Dieser Name geht vor, und die Karte übernimmt ihn sofort. Am Display der Heizung ändert sich dadurch nichts. Dasselbe gilt für externe Anforderungen.
 
 ### Funktionsblock-Namen
 
@@ -141,7 +141,7 @@ Funktionsblöcke (FUB) sind die Einträge im Menü der Heizung. Sie lassen sich 
 | Pelletteil des SH TWIN | `Twin` |
 | Pufferspeicher | `PufferFlex`, bei älteren Anlagen `Puffer`. Weitere heißen `PufferFlex 2` oder `Puffer 2` und so fort bis 8 |
 | Frischwassermodul, Warmwasserspeicher | `FWM` oder `WW`. Weitere heißen `FWM 2` oder `WW 2` und so fort bis 8 |
-| Heizkreis 1 bis 4 | `HK` (auch `HK1` oder `HK 1`), `HK2`, `HK3`, `HK4` |
+| Heizkreis 1 bis 8 | `HK` (auch `HK1` oder `HK 1`). Weitere heißen `HK2` oder `HK 2` und so fort bis 8 |
 | Pelletlager | `Lager` |
 | Solaranlage | `Solar` |
 | PV-Heizmodul | `PVM` |
@@ -150,6 +150,7 @@ Funktionsblöcke (FUB) sind die Einträge im Menü der Heizung. Sie lassen sich 
 | Brenner | `Brenner` |
 | Fremdwärme | `F.Wärme`, auch `Fremdwärme` oder `Ofen` |
 | Fernleitung | `Fernl`. Weitere heißen `Fernl 2` und so fort bis 8 |
+| Externe Anforderung | meist ein eigener Name, sonst `Externe Anforderung` |
 | Außentemperatur | `Sys` |
 
 Namen von Zusatzmodulen (etwa `HK 1.1`) und selbst vergebene trägst du hier ein. Den genauen Namen zeigt das Display der Heizung als Reiter über dem Funktionsblock.
@@ -269,7 +270,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_heizkreis_zeitprogramm` | Zeitprogramm | Text |
 | `climate.eta_heizung_heizkreis_1_thermostat` | Thermostat | Thermostat |
 | `select.eta_heizung_heizkreis_1_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
-| **Heizkreis 2** | | |
+| **Heizkreis 2 bis 8** (hier für Nummer 2, die weiteren heißen genauso mit ihrer Nummer) | | |
 | `select.eta_heizung_heizkreis_2_betriebsart` | Betriebsart | Auswahl |
 | `sensor.eta_heizung_heizkreis_2_anforderung` | Anforderung | Text |
 | `sensor.eta_heizung_heizkreis_2_vorlauftemperatur` | Vorlauftemperatur | °C |
@@ -277,22 +278,6 @@ Gut zu wissen:
 | `sensor.eta_heizung_heizkreis_2_zeitprogramm` | Zeitprogramm | Text |
 | `climate.eta_heizung_heizkreis_2_thermostat` | Thermostat | Thermostat |
 | `select.eta_heizung_heizkreis_2_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
-| **Heizkreis 3** | | |
-| `select.eta_heizung_heizkreis_3_betriebsart` | Betriebsart | Auswahl |
-| `sensor.eta_heizung_heizkreis_3_anforderung` | Anforderung | Text |
-| `sensor.eta_heizung_heizkreis_3_vorlauftemperatur` | Vorlauftemperatur | °C |
-| `sensor.eta_heizung_heizkreis_3_raumtemperatur` | Raumtemperatur | °C |
-| `sensor.eta_heizung_heizkreis_3_zeitprogramm` | Zeitprogramm | Text |
-| `climate.eta_heizung_heizkreis_3_thermostat` | Thermostat | Thermostat |
-| `select.eta_heizung_heizkreis_3_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
-| **Heizkreis 4** | | |
-| `select.eta_heizung_heizkreis_4_betriebsart` | Betriebsart | Auswahl |
-| `sensor.eta_heizung_heizkreis_4_anforderung` | Anforderung | Text |
-| `sensor.eta_heizung_heizkreis_4_vorlauftemperatur` | Vorlauftemperatur | °C |
-| `sensor.eta_heizung_heizkreis_4_raumtemperatur` | Raumtemperatur | °C |
-| `sensor.eta_heizung_heizkreis_4_zeitprogramm` | Zeitprogramm | Text |
-| `climate.eta_heizung_heizkreis_4_thermostat` | Thermostat | Thermostat |
-| `select.eta_heizung_heizkreis_4_bild` | Bild in der Karte „ETA Übersicht“: Heizkörper oder Fußbodenheizung | Auswahl |
 | **Pelletlager** | | |
 | `sensor.eta_heizung_lager_austragung` | Austragung | Text |
 | `sensor.eta_heizung_lager_fassungsvermogen` | Fassungsvermögen | kg |
@@ -361,6 +346,13 @@ Gut zu wissen:
 | **Fernleitung 2 bis 8** (hier für Nummer 2, die weiteren heißen genauso mit ihrer Nummer) | | |
 | `sensor.eta_heizung_fernleitung_2_pumpe` | Pumpe | Text |
 | `sensor.eta_heizung_fernleitung_2_zustand` | Zustand | Text |
+| **Externe Anforderung** (die weiteren bis Nummer 8 heißen genauso, etwa `switch.eta_heizung_externe_anforderung_2`) | | |
+| `sensor.eta_heizung_externe_anforderung_zustand` | Zustand | Text |
+| `sensor.eta_heizung_externe_anforderung_angefordert` | Angefordert | Text |
+| `sensor.eta_heizung_externe_anforderung_pumpe` | Pumpe | Text |
+| `sensor.eta_heizung_externe_anforderung_angeforderte_temperatur` | Angeforderte Temperatur | °C |
+| `sensor.eta_heizung_externe_anforderung_angeforderte_leistung` | Angeforderte Leistung | kW |
+| `switch.eta_heizung_externe_anforderung` | Ein/Aus | Schalter |
 | **Unabhängig von den Komponenten** | | |
 | `sensor.eta_heizung_aschebox_status` | „459/1000kg“ für die Dashboard-Anzeige | Text |
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
@@ -466,6 +458,7 @@ Welche Werte ankommen, entscheidet die Anlage.
 - **Brenner:** ein zweiter Wärmeerzeuger wie Gastherme, Ölkessel oder Wärmepumpe, den die ETA-Regelung freigibt oder sperrt. Ob er wirklich brennt, meldet er nicht zurück.
 - **Fremdwärme:** ein Ofen an der ETA-Regelung, etwa ein Kaminofen mit Wassertasche. Gelesen werden Temperatur, Speichertemperatur, Zustand und Ladepumpe.
 - **Fernleitung:** die Leitung zu einem Nebengebäude, bis zu acht davon. Gelesen werden der Zustand, so wie die Heizung ihn nennt, und ob die Fernpumpe läuft. Gibt es mehrere, trägt jede in der Karte ihren Namen vom Display.
+- **Externe Anforderung:** ein fremdes Gerät, das bei der Heizung Wärme anfordert, etwa eine Lüftung oder ein Schwimmbad, bis zu acht davon. Gelesen werden Zustand, Anforderung und Pumpe sowie die angeforderte Temperatur und Leistung. Es gibt sie in mehreren Arten, deshalb erscheint nur, was ihr Funktionsblock enthält. Ein- und ausschalten lässt sie sich auch in der Karte. Dort trägt sie ihren Namen vom Display.
 - **Fremdwärme oder Fremderzeuger?** Steht dein Ofen am Display der Heizung als eigener Block (ab Werk `F.Wärme`), nimm **Fremdwärme**. Steht er dort nicht, nimm **Fremderzeuger**.
 
 | | Fremdwärme | Fremderzeuger |
@@ -487,7 +480,7 @@ Von diesen Anlagen liegt der Menübaum vor. Die Tests prüfen bei jeder Änderun
 | Pelletkessel mit Software von 2017, Pelletlager, älterer Puffer, Solar und Fremdwärme (Webservices 1.1) | Diagnose einer älteren Anlage |
 | Stückholzkessel SH30 von 2015 mit älterem Puffer (Webservices 1.1) | [Issue #11](https://github.com/dorsch95/ha-eta-webservices/issues/11) |
 
-**Noch gesucht:** weitere Hackgutkessel und SH TWIN, PE-K, Heizkreis 3 und 4, PV-Heizmodul und Solar, die den Warmwasserspeicher lädt. Hast du so eine Anlage? Ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei genügt, dann kommt sie in diese Liste und in die Tests.
+**Noch gesucht:** weitere Hackgutkessel und SH TWIN, PE-K, PV-Heizmodul und Solar, die den Warmwasserspeicher lädt. Hast du so eine Anlage? Ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei genügt, dann kommt sie in diese Liste und in die Tests.
 
 ---
 
@@ -554,7 +547,7 @@ Alle Personen mit Zugang zu deinem Home Assistant können die Heizung bedienen. 
 
 ### Kessel ein und aus
 
-`switch.eta_heizung_kessel` bedient die Ein/Aus-Taste des Kessels. Heizkreise haben keinen eigenen Schalter, dort ist „Aus“ eine Betriebsart.
+`switch.eta_heizung_kessel` bedient die Ein/Aus-Taste des Kessels. Heizkreise haben keinen eigenen Schalter, dort ist „Aus“ eine Betriebsart. Eine externe Anforderung schaltest du mit `switch.eta_heizung_externe_anforderung`.
 
 ### Fremderzeuger
 
@@ -641,7 +634,7 @@ Wohin das Feld schreibt, zeigt sein Attribut `gespeichert`.
 
 ### Betriebsart je Heizkreis
 
-Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenken** sowie seine Ein/Aus-Taste, entsteht `select.eta_heizung_heizkreis_1_betriebsart` (bis `_4_`):
+Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenken** sowie seine Ein/Aus-Taste, entsteht `select.eta_heizung_heizkreis_1_betriebsart` (bis `_8_`):
 
 | Auswahl | Was geschieht | Wert in Automatisierungen |
 |---|---|---|
@@ -650,7 +643,7 @@ Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenk
 | ECO | dauerhaft Absenkbetrieb | `absenken` |
 | Aus | Der Heizkreis wird über seine Ein/Aus-Taste abgeschaltet | `aus` |
 
-Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_4_`) als **Tag** oder **Absenk**, in Automatisierungen `heizzeit` oder `absenkzeit`.
+Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_8_`) als **Tag** oder **Absenk**, in Automatisierungen `heizzeit` oder `absenkzeit`.
 
 ### Heizkurve
 
@@ -664,13 +657,13 @@ Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am
 | `number.eta_heizung_heizkreis_heizgrenze_heizen` | Heizgrenze im Heizbetrieb: Liegt die Außentemperatur darüber, schaltet der Heizkreis ab |
 | `number.eta_heizung_heizkreis_heizgrenze_absenken` | Heizgrenze im Absenkbetrieb |
 
-Heizkreis 2 bis 4 heißen `number.eta_heizung_heizkreis_2_…` usw. Jede Änderung steht im Logbuch. Die maximale Vorlauftemperatur („Vorlauf Max“) zeigt das Diagramm als Linie. Einstellbar ist sie nicht, am Display ist sie durch ein Passwort geschützt. Das Diagramm stellt die Heizkurve vereinfacht als Gerade durch die beiden Vorlaufwerte dar.
+Heizkreis 2 bis 8 heißen `number.eta_heizung_heizkreis_2_…` usw. Jede Änderung steht im Logbuch. Die maximale Vorlauftemperatur („Vorlauf Max“) zeigt das Diagramm als Linie. Einstellbar ist sie nicht, am Display ist sie durch ein Passwort geschützt. Das Diagramm stellt die Heizkurve vereinfacht als Gerade durch die beiden Vorlaufwerte dar.
 
 ### Thermostat und Raumfühler aus Home Assistant
 
 Ist ein Heizkreis im ETA-Assistenten mit **„Raumfühler ext. Schnittstelle“** eingerichtet, kann Home Assistant der Anlage die Raumtemperatur liefern, etwa von einem Zigbee-Thermometer. Dann entsteht:
 
-- **`climate.eta_heizung_heizkreis_1_thermostat`** (bis `_4_`): Istwert ist „Raum“, Sollwert „Raum Soll“ von 10 bis 30 °C in halben Grad. Stellst du ihn um, ändert das wie am Display die Temperatur der Heizzeiten für alle Tage.
+- **`climate.eta_heizung_heizkreis_1_thermostat`** (bis `_8_`): Istwert ist „Raum“, Sollwert „Raum Soll“ von 10 bis 30 °C in halben Grad. Stellst du ihn um, ändert das wie am Display die Temperatur der Heizzeiten für alle Tage.
 - **Der Schritt „Raumfühler aus Home Assistant“** unter **Konfigurieren → Schalten**: je Heizkreis ein Thermometer und die **Zeitüberwachung** (1 bis 60 Minuten).
 
 Die Integration schreibt den Wert des Thermometers alle 30 Sekunden und bei jeder Änderung in die Anlage.

@@ -13,7 +13,14 @@ from pathlib import Path
 
 import yaml
 
-from eta_heating_ws.const import COMPONENTS, FERNLEITUNGEN, PUFFER_SPEICHER, WARMWASSER_SPEICHER
+from eta_heating_ws.const import (
+    COMPONENTS,
+    EXTERNE_ANFORDERUNGEN,
+    FERNLEITUNGEN,
+    HEIZKREISE,
+    PUFFER_SPEICHER,
+    WARMWASSER_SPEICHER,
+)
 
 WURZEL = Path(__file__).resolve().parents[1]
 README = WURZEL / "README.md"
@@ -70,14 +77,17 @@ def test_jede_genannte_entitaet_kann_entstehen():
 
 
 def weitere_speicher() -> set[str]:
-    """Pufferspeicher, Warmwasser und Fernleitungen ab Nummer 3, als Komponente und als Rolle.
+    """Pufferspeicher, Warmwasser, Heizkreise und Fernleitungen ab Nummer 3, externe Anforderungen ab Nummer 2.
 
     Das README beschreibt die Nummer 2 ausführlich und nennt, bis zu
     welcher Nummer es so weitergeht ("Pufferspeicher 2 bis 8") - sechs
     weitere gleichlautende Blöcke je Tabelle läse niemand. Dass diese
     Angabe stimmt, prüft test_readme_nennt_die_hoechste_nummer.
     """
-    komponenten = [*list(PUFFER_SPEICHER)[2:], *list(WARMWASSER_SPEICHER)[2:], *list(FERNLEITUNGEN)[2:]]
+    komponenten = [
+        *list(PUFFER_SPEICHER)[2:], *list(WARMWASSER_SPEICHER)[2:], *HEIZKREISE[2:], *list(FERNLEITUNGEN)[2:],
+        *list(EXTERNE_ANFORDERUNGEN)[1:],
+    ]
     return {*komponenten, *(rolle for k in komponenten for rolle in COMPONENTS[k]["roles"])}
 
 
@@ -106,7 +116,9 @@ def test_readme_nennt_die_hoechste_nummer():
     text = readme_text()
     assert f"Pufferspeicher 2 bis {len(PUFFER_SPEICHER)}" in text
     assert f"Warmwasser 2 bis {len(WARMWASSER_SPEICHER)}" in text
+    assert f"Heizkreis 2 bis {len(HEIZKREISE)}" in text
     assert f"Fernleitung 2 bis {len(FERNLEITUNGEN)}" in text
+    assert f"(die weiteren bis Nummer {len(EXTERNE_ANFORDERUNGEN)} heißen genauso" in text
 
 
 def test_jede_komponente_ist_beschrieben():
@@ -206,9 +218,13 @@ def entitaetstabelle() -> list[str]:
     zeilen += [
         zeile("switch", i["translation_key"], "Schalter")
         for i in SWITCHES.values()
-        if not i.get("nur_fuer_auswahl")
+        if not i.get("nur_fuer_auswahl") and i["component"] not in weitere_speicher()
     ]
-    zeilen += [zeile("select", i["translation_key"], "Auswahl") for i in SELECTS.values()]
+    zeilen += [
+        zeile("select", i["translation_key"], "Auswahl")
+        for i in SELECTS.values()
+        if i["component"] not in weitere_speicher()
+    ]
     return zeilen
 
 

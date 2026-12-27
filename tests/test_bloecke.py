@@ -31,9 +31,15 @@ from .conftest import FIXTURES
 
 
 def menue(*bloecke: tuple[str, str]) -> dict:
-    """Ein Menübaum aus bloßen Funktionsblöcken: Nummer und Name."""
+    """Ein Menübaum aus bloßen Funktionsblöcken: Nummer oder ganze Adresse und Name."""
     return {
-        "eta": {"menu": {"fub": [{"@uri": f"/120/{nr}", "@name": name} for nr, name in bloecke]}}
+        "eta": {
+            "menu": {
+                "fub": [
+                    {"@uri": nr if nr.startswith("/") else f"/120/{nr}", "@name": name} for nr, name in bloecke
+                ]
+            }
+        }
     }
 
 
@@ -161,6 +167,22 @@ def test_heizkreise_behalten_ihre_nummer():
     assert erkannt(("10102", "Oben"), ("10101", "Unten")) == {"Oben": "hk2", "Unten": "hk1"}
 
 
+def test_an_zwei_reglern_bekommt_der_doppelte_heizkreis_den_naechsten_freien_platz():
+    """So an einer gemeldeten Anlage mit fünf Heizkreisen: Die Nummer 1 gibt es an beiden Reglern.
+
+    Der erste behält sie. Alle anderen bleiben, wo sie mit vier Heizkreisen waren.
+    """
+    fuenf = [("/120/10101", "HK"), *((f"/121/1010{n}", f"Kreis {n}") for n in range(1, 5))]
+    assert erkannt(*fuenf) == {
+        "HK": "hk1", "Kreis 2": "hk2", "Kreis 3": "hk3", "Kreis 4": "hk4", "Kreis 1": "hk5",
+    }
+    acht = [(f"/{regler}/1010{n}", f"{regler} {n}") for regler in (120, 121) for n in range(1, 5)]
+    assert erkannt(*acht) == {
+        **{f"120 {n}": f"hk{n}" for n in range(1, 5)}, **{f"121 {n}": f"hk{n + 4}" for n in range(1, 5)},
+    }
+    assert list(erkannt(*acht, ("/122/10101", "noch einer")).values()).count(KEINS) == 1, "für den neunten ist kein Platz"
+
+
 def test_ein_block_ohne_freien_platz_bleibt_uebrig():
     assert erkannt(("10221", "Solar"), ("10222", "Solar 2")) == {"Solar": "solar", "Solar 2": KEINS}
 
@@ -189,6 +211,7 @@ def test_zur_wahl_steht_so_wenig_wie_moeglich():
     assert wahl("Kessel", *zwei) == ["kessel"], "ein Kessel gehört zu jeder Anlage"
     assert wahl("Sys", *zwei) == ["sys"]
     assert wahl("HK Bernd", *zwei, vergeben=["hk4"]) == ["hk1", "hk2", "hk3", "hk4", KEINS]
+    assert wahl("HK Bernd", *zwei, vergeben=["hk6"])[-2:] == ["hk6", KEINS]
 
 
 def test_ein_unbekannter_block_kann_alles_sein():

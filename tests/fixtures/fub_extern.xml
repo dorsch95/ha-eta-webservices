@@ -1,0 +1,21 @@
+<fub uri="/120/10311" name="Lüftung">
+  <object uri="/120/10311/0/0/10990" name="Eingänge">
+    <object uri="/120/10311/0/11116/0" name="Anforderung"/>
+  </object>
+  <object uri="/120/10311/0/0/10991" name="Ausgänge">
+    <object uri="/120/10311/0/11071/0" name="Externe Pumpe"/>
+  </object>
+  <object uri="/120/10311/0/0/19417" name="Externe Anforderung">
+    <object uri="/120/10311/0/0/12416" name="Externe Anforderung-Zustand detailliert"/>
+    <object uri="/120/10311/0/0/12151" name="Wärmeanforderung">
+      <object uri="/120/10311/0/0/12077" name="Angeforderte Leistung"/>
+      <object uri="/120/10311/0/0/12006" name="Angeforderte Temperatur"/>
+    </object>
+    <object uri="/120/10311/0/0/14559" name="Wärmeanforderung"/>
+    <object uri="/120/10311/0/0/14556" name="Angeforderte Leistung"/>
+    <object uri="/120/10311/0/0/14557" name="Angeforderte Temperatur"/>
+  </object>
+  <object uri="/120/10311/0/0/12182" name="Sonstiges">
+    <object uri="/120/10311/0/0/12080" name="Ein/Aus Taste"/>
+  </object>
+</fub>
