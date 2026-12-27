@@ -475,6 +475,7 @@ ANZEIGEWERTE = {
     "aussentemperatur": "0/0/12197",
     **{f"{d['praefix']}_vorlauf": "0/0/12241" for d in THERMOSTATE.values()},
     **{f"{d['praefix']}_raum": "0/0/12634" for d in THERMOSTATE.values()},
+    **{f"{d['praefix']}_anforderung": "0/0/12092" for d in THERMOSTATE.values()},
     **{f"{k}_warmwasser": "0/0/12271" for k in WARMWASSER_SPEICHER},
     **{f"{k}_zustand": "0/0/12129" for k in WARMWASSER_SPEICHER},
     **{f"{k}_zustand": "0/0/12207" for k in PUFFER_SPEICHER},
@@ -499,6 +500,12 @@ dieselbe Kennung: "Kessel" 12161, "Außentemperatur" 12197, "Raum" 12634,
 Den Zustand von Puffer, Warmwasserspeicher und Austragung meldet an der
 älteren Anlage der Knoten der Funktion selbst.
 
+Ob ein Heizkreis gerade läuft, sagt sonst die "Anforderung" seiner
+Heizkreispumpe. Eine Regelung mit Software 3.35 führt die Pumpe nicht im
+Menü, wohl aber Heizkreis > Betrieb mit der Kennung 12092. Anlagen, die
+beides melden, nennen dort "Heizen", solange die Pumpe läuft, und sonst
+"Aus". Was dort beim Absenken steht, ist nicht belegt.
+
 Die Fremdwärme führt ihre beiden Temperaturen an jener Anlage nur unter
 "Ladepumpe": "Fremdwärme" 12383 und "Speichertemperatur" 12491. Dieselben
 Objekte stehen mit denselben Kennungen auch im Menübaum zweier neuerer
@@ -512,6 +519,9 @@ Diagnose ebenfalls unter "ueber_kennung_gefunden".
 
 WEITERE_ANZEIGEWERTE = {
     "ruecklauf_temperatur": ("0/0/12220",),
+    **{f"{k}_warmwasser": ("0/0/12291",) for k in WARMWASSER_SPEICHER},
+    **{f"{k}_zustand": ("0/0/12195",) for k in WARMWASSER_SPEICHER},
+    **{f"{k}_durchfluss": ("12785/0/0",) for k in WARMWASSER_SPEICHER},
 }
 """Anzeigewerte, die ein Messwert neben dem aus ANZEIGEWERTE haben kann.
 
@@ -525,6 +535,13 @@ Die Kennung 12220 heißt auch in Heizkreis, Puffer und Brennwert-
 Wärmetauscher "Rücklauf". Gesucht wird deshalb wie bei allen Kennungen
 nur im Funktionsblock des Messwerts, hier dem Kessel, und erst nach
 ANZEIGEWERTE.
+
+Ein Frischwassermodul trägt andere Kennungen als ein Warmwasserspeicher:
+die Temperatur 12291, der Zustand 12195 und der Durchfluss 12785, alle
+unter "Warmwasser". Eine neuere Anlage führt sie neben den Fühlern unter
+"Eingänge". Eine Regelung mit Software 3.35 hat nur sie: Dort ist
+"Warmwasser" selbst der Zustand, und der Durchfluss heißt "Sek.
+Durchfluss [l/min]".
 """
 
 FLEXIBLE_PFAD_MUSTER: dict[str, dict[str, tuple]] = {

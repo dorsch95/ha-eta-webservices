@@ -82,6 +82,24 @@ async def test_thermostat_zeigt_raum_soll_und_betriebsart(hass, entry, menu_xml)
     assert thermostat.entity_id == "climate.eta_heizung_heizkreis_1_thermostat"
 
 
+@pytest.mark.parametrize(
+    "text, erwartet",
+    [
+        ("Ein", HVACAction.HEATING),
+        ("Heizen", HVACAction.HEATING),
+        ("Absenken", HVACAction.HEATING),
+        ("Aus", HVACAction.IDLE),
+        ("", None),
+    ],
+)
+async def test_ob_der_heizkreis_laeuft_sagt_die_pumpe_oder_betrieb(hass, entry, menu_xml, text, erwartet):
+    """Eine alte Regelung meldet statt der Pumpe nur "Betrieb". Unbekannte Worte zählen nicht als Aus."""
+    coordinator, _, thermostate = await aufbauen(hass, entry, menu_xml)
+    coordinator.data["heizkreis_anforderung"] = SimpleNamespace(text=text)
+
+    assert thermostate["heizkreis_thermostat"].hvac_action == erwartet
+
+
 async def test_solltemperatur_wird_gerundet_und_begrenzt(hass, entry, menu_xml):
     _, _, thermostate = await aufbauen(hass, entry, menu_xml)
     thermostat = thermostate["heizkreis_thermostat"]

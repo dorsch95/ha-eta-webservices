@@ -20,6 +20,7 @@ from eta_heating_ws.uri_discovery import (
     DISCOVERY_PATHS,
     KENNUNGEN,
     SWITCH_ROLES,
+    WEITERE_ANZEIGEWERTE,
     async_discover_uris,
 )
 
@@ -154,6 +155,11 @@ def test_anzeigewerte_gehoeren_zu_gesuchten_messwerten():
     for key, kennung in ANZEIGEWERTE.items():
         assert kennung.count("/") == 2 and all(t.isdigit() for t in kennung.split("/"))
         assert KENNUNGEN.get(key) != kennung, key
+    assert set(WEITERE_ANZEIGEWERTE) <= set(DISCOVERY_PATHS)
+    for key, kennungen in WEITERE_ANZEIGEWERTE.items():
+        for kennung in kennungen:
+            assert kennung.count("/") == 2 and all(t.isdigit() for t in kennung.split("/"))
+            assert kennung not in (KENNUNGEN.get(key), ANZEIGEWERTE.get(key)), key
 
 
 @pytest.mark.parametrize(
@@ -230,3 +236,83 @@ async def test_keine_meldung_ueber_fehlende_warmwasserspeicher(hass, entry, repa
 
     gemeldet = [issue_id for issue_id, _ in reparaturen["angelegt"]]
     assert not [issue_id for issue_id in gemeldet if issue_id.endswith("_nicht_gefunden")]
+
+
+REGELUNG_3_35 = """<?xml version="1.0" encoding="utf-8"?>
+<eta version="1.0" xmlns="http://www.eta.co.at/rest/v1">
+  <menu uri="/user/menu">
+    <fub uri="/24/10021" name="Kessel">
+      <object uri="/24/10021/0/0/12000" name="Kessel">
+        <object uri="/24/10021/0/0/12161" name="Kessel"/>
+      </object>
+    </fub>
+    <fub uri="/120/10101" name="HK">
+      <object uri="/120/10101/0/0/12090" name="Heizkreis">
+        <object uri="/120/10101/0/0/12092" name="Betrieb"/>
+        <object uri="/120/10101/12113/0/0" name="Heizzeiten">
+          <object uri="/120/10101/12113/0/1109" name="Schaltzustand"/>
+        </object>
+        <object uri="/120/10101/0/0/12241" name="Vorlauf"/>
+      </object>
+    </fub>
+    <fub uri="/79/10531" name="FWM">
+      <object uri="/79/10531/0/0/12195" name="Warmwasser">
+        <object uri="/79/10531/12785/0/0" name="Sek. Durchfluss [l/min]"/>
+        <object uri="/79/10531/0/0/12291" name="Warmwasser"/>
+      </object>
+    </fub>
+  </menu>
+</eta>
+"""
+"""Pelletkessel mit Software 3.35: Heizkreis ohne Pumpe im Menü, Frischwassermodul ohne Ein- und Ausgänge.
+
+Gekürzt auf die Menüpunkte, um die es geht.
+"""
+
+
+async def erkennen(hass, menu, namen=None):
+    hass.session.menu = menu
+    ueber_kennung: set = set()
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    uris, _ = await async_discover_uris(client, namen or {}, ueber_kennung)
+    return uris, ueber_kennung
+
+
+async def test_frischwassermodul_ohne_ein_und_ausgaenge(hass):
+    """Temperatur, Zustand und Durchfluss stehen dort nur unter "Warmwasser"."""
+    uris, ueber_kennung = await erkennen(hass, REGELUNG_3_35)
+
+    erwartet = {
+        "fwm_warmwasser": "/79/10531/0/0/12291",
+        "fwm_zustand": "/79/10531/0/0/12195",
+        "fwm_durchfluss": "/79/10531/12785/0/0",
+    }
+    assert {key: uris.get(key) for key in erwartet} == erwartet
+    assert set(erwartet) <= ueber_kennung
+
+
+async def test_frischwassermodul_einer_neueren_anlage_behaelt_seinen_fuehler(hass):
+    """Dort stehen beide Wege nebeneinander, der Fühler unter "Eingänge" geht vor."""
+    menu = (FIXTURES / "menu_epe.xml").read_text(encoding="utf-8")
+    uris, ueber_kennung = await erkennen(hass, menu)
+
+    assert uris["fwm_warmwasser"] == "/79/10531/0/11148/0"
+    assert not {"fwm_warmwasser", "fwm_zustand", "fwm_durchfluss"} & ueber_kennung
+
+    uris, ueber_kennung = await erkennen(hass, ohne_objekt(menu, "/79/10531/0/11148/0"))
+    assert uris["fwm_warmwasser"] == "/79/10531/0/0/12291"
+    assert "fwm_warmwasser" in ueber_kennung
+
+
+async def test_betrieb_vertritt_die_fehlende_heizkreispumpe(hass):
+    """Ohne die Pumpe im Menü sagt "Betrieb", ob der Heizkreis läuft. Mit ihr zählt weiter die Pumpe."""
+    uris, ueber_kennung = await erkennen(hass, REGELUNG_3_35)
+    assert uris["heizkreis_anforderung"] == "/120/10101/0/0/12092"
+    assert "heizkreis_anforderung" in ueber_kennung
+
+    uris, _ = await erkennen(hass, MENU, NAMEN)
+    assert uris["heizkreis_anforderung"] == f"{HK_1}/0/11124/2001"
+
+    uris, _ = await erkennen(hass, ohne_objekt(MENU, f"{HK_1}/0/11124/0"), NAMEN)
+    assert uris["heizkreis_anforderung"] == f"{HK_1}/0/0/12092"
+    assert uris["heizkreis2_anforderung"] == f"{HK_2}/0/11124/2001"
