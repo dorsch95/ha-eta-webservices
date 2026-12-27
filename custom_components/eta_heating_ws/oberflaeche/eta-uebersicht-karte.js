@@ -270,34 +270,33 @@ const TEXTE = {
     kurve_aussen: "Außentemperatur in °C",
     kurve_vorlauf: "Vorlauftemperatur in °C",
     saison: "Heizsaison",
-    saison_seit: "Pellets seit 1. Juli",
-    saison_weniger: "{prozent} % weniger als in der Vorsaison bis zum selben Tag",
-    saison_mehr: "{prozent} % mehr als in der Vorsaison bis zum selben Tag",
-    saison_gleich: "Gleich viel wie in der Vorsaison bis zum selben Tag",
-    saison_weniger_ab: "Seit {datum} {prozent} % weniger als im selben Zeitraum der Vorsaison",
-    saison_mehr_ab: "Seit {datum} {prozent} % mehr als im selben Zeitraum der Vorsaison",
-    saison_gleich_ab: "Seit {datum} gleich viel wie im selben Zeitraum der Vorsaison",
+    saison_seit: "Pelletverbrauch seit 1. Juli",
+    saison_weniger: "{prozent} % weniger als letzte Saison zur gleichen Zeit",
+    saison_mehr: "{prozent} % mehr als letzte Saison zur gleichen Zeit",
+    saison_gleich: "Genauso viel wie letzte Saison zur gleichen Zeit",
+    saison_weniger_ab: "{prozent} % weniger als letzte Saison, verglichen ab {datum}",
+    saison_mehr_ab: "{prozent} % mehr als letzte Saison, verglichen ab {datum}",
+    saison_gleich_ab: "Genauso viel wie letzte Saison, verglichen ab {datum}",
     saison_verbrauch: "Pellets in kg",
-    saison_aussen: "Außentemperatur, Mittel in °C",
+    saison_aussen: "Durchschnittliche Außentemperatur in °C",
     saison_bis_heute: "bis heute",
     saison_ganzer_monat: "ganzer Monat",
     saison_unvollstaendig: "nur teilweise aufgezeichnet",
-    saison_vorjahr_heute: "Vorsaison bis zum selben Tag",
-    saison_jetzt_ab: "Diese Saison seit {datum}",
-    saison_vorjahr_ab: "Vorsaison im selben Zeitraum",
-    saison_vorjahr: "Vorsaison gesamt",
-    saison_bereinigt: "Witterungsbereinigt",
-    saison_bereinigt_neben: "Pellets je Heizgradtag gegenüber der Vorsaison",
+    saison_vorjahr_heute: "Letzte Saison zur gleichen Zeit",
+    saison_jetzt_ab: "Diese Saison ab {datum}",
+    saison_vorjahr_ab: "Letzte Saison im selben Zeitraum",
+    saison_vorjahr: "Letzte Saison insgesamt",
+    saison_bereinigt: "Bei gleichem Wetter",
+    saison_bereinigt_neben: "Differenz zum Vorjahr",
     saison_tabelle: "Als Tabelle anzeigen",
     saison_monat: "Monat",
-    saison_rechnet: "Der Rückblick wird nach dem Start von Home Assistant berechnet. Bitte das Fenster in einigen Minuten erneut öffnen.",
-    saison_seit_hackgut: "Hackgut seit 1. Juli",
+    saison_rechnet: "Home Assistant ist gerade erst gestartet. Bitte öffne das Fenster in einigen Minuten noch einmal.",
+    saison_seit_hackgut: "Hackgutverbrauch seit 1. Juli",
     saison_verbrauch_hackgut: "Hackgut in kg",
-    saison_bereinigt_neben_hackgut: "Hackgut je Heizgradtag gegenüber der Vorsaison",
-    saison_richtwert: "Die Mengen sind Richtwerte der Heizung. Sie hängen auch davon ab, welche Dichte und welcher Wassergehalt dort eingestellt sind. Mit dem Korrekturfaktor am Gerät Kessel gleichst du sie an.",
-    saison_leer: "Es liegt noch kein aufgezeichneter Verbrauch vor. Die ersten Werte erscheinen etwa eine Stunde nach der Einrichtung.",
-    saison_ab: "Aufzeichnungen liegen ab dem {datum} vor. Frühere Monate bleiben leer.",
-    saison_fehler: "Der Rückblick konnte nicht geladen werden",
+    saison_richtwert: "Die Heizung wiegt das Hackgut nicht, die Mengen sind deshalb Richtwerte. Mit dem Korrekturfaktor am Gerät Kessel kannst du sie anpassen.",
+    saison_leer: "Es ist noch kein Verbrauch aufgezeichnet. Die ersten Werte erscheinen etwa eine Stunde nach der Einrichtung.",
+    saison_ab: "Home Assistant zeichnet seit dem {datum} auf. Frühere Monate bleiben leer.",
+    saison_fehler: "Die Heizsaison konnte nicht geladen werden",
     datum: "Datum",
     menge: "Menge",
     preis_je_tonne: "Preis je Tonne",
@@ -570,34 +569,33 @@ const TEXTE = {
     kurve_aussen: "Outside temperature in °C",
     kurve_vorlauf: "Flow temperature in °C",
     saison: "Heating season",
-    saison_seit: "Pellets since 1 July",
-    saison_weniger: "{prozent}% less than last season up to the same day",
-    saison_mehr: "{prozent}% more than last season up to the same day",
-    saison_gleich: "Same as last season up to the same day",
-    saison_weniger_ab: "{prozent}% less than in the same period last season, since {datum}",
-    saison_mehr_ab: "{prozent}% more than in the same period last season, since {datum}",
-    saison_gleich_ab: "Same as in the same period last season, since {datum}",
+    saison_seit: "Pellet consumption since 1 July",
+    saison_weniger: "{prozent}% less than at the same time last season",
+    saison_mehr: "{prozent}% more than at the same time last season",
+    saison_gleich: "The same as at this time last season",
+    saison_weniger_ab: "{prozent}% less than last season, compared from {datum}",
+    saison_mehr_ab: "{prozent}% more than last season, compared from {datum}",
+    saison_gleich_ab: "The same as last season, compared from {datum}",
     saison_verbrauch: "Pellets in kg",
-    saison_aussen: "Outside temperature, mean in °C",
+    saison_aussen: "Average outside temperature in °C",
     saison_bis_heute: "to date",
     saison_ganzer_monat: "whole month",
     saison_unvollstaendig: "only partly recorded",
-    saison_vorjahr_heute: "Last season up to the same day",
-    saison_jetzt_ab: "This season since {datum}",
+    saison_vorjahr_heute: "Last season at the same time",
+    saison_jetzt_ab: "This season from {datum}",
     saison_vorjahr_ab: "Last season in the same period",
     saison_vorjahr: "Last season in total",
-    saison_bereinigt: "Weather-adjusted",
-    saison_bereinigt_neben: "Pellets per heating degree day compared with last season",
+    saison_bereinigt: "With the same weather",
+    saison_bereinigt_neben: "Difference from last year",
     saison_tabelle: "Show as table",
     saison_monat: "Month",
-    saison_rechnet: "The review is calculated after Home Assistant has started. Please open this window again in a few minutes.",
-    saison_seit_hackgut: "Wood chips since 1 July",
+    saison_rechnet: "Home Assistant has only just started. Please open this window again in a few minutes.",
+    saison_seit_hackgut: "Wood chip consumption since 1 July",
     saison_verbrauch_hackgut: "Wood chips in kg",
-    saison_bereinigt_neben_hackgut: "Wood chips per heating degree day compared with last season",
-    saison_richtwert: "The amounts are approximate values of the heating system. They also depend on the density and water content set there. You can adjust them with the correction factor on the boiler device.",
+    saison_richtwert: "The heating system does not weigh the wood chips, so the amounts are approximate values. You can adjust them with the correction factor on the boiler device.",
     saison_leer: "No consumption has been recorded yet. The first values appear about an hour after setup.",
-    saison_ab: "Records start on {datum}. Earlier months stay empty.",
-    saison_fehler: "The review could not be loaded",
+    saison_ab: "Home Assistant has been recording since {datum}. Earlier months stay empty.",
+    saison_fehler: "The heating season could not be loaded",
     datum: "Date",
     menge: "Amount",
     preis_je_tonne: "Price per tonne",
@@ -855,8 +853,8 @@ const STIL = `
   .eta-saison-monat { padding: 10px 12px; border-radius: 12px; background: var(--flaeche); font-size: 13px; }
   .eta-saison-monat header { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
   .eta-saison-monat header b { font-weight: 600; }
-  .eta-saison-monat dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 6px 0 0; }
-  .eta-saison-monat dt { color: var(--text-2); }
+  .eta-saison-monat dl { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 12px; margin: 6px 0 0; }
+  .eta-saison-monat dt { color: var(--text-2); white-space: nowrap; }
   .eta-saison-monat dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   .eta-saison-tabelle summary { min-height: 32px; display: flex; align-items: center; font-size: 13px; color: var(--text-2); cursor: pointer; }
   .eta-saison-tabelle summary:focus-visible { outline: 2px solid var(--akzent); }
@@ -867,7 +865,8 @@ const STIL = `
   .eta-saison-tabelle th:first-child { text-align: left; }
   .eta-wertzeile { display: flex; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 14px; color: var(--text-2); }
   .eta-wertzeile b { color: var(--text); font-weight: 600; }
-  .eta-saison .eta-wertzeile b { text-align: right; }
+  .eta-saison .eta-wertzeile b { text-align: right; white-space: nowrap; }
+  .eta-saison .eta-wertzeile span { text-wrap: balance; }
   .eta-fehler { margin: 0; color: var(--error-color, #c62828); font-size: 13px; }
   .eta-formular label[hidden] { display: none; }
   .eta-wahlliste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -2870,7 +2869,7 @@ class EtaUebersichtKarte extends HTMLElement {
   _saisonZeigen(inhalt, daten) {
     const hackgut = daten?.brennstoff === "hackgut", sprache = this._sprache || "de";
     const t = hackgut
-      ? { ...this._t, ...Object.fromEntries(["saison_seit", "saison_verbrauch", "saison_bereinigt_neben"].map((name) => [name, this._t[`${name}_hackgut`]])) }
+      ? { ...this._t, ...Object.fromEntries(["saison_seit", "saison_verbrauch"].map((name) => [name, this._t[`${name}_hackgut`]])) }
       : this._t;
     const monate = daten?.monate || [];
     if (!monate.length) {
