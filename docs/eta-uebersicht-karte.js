@@ -781,7 +781,7 @@ const STIL = `
     --metall: #c3c9d2; --metall-hell: #dde2e9; --metall-dunkel: #8b93a0; --kammer: #1d2025; --laibung: #343840; --laibung-hell: #4d525b;
     --blech: #a2a5a9; --blech-hell: #d3d6d8; --blech-dunkel: #85888c; --bildschirm: #2d2f33; --bildschirm-rand: #43474e; --rost: #c9651c; --kiste: #30343a; --griff: #2e3136;
     --guss: #8b8e94; --guss-dunkel: #6c747b; --motor: #b4b8bf; --gelenk: #93492f;
-    --kessel-weiss: #f4f5f6; --kessel-gelb: #fcc10f; --kessel-rand: #d9a406; --kessel-dunkel: #3f434a; --kessel-sockel: #2c2f34;
+    --kessel-weiss: #f4f5f6; --kessel-gelb: #fbaa0c; --kessel-rand: #cc8500; --kessel-dunkel: #3f434a; --kessel-sockel: #2c2f34;
     --akzent: #ff9b00; --auf-akzent: #1a1c20;
     --heiss: #e5484d; --kalt: #3b82f6; --pellet: #c8963e;
     --sonne: #f2a900; --kollektor: #3b4f6b; --modul: #33373d; --modul-hell: #4a4f57; --kupfer: #b8764b; --griff-rot: #b8342c;
@@ -794,7 +794,7 @@ const STIL = `
     --metall: #5a606b; --metall-hell: #7a818d; --metall-dunkel: #3b4049; --kammer: #0a0b0d; --laibung: #22252b; --laibung-hell: #373b43;
     --blech: #6b7077; --blech-hell: #90959c; --blech-dunkel: #555a61; --bildschirm: #191b1e; --bildschirm-rand: #40444b; --rost: #ab581c; --kiste: #383c43; --griff: #4d525a;
     --guss: #585d66; --guss-dunkel: #4c535b; --motor: #747a85; --gelenk: #8f4b33;
-    --kessel-weiss: #dcdfe3; --kessel-gelb: #f2b70b; --kessel-rand: #c79405; --kessel-dunkel: #34373d; --kessel-sockel: #1f2125;
+    --kessel-weiss: #dcdfe3; --kessel-gelb: #eda10f; --kessel-rand: #b97908; --kessel-dunkel: #34373d; --kessel-sockel: #1f2125;
     --heiss: #f0595e; --kalt: #5b9bff; --pellet: #d1a04a;
     --sonne: #ffc02e; --kollektor: #34465f; --modul: #3a3e45; --modul-hell: #565b64; --kupfer: #a4694a; --griff-rot: #b03a32;
     --beton: #6d7177; --beton-hell: #868a90; --beton-dunkel: #53575d; --holz: #a98656; --holz-hell: #b59263; --holz-dunkel: #85633a; --daemmung: #bfae77;
@@ -2008,7 +2008,7 @@ const strecke = (s, a, b) => `M${s.ecken(a, b).replace(" ", "L").replace(/,/g, "
  * unter dem Zylinder. aussen zeichnet, was auf ihm sitzt, das Fenster liegt
  * darüber.
  */
-function zylinder([mitte, r, oben, unten], farbe, [halb, von, bis, rand, tief], aussen = "") {
+function zylinder([mitte, r, oben, unten], farbe, [halb, von, bis, rand, tief], aussen = "", licht = "eta-mantel") {
   const flach = (y) => r * (0.05 + (0.21 * (y - oben)) / (unten - oben)), z = (...n) => n.map((k) => k.toFixed(1)).join(" ");
   const kante = (h, rund, f = 1) => {
     const hoehe = (q, y) => y + flach(y) * f * Math.sqrt(Math.max(0, 1 - (q / (r * f)) ** 2)), [o, u] = [f < 1 || rund < 4 ? von + rand : von, f < 1 || rund < 4 ? bis - rand : bis], i = h - rund;
@@ -2017,7 +2017,7 @@ function zylinder([mitte, r, oben, unten], farbe, [halb, von, bis, rand, tief], 
   const f = (r - tief) / r, rahmen = kante(halb, 5), loch = kante(halb - rand, 3), innen = kante((halb - rand) * f, 2.4, f);
   const koerper = `M${z(mitte - r, oben)}V${z(unten)}A${z(r, flach(unten))} 0 0 0 ${z(mitte + r, unten)}V${z(oben)}A${z(r, flach(oben))} 0 0 1 ${z(mitte - r, oben)}Z`;
   return `<path d="${loch}${innen}" fill-rule="evenodd" fill="var(--laibung-hell)"/>
-    <path d="${koerper}${rahmen}" fill-rule="evenodd" fill="var(--${farbe})"/><path d="${koerper}${rahmen}" fill-rule="evenodd" fill="url(#eta-mantel)"/>${aussen}
+    <path d="${koerper}${rahmen}" fill-rule="evenodd" fill="var(--${farbe})"/><path d="${koerper}${rahmen}" fill-rule="evenodd" fill="url(#${licht})"/>${aussen}
     <path d="${rahmen}${loch}" fill-rule="evenodd" fill="var(--kessel-dunkel)"/>`;
 }
 /** Der Deckel eines Speichers, y ist die Mitte seiner Oberseite. */
@@ -2690,17 +2690,18 @@ const vorrat = einmal(() => `<svg class="eta-defs" aria-hidden="true"><defs>
   <pattern id="eta-pellets" width="66" height="48" patternUnits="userSpaceOnUse">${haufen("pellets", 87, [66, 48], "#6f4d1a", PELLETFARBEN, 32)}</pattern>
   <pattern id="eta-pellets-oben" width="66" height="48" patternUnits="userSpaceOnUse" patternTransform="translate(5 3) skewX(-24) scale(1 .5)">${haufen("pellets", 7, [66, 48], "#7d581f", PELLETFARBEN.slice(1), 34)}</pattern>
   <pattern id="eta-hackgut" width="72" height="60" patternUnits="userSpaceOnUse">${haufen("hackgut", 139, [72, 60], "#6b4b2b", SPANFARBEN, 34)}</pattern>
-  <g id="eta-speichermantel">${SPEICHERMANTEL}</g>
+  <linearGradient id="eta-mantel-gelb"><stop offset="0" stop-color="#8a4b00" stop-opacity=".5"/><stop offset=".16" stop-color="#a05a00" stop-opacity=".14"/><stop offset=".36" stop-color="#fff" stop-opacity=".2"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset=".84" stop-color="#a86000" stop-opacity=".16"/><stop offset="1" stop-color="#8a4b00" stop-opacity=".52"/></linearGradient>
+  <g id="eta-speichermantel">${speichermantel("kessel-gelb", "eta-mantel-gelb")}</g><g id="eta-speichermantel-silber">${speichermantel("blech-hell")}</g>
 </defs></svg>`);
 
 /**
- * Der Mantel des Pufferspeichers: silbern mit schwarzem Deckel, dunkler
+ * Der Mantel des Pufferspeichers: melonengelb oder silbern, mit schwarzem Deckel, dunkler
  * Verschlussleiste und den Muffen für die Anschlüsse. In der Karte wird er
  * verschieden hoch. Deshalb stehen sein Kopf und sein Fuß fest, nur die
  * Mitte streckt sich, siehe tank.
  */
-const SPEICHERMANTEL = `${zylinder([59, 59, 8, 216], "blech-hell", [40.5, 22, 197, 3.6, 5], `<path d="M76.500 8V28H83V8ZM76.500 206V228.500L83 227.800V206Z" fill="var(--kessel-sockel)"/>${[[9, 36], [109, 36], [9, 192], [109, 192]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.200" ry="5" fill="var(--kessel-sockel)"/><ellipse cx="${x}" cy="${y}" rx="1.500" ry="2.500" fill="var(--guss)"/>`).join("")}`)}${deckel(59, 59, 5, 5)}`;
-const mantelteil = (klasse, von, hoehe) => `<svg class="${klasse}" viewBox="0 ${von} 118 ${hoehe}" preserveAspectRatio="none" aria-hidden="true"><use href="#eta-speichermantel"/></svg>`;
+const speichermantel = (farbe, licht) => `${zylinder([59, 59, 8, 216], farbe, [40.5, 22, 197, 3.6, 5], `<path d="M76.500 8V28H83V8ZM76.500 206V228.500L83 227.800V206Z" fill="var(--kessel-sockel)"/>${[[9, 36], [109, 36], [9, 192], [109, 192]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.200" ry="5" fill="var(--kessel-sockel)"/><ellipse cx="${x}" cy="${y}" rx="1.500" ry="2.500" fill="var(--guss)"/>`).join("")}`, licht)}${deckel(59, 59, 5, 5)}`;
+const mantelteil = (klasse, von, hoehe, silber) => `<svg class="${klasse}" viewBox="0 ${von} 118 ${hoehe}" preserveAspectRatio="none" aria-hidden="true"><use href="#eta-speichermantel${silber ? "-silber" : ""}"/></svg>`;
 
 /**
  * Der Pufferspeicher. Im Sichtfenster steht das Wasser, gefärbt nach seinen
@@ -2708,7 +2709,7 @@ const mantelteil = (klasse, von, hoehe) => `<svg class="${klasse}" viewBox="0 ${
  * Wert bleibt es grau. kombi ist das Warmwasser im Kombispeicher: Sein
  * kleiner Speicher sitzt oben im großen, die Fühler rücken darunter.
  */
-function tank(grade, texte, { laedt = false, kombi = null } = {}) {
+function tank(grade, texte, { laedt = false, kombi = null, silber = false } = {}) {
   const bekannt = grade.filter((g) => g !== null);
   const farben = grade.map((g) => farbe(g ?? bekannt[0] ?? 20));
   const ab = kombi === null ? 0 : 36;
@@ -2716,7 +2717,7 @@ function tank(grade, texte, { laedt = false, kombi = null } = {}) {
   if (ab) stopps.unshift(`${farben[0]} 0%`);
   const verlauf = !bekannt.length ? "" : stopps.length > 1 ? `background-image: linear-gradient(180deg, ${stopps.join(", ")})` : `background-color: ${farben[0]}`;
   const bereich = kombi === null ? "" : `<div class="eta-tank-kombi" style="--w:${farbe(kombi.n ?? bekannt[0] ?? 20)}">${HAHN}<b>${e(kombi.text)}</b></div>`;
-  return `<div class="eta-tank" ${laedt ? "data-laedt" : ""} ${ab ? "data-kombi" : ""}><div class="eta-tank-wasser" style="${verlauf}"><div class="eta-tank-stroemung"></div>${bereich}<ol class="eta-tank-fuehler">${texte.map((t) => `<li><span>${e(t)}</span></li>`).join("")}</ol></div>${mantelteil("eta-tank-kopf", 0, 46)}${mantelteil("eta-tank-mitte", 90, 30)}${mantelteil("eta-tank-fuss", 188, 46)}</div>`;
+  return `<div class="eta-tank" ${laedt ? "data-laedt" : ""} ${ab ? "data-kombi" : ""}><div class="eta-tank-wasser" style="${verlauf}"><div class="eta-tank-stroemung"></div>${bereich}<ol class="eta-tank-fuehler">${texte.map((t) => `<li><span>${e(t)}</span></li>`).join("")}</ol></div>${mantelteil("eta-tank-kopf", 0, 46, silber)}${mantelteil("eta-tank-mitte", 90, 30, silber)}${mantelteil("eta-tank-fuss", 188, 46, silber)}</div>`;
 }
 
 /** Der Warmwasserspeicher: weiß, im Sichtfenster das Wasser und unten die Heizwendel, durch die das Heizungswasser fließt. Ohne Temperatur bleibt das Wasser grau. */
@@ -3090,6 +3091,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const kombi = wert(`${teil.id}_warmwasser`), kombiZustand = wert(`${teil.id}_warmwasser_zustand`);
       return {
         fuehler: fuehler.filter(Boolean),
+        silber: stand(`${teil.id}_bild`)?.state === "silber",
         ladung: wert(`${teil.id}_ladezustand`),
         ladepumpe: wert(`${teil.id}_ladepumpe`),
         zustand,
@@ -4277,7 +4279,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const zeilen = p.fuehler.length;
     const mindest = Math.max(hoehe, zeilen * 26) + (p.kombi ? 44 : 0);
     const kombi = p.kombi ? p.kombi.temperatur : null;
-    return this._figur(p, tank(grade.length ? grade : [null], p.fuehler.map((f) => f.text), { laedt: p.laedt, kombi }), breite, `--tankhoehe:${mindest}px`);
+    return this._figur(p, tank(grade.length ? grade : [null], p.fuehler.map((f) => f.text), { laedt: p.laedt, kombi, silber: p.silber }), breite, `--tankhoehe:${mindest}px`);
   }
 
   _warmwasserBild(w, breite) {
@@ -4689,7 +4691,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const liste = (!kessel && anlage.aussen ? zeile("thermo", false, t.aussentemperatur, "", anlage.aussen) : "") + anlage.teile.map((teil) => reihen[teil.art](teil) + unter(teil)).join("") + (kessel?.asche ? zeile("box", false, t.aschebox, kessel.ascheVoll ? t.aschebox_voll.replace("{datum}", kessel.ascheVoll.text) : "", kessel.ascheStatus || kessel.asche, balken(kessel.ascheAnteil, kessel.ascheFaellig ? "warn" : "")) : "");
     const titel = this._konfig.titel ?? t.titel;
     const pufferTeil = erster
-      ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(erster, tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
+      ? `<div class="eta-gruppe" ${meldet(erster)} ${this._info(erster.ladung || erster.fuehler[0])}>${this._meldezeichen(erster)}${this._figur(erster, tank(erster.fuehler.length ? erster.fuehler.map((f) => f.n) : [null], [], { laedt: erster.laedt, silber: erster.silber }), 36, "--tankhoehe:78px")}<div class="eta-haupt"><span class="eta-label">${e(erster.name)}${this._knoepfe(erster)}</span><span class="eta-zahl" style="font-size:24px">${e((erster.ladung || erster.fuehler[0])?.zahl ?? "–")}<small>${e((erster.ladung || erster.fuehler[0])?.einheit ?? "")}</small></span>${erster.zustand?.text ? `<span class="eta-neben">${e(erster.zustand.text)}</span>` : ""}</div></div>`
       : "";
     return `<section class="eta-kachel eta-kompakt" ${kessel ? this._kesselMerkmale(kessel) : 'data-zustand="aus"'}>
       ${this._banner(anlage)}${this._nachrichtHinweis()}

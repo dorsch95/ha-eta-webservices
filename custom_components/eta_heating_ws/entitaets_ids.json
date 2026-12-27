@@ -100,7 +100,15 @@
     "heizkreis_betriebsart": "select.eta_heizung_heizkreis_1_betriebsart",
     "heizkreis_bild": "select.eta_heizung_heizkreis_1_bild",
     "kessel_bild": "select.eta_heizung_kessel_bild",
-    "partikelabscheider_bild": "select.eta_heizung_partikelabscheider_bild"
+    "partikelabscheider_bild": "select.eta_heizung_partikelabscheider_bild",
+    "puffer2_bild": "select.eta_heizung_puffer_2_bild",
+    "puffer3_bild": "select.eta_heizung_puffer_3_bild",
+    "puffer4_bild": "select.eta_heizung_puffer_4_bild",
+    "puffer5_bild": "select.eta_heizung_puffer_5_bild",
+    "puffer6_bild": "select.eta_heizung_puffer_6_bild",
+    "puffer7_bild": "select.eta_heizung_puffer_7_bild",
+    "puffer8_bild": "select.eta_heizung_puffer_8_bild",
+    "puffer_bild": "select.eta_heizung_puffer_bild"
   },
   "sensor": {
     "abgas_temperatur": "sensor.eta_heizung_abgastemperatur",

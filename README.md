@@ -236,6 +236,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_puffer_warmwasser` | Warmwasser | °C |
 | `sensor.eta_heizung_puffer_warmwasser_zustand` | Warmwasser Zustand | Text |
 | `sensor.eta_heizung_puffer_fuhler_1` … `_9` | je vorhandenem Pufferfühler einer | °C |
+| `select.eta_heizung_puffer_bild` | Bild in der Karte „ETA Übersicht“: Melonengelb oder Silber | Auswahl |
 | **Pufferspeicher 2 bis 8** (hier für Nummer 2, die weiteren heißen genauso mit ihrer Nummer) | | |
 | `sensor.eta_heizung_puffer_2_zustand` | Zustand | Text |
 | `sensor.eta_heizung_puffer_2_ladezustand` | Ladezustand | % |
@@ -244,6 +245,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_puffer_2_warmwasser` | Warmwasser | °C |
 | `sensor.eta_heizung_puffer_2_warmwasser_zustand` | Warmwasser Zustand | Text |
 | `sensor.eta_heizung_puffer_2_fuhler_1` … `_9` | je vorhandenem Pufferfühler einer | °C |
+| `select.eta_heizung_puffer_2_bild` | Bild in der Karte „ETA Übersicht“: Melonengelb oder Silber | Auswahl |
 | **FWM** (erstes Frischwassermodul oder erster Warmwasserspeicher) | | |
 | `sensor.eta_heizung_fwm_warmwassertemperatur` | Warmwassertemperatur | °C |
 | `sensor.eta_heizung_fwm_warmwassertemperatur_unten` | Warmwassertemperatur unten | °C |

@@ -44,7 +44,7 @@ def test_vier_bilder_stehen_zur_wahl():
 async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_an_einer_anlage_zum_lesen(hass, entry):
     bilder = await auswahlen(hass, entry, ["brenner", "fremdwaerme"])
 
-    assert set(bilder) == {"kessel_bild", "brenner_bild", "fremdwaerme_bild"}
+    assert set(bilder) == {"kessel_bild", "puffer_bild", "brenner_bild", "fremdwaerme_bild"}
     brenner = bilder["brenner_bild"]
     assert brenner.options == ARTEN
     assert brenner.current_option == "gas"
@@ -56,7 +56,7 @@ async def test_auswahl_gibt_es_je_gewaehlter_komponente_auch_an_einer_anlage_zum
 
 
 async def test_ohne_brenner_und_fremdwaerme_gibt_es_nur_die_des_kessels(hass, entry):
-    assert set(await auswahlen(hass, entry, [])) == {"kessel_bild"}
+    assert set(await auswahlen(hass, entry, [])) == {"kessel_bild", "puffer_bild"}
 
 
 async def test_das_bild_des_kessels_wird_erkannt_bis_man_eines_waehlt(hass, entry):
@@ -121,7 +121,7 @@ async def test_je_heizkreis_waehlt_man_heizkoerper_oder_fussbodenheizung(hass, e
     """Was verbaut ist, weiß die Anlage nicht. Die Wahl steht am Gerät unter "Konfiguration", nicht mehr in der Karte."""
     bilder = await auswahlen(hass, entry, ["hk1", "hk2"])
 
-    assert set(bilder) == {"kessel_bild", "heizkreis_bild", "heizkreis2_bild"}
+    assert set(bilder) == {"kessel_bild", "puffer_bild", "heizkreis_bild", "heizkreis2_bild"}
     erster = bilder["heizkreis_bild"]
     assert erster.options == ["heizkoerper", "fussboden"]
     assert erster.current_option == "heizkoerper", "wie bisher gezeichnet, solange niemand wählt"
@@ -132,6 +132,24 @@ async def test_je_heizkreis_waehlt_man_heizkoerper_oder_fussbodenheizung(hass, e
 
     await bilder["heizkreis2_bild"].async_select_option("fussboden")
     assert bilder["heizkreis2_bild"].current_option == "fussboden"
+    assert hass.session.gesetzte_werte == []
+
+
+async def test_je_pufferspeicher_waehlt_man_melonengelb_oder_silber(hass, entry):
+    """Beide Farben gibt es, welche im Haus steht, weiß die Anlage nicht. An der Heizung ändert die Wahl nichts."""
+    bilder = await auswahlen(hass, entry, ["puffer", "puffer2"])
+
+    assert set(bilder) == {"kessel_bild", "puffer_bild", "puffer2_bild"}
+    erster = bilder["puffer_bild"]
+    assert erster.options == ["gelb", "silber"]
+    assert erster.current_option == "gelb", "melonengelb, solange niemand wählt"
+    assert erster.entity_category == "config"
+    assert erster.entity_id == "select.eta_heizung_puffer_bild"
+    assert bilder["puffer2_bild"].entity_id == "select.eta_heizung_puffer_2_bild"
+
+    await bilder["puffer2_bild"].async_select_option("silber")
+    assert bilder["puffer2_bild"].current_option == "silber"
+    assert erster.current_option == "gelb", "jeder Speicher hat seine eigene Farbe"
     assert hass.session.gesetzte_werte == []
 
 

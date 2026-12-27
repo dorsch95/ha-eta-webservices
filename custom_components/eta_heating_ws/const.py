@@ -812,6 +812,14 @@ Was verbaut ist, weiß die Anlage nicht - der Nutzer wählt es je Heizkreis,
 siehe BILD_AUSWAHLEN.
 """
 
+PUFFER_BILDER = ["gelb", "silber"]
+"""In welcher Farbe die Karte "ETA Übersicht" einen Pufferspeicher zeichnet.
+
+Es gibt ihn mit melonengelbem und mit silbernem Mantel. Welcher im Haus
+steht, weiß die Anlage nicht. Gezeichnet wird er gelb, bis der Nutzer es
+je Speicher anders wählt, siehe BILD_AUSWAHLEN.
+"""
+
 PARTIKEL_BILDER = ["automatisch", "kurz", "lang"]
 """Wie die Karte "ETA Übersicht" die Elektrode eines Partikelabscheiders zeichnet.
 
@@ -880,6 +888,17 @@ BILD_AUSWAHLEN = {
             "optionen": HEIZKREIS_BILDER,
         }
         for nummer, (komponente, (praefix, _name)) in enumerate(HEIZKREIS_NAMEN.items(), start=1)
+    },
+    **{
+        f"{komponente}_bild": {
+            "component": komponente,
+            "name": f"Puffer{zusatz} Bild",
+            "translation_key": f"{komponente}_bild",
+            "icon": "mdi:image-edit-outline",
+            "vorgabe": PUFFER_BILDER[0],
+            "optionen": PUFFER_BILDER,
+        }
+        for komponente, zusatz in PUFFER_SPEICHER.items()
     },
 }
 """Für Kessel, Erzeuger und Heizkreise eine Auswahl des Bildes am Gerät, unter "Konfiguration".
