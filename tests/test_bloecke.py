@@ -302,6 +302,24 @@ async def test_ein_nicht_lesbarer_fuehler_macht_keinen_block_zum_leeren(hass):
     assert await ohne_messwerte(hass) == set()
 
 
+HEIZKREISE = """<eta version="1.0"><menu uri="/user/menu">
+<fub uri="/120/10101" name="HK"><object uri="/120/10101/0/0/10990" name="Eingänge">
+  <object uri="/120/10101/0/11060/0" name="Vorlauf"/></object></fub>
+<fub uri="/121/10101" name="Werkstatt"><object uri="/121/10101/0/0/10991" name="Ausgänge">
+  <object uri="/121/10101/0/11113/0" name="Heizkreispumpe"/></object>
+  <object uri="/121/10101/0/0/12111" name="Heizkreis"><object uri="/121/10101/0/0/12241" name="Vorlauf"/></object></fub>
+<fub uri="/121/10102" name="HK2"><object uri="/121/10102/0/0/10990" name="Eingänge">
+  <object uri="/121/10102/0/11060/0" name="Vorlauf"/></object>
+  <object uri="/121/10102/0/0/12111" name="Heizkreis"><object uri="/121/10102/0/0/12241" name="Vorlauf"/></object></fub>
+</menu></eta>"""
+
+
+async def test_ein_ausgeschalteter_heizkreis_ohne_eigenen_fuehler_bleibt(hass):
+    """Er hat nur eine Pumpe. Der angezeigte Vorlauf ist kein Fühler und steht auf "---", solange er aus ist."""
+    hass.session.texte |= {"/121/10101/0/0/12241": "---", "/121/10102/0/11060/0": "---", "/121/10102/0/0/12241": "---"}
+    assert await ohne_messwerte(hass, HEIZKREISE) == {"HK2"}, "HK2 hat einen Fühler, und der misst nichts"
+
+
 async def nicht_verwendete(hass, komponenten, namen) -> list[dict]:
     hass.session.menu = MEHRFACH
     client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)

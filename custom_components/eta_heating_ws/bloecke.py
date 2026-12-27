@@ -92,12 +92,20 @@ NUMMERN: dict[int, tuple[str, int]] = {
 Die letzte Ziffer zählt die Blöcke gleicher Art: 10101 ist HK, 10102 ist
 HK2. So steht es in jedem gemeldeten Menübaum. Der Rang ordnet zwei
 Bauarten derselben Art: PufferFlex (1060) vor dem älteren Puffer (1025),
-Frischwassermodul (1053) vor dem Warmwasserspeicher (1011). Das Pelletlager
-hat am SH TWIN eine andere Nummer (1021) als am Pelletkessel (1020), 1040
-ist dort der Pelletteil.
+Frischwassermodul (1053) vor dem Warmwasserspeicher (1011). Auch das
+Pelletlager hat zwei Nummern: 1020, und an einem SH TWIN und einem
+Pelletkessel 1021. 1040 ist der Pelletteil des SH TWIN.
 
 Eine Nummer, die hier fehlt, kennt die Integration noch nicht. Dann
 entscheidet der Name, siehe _art_nach_namen, und sonst der Nutzer.
+"""
+
+VORLAUF_ANGEZEIGT = "/0/0/12241"
+"""Womit die Adresse des angezeigten Vorlaufs eines Heizkreises endet.
+
+Das ist kein Fühler: Ein Heizkreis nur mit Pumpe hat weder Mischer noch
+Vorlauffühler. Die Heizung zeigt dann die Temperatur, mit der er versorgt
+wird - und "---", solange er ausgeschaltet ist.
 """
 
 MIT_FUEHLER = ("puffer", "warmwasser", "heizkreis", "solar", "fremdwaerme")
@@ -400,6 +408,10 @@ async def async_ohne_messwerte(
     Heizung auch für ein Teil, das es nicht gibt. Führt ein Block gar
     keinen Fühler, ist nichts zu entscheiden, und er zählt als vorhanden.
 
+    Der angezeigte Vorlauf eines Heizkreises zählt deshalb nur, wenn er
+    etwas misst, siehe VORLAUF_ANGEZEIGT. Sonst fehlte jeder Heizkreis
+    ohne eigenen Fühler, der beim Einrichten gerade aus ist, etwa im Sommer.
+
     Ebenso ein Block, von dem sich nicht jeder Fühler lesen ließ. Misst
     an der ganzen Anlage kein Fühler etwas, sagt das nichts über einzelne
     Blöcke aus - dann ist das Ergebnis leer.
@@ -410,7 +422,11 @@ async def async_ohne_messwerte(
         if any(teil in TEILE_JE_ART[art] for art in MIT_FUEHLER)
     }
     fuehler = {
-        teil: [wert for _, wert in gelesen.values()]
+        teil: [
+            wert
+            for uri, wert in gelesen.values()
+            if _misst(wert) or not uri.endswith(VORLAUF_ANGEZEIGT)
+        ]
         for teil, gelesen in (await _fuehler_lesen(client, menue, bloecke, zuordnung)).items()
     }
     messen = {teil for teil, werte in fuehler.items() if any(map(_misst, werte))}
