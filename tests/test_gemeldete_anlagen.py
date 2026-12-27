@@ -183,6 +183,7 @@ ANLAGEN = {
             "brenner_temperatur",
             "brenner_volllaststunden",
             "fernleitung_pumpe",
+            "fernleitung_zustand",
             "fwm_ladepumpe",
             "fwm_warmwasser",
             "fwm_zirkulationspumpe",

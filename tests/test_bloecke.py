@@ -145,6 +145,16 @@ def test_eine_unbekannte_nummer_entscheidet_der_name():
     }
 
 
+def test_mehrere_fernleitungen_bekommen_der_reihe_nach_ihre_plaetze():
+    """Die Nummern stammen von einer gemeldeten Anlage, auch mit eigenen Namen."""
+    assert erkannt(("10332", "Haus Nord"), ("10331", "Werkstatt")) == {
+        "Werkstatt": "fernleitung", "Haus Nord": "fernleitung2",
+    }
+    assert erkannt(("10332", "Haus Nord")) == {"Haus Nord": "fernleitung"}, "eine allein ist die erste"
+    acht = [(f"1033{n}", f"Leitung {n}") for n in range(1, 9)]
+    assert list(erkannt(*acht).values()) == ["fernleitung", *(f"fernleitung{n}" for n in range(2, 9))]
+
+
 def test_heizkreise_behalten_ihre_nummer():
     """Sonst hieße der dritte Heizkreis am Display in Home Assistant "Heizkreis 2"."""
     assert erkannt(("10101", "HK"), ("10103", "HK3")) == {"HK": "hk1", "HK3": "hk3"}

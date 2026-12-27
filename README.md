@@ -149,7 +149,7 @@ Funktionsblöcke (FUB) sind die Einträge im Menü der Heizung. Sie lassen sich 
 | Brennwert-Wärmetauscher | `Brennwert-WT` |
 | Brenner | `Brenner` |
 | Fremdwärme | `F.Wärme`, auch `Fremdwärme` oder `Ofen` |
-| Fernleitung | `Fernl` |
+| Fernleitung | `Fernl`. Weitere heißen `Fernl 2` und so fort bis 8 |
 | Außentemperatur | `Sys` |
 
 Namen von Zusatzmodulen (etwa `HK 1.1`) und selbst vergebene trägst du hier ein. Den genauen Namen zeigt das Display der Heizung als Reiter über dem Funktionsblock.
@@ -170,7 +170,7 @@ Gut zu wissen:
 - **Pufferfühler:** PufferFlex hat 3 bis 9, der ältere Funktionsblock „Puffer“ 2 bis 5. Fühler 1 ist der oberste (Attribut `position`).
 - **Puffervolumen:** ein Zahlenfeld, siehe [Puffervolumen](#puffervolumen). Mit ihm rechnet die Prognose.
 - **Ladezustand:** PufferFlex meldet ihn, der ältere „Puffer“ nur mit mehr als zwei Fühlern. Sonst rechnet ihn die Integration aus den Fühlern: 0 % bis 30 °C, 100 % ab 80 °C. Der Sensor trägt dann das Attribut `berechnet`.
-- **Weitere Speicher:** Pufferspeicher 2 bis 8 bringen Fühler, Zustand, Ladezustand, Puffervolumen und Ladepumpe mit, Warmwasser 2 bis 8 dieselben Werte wie das erste.
+- **Weitere Speicher:** Pufferspeicher 2 bis 8 bringen Fühler, Zustand, Ladezustand, Puffervolumen und Ladepumpe mit, Warmwasser 2 bis 8 dieselben Werte wie das erste, Fernleitung 2 bis 8 ebenso.
 - **Pumpen** melden `Ein` oder `Aus`.
 - **Warmwasser:** Der Warmwasserspeicher hat eine **Ladepumpe**, das Frischwassermodul eine **Pufferpumpe**. Ob gerade Wasser fließt, zeigen **Durchfluss** und **Drehzahl**. Mit einem zweiten Fühler unten gibt es die **Temperatur unten**.
 - **Kombispeicher:** Mit einem Warmwasserbereich im Puffer gibt es **Puffer Warmwasser**.
@@ -356,6 +356,10 @@ Gut zu wissen:
 | `select.eta_heizung_fremderzeuger_bild` | Bild in der Karte „ETA Übersicht“, dieselbe Auswahl | Auswahl |
 | **Fernleitung** | | |
 | `sensor.eta_heizung_fernleitung_pumpe` | Pumpe | Text |
+| `sensor.eta_heizung_fernleitung_zustand` | Zustand | Text |
+| **Fernleitung 2 bis 8** (hier für Nummer 2, die weiteren heißen genauso mit ihrer Nummer) | | |
+| `sensor.eta_heizung_fernleitung_2_pumpe` | Pumpe | Text |
+| `sensor.eta_heizung_fernleitung_2_zustand` | Zustand | Text |
 | **Unabhängig von den Komponenten** | | |
 | `sensor.eta_heizung_aschebox_status` | „459/1000kg“ für die Dashboard-Anzeige | Text |
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
@@ -458,7 +462,7 @@ Welche Werte ankommen, entscheidet die Anlage.
 - **PV-Heizmodul (PVM):** heizt mit überschüssigem PV-Strom ins Wasser. `sensor.eta_heizung_pv_heizmodul_gesamtenergie` gehört im Energie-Dashboard unter **Einzelne Geräte**. An einer echten Anlage ist das PV-Heizmodul noch nicht geprüft.
 - **Brenner:** ein zweiter Wärmeerzeuger wie Gastherme, Ölkessel oder Wärmepumpe, den die ETA-Regelung freigibt oder sperrt. Ob er wirklich brennt, meldet er nicht zurück.
 - **Fremdwärme:** ein Ofen an der ETA-Regelung, etwa ein Kaminofen mit Wassertasche. Gelesen werden Temperatur, Speichertemperatur, Zustand und Ladepumpe.
-- **Fernleitung:** die Leitung zu einem Nebengebäude. Gelesen wird, ob die Fernpumpe läuft.
+- **Fernleitung:** die Leitung zu einem Nebengebäude, bis zu acht davon. Gelesen werden der Zustand, so wie die Heizung ihn nennt, und ob die Fernpumpe läuft. Gibt es mehrere, trägt jede in der Karte ihren Namen vom Display.
 - **Fremdwärme oder Fremderzeuger?** Steht dein Ofen am Display der Heizung als eigener Block (ab Werk `F.Wärme`), nimm **Fremdwärme**. Steht er dort nicht, nimm **Fremderzeuger**.
 
 | | Fremdwärme | Fremderzeuger |

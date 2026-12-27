@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from eta_heating_ws.const import COMPONENTS, PUFFER_SPEICHER, WARMWASSER_SPEICHER
+from eta_heating_ws.const import COMPONENTS, FERNLEITUNGEN, PUFFER_SPEICHER, WARMWASSER_SPEICHER
 
 WURZEL = Path(__file__).resolve().parents[1]
 README = WURZEL / "README.md"
@@ -70,14 +70,14 @@ def test_jede_genannte_entitaet_kann_entstehen():
 
 
 def weitere_speicher() -> set[str]:
-    """Pufferspeicher und Warmwasser ab Nummer 3, als Komponente und als Rolle.
+    """Pufferspeicher, Warmwasser und Fernleitungen ab Nummer 3, als Komponente und als Rolle.
 
     Das README beschreibt die Nummer 2 ausführlich und nennt, bis zu
     welcher Nummer es so weitergeht ("Pufferspeicher 2 bis 8") - sechs
     weitere gleichlautende Blöcke je Tabelle läse niemand. Dass diese
     Angabe stimmt, prüft test_readme_nennt_die_hoechste_nummer.
     """
-    komponenten = [*list(PUFFER_SPEICHER)[2:], *list(WARMWASSER_SPEICHER)[2:]]
+    komponenten = [*list(PUFFER_SPEICHER)[2:], *list(WARMWASSER_SPEICHER)[2:], *list(FERNLEITUNGEN)[2:]]
     return {*komponenten, *(rolle for k in komponenten for rolle in COMPONENTS[k]["roles"])}
 
 
@@ -106,6 +106,7 @@ def test_readme_nennt_die_hoechste_nummer():
     text = readme_text()
     assert f"Pufferspeicher 2 bis {len(PUFFER_SPEICHER)}" in text
     assert f"Warmwasser 2 bis {len(WARMWASSER_SPEICHER)}" in text
+    assert f"Fernleitung 2 bis {len(FERNLEITUNGEN)}" in text
 
 
 def test_jede_komponente_ist_beschrieben():

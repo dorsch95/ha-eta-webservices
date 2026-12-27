@@ -700,6 +700,7 @@ const FREMDWAERME_STOERUNG = "Störung";
  */
 const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
 const SOLAR_STOERUNG = "Störung";
+const FERNLEITUNG_STOERUNG = "Störung";
 const LAGER_FOERDERT = "Fördern";
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];
@@ -2023,13 +2024,14 @@ const EIN = { kessel: [0.015, 0.82], puffer: [0, 0.14], fernleitung: [0.025, 0.3
  * Wie ein Teil in der Karte heißt. Gibt es mehrere Puffer oder mehrere
  * Warmwasser, steht der Name des Funktionsblocks da - so heißen sie auch
  * am Display der Anlage. Ebenso ein Heizkreis, den jemand dort umbenannt
- * hat.
+ * hat, und mehrere Fernleitungen: "Werkstatt" statt "Fernleitung 2".
  */
 function teilName(teil, teile, t) {
   const mehrere = teile.filter((x) => x.art === teil.art).length > 1;
   if (teil.art === "puffer") return mehrere ? teil.block : t.puffer;
   if (teil.art === "warmwasser") return mehrere ? teil.block : teil.bauart === "fwm" ? t.fwm : t.warmwasser;
   if (teil.art === "heizkreis") return teil.bezeichnung || `${t.heizkreis} ${teil.nummer}`;
+  if (teil.art === "fernleitung") return mehrere ? teil.bezeichnung || `${t.fernleitung} ${teil.nummer}` : t.fernleitung;
   if (teil.art === "fremderzeuger") return teil.bezeichnung || t.fremderzeuger;
   return t[teil.art] || teil.block || teil.id;
 }
@@ -2463,9 +2465,9 @@ function anlageLesen(hass, struktur, t, fussboden) {
         erzeuger: erzeuger("fremderzeuger"),
       };
     },
-    fernleitung() {
-      const pumpe = wert("fernleitung_pumpe");
-      return { pumpe, pumpt: an(pumpe) };
+    fernleitung(teil) {
+      const pumpe = wert(`${teil.id}_pumpe`), zustand = wert(`${teil.id}_zustand`), pumpt = an(pumpe);
+      return { pumpe, pumpt, zustand, stoerung: zustand?.roh === FERNLEITUNG_STOERUNG, status: zustand?.text || (pumpt ? t.in_betrieb : t.ruht) };
     },
   };
 
@@ -3450,7 +3452,7 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(w.temperatur || w.melder)}>${this._figur(w.erzeuger.bild(), 96)}${w.temperatur ? this._haupt(t.temperatur, w.temperatur) : this._haupt(t.zustand, { zahl: w.zustand.text, einheit: "" })}</div>
         ${this._zeilen([[t.schalter, w.temperatur ? w.quelle : null], [t.kessel, w.sperre]], w)}
         ${this._ofenStellen(w)}`),
-      fernleitung: (f) => kachel(f, f.pumpt ? "data-pumpt" : "", this._chip(f.pumpt ? t.in_betrieb : t.ruht, f.pumpt), `
+      fernleitung: (f) => kachel(f, f.pumpt ? "data-pumpt" : "", this._chip(f.status, f.pumpt, f.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(f.pumpe)}>${this._figur(fernBild(), 132)}${this._haupt(t.fernpumpe, f.pumpe)}</div>
         ${this._zeilen([], f)}`),
     };
@@ -3505,6 +3507,8 @@ class EtaUebersichtKarte extends HTMLElement {
       const mehrere = anlage.teile.filter((x) => x.art === "puffer" || x.art === "fernleitung").length > 1;
       return mehrere && ziele.length && nachId[ziele[0]].art !== "kessel" ? `<span class="eta-anschluss"> · ${e(t.an_teil)} ${e(ziele.map((id) => nachId[id].name).join(", "))}</span>` : "";
     };
+    /** Mehrere Fernleitungen stehen flach untereinander wie Heizkreise, damit das Bild nicht zu hoch wird. Hängt hinter einer noch etwas, bleibt sie groß: Ihre Leitung geht rechts weiter. */
+    const endet = (teil) => teil.art === "fernleitung" && anlage.teile.filter((x) => x.art === "fernleitung").length > 1 && !anlage.teile.some((x) => quelle(x) === teil.id);
     const immer = this._konfig.eigene_im_bild === "immer";
     const fest = (teil) => (immer ? teil.eigene.filter(([, , spaeter]) => !spaeter) : []);
     const beimTipp = (teil) => (immer ? teil.eigene.filter(([, , spaeter]) => spaeter) : teil.eigene);
@@ -3543,7 +3547,12 @@ class EtaUebersichtKarte extends HTMLElement {
         return `${station(w, "quer links", `${w.brennt ? "data-aktiv" : ""} ${w.heizt ? "data-fluss" : ""}`, tipp, this._figur(w.erzeuger.bild(), 72), text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
       },
       puffer: (p) => station(p, "", `${p.laedt ? "data-fluss" : ""} ${p.kombi ? "data-kombi" : ""}`, this._info(p.ladung || p.fuehler[0]), this._pufferBild(p, 118, 236), schild(p, p.ladung || p.fuehler[0], [p.zustand?.text, p.kombi ? `${t.warmwasser} ${p.kombi.temperatur.text}` : ""].filter(Boolean).join(" · "))),
-      fernleitung: (f) => station(f, "", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.pumpe), this._figur(fernBild(), 156), schild(f, null, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", f.pumpt ? t.in_betrieb : t.ruht)),
+      fernleitung: (f) => {
+        const text = schild(f, null, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", f.status, true);
+        return endet(f)
+          ? station(f, "quer", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(fernBild(), 96), text)
+          : station(f, "", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(fernBild(), 156), text);
+      },
       heizkreis: (h) => {
         const stellen = klappe(h), offen = this._offen === h.id;
         const tipp = stellen
@@ -3596,7 +3605,7 @@ class EtaUebersichtKarte extends HTMLElement {
       drin.forEach((x, i) => {
         stelle[x.teil.id] = i;
       });
-      const quer = drin.every((x) => x.teil.art === "heizkreis" || x.teil.art === "warmwasser");
+      const quer = drin.every((x) => x.teil.art === "heizkreis" || x.teil.art === "warmwasser" || endet(x.teil));
       return `<div class="eta-spalte ${quer ? "eta-verbraucher" : ""}">${drin.map((x) => zeichnen[x.teil.art](x.teil, frei)).join("")}</div>`;
     });
     const kessel = nachId.kessel;
@@ -3747,7 +3756,7 @@ class EtaUebersichtKarte extends HTMLElement {
         const offen = this._offen === w.id;
         return `<div class="eta-reihe" ${meldet(w)} data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${w.brennt ? "data-an" : ""}>${this._meldezeichen(w) || ICON.flamme}</span><div class="eta-reihe-text"><b>${e(w.name)}</b>${neben ? `<span>${e(neben)}</span>` : ""}</div><span class="eta-reihe-wert">${e((w.temperatur || w.zustand).text)}</span>${this._knoepfe(w)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
-      fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpt ? t.in_betrieb : t.ruht, f.pumpe, "", "", f),
+      fernleitung: (f) => zeile("rohr", f.pumpt, f.name, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", { id: (f.zustand || f.pumpe)?.id, text: f.status }, "", "", f, true),
     };
     const ohneReihe = (teil) => teil.art === "kessel" || teil === erster;
     const mehr = (teil) => (ohneReihe(teil) && haeltZurueck(teil) ? `<div class="eta-unter" ${this._aufklappen(teil)}><span>${e(`${teil.name} · ${t.eigene_mehr_zeigen}`)}</span>${ICON.pfeil}</div>` : "");

@@ -40,6 +40,12 @@ ERWARTETE_IDS = {
     "brenner_volllaststunden": "sensor.eta_heizung_brenner_volllaststunden",
     "entaschung_verbrauch": "sensor.eta_heizung_verbrauch_seit_entaschung",
     "fernleitung_pumpe": "sensor.eta_heizung_fernleitung_pumpe",
+    "fernleitung_zustand": "sensor.eta_heizung_fernleitung_zustand",
+    **{
+        f"fernleitung{n}_{wert}": f"sensor.eta_heizung_fernleitung_{n}_{wert}"
+        for n in range(2, 9)
+        for wert in ("pumpe", "zustand")
+    },
     "fremdwaerme_ladepumpe": "sensor.eta_heizung_fremdwarme_ladepumpe",
     "fremdwaerme_speicher": "sensor.eta_heizung_fremdwarme_speichertemperatur",
     "fremdwaerme_temperatur": "sensor.eta_heizung_fremdwarme_temperatur",

@@ -27,6 +27,7 @@ from homeassistant.components.sensor import SensorDeviceClass
 from .api import ETAApiClient, ETAValue
 from .const import (
     COMPONENTS,
+    FERNLEITUNGEN,
     FUB_ROLE_DEFAULT_NAMES,
     HEIZKREISE,
     PUFFER_SPEICHER,
@@ -56,9 +57,11 @@ TEILE_JE_ART: dict[str, tuple[str, ...]] = {
     "heizkreis": tuple(HEIZKREISE),
 }
 TEILE_JE_ART |= {
-    komponente: (komponente,)
+    komponente: tuple(FERNLEITUNGEN) if komponente in FERNLEITUNGEN else (komponente,)
     for komponente, angaben in COMPONENTS.items()
-    if angaben["roles"] and not any(komponente in teile for teile in TEILE_JE_ART.values())
+    if angaben["roles"]
+    and komponente not in list(FERNLEITUNGEN)[1:]
+    and not any(komponente in teile for teile in TEILE_JE_ART.values())
 }
 TEILE_JE_ART[SYS] = (SYS,)
 """Je Art eines Funktionsblocks die Teile, die er sein kann, in der Reihenfolge der Einrichtung."""

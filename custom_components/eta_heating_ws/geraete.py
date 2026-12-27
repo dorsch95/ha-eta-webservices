@@ -54,7 +54,7 @@ ZUORDNUNG = (
     (re.compile(r"^pvm_"), "pvm"),
     (re.compile(r"^brenner_"), "brenner"),
     (re.compile(r"^fremdwaerme_"), "fremdwaerme"),
-    (re.compile(r"^fernleitung_"), "fernleitung"),
+    (re.compile(r"^fernleitung(\d?)_"), "fernleitung"),
     (re.compile(r"^fremderzeuger_"), "fremderzeuger"),
     (
         re.compile(
@@ -66,8 +66,8 @@ ZUORDNUNG = (
 )
 """Woran ein Übersetzungsschlüssel sein Teil erkennen lässt, in dieser Reihenfolge.
 
-Heizkreis, Pufferspeicher und Warmwasser tragen ihre Nummer im Schlüssel,
-der erste keine: heizkreis_vorlauf gehört zu hk1, heizkreis2_vorlauf zu
+Heizkreis, Pufferspeicher, Warmwasser und Fernleitung tragen ihre Nummer im
+Schlüssel, der erste keine: heizkreis_vorlauf gehört zu hk1, heizkreis2_vorlauf zu
 hk2, puffer_ladezustand zu puffer, puffer2_ladezustand zu puffer2. Die
 Pelletwerte - Verbrauch, Kosten, Tagesbehälter - gehören zum Kessel, der
 die Pellets verbrennt; die Prognose steht in AM_HAUPTGERAET.
@@ -82,7 +82,7 @@ def teil_der_entitaet(schluessel: str | None) -> str | None:
         treffer = muster.match(schluessel)
         if treffer is None:
             continue
-        if teil in ("hk", "puffer", "fwm"):
+        if teil in ("hk", "puffer", "fwm", "fernleitung"):
             nummer = treffer.group(1)
             if teil == "hk":
                 return f"hk{nummer or 1}"
@@ -104,7 +104,7 @@ def geraetename(teil: str, frischwassermodul: bool | None) -> tuple[str, dict[st
     ETADataUpdateCoordinator.frischwassermodul. Steht sie noch nicht fest
     (None), etwa beim Einrichten, heißt es allgemein "Warmwasser".
     """
-    treffer = re.fullmatch(r"(puffer|fwm|hk)(\d*)", teil)
+    treffer = re.fullmatch(r"(puffer|fwm|hk|fernleitung)(\d*)", teil)
     if treffer is None:
         return teil, {}
     art, nummer = treffer.groups()

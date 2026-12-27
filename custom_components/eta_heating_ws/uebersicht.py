@@ -25,6 +25,7 @@ from homeassistant.core import Event, HomeAssistant, callback, valid_entity_id
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
+from .bloecke import eigener_name
 from .const import (
     COMPONENTS,
     CONF_EIGENE_ANTIPPEN,
@@ -37,6 +38,7 @@ from .const import (
     DEFAULT_FREMDERZEUGER_NAME,
     DOMAIN,
     EIGENE_WERTE_HOECHSTENS,
+    FERNLEITUNGEN,
     GEAENDERT,
     HEIZKREISE,
     HEIZKREIS_NAMEN,
@@ -114,13 +116,15 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
 
 
 def art(komponente: str) -> str:
-    """Wie die Karte dieses Teil zeichnet: puffer, warmwasser, heizkreis oder der Name der Komponente."""
+    """Wie die Karte dieses Teil zeichnet: puffer, warmwasser, heizkreis, fernleitung oder die Komponente selbst."""
     if komponente in PUFFER_SPEICHER:
         return "puffer"
     if komponente in WARMWASSER_SPEICHER:
         return "warmwasser"
     if komponente in HEIZKREISE:
         return "heizkreis"
+    if komponente in FERNLEITUNGEN:
+        return "fernleitung"
     return komponente
 
 
@@ -190,7 +194,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     +10 °C und die Heizgrenzen, wie gerade gelesen. Die Karte zeigt damit
     die Kurve; stellen lässt sie sich über die Zahlenfelder, siehe
     const.HEIZKURVE_ZAHLEN. bezeichnung: der eigene
-    Name eines Heizkreises, siehe _heizkreisname.
+    Name eines Heizkreises, siehe _heizkreisname, oder einer am Display
+    umbenannten Fernleitung.
 
     Der Fremderzeuger steht nicht im Menübaum: Statt Messwerten bekommt
     die Karte seinen Namen, die Entität, die sagt, ob er heizt, seinen
@@ -216,6 +221,8 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
         teil["saison"] = True
     if komponente == "kessel" and _pelletbrenner(coordinator):
         teil["pelletbrenner"] = True
+    if komponente in FERNLEITUNGEN and eigener_name(block):
+        teil["bezeichnung"] = block
     if komponente in HEIZKREIS_NAMEN:
         if name := _heizkreisname(coordinator, komponente):
             teil["bezeichnung"] = name

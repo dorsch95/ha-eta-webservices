@@ -16,6 +16,7 @@ from .const import (
     BETRIEBSART_TASTEN,
     COMPONENTS,
     ENTASCHEN_TASTE,
+    FERNLEITUNGEN,
     FUB_ROLE_DEFAULT_NAMES,
     PARTIKEL_NETZTEILE,
     PARTIKEL_WERTE,
@@ -193,6 +194,10 @@ DISCOVERY_PATHS = {
     "fremdwaerme_speicher": ("fremdwaerme", ["Eingänge", "Speichertemperatur"]),
     "fremdwaerme_zustand": ("fremdwaerme", ["Fremdwärme", "Fremdwärme-Zustand detailliert"]),
     "fremdwaerme_ladepumpe": ("fremdwaerme", ["Ausgänge", "Ladepumpe", "Anforderung"]),
+    **{
+        f"{k}_zustand": (k, ["Fernleitung", "Fernleitung-Zustand detailliert"])
+        for k in FERNLEITUNGEN
+    },
 }
 
 MERKMALE = ("kessel_austragung",)
@@ -207,7 +212,7 @@ dasselbe Objekt als hackgut_anforderung.
 PUMPEN = {
     "fwm_zirkulationspumpe": ("fwm", "zirkulation"),
     **{f"{k}_zirkulationspumpe": (_rolle(k), "zirkulation") for k in WEITERES_WARMWASSER},
-    "fernleitung_pumpe": ("fernleitung", "fernpumpe"),
+    **{f"{k}_pumpe": (k, "fernpumpe") for k in FERNLEITUNGEN},
     "puffer_ladepumpe": ("pufferflex", "pufferlade"),
     **{f"{k}_ladepumpe": (_rolle(k), "pufferlade") for k in WEITERE_PUFFER},
     **{f"{k}_ladepumpe": (_rolle(k), "ladepumpe") for k in WARMWASSER_SPEICHER},
@@ -313,6 +318,7 @@ KENNUNGEN = {
     "aschebox_schwelle": "0/0/12120",
     "hackgut_austragung": "0/2203/2001",
     "hackgut_stoker": "0/2201/2001",
+    **{f"{k}_zustand": "0/0/12424" for k in FERNLEITUNGEN},
     "twin_einschub": "0/0/12007",
     "twin_temperatur": "0/11109/0",
     "twin_abgas_temperatur": "0/11110/0",

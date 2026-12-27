@@ -33,10 +33,9 @@ Das Modul kommt ohne Home Assistant aus.
 
 from __future__ import annotations
 
-from .const import HEIZKREISE, PUFFER_SPEICHER, WARMWASSER_SPEICHER
+from .const import FERNLEITUNGEN, HEIZKREISE, PUFFER_SPEICHER, WARMWASSER_SPEICHER
 
 KESSEL = "kessel"
-FERNLEITUNG = "fernleitung"
 
 ERZEUGER = ("solar", "pvm", "brenner", "fremdwaerme", "fremderzeuger")
 """Erzeuger neben dem Kessel. Bei ihnen steht nicht die Quelle, sondern der Puffer, in den sie laden."""
@@ -75,7 +74,7 @@ def moegliche_quellen(komponenten, teil: str, speicher=()) -> list[str]:
     """Was für dieses Teil zur Wahl steht.
 
     Für Puffer, Fernleitung, Heizkreise und Warmwasser: woher die Wärme
-    kommt - Kessel, jeder Puffer, die Fernleitung, nur nicht das Teil
+    kommt - Kessel, jeder Puffer, jede Fernleitung, nur nicht das Teil
     selbst. Für Solar, PV-Heizmodul und Brenner: in welchen Puffer sie
     laden, bei Solar auch in welchen Warmwasserspeicher (speicher: die
     Warmwasser, die Speicher sind).
@@ -87,7 +86,7 @@ def moegliche_quellen(komponenten, teil: str, speicher=()) -> list[str]:
     return [
         k
         for k in komponenten
-        if k != teil and (k == KESSEL or k in PUFFER_SPEICHER or k == FERNLEITUNG)
+        if k != teil and (k == KESSEL or k in PUFFER_SPEICHER or k in FERNLEITUNGEN)
     ]
 
 
@@ -95,7 +94,7 @@ def vorgabe(komponenten, speicher=()) -> dict[str, str | None]:
     """Die Verbindungen, wie sie ohne Angabe gelten.
 
     Der Kessel lädt den ersten Puffer, weitere Puffer hängen
-    hintereinander. Die Fernleitung geht vom ersten Puffer ab, Heizkreise
+    hintereinander. Fernleitungen gehen vom ersten Puffer ab, Heizkreise
     und Warmwasser hängen am letzten. Solar, PV-Heizmodul und Brenner
     laden in den ersten Puffer. Ohne Puffer hängt alles am Kessel; Solar
     lädt dann den ersten Warmwasserspeicher, die übrigen Erzeuger haben
@@ -107,8 +106,7 @@ def vorgabe(komponenten, speicher=()) -> dict[str, str | None]:
     wege: dict[str, str | None] = {
         teil: puffer[nummer - 1] if nummer else KESSEL for nummer, teil in enumerate(puffer)
     }
-    if FERNLEITUNG in komponenten:
-        wege[FERNLEITUNG] = erster or KESSEL
+    wege.update({teil: erster or KESSEL for teil in komponenten if teil in FERNLEITUNGEN})
     wege.update({teil: letzter for teil in komponenten if _verbraucht(teil)})
     wege.update({teil: erster for teil in komponenten if teil in ERZEUGER})
     if erster is None:
@@ -202,7 +200,7 @@ def felder(komponenten, speicher=()) -> list[str]:
     eine Quelle zur Wahl steht. Sonst nur Solar, wenn es außer dem Puffer
     auch einen Warmwasserspeicher laden kann.
     """
-    mehrdeutig = FERNLEITUNG in komponenten or len(_puffer(komponenten)) >= 2
+    mehrdeutig = not FERNLEITUNGEN.keys().isdisjoint(komponenten) or len(_puffer(komponenten)) >= 2
     wege = vorgabe(komponenten, speicher)
     return [
         teil

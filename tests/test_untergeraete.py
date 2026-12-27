@@ -91,6 +91,8 @@ def test_jedes_geraet_hat_einen_namen(sprache):
         ("fwm2", None),
         ("hk1", None),
         ("hk4", None),
+        ("fernleitung", None),
+        ("fernleitung8", None),
     ]:
         schluessel, platzhalter = geraetename(teil, frischwassermodul)
         name = texte[schluessel]["name"].format(**platzhalter)
@@ -117,7 +119,7 @@ DAVOR = {
         "pvm": r"PV-Heizmodul",
         "brenner": r"Brenner ",
         "fremdwaerme": r"Fremdwärme ",
-        "fernleitung": r"Fernleitung ",
+        "fernleitung": r"Fernleitung( \d)? ",
         "fremderzeuger": r"Fremderzeuger",
         "partikelabscheider": r"Partikelabscheider",
     },
@@ -131,7 +133,7 @@ DAVOR = {
         "pvm": r"PV heating module",
         "brenner": r"Burner ",
         "fremdwaerme": r"External heat ",
-        "fernleitung": r"Transfer line ",
+        "fernleitung": r"Transfer line( \d)? ",
         "fremderzeuger": r"Stand-alone heat source",
         "partikelabscheider": r"Particle separator",
     },

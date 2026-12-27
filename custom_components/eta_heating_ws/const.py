@@ -447,6 +447,9 @@ PUFFER_ANZAHL = 8
 WARMWASSER_ANZAHL = 8
 """So viele Frischwassermodule und Warmwasserspeicher lassen sich einrichten, zusammen."""
 
+FERNLEITUNG_ANZAHL = 8
+"""So viele Fernleitungen lassen sich einrichten."""
+
 PUFFER_SPEICHER = {
     "puffer": "",
     **{f"puffer{nummer}": f" {nummer}" for nummer in range(2, PUFFER_ANZAHL + 1)},
@@ -475,6 +478,16 @@ Jeder Platz nimmt ein Frischwassermodul oder einen Warmwasserspeicher.
 Der erste heißt aus der Zeit, als es nur das Frischwassermodul gab,
 "fwm" (Schlüssel fwm_warmwasser), die weiteren fwm2 bis fwm8 mit
 Entitäten wie "Warmwasser 2 Temperatur".
+"""
+
+FERNLEITUNGEN = {
+    "fernleitung": "",
+    **{f"fernleitung{nummer}": f" {nummer}" for nummer in range(2, FERNLEITUNG_ANZAHL + 1)},
+}
+"""Die Fernleitungen und der Zusatz in ihren Namen.
+
+Die erste behält ihren Schlüssel aus der Zeit, als es nur eine gab
+(fernleitung_pumpe), die weiteren heißen fernleitung2_… bis fernleitung8_….
 """
 
 HEIZKREISE = ["hk1", "hk2", "hk3", "hk4"]
@@ -568,10 +581,13 @@ COMPONENTS = {
         "roles": [],
         "discovery_prefixes": [],
     },
-    "fernleitung": {
-        "name": "Fernleitung",
-        "roles": ["fernleitung"],
-        "discovery_prefixes": ["fernleitung_"],
+    **{
+        komponente: {
+            "name": f"Fernleitung{zusatz}",
+            "roles": [komponente],
+            "discovery_prefixes": [f"{komponente}_"],
+        }
+        for komponente, zusatz in FERNLEITUNGEN.items()
     },
     "twin": {
         "name": "TWIN",
@@ -1163,6 +1179,32 @@ def _weitere_puffer_sensoren():
                     "translation_key": f"{komponente}_ladepumpe",
                     "nur_wenn_vorhanden": True,
                     "icon": "mdi:pump",
+                    "is_string": True,
+                },
+            }
+        )
+    return sensoren
+
+
+def _fernleitung_sensoren():
+    """Fernpumpe und Zustand je Fernleitung - den Zustand nur, wenn der Menübaum ihn führt."""
+    sensoren = {}
+    for komponente, zusatz in FERNLEITUNGEN.items():
+        sensoren.update(
+            {
+                f"{komponente}_pumpe": {
+                    "component": komponente,
+                    "name": f"Fernleitung{zusatz} Pumpe",
+                    "translation_key": f"{komponente}_pumpe",
+                    "icon": "mdi:pump",
+                    "is_string": True,
+                },
+                f"{komponente}_zustand": {
+                    "component": komponente,
+                    "name": f"Fernleitung{zusatz} Zustand",
+                    "translation_key": f"{komponente}_zustand",
+                    "nur_wenn_vorhanden": True,
+                    "icon": "mdi:pipe",
                     "is_string": True,
                 },
             }
@@ -2051,13 +2093,7 @@ SENSORS = {
         "icon": "mdi:pump",
         "is_string": True,
     },
-    "fernleitung_pumpe": {
-        "component": "fernleitung",
-        "name": "Fernleitung Pumpe",
-        "translation_key": "fernleitung_pumpe",
-        "icon": "mdi:pump",
-        "is_string": True,
-    },
+    **_fernleitung_sensoren(),
     **_partikel_sensoren(),
     "brennwert_zustand": {
         "component": "brennwert",
@@ -2144,6 +2180,12 @@ FUB_ROLE_DEFAULT_NAMES = {
     "brenner": ["Brenner"],
     "fremdwaerme": ["F.Wärme", "Fremdwärme", "Fremdw", "Ofen"],
     "fernleitung": ["Fernl", "Fernleitung"],
+    **{
+        f"fernleitung{nummer}": [
+            f"Fernl {nummer}", f"Fernl{nummer}", f"Fernleitung {nummer}", f"Fernleitung{nummer}"
+        ]
+        for nummer in range(2, FERNLEITUNG_ANZAHL + 1)
+    },
 }
 
 

@@ -122,6 +122,13 @@
           "verbindung_puffer7": "Buffer tank 7 gets its heat from",
           "verbindung_puffer8": "Buffer tank 8 gets its heat from",
           "verbindung_fernleitung": "Transfer line gets its heat from",
+          "verbindung_fernleitung2": "Transfer line 2 gets its heat from",
+          "verbindung_fernleitung3": "Transfer line 3 gets its heat from",
+          "verbindung_fernleitung4": "Transfer line 4 gets its heat from",
+          "verbindung_fernleitung5": "Transfer line 5 gets its heat from",
+          "verbindung_fernleitung6": "Transfer line 6 gets its heat from",
+          "verbindung_fernleitung7": "Transfer line 7 gets its heat from",
+          "verbindung_fernleitung8": "Transfer line 8 gets its heat from",
           "verbindung_hk1": "Heating circuit 1 gets its heat from",
           "verbindung_hk2": "Heating circuit 2 gets its heat from",
           "verbindung_hk3": "Heating circuit 3 gets its heat from",
@@ -360,6 +367,13 @@
           "verbindung_puffer7": "Buffer tank 7 gets its heat from",
           "verbindung_puffer8": "Buffer tank 8 gets its heat from",
           "verbindung_fernleitung": "Transfer line gets its heat from",
+          "verbindung_fernleitung2": "Transfer line 2 gets its heat from",
+          "verbindung_fernleitung3": "Transfer line 3 gets its heat from",
+          "verbindung_fernleitung4": "Transfer line 4 gets its heat from",
+          "verbindung_fernleitung5": "Transfer line 5 gets its heat from",
+          "verbindung_fernleitung6": "Transfer line 6 gets its heat from",
+          "verbindung_fernleitung7": "Transfer line 7 gets its heat from",
+          "verbindung_fernleitung8": "Transfer line 8 gets its heat from",
           "verbindung_hk1": "Heating circuit 1 gets its heat from",
           "verbindung_hk2": "Heating circuit 2 gets its heat from",
           "verbindung_hk3": "Heating circuit 3 gets its heat from",
@@ -464,6 +478,13 @@
         "brenner": "Burner (second heat source)",
         "fremdwaerme": "External heat (stove connected to the ETA control)",
         "fernleitung": "Transfer line",
+        "fernleitung2": "Transfer line 2",
+        "fernleitung3": "Transfer line 3",
+        "fernleitung4": "Transfer line 4",
+        "fernleitung5": "Transfer line 5",
+        "fernleitung6": "Transfer line 6",
+        "fernleitung7": "Transfer line 7",
+        "fernleitung8": "Transfer line 8",
         "twin": "TWIN (pellet unit on the log wood boiler)"
       }
     },
@@ -479,6 +500,13 @@
         "puffer7": "Buffer tank 7",
         "puffer8": "Buffer tank 8",
         "fernleitung": "Transfer line",
+        "fernleitung2": "Transfer line 2",
+        "fernleitung3": "Transfer line 3",
+        "fernleitung4": "Transfer line 4",
+        "fernleitung5": "Transfer line 5",
+        "fernleitung6": "Transfer line 6",
+        "fernleitung7": "Transfer line 7",
+        "fernleitung8": "Transfer line 8",
         "fwm": "Hot water tank",
         "fwm2": "Hot water tank 2",
         "fwm3": "Hot water tank 3",
@@ -572,6 +600,9 @@
     },
     "fernleitung": {
       "name": "Transfer line"
+    },
+    "fernleitung_nummer": {
+      "name": "Transfer line {nummer}"
     },
     "partikelabscheider": {
       "name": "Particle separator"
@@ -894,6 +925,51 @@
       },
       "fernleitung_pumpe": {
         "name": "Pump"
+      },
+      "fernleitung_zustand": {
+        "name": "State"
+      },
+      "fernleitung2_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung2_zustand": {
+        "name": "State"
+      },
+      "fernleitung3_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung3_zustand": {
+        "name": "State"
+      },
+      "fernleitung4_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung4_zustand": {
+        "name": "State"
+      },
+      "fernleitung5_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung5_zustand": {
+        "name": "State"
+      },
+      "fernleitung6_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung6_zustand": {
+        "name": "State"
+      },
+      "fernleitung7_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung7_zustand": {
+        "name": "State"
+      },
+      "fernleitung8_pumpe": {
+        "name": "Pump"
+      },
+      "fernleitung8_zustand": {
+        "name": "State"
       },
       "fwm_warmwasser": {
         "name": "Hot water temperature"

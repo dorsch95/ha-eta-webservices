@@ -115,6 +115,18 @@ def test_felder_nur_wo_es_etwas_zu_waehlen_gibt():
     assert "solar" not in felder(["kessel", "puffer", "fernleitung", "solar"]), "nur ein Puffer als Ziel"
 
 
+def test_mehrere_fernleitungen_gehen_vom_ersten_puffer_ab():
+    zwei = [*MIT_FERNLEITUNG, "fernleitung2"]
+    wege = vorgabe(zwei)
+    assert (wege["fernleitung"], wege["fernleitung2"]) == ("puffer", "puffer")
+    assert moegliche_quellen(zwei, "hk1") == ["kessel", "puffer", "puffer2", "fernleitung", "fernleitung2"]
+    assert moegliche_quellen(zwei, "fernleitung2") == ["kessel", "puffer", "puffer2", "fernleitung"]
+    wege = verbindungen(zwei, {"hk2": "fernleitung2", "fernleitung2": "fernleitung"})
+    assert (wege["hk2"], wege["fernleitung2"], wege["fernleitung"]) == ("fernleitung2", "fernleitung", "puffer")
+    assert im_kreis(zwei, {"fernleitung": "fernleitung2", "fernleitung2": "fernleitung"})
+    assert vorgabe(["kessel", "fernleitung", "fernleitung2"])["fernleitung2"] == "kessel"
+
+
 def test_fernleitung_ohne_puffer_wird_gefragt():
     assert braucht_auswahl(["kessel", "fernleitung", "hk1"]), "der Heizkreis kann vor oder hinter ihr hängen"
     assert felder(["kessel", "fernleitung", "hk1"]) == ["hk1"]

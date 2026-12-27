@@ -122,6 +122,13 @@
           "verbindung_puffer7": "Pufferspeicher 7 bekommt Wärme von",
           "verbindung_puffer8": "Pufferspeicher 8 bekommt Wärme von",
           "verbindung_fernleitung": "Fernleitung bekommt Wärme von",
+          "verbindung_fernleitung2": "Fernleitung 2 bekommt Wärme von",
+          "verbindung_fernleitung3": "Fernleitung 3 bekommt Wärme von",
+          "verbindung_fernleitung4": "Fernleitung 4 bekommt Wärme von",
+          "verbindung_fernleitung5": "Fernleitung 5 bekommt Wärme von",
+          "verbindung_fernleitung6": "Fernleitung 6 bekommt Wärme von",
+          "verbindung_fernleitung7": "Fernleitung 7 bekommt Wärme von",
+          "verbindung_fernleitung8": "Fernleitung 8 bekommt Wärme von",
           "verbindung_hk1": "Heizkreis 1 bekommt Wärme von",
           "verbindung_hk2": "Heizkreis 2 bekommt Wärme von",
           "verbindung_hk3": "Heizkreis 3 bekommt Wärme von",
@@ -360,6 +367,13 @@
           "verbindung_puffer7": "Pufferspeicher 7 bekommt Wärme von",
           "verbindung_puffer8": "Pufferspeicher 8 bekommt Wärme von",
           "verbindung_fernleitung": "Fernleitung bekommt Wärme von",
+          "verbindung_fernleitung2": "Fernleitung 2 bekommt Wärme von",
+          "verbindung_fernleitung3": "Fernleitung 3 bekommt Wärme von",
+          "verbindung_fernleitung4": "Fernleitung 4 bekommt Wärme von",
+          "verbindung_fernleitung5": "Fernleitung 5 bekommt Wärme von",
+          "verbindung_fernleitung6": "Fernleitung 6 bekommt Wärme von",
+          "verbindung_fernleitung7": "Fernleitung 7 bekommt Wärme von",
+          "verbindung_fernleitung8": "Fernleitung 8 bekommt Wärme von",
           "verbindung_hk1": "Heizkreis 1 bekommt Wärme von",
           "verbindung_hk2": "Heizkreis 2 bekommt Wärme von",
           "verbindung_hk3": "Heizkreis 3 bekommt Wärme von",
@@ -464,6 +478,13 @@
         "brenner": "Brenner (zweiter Wärmeerzeuger)",
         "fremdwaerme": "Fremdwärme (Ofen an der ETA-Regelung)",
         "fernleitung": "Fernleitung",
+        "fernleitung2": "Fernleitung 2",
+        "fernleitung3": "Fernleitung 3",
+        "fernleitung4": "Fernleitung 4",
+        "fernleitung5": "Fernleitung 5",
+        "fernleitung6": "Fernleitung 6",
+        "fernleitung7": "Fernleitung 7",
+        "fernleitung8": "Fernleitung 8",
         "twin": "TWIN (Pelletteil am Stückholzkessel)"
       }
     },
@@ -479,6 +500,13 @@
         "puffer7": "Pufferspeicher 7",
         "puffer8": "Pufferspeicher 8",
         "fernleitung": "Fernleitung",
+        "fernleitung2": "Fernleitung 2",
+        "fernleitung3": "Fernleitung 3",
+        "fernleitung4": "Fernleitung 4",
+        "fernleitung5": "Fernleitung 5",
+        "fernleitung6": "Fernleitung 6",
+        "fernleitung7": "Fernleitung 7",
+        "fernleitung8": "Fernleitung 8",
         "fwm": "Warmwasserspeicher",
         "fwm2": "Warmwasserspeicher 2",
         "fwm3": "Warmwasserspeicher 3",
@@ -572,6 +600,9 @@
     },
     "fernleitung": {
       "name": "Fernleitung"
+    },
+    "fernleitung_nummer": {
+      "name": "Fernleitung {nummer}"
     },
     "partikelabscheider": {
       "name": "Partikelabscheider"
@@ -894,6 +925,51 @@
       },
       "fernleitung_pumpe": {
         "name": "Pumpe"
+      },
+      "fernleitung_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung2_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung2_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung3_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung3_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung4_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung4_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung5_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung5_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung6_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung6_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung7_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung7_zustand": {
+        "name": "Zustand"
+      },
+      "fernleitung8_pumpe": {
+        "name": "Pumpe"
+      },
+      "fernleitung8_zustand": {
+        "name": "Zustand"
       },
       "fwm_warmwasser": {
         "name": "Warmwassertemperatur"

@@ -63,7 +63,7 @@ BLOECKE_AB_WERK = {
     "brennwert": ("10851", "Brennwert-WT"),
     "brenner": ("10281", "Brenner"),
     "fremdwaerme": ("10291", "F.Wärme"),
-    "fernleitung": ("10331", "Fernl"),
+    **{f"fernleitung{n if n > 1 else ''}": (f"1033{n}", f"Fernl {n}" if n > 1 else "Fernl") for n in range(1, 9)},
     "twin": ("10401", "Twin"),
     **{f"hk{n}": (f"1010{n}", "HK" if n == 1 else f"HK{n}") for n in range(1, 5)},
     **{
