@@ -498,7 +498,7 @@ Die erste behält ihren Schlüssel aus der Zeit, als es nur eine gab
 (fernleitung_pumpe), die weiteren heißen fernleitung2_… bis fernleitung8_….
 """
 
-KESSELNUMMERN = {"1002": "pellets", "1089": "pellets", "1056": "hackgut", "1039": "stueckholz"}
+KESSELNUMMERN = {"1002": "pellets", "1089": "epe", "1056": "hackgut", "1039": "stueckholz"}
 """Was für ein Kessel hinter der Nummer seines Funktionsblocks steht, ohne ihre letzte Ziffer.
 
 So an den gemeldeten Anlagen, siehe bloecke.NUMMERN und

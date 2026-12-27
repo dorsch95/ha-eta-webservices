@@ -1,7 +1,8 @@
-"""Welchen Kessel die Karte zeichnet: Pelletkessel, HACK, eHACK, SH oder eSH.
+"""Welchen Kessel die Karte zeichnet: Pelletkessel, ePE, ePE-BW, HACK, eHACK, SH oder eSH.
 
 Die Bauart steht nirgends im Menü. Die Nummer des Funktionsblocks verrät,
-was für ein Kessel es ist. Von den Stückholzkesseln führen eSH und eSH TWIN
+was für ein Kessel es ist. Ein ePE mit Brennwert-Wärmetauscher ist ein
+ePE-BW. Von den Stückholzkesseln führen eSH und eSH TWIN
 einen Block Diagnose, SH und SH TWIN nicht. Gezeigt wird dieser Block
 nirgends, siehe weitere_werte.VERBORGEN. Von den Hackgutkesseln misst nur
 der eHACK sein Glutbett in Prozent.
@@ -15,9 +16,10 @@ import re
 import pytest
 
 from eta_heating_ws.uebersicht import anlage
+from eta_heating_ws.uri_discovery import WT_REINIGUNG
 
 from .conftest import FIXTURES, load_menu
-from .test_fehlende_werte import STUECKHOLZ, einrichtung
+from .test_fehlende_werte import STUECKHOLZ, _eintraege, einrichtung
 from .test_hackgut import BLOCK, HACKGUT, einrichten, menu_hackgut
 from .test_twin import PELLETTEIL
 
@@ -56,9 +58,9 @@ async def bauart(hass, menue: str, komponenten=("kessel",), **angaben) -> str:
 @pytest.mark.parametrize(
     ("menue", "erwartet"),
     [
-        (load_menu(), "pellets"),
-        (mit(load_menu(), DIAGNOSE), "pellets"),
-        (datei("menu_epe.xml"), "pellets"),
+        (load_menu(), "epe"),
+        (mit(load_menu(), DIAGNOSE), "epe"),
+        (datei("menu_epe.xml"), "epe"),
         (datei("menu_alt.xml"), "pellets"),
         (menu_hackgut(), "hack"),
         (mit(menu_hackgut(), DIAGNOSE), "hack"),
@@ -123,26 +125,75 @@ async def test_ohne_antwort_zum_glutbett_entscheidet_der_menuebaum(hass):
 async def test_glutbett_am_pelletkessel_aendert_nichts(hass):
     """Gefragt wird danach nur am Hackgutkessel, sonst kostet es keine Abfrage."""
     menue = load_menu().replace('name="Restsauerstoff"', 'name="Glutbett"', 1)
-    assert await bauart(hass, menue) == "pellets"
+    assert await bauart(hass, menue) == "epe"
+
+
+async def test_mit_eingerichtetem_brennwert_ist_ein_epe_ein_epe_bw(hass):
+    """Er hat eine weiße Front. Gewählt ist der Wärmetauscher bei der Einrichtung."""
+    menue = datei("menu_epe.xml")
+    assert await bauart(hass, menue, ("kessel", "brennwert")) == "epebw"
+    assert await bauart(hass, menue, ("kessel",)) == "epe"
+    assert await bauart(hass, datei("menu_alt.xml"), ("kessel", "brennwert")) == "pellets"
 
 
 REINIGUNG = '<object uri="/48/10391/0/11043/0" name="Wärmetauscher Reinigung" />'
 
 
-async def test_nur_ein_sh_ohne_automatische_reinigung_hat_den_hebel(hass):
-    """Sonst bewegt die Heizung die Wirbulatoren selbst. Beim eSH ist das immer so."""
+def mit_ausgaengen(*reinigung: str) -> str:
+    """Der SH einer neueren Regelung: Er zeigt seine Ausgänge, mit oder ohne die automatische Reinigung."""
     stelle = '<object uri="/48/10391/0/0/12182" name="Sonstiges">'
+    ausgaenge = (
+        '<object uri="/48/10391/0/0/10991" name="Ausgänge">'
+        f'<object uri="/48/10391/0/11123/0" name="Kesselpumpe" />{"".join(reinigung)}</object>'
+    )
     assert stelle in STUECKHOLZ
-    automatisch = STUECKHOLZ.replace(stelle, REINIGUNG + stelle)
-    assert (await kessel_der_karte(hass, STUECKHOLZ))["hebel"] is True
+    return STUECKHOLZ.replace(stelle, ausgaenge + stelle)
+
+
+@pytest.mark.parametrize("zeichen", WT_REINIGUNG)
+async def test_nur_ein_sh_ohne_automatische_reinigung_hat_den_hebel(hass, zeichen):
+    """Sonst bewegt die Heizung die Wirbulatoren selbst. Beim eSH ist das immer so.
+
+    Zeigt die Anlage die Ausgänge des Kessels nicht, ist es offen. Dann
+    bleibt der Hebel weg.
+    """
+    automatisch = mit_ausgaengen(f'<object uri="/48/10391/{zeichen}" name="Reinigung" />')
+    assert (await kessel_der_karte(hass, mit_ausgaengen()))["hebel"] is True
     assert "hebel" not in await kessel_der_karte(hass, automatisch)
-    assert "hebel" not in await kessel_der_karte(hass, mit(STUECKHOLZ, DIAGNOSE))
+    assert "hebel" not in await kessel_der_karte(hass, mit(mit_ausgaengen(), DIAGNOSE))
+    assert "hebel" not in await kessel_der_karte(hass, STUECKHOLZ)
     assert "hebel" not in await kessel_der_karte(hass, load_menu())
 
 
-async def test_am_sh_twin_reinigt_der_pelletteil_den_waermetauscher(hass):
-    kessel = await kessel_der_karte(
-        hass, mit(STUECKHOLZ, PELLETTEIL), ("kessel", "twin"), fub_names={"kessel": "Kessel", "twin": "Twin"}
-    )
-    assert kessel["pelletbrenner"] is True
+@pytest.mark.parametrize(
+    ("menue", "knopf"),
+    [
+        (mit_ausgaengen(), False),
+        (mit_ausgaengen(REINIGUNG), True),
+        (mit(mit_ausgaengen(), DIAGNOSE), True),
+        (STUECKHOLZ, True),
+    ],
+    ids=["ohne Reinigung", "mit Reinigung", "eSH", "zeigt keine Ausgänge"],
+)
+async def test_ohne_automatische_reinigung_gibt_es_nichts_zu_entaschen(hass, menue, knopf):
+    """Am Display fehlt die Taste dann. Zeigt die Anlage ihre Ausgänge nicht, bleibt der Knopf wie bisher."""
+    hass.session.menu = menue
+    eintrag = einrichtung(("kessel",))
+    _eintraege(hass, eintrag, "kessel_entaschen", "kessel_temperatur")
+    coordinator, _ = await einrichten(hass, eintrag)
+
+    assert (coordinator.entaschen_def is not None) is knopf
+    assert ("sensor.eta_kessel_entaschen" in hass.entity_registry.eintraege) is knopf
+    assert "sensor.eta_kessel_temperatur" in hass.entity_registry.eintraege, "nur der Knopf verschwindet"
+
+
+@pytest.mark.parametrize("teile", [("kessel", "twin"), ("kessel",)], ids=["eingerichtet", "nicht eingerichtet"])
+async def test_am_sh_twin_reinigt_der_pelletteil_den_waermetauscher(hass, teile):
+    """Die Reinigung steht dann in seinem Block. Der Hebel fehlt, der Knopf zum Entaschen bleibt."""
+    hass.session.menu = mit(mit_ausgaengen(), PELLETTEIL)
+    eintrag = einrichtung(teile, fub_names={"kessel": "Kessel", "twin": "Twin"})
+    coordinator, _ = await einrichten(hass, eintrag)
+    kessel = next(teil for teil in anlage(hass, eintrag)["teile"] if teil["id"] == "kessel")
+    assert kessel.get("pelletbrenner", False) is ("twin" in teile)
     assert "hebel" not in kessel
+    assert coordinator.entaschen_def is not None

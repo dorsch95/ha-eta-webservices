@@ -209,6 +209,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
         await verwaisten_plan_melden(hass, entry.entry_id)
         if _plan_bestaetigt(coordinator):
             entitaeten_abmelden(hass, entry, ASCHEBOX_PLAN_ENTITAETEN)
+    if coordinator.reinigungshebel:
+        entitaeten_abmelden(hass, entry, {"kessel_entaschen"})
 
     coordinator.kesselsperre = kesselsperre_anlegen(coordinator)
     if coordinator.kesselsperre is not None:

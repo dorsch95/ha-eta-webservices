@@ -243,14 +243,21 @@ tief im Menü liegt. Für die übrigen bleibt es beim festen Pfad - Namen
 wie "Vorlauf" kommen mehrfach vor.
 """
 
-WT_REINIGUNG = "0/11043/0"
-"""Der Ausgang "Wärmetauscher Reinigung" im Block des Kessels.
+WT_REINIGUNG = ("0/11043/0", "0/11072/0", "0/0/12202", "0/0/12438", "0/0/12050")
+"""Woran sich im Block des Kessels zeigt, dass er seinen Wärmetauscher selbst reinigt.
 
-Einen SH gibt es mit und ohne automatische Reinigung, ein eSH hat sie
-immer. Ohne sie bewegt man die Wirbulatoren mit einem Hebel an der Seite,
-siehe ETADataUpdateCoordinator.reinigungshebel. Die Nummer stammt vom
-Pelletkessel und vom Pelletteil eines SH TWIN, der vollständige Menübaum
-eines SH mit Hebel führt sie nicht.
+Eines davon genügt: der Ausgang "Wärmetauscher Reinigung", sein Schalter,
+sein Zähler, "Laufzeit Wirbulator" oder der Menüpunkt "Entaschung". Die
+Nummern stammen von einem Pelletkessel. Einen SH gibt es mit und ohne
+automatische Reinigung, ein eSH hat sie immer.
+"""
+TWIN_NUMMER = "1040"
+"""Die Nummer des Funktionsblocks Twin ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
+AUSGAENGE = "0/0/10991"
+"""Der Menüpunkt "Ausgänge", unter dem die Reinigung stehen müsste.
+
+Ältere Regelungen führen ihn am Kessel nicht. Fehlt dort die Reinigung,
+sagt das also noch nichts, siehe ETADataUpdateCoordinator.reinigungshebel.
 """
 
 TWIN_SCHLUESSEL = {
@@ -1497,15 +1504,23 @@ def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
     """Woran sich die Bauart des Kessels zeigt, je Merkmal die Adressen im Menübaum.
 
     diagnose: der Funktionsblock Diagnose - gezeigt wird er nirgends, siehe
-    weitere_werte. wt_reinigung: die automatische Reinigung des
-    Wärmetauschers, siehe WT_REINIGUNG. glutbett: alles im Kessel, was so
-    heißt; ob es ein Messwert in Prozent ist, sagt erst seine Einheit.
-    Ausgewertet wird das in ETADataUpdateCoordinator.kesselbauart.
+    weitere_werte. twin: der Pelletteil eines SH TWIN, auch wenn er nicht
+    eingerichtet ist. wt_reinigung: die automatische Reinigung des
+    Wärmetauschers, siehe WT_REINIGUNG. ausgaenge: ob der Kessel seine
+    Ausgänge überhaupt zeigt, siehe AUSGAENGE. glutbett: alles im Kessel,
+    was so heißt; ob es ein Messwert in Prozent ist, sagt erst seine
+    Einheit. Ausgewertet wird das in ETADataUpdateCoordinator.kesselbauart.
     """
-    reinigung = _finde_nach_kennung(kessel, WT_REINIGUNG)
+    ausgaenge = _finde_nach_kennung(kessel, AUSGAENGE)
     merkmale = {
         "diagnose": [fub.get("@uri", "") for fub in fubs if isinstance(fub, dict) and verborgen(fub)],
-        "wt_reinigung": [reinigung] if reinigung else [],
+        "twin": [
+            uri
+            for fub in fubs
+            if isinstance(fub, dict) and (uri := fub.get("@uri", "")).rsplit("/", 1)[-1][:-1] == TWIN_NUMMER
+        ],
+        "wt_reinigung": [uri for kennung in WT_REINIGUNG if (uri := _finde_nach_kennung(kessel, kennung))],
+        "ausgaenge": [ausgaenge] if ausgaenge else [],
         "glutbett": [
             uri for pfad, uri in _block_eintraege(kessel or {}) if pfad[-1].casefold().startswith("glutbett")
         ],
@@ -1647,7 +1662,9 @@ async def async_discover_uris(
         if uri:
             discovered[key] = uri
 
-    entaschen = _finde_nach_namen(fubs_by_role.get("kessel"), ENTASCHEN_TASTE)
+    entaschen = _finde_nach_namen(twin, ENTASCHEN_TASTE) or _finde_nach_namen(
+        fubs_by_role.get("kessel"), ENTASCHEN_TASTE
+    )
     if entaschen:
         discovered["kessel_entaschen"] = entaschen
 

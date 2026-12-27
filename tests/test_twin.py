@@ -74,8 +74,26 @@ async def test_am_twin_gibt_es_keinen_aschebox_plan(hass, twin):
     assert [knopf.translation_key for knopf in knoepfe] == ["kessel_entaschen"]
 
 
+async def test_entaschen_drueckt_die_taste_des_pelletteils(hass, twin):
+    """Sie entascht ihn ganz und reinigt auch den Wärmetauscher des Stückholzkessels, dessen eigene Taste nur diesen."""
+    coordinator, _ = await einrichten(hass, twin)
+    knoepfe: list = []
+    await button_platform.async_setup_entry(hass, twin, knoepfe.extend)
+
+    await knoepfe[0].async_press()
+
+    assert hass.session.gesetzte_werte == [(f"{BLOCK}/0/0/12112", coordinator.entaschen_def["ein_roh"])]
+
+
+async def test_ohne_eigene_taste_bleibt_es_bei_der_des_stueckholzkessels(hass, twin):
+    hass.session.menu = ohne_objekt(hass.session.menu, f"{BLOCK}/0/0/12112")
+    coordinator, _ = await einrichten(hass, twin)
+    assert coordinator.entaschen_def["uri"] == f"{STUECKHOLZTEIL}/0/0/12112"
+
+
 async def test_ein_aussetzer_beim_start_nimmt_am_twin_nichts_aus_dem_register(hass, twin):
-    hass.session.menu = ohne_objekt(hass.session.menu, f"{STUECKHOLZTEIL}/0/0/12112")
+    for block in (STUECKHOLZTEIL, BLOCK):
+        hass.session.menu = ohne_objekt(hass.session.menu, f"{block}/0/0/12112")
     _eintraege(hass, twin, "aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen")
 
     coordinator, _ = await einrichten(hass, twin)

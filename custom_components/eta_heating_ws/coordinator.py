@@ -824,10 +824,16 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Wird sie bestätigt, entsteht der Knopf "Kessel entaschen". Ihr
         Zustand wird mitgelesen: Der Aschebox-Plan stellt sie zurück, falls
         die Anlage das nicht selbst tut.
+
+        Am SH TWIN ist es die Taste des Pelletteils. Sie entascht ihn ganz
+        und reinigt auch den Wärmetauscher des Stückholzkessels, die Taste
+        dort nur diesen. An einem SH, den man mit dem Hebel reinigt, fehlt
+        die Taste am Display. Führen die Webservices sie trotzdem, bewirkt
+        sie nichts, und es gibt keinen Knopf.
         """
         self.entaschen_def = None
         uri = self.discovered_uris.get("kessel_entaschen")
-        if "kessel" not in self.components or not uri:
+        if "kessel" not in self.components or not uri or self.reinigungshebel:
             return
         geprueft = await self._zweizustand_pruefen("kessel_entaschen", uri)
         if geprueft is None:
@@ -1024,7 +1030,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
     @property
     def kesselbauart(self) -> str:
-        """Welchen Kessel die Karte zeichnet: pellets, hack, ehack, sh oder esh.
+        """Welchen Kessel die Karte zeichnet: pellets, epe, epebw, hack, ehack, sh oder esh.
 
         Einen Hackgutkessel erkennt hackgut. Misst er sein Glutbett in
         Prozent, ist es ein eHACK, sein Vorgänger HACK kann das nicht,
@@ -1035,7 +1041,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Stückholzkessel, wenn der Kessel keinen Gesamtverbrauch zählt: Ein
         Pelletkessel tut das, ein Stückholzkessel misst seinen Verbrauch
         nicht. Von den Stückholzkesseln haben eSH und eSH TWIN einen Block
-        Diagnose, SH und SH TWIN nicht.
+        Diagnose, SH und SH TWIN nicht. Ein ePE mit eingerichtetem
+        Brennwert-Wärmetauscher ist ein ePE-BW.
         """
         if self.hackgut:
             return "ehack" if "glutbett" in self.merkmale else "hack"
@@ -1048,6 +1055,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         art = KESSELNUMMERN.get(kessel[-1][:-1])
         if art is None and len(kessel) == 2 and block("pellet_gesamtverbrauch") != kessel:
             art = "stueckholz"
+        if art == "epe" and "brennwert" in self.components and "brennwert_zustand" in uris:
+            return "epebw"
         if art != "stueckholz":
             return art or "pellets"
         return "esh" if "diagnose" in self.merkmale else "sh"
@@ -1058,8 +1067,15 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         Nur am SH ohne automatische Reinigung, siehe
         uri_discovery.WT_REINIGUNG. Die Karte zeichnet den Hebel dann mit.
+        Sicher ist das erst, wenn die Anlage die Ausgänge des Kessels zeigt
+        und die Reinigung dort fehlt. Am SH TWIN gehört sie zum Pelletteil,
+        der den Stückholzkessel mit reinigt.
         """
-        return self.kesselbauart == "sh" and "wt_reinigung" not in self.merkmale
+        return (
+            self.kesselbauart == "sh"
+            and "ausgaenge" in self.merkmale
+            and not {"wt_reinigung", "twin"} & self.merkmale.keys()
+        )
 
     @property
     def verbrauchszaehler(self) -> str | None:
