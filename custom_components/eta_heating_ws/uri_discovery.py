@@ -850,6 +850,16 @@ def heizkurve_objekte(praefix):
     return {f"{praefix}_{teil}": namen for teil, namen in HEIZKURVE_TEILE.items()}
 
 
+VERBRAUCHSKORREKTUR = "Verbrauchskorrektur"
+"""So heißt die Einstellung am Pelletkessel, die den gezählten Verbrauch angleicht.
+
+An einer echten Anlage steht sie unter "Kessel > Einschub", gleich neben
+der "Brennstoffverstärkung", die in die Verbrennung eingreift. Gesucht
+wird deshalb nur über den Namen, nie über die Kennung: Der Wert wird
+beschrieben.
+"""
+
+
 HEIZZEITEN = ["Heizkreis", "Heizzeiten"]
 """Darunter liegt das Zeitprogramm eines Heizkreises.
 
@@ -1554,6 +1564,10 @@ async def async_discover_uris(
     entaschen = _finde_nach_namen(fubs_by_role.get("kessel"), ENTASCHEN_TASTE)
     if entaschen:
         discovered["kessel_entaschen"] = entaschen
+
+    korrektur = _finde_nach_namen(fubs_by_role.get("kessel"), VERBRAUCHSKORREKTUR)
+    if korrektur and "kessel_austragung" not in discovered:
+        discovered["kessel_verbrauchskorrektur"] = korrektur
 
     for key, role in BETRIEBSART_ROLES.items():
         fub = fubs_by_role.get(role)

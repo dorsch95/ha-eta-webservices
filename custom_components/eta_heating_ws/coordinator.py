@@ -37,6 +37,7 @@ from .const import (
     MAX_LIEFERUNGEN,
     SELECTS,
     SWITCHES,
+    VERBRAUCHSKORREKTUR_ZAHL,
     ZAHLEN,
     DOMAIN,
     HACKGUT_KWH_PER_KG,
@@ -164,7 +165,8 @@ def build_sensor_defs(
     Die Heizkurve eines Heizkreises - Vorlauf bei -10 °C und +10 °C, die
     Vorlauf Absenkung, die Heizgrenzen - ebenso: Sie steht in der Karte und, wo sie sich stellen lässt,
     in Zahlenfeldern, Vermerk "platform": "heizkurve", siehe
-    uri_discovery.HEIZKURVE_TEILE.
+    uri_discovery.HEIZKURVE_TEILE. Auch die Verbrauchskorrektur des
+    Pelletkessels steht nur im Zahlenfeld.
     """
     aktiv = set(normalize_components(components))
     sensor_defs = {
@@ -212,6 +214,15 @@ def build_sensor_defs(
                 "platform": "number",
             }
 
+    if "kessel" in aktiv and discovered_uris.get("kessel_verbrauchskorrektur"):
+        sensor_defs["kessel_verbrauchskorrektur"] = {
+            "component": "kessel",
+            "name": ZAHLEN[VERBRAUCHSKORREKTUR_ZAHL]["name"],
+            "translation_key": VERBRAUCHSKORREKTUR_ZAHL,
+            "uri": discovered_uris["kessel_verbrauchskorrektur"],
+            "platform": "number",
+        }
+
     for heizkreis, definition in THERMOSTATE.items():
         if heizkreis not in aktiv:
             continue
@@ -242,6 +253,24 @@ def build_sensor_defs(
                 }
 
     return sensor_defs
+
+
+def _angaben_der_anlage(info: dict) -> dict | None:
+    """Einheit, Schrittweite und Grenzen einer Zahl, so wie /user/varinfo sie nennt - None ohne Grenzen.
+
+    Geschrieben wird ganzzahlig im Rohwert. Die Schrittweite ist deshalb
+    nie feiner als die Skalierung und nie feiner als die Nachkommastellen
+    am Display.
+    """
+    skala, unten, oben = info.get("scale") or 1.0, info.get("min_roh"), info.get("max_roh")
+    if unten is None or oben is None or unten >= oben:
+        return None
+    stellen = info.get("stellen")
+    return {
+        "einheit": info.get("unit") or None,
+        "schritt": max(1 / skala, 0.0 if stellen is None else 10**-stellen),
+        "grenzen": (unten / skala, oben / skala),
+    }
 
 
 def puffer_fuehler_schluessel(sensor_defs, komponente="puffer"):
@@ -879,7 +908,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """Prüft die Zahlen, die sich an der Anlage einstellen lassen, siehe ZAHLEN.
 
         Nur, was die Anlage selbst als beschreibbar meldet. Skalierung und
-        Grenzen kommen aus /user/varinfo.
+        Grenzen kommen aus /user/varinfo, bei "von_der_anlage" auch
+        Einheit und Schrittweite.
         """
         self.zahl_defs = {}
         for key, definition in ZAHLEN.items():
@@ -890,6 +920,12 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             if not info or not info.get("writable"):
                 _LOGGER.debug("ETA: %s ist nicht beschreibbar", key)
                 continue
+            if definition.get("von_der_anlage"):
+                angaben = _angaben_der_anlage(info)
+                if angaben is None:
+                    _LOGGER.debug("ETA: %s nennt keine Grenzen", key)
+                    continue
+                definition = {**definition, **angaben}
             self.zahl_defs[key] = {
                 **definition,
                 "uri": uri,
@@ -1419,7 +1455,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         untere, obere = self.zahl_grenzen(key)
         if not untere <= wert <= obere:
             raise HomeAssistantError(
-                f"Nur zwischen {untere:g} und {obere:g} {definition['einheit']}"
+                f"Nur zwischen {untere:g} und {obere:g} {definition['einheit'] or ''}".strip()
             )
         skala = definition["scale"] or 1.0
         davor = self.zahl(definition["quelle"])

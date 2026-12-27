@@ -636,6 +636,9 @@
       "pellet_preis": {
         "name": "Pellet price"
       },
+      "kessel_verbrauchskorrektur_stellen": {
+        "name": "Consumption correction"
+      },
       "hackgut_korrektur": {
         "name": "Wood chip correction factor"
       },

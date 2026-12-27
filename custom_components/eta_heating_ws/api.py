@@ -299,6 +299,7 @@ class ETAApiClient:
             "valid_values": list(gueltige),
             "raw_values": gueltige,
             "scale": _zahl(variable.get("@scaleFactor")) or 1.0,
+            "stellen": _zahl(variable.get("@decPlaces")),
             "min_roh": grenzen["min"],
             "max_roh": grenzen["max"],
             "zeitfenster": (

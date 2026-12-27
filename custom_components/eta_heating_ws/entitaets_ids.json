@@ -42,6 +42,7 @@
     "heizkreis_kurve_minus10_stellen": "number.eta_heizung_heizkreis_vorlauf_bei_minus_10_grad",
     "heizkreis_kurve_plus10_stellen": "number.eta_heizung_heizkreis_vorlauf_bei_plus_10_grad",
     "heizkreis_vorlauf_absenkung_stellen": "number.eta_heizung_heizkreis_vorlauf_absenkung",
+    "kessel_verbrauchskorrektur_stellen": "number.eta_heizung_verbrauchskorrektur",
     "lager_maximum_stellen": "number.eta_heizung_lager_fassungsvermogen",
     "lager_vorrat_stellen": "number.eta_heizung_lager_vorrat",
     "pellet_preis": "number.eta_heizung_pelletpreis",

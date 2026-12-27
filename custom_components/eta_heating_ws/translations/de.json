@@ -636,6 +636,9 @@
       "pellet_preis": {
         "name": "Pelletpreis"
       },
+      "kessel_verbrauchskorrektur_stellen": {
+        "name": "Verbrauchskorrektur"
+      },
       "hackgut_korrektur": {
         "name": "Hackgut Korrekturfaktor"
       },

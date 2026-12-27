@@ -1,4 +1,4 @@
-"""Zahlen zum Einstellen: Fassungsvermögen und Vorrat des Pelletlagers, Puffervolumen, dazu der Pelletpreis.
+"""Zahlen zum Einstellen: Fassungsvermögen und Vorrat des Pelletlagers, Puffervolumen, Verbrauchskorrektur, dazu der Pelletpreis.
 
 Welche es an der Anlage gibt, steht in const.ZAHLEN. An die Anlage
 schreibt ein Zahlenfeld nur, wenn sie die Zahl als beschreibbar meldet,
@@ -134,7 +134,7 @@ class ETAZahl(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
         if wert is None:
             return None
         schritt = self._attr_native_step
-        return round(wert / schritt) * schritt
+        return round(round(wert / schritt) * schritt, 6)
 
     @property
     def extra_state_attributes(self) -> dict[str, str]:
@@ -173,7 +173,7 @@ class ETAZahl(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
         """Gibt die Vorwegnahme auf, sobald die Anlage den Wert meldet."""
         if self._erwartet is not None:
             gemeldet = self.coordinator.zahl(self._quelle)
-            if gemeldet is not None and abs(gemeldet - self._erwartet) < 0.5:
+            if gemeldet is not None and abs(gemeldet - self._erwartet) < self._attr_native_step / 2:
                 self._erwartet = None
             else:
                 self._widerspruch, vorbei = vorwegnahme_pruefen(

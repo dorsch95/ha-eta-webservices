@@ -63,6 +63,7 @@ ANLAGEN = {
             "kessel_soll",
             "kessel_strom",
             "kessel_temperatur",
+            "kessel_verbrauchskorrektur",
             "kessel_volllaststunden",
             "kessel_waermeleistung",
             "kessel_waermemenge",

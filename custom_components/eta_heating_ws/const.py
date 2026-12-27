@@ -233,6 +233,8 @@ PELLET_PREIS_ZAHL = "pellet_preis"
 """Schlüssel des Zahlenfelds "Pelletpreis". Es stellt CONF_PELLET_PREIS."""
 HACKGUT_KORREKTUR_ZAHL = "hackgut_korrektur"
 """Schlüssel des Zahlenfelds "Hackgut Korrekturfaktor". Es stellt CONF_HACKGUT_KORREKTUR."""
+VERBRAUCHSKORREKTUR_ZAHL = "kessel_verbrauchskorrektur_stellen"
+"""Schlüssel des Zahlenfelds "Verbrauchskorrektur" in ZAHLEN."""
 LAGER_VORRAT_ZAHL = "lager_vorrat_stellen"
 """Schlüssel des Zahlenfelds "Lager Vorrat" in ZAHLEN."""
 
@@ -860,6 +862,14 @@ ZAHLEN = {
         "schritt": 1,
         "grenzen": (0, MAX_LAGER_MAXIMUM),
     },
+    VERBRAUCHSKORREKTUR_ZAHL: {
+        "component": "kessel",
+        "name": "Verbrauchskorrektur",
+        "translation_key": VERBRAUCHSKORREKTUR_ZAHL,
+        "icon": "mdi:scale-balance",
+        "quelle": "kessel_verbrauchskorrektur",
+        "von_der_anlage": True,
+    },
     **{
         puffer_volumen_zahl(komponente): {
             "component": komponente,
@@ -902,6 +912,13 @@ Zahlenfeld gibt es auch, wenn nicht an die Anlage geschrieben werden
 kann - es merkt sich seinen Wert dann in Home Assistant, siehe
 CONF_LAGER_MAXIMUM und puffer_volumen_schluessel. puffer: die
 Puffer-Komponente, zu der ein Puffervolumen gehört.
+
+von_der_anlage: Einheit, Schrittweite und Grenzen nennt allein die
+Anlage. Fehlt eine der beiden Grenzen, gibt es das Zahlenfeld nicht.
+
+Die Verbrauchskorrektur eines Pelletkessels ("Kessel > Einschub >
+Verbrauchskorrektur", neuere Software) gleicht an der Heizung an, wie viele
+Kilogramm sie zählt. Am Hackgutkessel gibt es dafür HACKGUT_KORREKTUR_ZAHL.
 
 Das Fassungsvermögen des Pelletlagers ("Lager > Vorrat > Maximaler
 Vorrat") steht an der Anlage. Eine Anlage meldet es als beschreibbar, von

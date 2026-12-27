@@ -217,6 +217,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_hackgut_stoker` | Stoker | Text |
 | `sensor.eta_heizung_hackgutverbrauch_heute` … `_diese_woche`, `_dieses_jahr`, `_diese_saison`, `_letzte_saison` | am Hackgutkessel statt des Pelletverbrauchs, Richtwert, siehe [Hackgutkessel](#hackgutkessel) | kg |
 | `sensor.eta_heizung_hackgutprognose_morgen`, `…_treffsicherheit`, `…_status` | am Hackgutkessel statt der Pelletprognose | kg, %, Text |
+| `number.eta_heizung_verbrauchskorrektur` | Verbrauchskorrektur der Heizung zum Einstellen, nur am Pelletkessel und nur, wenn die Anlage sie als beschreibbar meldet | von der Anlage |
 | `number.eta_heizung_hackgut_korrekturfaktor` | Korrekturfaktor für den Verbrauch, nur am [Hackgutkessel](#hackgutkessel) | – |
 | `switch.eta_heizung_kessel` | Ein/Aus | Schalter |
 | `switch.eta_heizung_kessel_sperren` | Kessel sperren, wenn in den Einstellungen angekreuzt oder wenn ein Fremderzeuger den Kessel sperrt | Schalter |
@@ -482,7 +483,7 @@ Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN. Was am Hackgutkessel 
 
 **Je Zeitraum:** Die Integration zählt, was **heute**, **diese Woche** (ab Montag) und **dieses Jahr** verbrannt wurde, in kg und mit Pelletpreis auch in Euro. Gezählt wird ab dem Einrichten.
 
-**Stimmt die Menge nicht mit deinen Lieferungen überein?** Neuere Software der Heizung hat dafür im Menü des Kessels unter **Einschub** die **Verbrauchskorrektur**. Stell sie dort ein, dann stimmen Verbrauch und Vorrat auch am Display. Die Integration übernimmt die Werte der Heizung.
+**Stimmt die Menge nicht mit deinen Lieferungen überein?** Pelletkessel mit neuerer Software haben dafür eine eigene **Verbrauchskorrektur**. Führt deine Heizung sie und lässt sie sich beschreiben, gibt es am Gerät *Kessel* das Feld `number.eta_heizung_verbrauchskorrektur`. Es ändert die Einstellung an der Heizung selbst, am Display steht sie im Menü des Kessels unter **Einschub**. Einheit und Grenzen gibt die Heizung vor. Verbrauch und Vorrat zählt die Heizung, die Integration übernimmt ihre Werte.
 
 **Heizsaison:** Eine Saison läuft vom 1. Juli bis zum 30. Juni. `sensor.eta_heizung_pelletverbrauch_diese_saison` und `…_letzte_saison` zeigen die Pellets je Saison, die Kosten-Sensoren dazu die Euro zum heutigen Pelletpreis. Gerechnet wird aus der Langzeitstatistik von Home Assistant, deshalb gibt es auch die vergangene Saison, sofern Home Assistant den Gesamtverbrauch damals schon aufgezeichnet hat; das Attribut `vollstaendig` sagt, ob die ganze Saison erfasst ist.
 
