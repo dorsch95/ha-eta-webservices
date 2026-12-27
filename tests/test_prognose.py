@@ -431,7 +431,9 @@ def prognose_koordinator(hass, entry, monkeypatch):
             ]
         },
     )
-    haupt = SimpleNamespace(data={"lager_vorrat": _wert(3000), "lager_warngrenze": _wert(500)})
+    haupt = SimpleNamespace(
+        data={"lager_vorrat": _wert(3000), "lager_warngrenze": _wert(500)}, verbrauch_faktor=1.0
+    )
     koordinator = modul.ETAPrognoseKoordinator(
         hass, entry, haupt, None, lambda: ("sensor.verbrauch", "sensor.aussen")
     )
@@ -731,7 +733,7 @@ async def test_statistik_ids_kommen_aus_dem_register(hass, entry, monkeypatch):
     hass.entity_registry.anlegen(
         "sensor.mein_verbrauch", f"eta_static_{entry.entry_id}_pellet_gesamtverbrauch", entry.entry_id
     )
-    assert _statistik_ids(hass, entry) == ("sensor.mein_verbrauch", None)
+    assert _statistik_ids(hass, entry, "pellet_gesamtverbrauch") == ("sensor.mein_verbrauch", None)
 
 
 def test_prognose_entitaeten_werden_mit_ihrer_komponente_aufgeraeumt():
@@ -816,7 +818,7 @@ async def test_koordinator_gleicht_den_puffer_aus(prognose_koordinator, monkeypa
 
     zone = dt_util.get_default_time_zone()
     haupt = prognose_koordinator.haupt
-    haupt.pellet_kwh_per_kg = 4.8
+    haupt.brennstoff_kwh_per_kg = 4.8
     haupt.data["puffer_fuehler_1"] = _wert(60)
     haupt.data["puffer_fuehler_2"] = _wert(40)
     prognose_koordinator._puffer_quellen = lambda: [
@@ -851,8 +853,20 @@ async def test_koordinator_gleicht_den_puffer_aus(prognose_koordinator, monkeypa
     assert ergebnis.modell.faktor != ohne_puffer.modell.faktor
 
 
+async def test_der_korrekturfaktor_gilt_fuer_mengen_nicht_fuer_die_aschebox(prognose_koordinator):
+    """Die Aschebox zählt die Heizung selbst: Ihr Datum hängt nicht am Faktor."""
+    haupt = prognose_koordinator.haupt
+    haupt.data = {"aschebox_verbrauch": _wert(500), "aschebox_schwelle": _wert(1000)}
+    ohne = await prognose_koordinator._async_update_data()
+    haupt.verbrauch_faktor = 1.25
+    mit = await prognose_koordinator._async_update_data()
+    assert mit.morgen_kg == pytest.approx(ohne.morgen_kg * 1.25, rel=0.01)
+    assert mit.gestern_tatsaechlich == pytest.approx(ohne.gestern_tatsaechlich * 1.25, rel=0.01)
+    assert mit.aschebox_voll_am == ohne.aschebox_voll_am is not None
+
+
 async def test_ohne_volumen_kein_ausgleich(prognose_koordinator):
-    prognose_koordinator.haupt.pellet_kwh_per_kg = 4.8
+    prognose_koordinator.haupt.brennstoff_kwh_per_kg = 4.8
     prognose_koordinator._puffer_quellen = lambda: [
         {"ids": ["sensor.oben"], "schluessel": ["puffer_fuehler_1"], "volumen": None}
     ]

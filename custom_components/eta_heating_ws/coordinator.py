@@ -27,7 +27,9 @@ from .const import (
     CONF_FREMDERZEUGER_NAME,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
+    CONF_HACKGUT_KORREKTUR,
     CONF_PELLET_PREIS,
+    DEFAULT_HACKGUT_KORREKTUR,
     DEFAULT_FREMDERZEUGER_NAME,
     KESSEL_GESPERRT_AUSGESCHALTET,
     KESSEL_GESPERRT_WAR_AUS,
@@ -37,6 +39,7 @@ from .const import (
     SWITCHES,
     ZAHLEN,
     DOMAIN,
+    HACKGUT_KWH_PER_KG,
     HEIZKREISE,
     HEIZKURVE_ZAHLEN,
     PUFFER_FUEHLER_MINDEST,
@@ -168,6 +171,7 @@ def build_sensor_defs(
         key: {**info, "uri": discovered_uris.get(key)}
         for key, info in SENSORS.items()
         if info["component"] in aktiv
+        and (not info.get("nur_hackgut") or "kessel_austragung" in discovered_uris)
         and (
             discovered_uris.get(key)
             or key in BLEIBT_OHNE_ADRESSE
@@ -301,6 +305,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.components = normalize_components(components)
         self.pellet_kwh_per_kg = pellet_kwh_per_kg
         self.pellet_preis = 0.0
+        self.hackgut_korrektur = DEFAULT_HACKGUT_KORREKTUR
         self.lager_maximum_eingetragen = 0.0
         self.kessel_sperre = False
         self.kesselsperre = None
@@ -508,7 +513,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Wirkung der Kessel-Zustand und die Raumtemperatur. Vom
         Frischwassermodul nur, woran sich das Zapfen zeigt:
         Warmwassertemperatur, Durchfluss, Drehzahl der Pufferpumpe und
-        Zirkulationspumpe. Dazu die frei gewählten Werte, die der Nutzer
+        Zirkulationspumpe. Am Hackgutkessel Austragung und Stoker, die nur
+        für Sekunden laufen. Dazu die frei gewählten Werte, die der Nutzer
         ausdrücklich schnell lesen lässt, siehe weitere_werte.py.
         """
         return self._schnelle_feste_uris | {
@@ -530,7 +536,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     info.get("component") in WARMWASSER_SPEICHER
                     and key.partition("_")[2] in SCHNELL_WARMWASSER
                 )
-                or key == "kessel_zustand"
+                or key in ("kessel_zustand", "hackgut_austragung", "hackgut_stoker")
                 or (info.get("component") in HEIZKREISE and key.endswith("_raum"))
             )
         }
@@ -914,11 +920,74 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def hackgut(self) -> bool:
         """Ist der Kessel ein Hackgutkessel? Dann führt er die Austragung im eigenen Funktionsblock.
 
-        Danach richtet sich das Bild der Elektrode am Partikelabscheider,
-        siehe const.PARTIKEL_BILDER. An einer echten Hackgutanlage ist das
-        Merkmal nicht belegt.
+        So führt es eine gemeldete Hackgutanlage, an Pellet- und
+        Stückholzkesseln steht es dort nicht. Danach richten sich das Bild
+        der Elektrode am Partikelabscheider, das Hackgutlager in der Karte,
+        die Namen der Verbrauchswerte und ihr Zähler.
         """
         return "kessel_austragung" in self.discovered_uris
+
+    @property
+    def verbrauchszaehler(self) -> str | None:
+        """Der Messwert, aus dem Verbrauch, Heizsaison und Prognose rechnen.
+
+        Pelletkessel führen einen Gesamtverbrauch. Ein Hackgutkessel hat
+        keinen, er zählt aber die Kilogramm seit der letzten Entaschung und
+        seit dem Leeren der Aschebox. Genommen wird die Entaschung: Die
+        gibt es an jedem Hackgutkessel, die Aschebox ist dort oft
+        abgeschaltet. Der Zähler beginnt mit jeder Entaschung von vorn. Die
+        Langzeitstatistik von Home Assistant zählt darüber hinweg weiter,
+        ebenso sensor.ETAPelletZeitraumSensor. None heißt: Die Anlage
+        misst ihren Verbrauch nicht, etwa ein Stückholzkessel.
+
+        Für Hackgut ist die Menge ein Richtwert der Heizung, der auch von
+        ihren Einstellungen zu Dichte und Wassergehalt abhängt. Kosten und
+        Energie rechnet die Integration daraus nicht. Nennt die Anlage eine
+        andere Einheit als kg, zählt der Wert nicht.
+        """
+        if self.sensor_defs.get("pellet_gesamtverbrauch", {}).get("uri"):
+            return "pellet_gesamtverbrauch"
+        for key in ("entaschung_verbrauch", "aschebox_verbrauch") if self.hackgut else ():
+            wert = (self.data or {}).get(key)
+            if self.sensor_defs.get(key, {}).get("uri") and (
+                wert is None or wert.unit in ("", "kg")
+            ):
+                return key
+        return None
+
+    @property
+    def aschebox_abgeschaltet(self) -> bool:
+        """Steht "Aschebox leeren nach" an der Heizung auf 0 kg?
+
+        An Hackgutkesseln ist das üblich. Die Heizung verlangt das Leeren
+        dann nie, also gibt es auch kein Datum und keinen Füllstand.
+        """
+        return self.zahl("aschebox_schwelle") == 0
+
+    @property
+    def brennstoff_kwh_per_kg(self) -> float:
+        """Heizwert dessen, was verbrannt wird - für Pellets der eingestellte."""
+        return HACKGUT_KWH_PER_KG if self.hackgut else self.pellet_kwh_per_kg
+
+    @property
+    def verbrauch_faktor(self) -> float:
+        """Womit der gezählte Verbrauch malgenommen wird, nur am Hackgutkessel etwas anderes als 1.
+
+        Er gilt für Verbrauch, Heizsaison und Prognose, auch rückwirkend.
+        Die Zähler der Heizung stehen weiter da, wie sie sie führt.
+        """
+        return self.hackgut_korrektur if self.hackgut else 1.0
+
+    def verbrauch_schluessel(self, key: str) -> str:
+        """Der Übersetzungsschlüssel eines Verbrauchswerts, am Hackgutkessel mit "hackgut_" davor.
+
+        Danach richten sich Name, Gerät und vorgeschlagene Entitäts-ID. Der
+        Schlüssel in der eindeutigen Kennung bleibt derselbe, damit die
+        Karte die Werte an jedem Kessel gleich findet.
+        """
+        if self.hackgut and key.startswith("pellet_") and key != "pellet_saison_vergleich":
+            return f"hackgut_{key.removeprefix('pellet_')}"
+        return key
 
     def frischwassermodul(self, komponente: str) -> bool:
         """Ist dieses Warmwasser ein Frischwassermodul und kein Warmwasserspeicher?
@@ -1403,6 +1472,21 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
         else:
             self.async_update_listeners()
+
+    @callback
+    def hackgut_korrektur_merken(self, faktor: float) -> None:
+        """Übernimmt einen neuen Korrekturfaktor, siehe verbrauch_faktor, und rechnet sofort damit."""
+        if faktor == self.hackgut_korrektur:
+            return
+        self.hackgut_korrektur = faktor
+        self.hass.config_entries.async_update_entry(
+            self.config_entry,
+            options={**self.config_entry.options, CONF_HACKGUT_KORREKTUR: faktor},
+        )
+        self.async_update_listeners()
+        for rechner in (self.saison, self.prognose):
+            if rechner is not None:
+                self.config_entry.async_create_task(self.hass, rechner.async_request_refresh())
 
     @property
     def lieferungen(self) -> list[dict]:

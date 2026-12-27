@@ -58,6 +58,10 @@ BEIM_KESSEL = ("partikelabscheider",)
 """Teile, die am Kessel sitzen: Die Karte zeigt sie gleich hinter ihm, nicht an ihrer Stelle in COMPONENTS."""
 
 
+HACKGUTLAGER = "hackgutlager"
+"""Das Hackgutlager in der Karte. Es ist keine Komponente: Seine Austragung führt der Block des Kessels."""
+
+
 def karte_adresse() -> str:
     """Die Adresse der Karte, mit der Version als Anhang - nach einem Update lädt der Browser sie neu."""
     return f"{URL_OBERFLAECHE}/{KARTE_UEBERSICHT}?v={VERSION}"
@@ -233,6 +237,28 @@ def _teil(coordinator, komponente: str, quelle: str | None, lade: list[str] | No
     return teil
 
 
+def _hackgutlager(coordinator) -> dict | None:
+    """Das Hackgutlager neben dem Kessel oder None, wo es keines zu zeigen gibt.
+
+    Einen Vorrat misst die Heizung nicht, die Karte zeigt nur, ob
+    Austragung oder Stoker gerade fördern. Störungen meldet der Block des
+    Kessels, sie stehen deshalb dort.
+    """
+    if not coordinator.hackgut or "lager" in coordinator.components:
+        return None
+    if not {"hackgut_austragung", "hackgut_stoker"} & set(coordinator.sensor_defs):
+        return None
+    return {
+        "id": HACKGUTLAGER,
+        "art": HACKGUTLAGER,
+        "nummer": 1,
+        "block": coordinator.funktionsblock("kessel"),
+        "bloecke": [],
+        "von": None,
+        "programme": [],
+    }
+
+
 def _teil_mit_wegen(
     coordinator, komponente: str, wege: dict, lade: dict, gezeigt: list[str]
 ) -> dict:
@@ -302,7 +328,7 @@ def eigene_werte(gespeichert: Any) -> dict[str, list[str]]:
         return {}
     sauber: dict[str, list[str]] = {}
     for teil, ids in gespeichert.items():
-        if teil not in COMPONENTS or not isinstance(ids, list):
+        if (teil not in COMPONENTS and teil != HACKGUTLAGER) or not isinstance(ids, list):
             continue
         gueltig = [id_ for id_ in ids if isinstance(id_, str) and valid_entity_id(id_)]
         sauber[teil] = list(dict.fromkeys(gueltig))[:EIGENE_WERTE_HOECHSTENS]
@@ -359,7 +385,8 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
 
     version: die Version der Integration - "Anlage melden" trägt sie ins
     Formular auf GitHub ein. direkt_melden: dass sich die Anlage auch ohne
-    GitHub melden lässt, siehe meldung.py. Auch das fehlt nach einem Update
+    GitHub melden lässt, siehe meldung.py. alles_lesen: dass die Meldung
+    dafür alle Werte der Heizung liest. Auch das fehlt nach einem Update
     ohne Neustart. melden_hinweis: ob die Karte darauf hinweist, siehe
     meldung.hinweis_offen.
 
@@ -389,6 +416,12 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         if komponente == "kessel":
             gezeigt.extend(am_kessel)
     gezeigt.extend(komponente for komponente in am_kessel if komponente not in gezeigt)
+    teile = [
+        _teil_mit_wegen(coordinator, komponente, wege, lade, gezeigt) for komponente in gezeigt
+    ]
+    hackgut = _hackgutlager(coordinator) if "kessel" in gezeigt else None
+    if hackgut:
+        teile.insert(gezeigt.index("kessel") + 1 + len(am_kessel), hackgut)
     return {
         "eintrag": eintrag.entry_id,
         "titel": eintrag.title,
@@ -397,10 +430,9 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "nachtragen": True,
         "version": VERSION,
         "direkt_melden": True,
+        "alles_lesen": True,
         "melden_hinweis": hinweis_offen(hass, eintrag),
-        "teile": [
-            _teil_mit_wegen(coordinator, komponente, wege, lade, gezeigt) for komponente in gezeigt
-        ],
+        "teile": teile,
         "entitaeten": entitaeten(hass, eintrag.entry_id),
         "eigene": eigene,
         "eigene_antippen": ohne_kurve(
@@ -476,8 +508,9 @@ def saison(coordinator) -> dict:
 
     bereit ist False, solange nach dem Start noch nichts gerechnet ist.
     monate ist leer, wenn die Langzeitstatistik nichts hergibt. preis: der
-    heutige Pelletpreis je Tonne, None ohne Preis - die Karte rechnet
-    damit die Kosten wie die Sensoren.
+    heutige Pelletpreis je Tonne, None ohne Preis und am Hackgutkessel -
+    die Karte rechnet damit die Kosten wie die Sensoren. brennstoff: was
+    der Kessel verbrennt, danach richten sich die Texte.
     """
     ergebnis = coordinator.saison.data if coordinator.saison is not None else None
     if ergebnis is None:
@@ -494,7 +527,8 @@ def saison(coordinator) -> dict:
         "vorjahr_bis_heute": ergebnis.verbrauch_vorjahr_bis_heute,
         "vergleich": ergebnis.vergleich,
         "daten_ab": ergebnis.daten_ab.isoformat() if ergebnis.daten_ab else None,
-        "preis": coordinator.pellet_preis if coordinator.pellet_preis > 0 else None,
+        "preis": coordinator.pellet_preis if coordinator.pellet_preis > 0 and not coordinator.hackgut else None,
+        "brennstoff": "hackgut" if coordinator.hackgut else "pellet",
         "monate": ergebnis.monate,
     }
 

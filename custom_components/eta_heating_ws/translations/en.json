@@ -636,6 +636,9 @@
       "pellet_preis": {
         "name": "Pellet price"
       },
+      "hackgut_korrektur": {
+        "name": "Wood chip correction factor"
+      },
       "fremderzeuger_schwelle": {
         "name": "Lock temperature"
       },
@@ -1700,6 +1703,36 @@
       },
       "pellet_saison_vergleich": {
         "name": "Season comparison"
+      },
+      "hackgut_verbrauch_heute": {
+        "name": "Wood chip consumption today"
+      },
+      "hackgut_verbrauch_woche": {
+        "name": "Wood chip consumption this week"
+      },
+      "hackgut_verbrauch_jahr": {
+        "name": "Wood chip consumption this year"
+      },
+      "hackgut_verbrauch_saison": {
+        "name": "Wood chip consumption this season"
+      },
+      "hackgut_verbrauch_vorsaison": {
+        "name": "Wood chip consumption last season"
+      },
+      "hackgut_prognose_morgen": {
+        "name": "Wood chip prognosis tomorrow"
+      },
+      "hackgut_prognose_status": {
+        "name": "Wood chip prognosis status"
+      },
+      "hackgut_prognose_treffsicherheit": {
+        "name": "Wood chip prognosis accuracy"
+      },
+      "hackgut_austragung": {
+        "name": "Fuel feed"
+      },
+      "hackgut_stoker": {
+        "name": "Stoker"
       }
     },
     "switch": {

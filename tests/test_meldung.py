@@ -170,8 +170,9 @@ async def test_nur_das_noetige_verlaesst_home_assistant(hass, anlage):
     assert set(fertig["data"]["konfiguration"]) <= {"components", "fub_names", "puffer_volumen"}
     assert set(fertig["data"]["erkennung"]) <= {"webservice_version", "von_hand_zugeordnet"}
     assert [w["name"] for w in fertig["data"]["weitere_werte"]["werte"]] == [
-        "HK › Heizkreis › Zeitprogramm › Montag › Zeitfenster 1", "Kessel › Volllaststunden",
-    ], "Urlaub bleibt weg"
+        "HK › Heizkreis › Urlaub › Beginn", "HK › Heizkreis › Zeitprogramm › Montag › Zeitfenster 1",
+        "Kessel › Volllaststunden",
+    ], "alles aus dem Menü der Heizung geht mit, das Fenster sagt es"
     assert set(fertig["data"]["schreibzugriff"]) == {
         "zeitprogramme", "zeitprogramm_nicht_beschreibbar", "ausserhalb_der_zeitfenster_nicht_beschreibbar",
     }
@@ -205,29 +206,10 @@ async def test_die_fuehler_nicht_eingerichteter_teile_gehen_mit(hass, anlage):
     }, "was eingerichtet ist, steht bei den Messwerten"
 
 
-def test_der_block_diagnose_fehlt_auch_in_der_meldung():
-    """Am Display steht er nur mit Passwort, siehe weitere_werte.VERBORGEN."""
-    fertig = meldung_bauen(
-        {
-            "menuebaum": [
-                "Kessel  /264/10891",
-                "  Zustand  /264/10891/0/0/12000",
-                "Diagnose  /264/10911",
-                "  Geheim  /264/10911/0/0/1",
-                "    Geheimer  /264/10911/0/0/2",
-                "Sys  /264/10601",
-                "  Außentemperatur  /264/10601/0/0/12197",
-                "Anders benannt  /264/10911",
-                "  Geheim  /264/10911/0/0/1",
-            ]
-        }
-    )
-    assert fertig["data"]["menuebaum"] == [
-        "Kessel  /264/10891",
-        "  Zustand  /264/10891/0/0/12000",
-        "Sys  /264/10601",
-        "  Außentemperatur  /264/10601/0/0/12197",
-    ]
+def test_die_meldung_enthaelt_den_ganzen_menuebaum():
+    """Auch den Block Diagnose, den die Integration sonst nirgends zeigt."""
+    zeilen = ["Kessel  /264/10891", "  Zustand  /264/10891/0/0/12000", "Diagnose  /264/10911", "  Bus  /264/10911/0/0/1"]
+    assert meldung_bauen({"menuebaum": zeilen})["data"]["menuebaum"] == zeilen
 
 
 async def test_eine_neue_meldung_behaelt_die_kennung(hass, anlage, gegenstelle, ablage):

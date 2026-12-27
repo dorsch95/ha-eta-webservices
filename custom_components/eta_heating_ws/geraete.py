@@ -38,6 +38,9 @@ AM_HAUPTGERAET = {
     "pellet_prognose_morgen",
     "pellet_prognose_status",
     "pellet_prognose_treffsicherheit",
+    "hackgut_prognose_morgen",
+    "hackgut_prognose_status",
+    "hackgut_prognose_treffsicherheit",
 }
 """Übersetzungsschlüssel, die die ganze Anlage betreffen und am Hauptgerät bleiben."""
 
@@ -56,7 +59,7 @@ ZUORDNUNG = (
     (
         re.compile(
             r"^(kessel_|aschebox_|entaschung_|abgas_|restsauerstoff|ruecklauf_|umfeld_"
-            r"|brennwert_|pellet_)"
+            r"|brennwert_|pellet_|hackgut_)"
         ),
         "kessel",
     ),

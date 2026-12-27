@@ -77,6 +77,13 @@ const TEXTE = {
     melden_inhalt: "Das wird gesendet",
     melden_inhalt_menue: "der Menübaum der Heizung mit {n} Einträgen",
     melden_inhalt_werte: "{n} Messwerte mit ihrem letzten Stand",
+    melden_inhalt_alles: "alle {n} Werte und Einstellungen aus diesem Menü, mit Einheit, möglichen Zuständen und Grenzen",
+    melden_inhalt_alles_gleich: "alle Werte und Einstellungen aus diesem Menü, mit Einheit, möglichen Zuständen und Grenzen",
+    melden_liest: "Die Heizung wird vollständig ausgelesen. Du kannst das Formular inzwischen ausfüllen.",
+    melden_liest_stand: "{n} von {gesamt} Werten gelesen",
+    melden_liest_beginn: "Das Auslesen beginnt …",
+    melden_liest_teil: "Die Heizung hat nicht alle Werte geliefert. Die Meldung enthält, was gelesen wurde.",
+    melden_liest_nicht: "Die Heizung ließ sich nicht vollständig auslesen. Die Meldung enthält die Messwerte der Integration.",
     melden_inhalt_anlage: "die eingerichteten Komponenten mit ihren Namen und dem Puffervolumen",
     melden_inhalt_nicht_verwendet: "die Werte der Temperaturfühler von Teilen, die im Menü der Heizung stehen, aber nicht eingerichtet sind",
     melden_inhalt_zeiten: "die Zeitprogramme mit ihren Uhrzeiten",
@@ -84,7 +91,7 @@ const TEXTE = {
     melden_inhalt_angaben: "deine Angaben oben",
     melden_inhalt_kennung: "eine zufällige Kennung, mit der sich die Meldung ersetzen und zurückziehen lässt",
     melden_vollstaendig: "Vollständigen Inhalt ansehen",
-    melden_nicht: "Nicht enthalten sind die Adresse der Heizung, Urlaubszeiten, die Verbrauchsprognose und alles Übrige aus Home Assistant. Namen, die im Menü der Heizung vergeben sind, zum Beispiel für einen Heizkreis, sind enthalten.",
+    melden_nicht: "Enthalten sind auch Namen und Zeiten, die an der Heizung eingestellt sind, zum Beispiel der Name eines Heizkreises. Nicht enthalten sind die Adresse der Heizung, die Verbrauchsprognose und alles Übrige aus Home Assistant.",
     melden_wohin: "Die Meldung geht verschlüsselt über einen Server bei Cloudflare an den Entwickler dieser Integration. Sie wird nicht veröffentlicht und dient nur dazu, die Integration anzupassen. Zurückziehen kannst du sie jederzeit über das Zahnrad der Karte.",
     melden_datenschutz: "Datenschutzhinweis",
     melden_zustimmen: "Ich stimme zu, dass dieser Inhalt gesendet wird.",
@@ -195,6 +202,10 @@ const TEXTE = {
     modus_aus: "Aus",
     betriebsart: "Betriebsart",
     lager: "Pelletlager",
+    hackgutlager: "Hackgutlager",
+    austragung: "Austragung",
+    richtwert_heute: "Heute, Richtwert",
+    stoker: "Stoker",
     vorrat: "Vorrat",
     von: "von",
     reicht_bis: "Reicht bis",
@@ -280,7 +291,11 @@ const TEXTE = {
     saison_tabelle: "Als Tabelle anzeigen",
     saison_monat: "Monat",
     saison_rechnet: "Der Rückblick wird nach dem Start von Home Assistant berechnet. Bitte das Fenster in einigen Minuten erneut öffnen.",
-    saison_leer: "Es liegt noch kein aufgezeichneter Pelletverbrauch vor. Die ersten Werte erscheinen etwa eine Stunde nach der Einrichtung.",
+    saison_seit_hackgut: "Hackgut seit 1. Juli",
+    saison_verbrauch_hackgut: "Hackgut in kg",
+    saison_bereinigt_neben_hackgut: "Hackgut je Heizgradtag gegenüber der Vorsaison",
+    saison_richtwert: "Die Mengen sind Richtwerte der Heizung. Sie hängen auch davon ab, welche Dichte und welcher Wassergehalt dort eingestellt sind. Mit dem Korrekturfaktor am Gerät Kessel gleichst du sie an.",
+    saison_leer: "Es liegt noch kein aufgezeichneter Verbrauch vor. Die ersten Werte erscheinen etwa eine Stunde nach der Einrichtung.",
     saison_ab: "Aufzeichnungen liegen ab dem {datum} vor. Frühere Monate bleiben leer.",
     saison_fehler: "Der Rückblick konnte nicht geladen werden",
     datum: "Datum",
@@ -362,6 +377,13 @@ const TEXTE = {
     melden_inhalt: "This will be sent",
     melden_inhalt_menue: "the menu tree of the heater with {n} entries",
     melden_inhalt_werte: "{n} measured values with their latest reading",
+    melden_inhalt_alles: "all {n} values and settings from this menu, with unit, possible states and limits",
+    melden_inhalt_alles_gleich: "all values and settings from this menu, with unit, possible states and limits",
+    melden_liest: "The heating system is being read out completely. You can fill in the form in the meantime.",
+    melden_liest_stand: "{n} of {gesamt} values read",
+    melden_liest_beginn: "Starting to read …",
+    melden_liest_teil: "The heating system did not provide all values. The report contains what was read.",
+    melden_liest_nicht: "The heating system could not be read out completely. The report contains the measured values of the integration.",
     melden_inhalt_anlage: "the configured components with their names and the buffer volume",
     melden_inhalt_nicht_verwendet: "the temperature sensor readings of parts that are listed in the heater's menu but not configured",
     melden_inhalt_zeiten: "the time programs with their times",
@@ -369,7 +391,7 @@ const TEXTE = {
     melden_inhalt_angaben: "your details above",
     melden_inhalt_kennung: "a random identifier used to replace or withdraw the report",
     melden_vollstaendig: "View the complete content",
-    melden_nicht: "Not included are the address of the heater, holiday times, the consumption forecast and everything else from Home Assistant. Names assigned in the heater's menu, for example for a heating circuit, are included.",
+    melden_nicht: "Names and times set on the heater are included as well, for example the name of a heating circuit. Not included are the address of the heater, the consumption forecast and everything else from Home Assistant.",
     melden_wohin: "The report is sent encrypted via a server at Cloudflare to the developer of this integration. It is not published and is only used to adapt the integration. You can withdraw it at any time via the gear icon of the card.",
     melden_datenschutz: "Privacy notice (German)",
     melden_zustimmen: "I agree that this content is sent.",
@@ -480,6 +502,10 @@ const TEXTE = {
     modus_aus: "Off",
     betriebsart: "Operating mode",
     lager: "Pellet store",
+    hackgutlager: "Wood chip store",
+    austragung: "Fuel feed",
+    richtwert_heute: "Today, approx.",
+    stoker: "Stoker",
     vorrat: "Stock",
     von: "of",
     reicht_bis: "Lasts until",
@@ -565,7 +591,11 @@ const TEXTE = {
     saison_tabelle: "Show as table",
     saison_monat: "Month",
     saison_rechnet: "The review is calculated after Home Assistant has started. Please open this window again in a few minutes.",
-    saison_leer: "No pellet consumption has been recorded yet. The first values appear about an hour after setup.",
+    saison_seit_hackgut: "Wood chips since 1 July",
+    saison_verbrauch_hackgut: "Wood chips in kg",
+    saison_bereinigt_neben_hackgut: "Wood chips per heating degree day compared with last season",
+    saison_richtwert: "The amounts are approximate values of the heating system. They also depend on the density and water content set there. You can adjust them with the correction factor on the boiler device.",
+    saison_leer: "No consumption has been recorded yet. The first values appear about an hour after setup.",
     saison_ab: "Records start on {datum}. Earlier months stay empty.",
     saison_fehler: "The review could not be loaded",
     datum: "Date",
@@ -659,6 +689,13 @@ const FREMDWAERME_STOERUNG = "Störung";
 const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
 const SOLAR_STOERUNG = "Störung";
 const LAGER_FOERDERT = "Fördern";
+/**
+ * Woran sich zeigt, dass Austragung oder Stoker eines Hackgutkessels
+ * gerade fördern. Eine echte Anlage nennt für ihre Austragschnecke Halt,
+ * Vor und Zurück, für ihren Stoker Aus, Vorwärts und Rückwärts, für
+ * andere Ausgänge Aus und Ein.
+ */
+const HACKGUT_FOERDERT = ["Vor", "Vorwärts", "Ein"];
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];
 
@@ -675,7 +712,7 @@ const STIL = `
     --metall: #c3c9d2; --metall-hell: #dde2e9; --metall-dunkel: #8b93a0; --kammer: #1d2025;
     --kessel-gelb: #fcc10f; --kessel-rand: #d9a406; --kessel-dunkel: #3f434a; --kessel-sockel: #2c2f34;
     --akzent: #ff9b00; --auf-akzent: #1a1c20;
-    --heiss: #e5484d; --kalt: #3b82f6; --pellet: #c8963e; --pellet-hell: #dcb062; --pellet-dunkel: #a87a2c;
+    --heiss: #e5484d; --kalt: #3b82f6; --pellet: #c8963e; --pellet-hell: #dcb062; --pellet-dunkel: #a87a2c; --hack: #b98f5a; --hack-hell: #dcbb8a; --hack-dunkel: #8a6237;
     --sonne: #f2a900; --zelle: #6d7786; --pv: #2c56b0;
     --stoer: #c62f35; --warn: #9a5b00; --auf-warn: #fff;
   }
@@ -683,7 +720,7 @@ const STIL = `
   :host([dunkel]) {
     --metall: #5a606b; --metall-hell: #7a818d; --metall-dunkel: #3b4049; --kammer: #0a0b0d;
     --kessel-gelb: #f2b70b; --kessel-rand: #c79405; --kessel-dunkel: #34373d; --kessel-sockel: #1f2125;
-    --heiss: #f0595e; --kalt: #5b9bff; --pellet: #d1a04a; --pellet-hell: #e3b96c;
+    --heiss: #f0595e; --kalt: #5b9bff; --pellet: #d1a04a; --pellet-hell: #e3b96c; --hack: #c09a68; --hack-hell: #e0c397; --hack-dunkel: #946c40;
     --sonne: #ffc02e; --zelle: #4c5562; --pv: #3d68c9;
     --stoer: #d93a40; --warn: #f0a92a; --auf-warn: #1a1c20;
   }
@@ -808,6 +845,11 @@ const STIL = `
   .eta-saisonbild .linie[data-vorjahr] { stroke: var(--text-2); stroke-opacity: .5; }
   .eta-saisonbild .stelle { fill: var(--akzent); stroke: var(--card-background-color, #fff); stroke-width: 1.5; pointer-events: none; }
   .eta-saison[data-ruhe] .balken { animation: none; }
+  .eta-lesen { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--flaeche); color: var(--text); font-size: 14px; line-height: 1.45; }
+  .eta-lesen progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--rand); }
+  .eta-lesen progress::-webkit-progress-bar { background: var(--rand); }
+  .eta-lesen progress::-webkit-progress-value { background: var(--akzent); transition: inline-size .3s linear; }
+  .eta-lesen progress::-moz-progress-bar { background: var(--akzent); }
   @media (prefers-reduced-motion: reduce) { .eta-saisonbild .balken { animation: none; } }
   @keyframes eta-wachsen { from { transform: scaleY(0); } }
   .eta-saison-monat { padding: 10px 12px; border-radius: 12px; background: var(--flaeche); font-size: 13px; }
@@ -979,6 +1021,8 @@ const STIL = `
 
   .l-schnecke { fill: none; stroke: var(--metall-hell); stroke-width: 2.6; stroke-linejoin: round; }
   [data-foerdert] .l-schnecke { animation: eta-schnecke .6s linear infinite; }
+  .g-ruehrer { fill: none; stroke: var(--metall-hell); stroke-width: 5; stroke-linecap: round; transform-box: view-box; transform-origin: 70px 131px; }
+  [data-foerdert] .g-ruehrer { animation: eta-ruehren 2.4s ease-in-out infinite; }
 
   .s-sonne circle { fill: var(--metall-dunkel); }
   .s-strahlen { transform-origin: 32px 28px; }
@@ -1081,7 +1125,7 @@ const STIL = `
   .eta-station .eta-figur { width: var(--b, 110px); }
   .eta-schild { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .eta-station:not(.quer) .eta-schild { max-width: 168px; }
-  .eta-bild:not([data-schmal]) .eta-station[data-art="lager"] .eta-schild { max-width: 150px; }
+  .eta-bild:not([data-schmal]) .eta-station:is([data-art="lager"], [data-art="hackgutlager"]) .eta-schild { max-width: 150px; }
   .eta-knopfreihe { white-space: nowrap; }
   .eta-bild:not([data-schmal]) .eta-station:not(.quer) .eta-knopfreihe:has(:nth-child(3)) { display: block; margin: 5px 0 3px; }
   .eta-bild:not([data-schmal]) .eta-station:not(.quer) .eta-knopfreihe:has(:nth-child(3)) .eta-zeit { margin: 0 3px; }
@@ -1177,6 +1221,7 @@ const STIL = `
   @keyframes eta-stroemen { to { background-position: 0 18px; } }
   @keyframes eta-tropfen { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
   @keyframes eta-schnecke { to { transform: translateX(12px); } }
+  @keyframes eta-ruehren { 50% { transform: scaleX(-1); } }
   @keyframes eta-drehen { to { transform: rotate(360deg); } }
   @keyframes eta-leuchten { 0%, 100% { fill-opacity: .78; } 50% { fill-opacity: 1; } }
   @keyframes eta-spuelen { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(24px); opacity: 0; } }
@@ -1279,6 +1324,11 @@ const DEFS = `<svg class="eta-defs" aria-hidden="true"><defs>
     <rect x="5" y="9" width="8.5" height="3.4" rx="1.7" fill="var(--pellet-dunkel)"/>
     <rect x="16" y="10.5" width="6.5" height="3.2" rx="1.6" fill="var(--pellet-hell)"/>
   </pattern>
+  <pattern id="eta-hackgut" width="26" height="22" patternUnits="userSpaceOnUse">
+    <rect width="26" height="22" fill="var(--hack)"/>
+    <path d="M2 3 9 1l2 4-7 2zM15 9l8-2 1 4-7 2zM5 16l6-3 3 4-7 3z" fill="var(--hack-hell)"/>
+    <path d="M14 1l8 1-1 4-6-1zM1 9l8 1-1 4-7-1zM17 15l7 1-2 4-6-1z" fill="var(--hack-dunkel)"/>
+  </pattern>
 </defs></svg>`;
 
 const reihe = (anzahl, zeichnen) => Array.from({ length: anzahl }, (_, i) => zeichnen(i)).join("");
@@ -1378,6 +1428,28 @@ const lagerBild = (anteil) => {
       <rect x="0" y="${y}" width="86" height="3" fill="#fff" fill-opacity=".28"/>
     </svg>
     <rect x="46" y="152" width="98" height="14" rx="7" fill="var(--metall-dunkel)"/>
+    <svg x="50" y="153" width="90" height="12" viewBox="0 0 90 12"><path class="l-schnecke" d="${zick}"/></svg>
+  </svg>`;
+};
+
+/**
+ * Das Hackgutlager: ein Bunker mit Hackschnitzeln, darin das Rührwerk mit
+ * seinen beiden Federarmen, darunter die Austragschnecke wie am
+ * Pelletlager. Wie voll es ist, misst keine Heizung - der Haufen ist
+ * deshalb immer gleich hoch.
+ */
+const hackgutBild = () => {
+  let zick = "M-12 6";
+  for (let x = -6, oben = true; x <= 108; x += 6, oben = !oben) zick += `L${x} ${oben ? 1 : 11}`;
+  return `<svg class="eta-svg" viewBox="0 0 150 170" aria-hidden="true">
+    <path d="M10 44 128 16v14L10 58z" fill="var(--metall-dunkel)" stroke="var(--metall-dunkel)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M16 54 124 30v114H16z" fill="var(--metall)"/>
+    <path d="M26 62 114 42v92H26z" fill="var(--kammer)"/>
+    <svg x="26" y="42" width="88" height="92" viewBox="0 0 88 92"><path d="M0 60Q12 50 24 46T46 30Q58 26 68 38T88 52V92H0z" fill="url(#eta-hackgut)"/></svg>
+    <g class="g-ruehrer"><path d="M70 131Q46 133 31 117M70 131Q94 129 109 117"/></g>
+    <rect x="61" y="126" width="18" height="18" rx="4" fill="var(--metall-dunkel)"/>
+    <rect x="46" y="152" width="98" height="14" rx="7" fill="var(--metall-dunkel)"/>
+    <rect x="64" y="142" width="12" height="12" fill="var(--metall-dunkel)"/>
     <svg x="50" y="153" width="90" height="12" viewBox="0 0 90 12"><path class="l-schnecke" d="${zick}"/></svg>
   </svg>`;
 };
@@ -1885,7 +1957,7 @@ function pfad(punkte, r = 12) {
 }
 
 /** Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von Breite und Höhe. */
-const AUS = { lager: [0.96, 0.935], kessel: [0.985, 0.3], solar: [0.885, 0.69], pvm: [0.885, 0.69], brenner: [0.82, 0.5], fremdwaerme: [0.82, 0.55], puffer: [1, 0.14], fernleitung: [0.975, 0.31] };
+const AUS = { lager: [0.96, 0.935], hackgutlager: [0.96, 0.935], kessel: [0.985, 0.3], solar: [0.885, 0.69], pvm: [0.885, 0.69], brenner: [0.82, 0.5], fremdwaerme: [0.82, 0.55], puffer: [1, 0.14], fernleitung: [0.975, 0.31] };
 const EIN = { kessel: [0.015, 0.82], puffer: [0, 0.14], fernleitung: [0.025, 0.31], heizkreis: [0.04, 0.434], fwm: [0.04, 0.304], speicher: [0, 0.55], solarspeicher: [0.02, 0.84], solarpuffer: [1, 0.86] };
 
 /**
@@ -1902,6 +1974,9 @@ function teilName(teil, teile, t) {
   if (teil.art === "fremderzeuger") return teil.bezeichnung || t.fremderzeuger;
   return t[teil.art] || teil.block || teil.id;
 }
+
+/** Woraus der Kessel seinen Brennstoff bekommt: Pelletlager oder Hackgutlager. */
+const istLager = (teil) => teil.art === "lager" || teil.art === "hackgutlager";
 
 const EIGENE_HOECHSTENS = 3;
 
@@ -2176,6 +2251,16 @@ function anlageLesen(hass, struktur, t, fussboden) {
           .reverse()
           .sort((a, b) => a.datum.localeCompare(b.datum)),
       };
+    },
+    /**
+     * Das Hackgutlager zeigt, ob gerade gefördert wird, und den Verbrauch
+     * von heute, einen Richtwert der Heizung. Austragung und Stoker
+     * stehen da, wie die Heizung sie nennt.
+     */
+    hackgutlager() {
+      const austragung = wert("hackgut_austragung"), stoker = wert("hackgut_stoker");
+      const foerdert = (w) => Boolean(w) && (w.n === null ? HACKGUT_FOERDERT.includes(w.roh) : w.n > 0);
+      return { austragung, stoker, foerdert: foerdert(austragung) || foerdert(stoker), heute: wert("pellet_verbrauch_heute") };
     },
     /**
      * Ob die Solaranlage liefert, sagt ihre Kollektorpumpe. Ohne sie
@@ -2756,7 +2841,7 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
-   * Das Fenster "Heizsaison": oben die Pellets seit dem 1. Juli und wie
+   * Das Fenster "Heizsaison": oben der Verbrauch seit dem 1. Juli und wie
    * viel mehr oder weniger das ist als in der Vorsaison bis zum selben
    * Tag, darunter das Bild je Monat, siehe saisonBild. Ein Tipp auf einen
    * Monat nennt seine Zahlen; am Anfang ist der laufende gewählt. Geholt
@@ -2783,7 +2868,10 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   _saisonZeigen(inhalt, daten) {
-    const t = this._t, sprache = this._sprache || "de";
+    const hackgut = daten?.brennstoff === "hackgut", sprache = this._sprache || "de";
+    const t = hackgut
+      ? { ...this._t, ...Object.fromEntries(["saison_seit", "saison_verbrauch", "saison_bereinigt_neben"].map((name) => [name, this._t[`${name}_hackgut`]])) }
+      : this._t;
     const monate = daten?.monate || [];
     if (!monate.length) {
       inhalt.innerHTML = `<p class="eta-hinweis">${e(daten?.bereit ? t.saison_leer : t.saison_rechnet)}</p>`;
@@ -2820,6 +2908,7 @@ class EtaUebersichtKarte extends HTMLElement {
       ${da(daten.verbrauch_vorsaison) && daten.vorsaison_vollstaendig ? wertzeile(t.saison_vorjahr, menge(daten.verbrauch_vorsaison)) : ""}
       ${da(daten.vergleich) ? wertzeile(t.saison_bereinigt, vorzeichen(daten.vergleich, 1), t.saison_bereinigt_neben) : ""}
       ${!daten.vorsaison_vollstaendig && daten.daten_ab ? `<p class="eta-hinweis">${e(t.saison_ab.replace("{datum}", datum(daten.daten_ab, { year: "numeric" })))}</p>` : ""}
+      ${hackgut ? `<p class="eta-hinweis">${e(t.saison_richtwert)}</p>` : ""}
       <details class="eta-saison-tabelle"><summary>${e(t.saison_tabelle)}</summary><table><thead><tr><th scope="col">${e(t.saison_monat)}</th>${spalten.map((name) => `<th scope="col">${e(name)}</th>`).join("")}</tr></thead><tbody>${monate.map((m) => `<tr><th scope="row">${e(monatsname(m.monat, sprache))}</th>${zelle(m.verbrauch)}${vergleich ? zelle(m.vorjahr) : ""}</tr>`).join("")}</tbody></table></details>`;
     const tafel = inhalt.querySelector(".eta-saison-monat");
     const waehlen = waehlbar([...inhalt.querySelectorAll("[data-monat]")], (i) => {
@@ -3245,6 +3334,9 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(lagerBild(l.anteil ?? 0), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
+      hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.foerdert ? t.in_betrieb : t.ruht, l.foerdert), `
+        <div class="eta-buehne" ${this._info(l.heute || l.austragung || l.stoker)}>${this._figur(hackgutBild(), 118)}${l.heute ? this._haupt(t.richtwert_heute, l.heute) : ""}</div>
+        ${this._zeilen([[t.austragung, l.austragung], [t.stoker, l.stoker]], l)}`),
       solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.ruht), s.aktiv, s.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
         ${this._zeilen([[t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
@@ -3305,11 +3397,11 @@ class EtaUebersichtKarte extends HTMLElement {
       if (erzeugt(teil)) return ladeziele(teil)[0] || null;
       const von = teil.von ? nachId[teil.von] : null;
       if (!von || von === teil) return null;
-      return Boolean(AUS[von.art]) && !erzeugt(von) && von.art !== "lager" ? teil.von : null;
+      return Boolean(AUS[von.art]) && !erzeugt(von) && !istLager(von) ? teil.von : null;
     };
     const tiefe = (teil, schutz = 0) => {
       if (teil.art === "kessel" || teil.art === "partikelabscheider" || schutz > 20) return 0;
-      if (teil.art === "lager") return -1;
+      if (istLager(teil)) return -1;
       const von = speicherZiel(teil) || quelle(teil);
       if (erzeugt(teil)) return von ? tiefe(nachId[von], schutz + 1) - 1 : 0;
       return von ? tiefe(nachId[von], schutz + 1) + 1 : 1;
@@ -3335,10 +3427,11 @@ class EtaUebersichtKarte extends HTMLElement {
       const tipp = inhalt ? `data-aktion="aufklappen" data-teil="${teil.id}" tabindex="0" role="button" aria-expanded="${offen}"` : info;
       return `<div class="eta-station ${klasse}" data-id="${teil.id}" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale} ${tipp}>${bild}${text}</div>${inhalt && offen ? `<div class="eta-klappe eta-inline">${inhalt}</div>` : ""}`;
     };
-    const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, warmwasser: 3 };
+    const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, warmwasser: 3 };
 
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(lagerBild(l.anteil ?? 0), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
+      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.foerdert ? t.in_betrieb : t.ruht, !l.heute)),
       kessel: (k) => station(k, "", `data-zustand="${k.bild}" ${k.bild === "flamme" ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, [k.gesperrt ? t.gesperrt : "", k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · "))),
       solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(solarBild(), 92), schild(s, s.haupt, s.neben)),
       pvm: (p) => station(p, "quer links", p.aktiv ? 'data-aktiv data-fluss="strom"' : "", this._info(p.leistung), this._figur(pvmBild(), 92), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
@@ -3378,8 +3471,8 @@ class EtaUebersichtKarte extends HTMLElement {
     const aktiv = (teil) => Boolean(teil.laedt || teil.heizt || teil.pumpt || teil.fliesst);
     for (const teil of anlage.teile) {
       const von = quelle(teil);
-      if (teil.art === "lager" && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS.lager, EIN.kessel);
-      if (!von || teil.art === "lager" || teil.art === "kessel") continue;
+      if (istLager(teil) && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS[teil.art], EIN.kessel);
+      if (!von || istLager(teil) || teil.art === "kessel") continue;
       const speicher = speicherZiel(teil);
       if (speicher) {
         const weg = { ueber: [teil.id, quelle(nachId[speicher])].filter(Boolean), bis: speicher };
@@ -3543,6 +3636,7 @@ class EtaUebersichtKarte extends HTMLElement {
         return `<div class="eta-reihe" ${meldet(h)} data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"><span class="eta-symbol" ${h.heizt ? "data-an" : ""}>${this._meldezeichen(h) || ICON.heizung}</span><div class="eta-reihe-text"><b>${e(h.name)}</b><span>${e(neben)}</span></div><span class="eta-reihe-wert">${e(h.vorlauf ? h.vorlauf.text : "–")}</span>${this._knoepfe(h)}${ICON.pfeil}</div>${offen ? `<div class="eta-klappe">${stellen}</div>` : ""}`;
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
+      hackgutlager: (l) => zeile("lager", l.foerdert, l.name, [l.foerdert ? t.in_betrieb : t.ruht, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
       solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
       partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung, "", "", a),
       pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung, "", "", p),
@@ -4002,6 +4096,54 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
+   * Lässt die Integration alle Werte der Heizung lesen und zeigt, wie weit
+   * sie ist. So lange bleibt "Senden" gesperrt, sonst ginge die kurze
+   * Fassung hinaus. fertig bekommt die ergänzte. Endet das Lesen ohne
+   * Ergebnis, bekommt es null: Dann bleibt es bei der kurzen, und das
+   * Fenster sagt es. Wird es geschlossen, hört auch das Lesen auf.
+   */
+  async _allesLesen(formular, eintrag, nummer, fertig) {
+    const t = this._t, sprache = this._sprache || "de";
+    const kasten = formular.querySelector(".eta-lesen"), balken = kasten.querySelector("progress"), stand = kasten.querySelector('[role="status"]');
+    const knopf = formular.querySelector('button[type="submit"]');
+    knopf.disabled = true;
+    let abmelden = null, vorbei = false;
+    const schluss = () => {
+      vorbei = true;
+      clearInterval(wache);
+      abmelden?.();
+    };
+    const wache = setInterval(() => {
+      if (!formular.isConnected) schluss();
+    }, 500);
+    const enden = (hinweis = "", ergebnis = null) => {
+      schluss();
+      fertig(ergebnis);
+      knopf.disabled = false;
+      if (hinweis) kasten.innerHTML = `<span role="status">${e(hinweis)}</span>`;
+      else kasten.remove();
+    };
+    const ereignis = (x) => {
+      if (vorbei) return;
+      if (x.inhalt) {
+        enden(x.inhalt.data.alle_werte.vollstaendig ? "" : t.melden_liest_teil, x);
+      } else if (x.fehler) {
+        enden(x.fehler === "veraltet" ? t.melden_grund_veraltet : t.melden_liest_nicht);
+      } else {
+        balken.max = x.gesamt;
+        balken.value = x.gelesen;
+        stand.textContent = t.melden_liest_stand.replace("{n}", x.gelesen.toLocaleString(sprache)).replace("{gesamt}", x.gesamt.toLocaleString(sprache));
+      }
+    };
+    try {
+      abmelden = await this._hass.connection.subscribeMessage(ereignis, { type: "eta_heating_ws/meldung_lesen", eintrag, nummer });
+      if (vorbei) abmelden();
+    } catch {
+      if (formular.isConnected) enden(t.melden_liest_nicht);
+    }
+  }
+
+  /**
    * "Anlage melden" ohne GitHub, siehe meldung.py: zeigt im selben
    * Fenster, was gesendet würde - als Aufzählung und auf Wunsch jede
    * Zeile -, fragt nach dem Kesseltyp und sendet erst, wenn der Haken
@@ -4080,10 +4222,23 @@ class EtaUebersichtKarte extends HTMLElement {
       formular.innerHTML = `${bisher}<p class="eta-hinweis">${e(t.melden_heizung)}</p>${knoepfe(false)}`;
       return;
     }
-    const daten = vorschau.inhalt.data;
+    let nummer = vorschau.nummer, inhalt = vorschau.inhalt;
     const anzahl = (n) => n.toLocaleString(this._sprache || "de");
-    const unbenutzt = daten.weitere_werte.werte.filter((x) => x.nicht_verwendet).length;
-    const werte = Object.values(daten.messwerte).filter((x) => x.letzter_wert !== null).length + daten.weitere_werte.werte.length - unbenutzt;
+    let liest = Boolean(this._struktur.alles_lesen && this._hass.connection?.subscribeMessage);
+    const umfang = () => {
+      const daten = inhalt.data, alles = daten.alle_werte;
+      const unbenutzt = daten.weitere_werte.werte.filter((x) => x.nicht_verwendet).length;
+      const werte = Object.values(daten.messwerte).filter((x) => x.letzter_wert !== null).length + daten.weitere_werte.werte.length - unbenutzt;
+      return [
+        t.melden_inhalt_menue.replace("{n}", anzahl(daten.menuebaum.length)),
+        ...(liest ? [t.melden_inhalt_alles_gleich] : alles ? [t.melden_inhalt_alles.replace("{n}", anzahl(Object.keys(alles.werte).length))] : [t.melden_inhalt_werte.replace("{n}", anzahl(werte)), ...(unbenutzt ? [t.melden_inhalt_nicht_verwendet] : [])]),
+        t.melden_inhalt_anlage,
+        ...(Object.keys(daten.schreibzugriff?.zeitprogramme || {}).length ? [t.melden_inhalt_zeiten] : []),
+        t.melden_inhalt_version,
+        t.melden_inhalt_angaben,
+        t.melden_inhalt_kennung,
+      ].map((zeile) => `<li>${e(zeile)}</li>`).join("");
+    };
     const feld = (name, text, eingabe, hilfe = "") => `<label><span>${e(text)}</span><span class="eta-eingabe">${eingabe}</span>${hilfe ? `<small>${e(hilfe)}</small>` : ""}</label>`;
     formular.innerHTML =
       bisher +
@@ -4091,24 +4246,22 @@ class EtaUebersichtKarte extends HTMLElement {
       feld("modell", t.melden_modell, `<input name="modell" maxlength="40" autocomplete="off" placeholder="${e(t.melden_modell_beispiel)}">`) +
       feld("software", t.melden_software, `<input name="software" maxlength="20" autocomplete="off" placeholder="3.66.1">`, t.melden_software_hilfe) +
       feld("fehlt", t.melden_fehlt, `<textarea name="fehlt" maxlength="500" rows="3" placeholder="${e(t.melden_fehlt_beispiel)}"></textarea>`) +
-      `<div class="eta-bericht-inhalt"><b>${e(t.melden_inhalt)}</b><ul>${[
-        t.melden_inhalt_menue.replace("{n}", anzahl(daten.menuebaum.length)),
-        t.melden_inhalt_werte.replace("{n}", anzahl(werte)),
-        t.melden_inhalt_anlage,
-        ...(unbenutzt ? [t.melden_inhalt_nicht_verwendet] : []),
-        ...(Object.keys(daten.schreibzugriff?.zeitprogramme || {}).length ? [t.melden_inhalt_zeiten] : []),
-        t.melden_inhalt_version,
-        t.melden_inhalt_angaben,
-        t.melden_inhalt_kennung,
-      ].map((zeile) => `<li>${e(zeile)}</li>`).join("")}</ul><details><summary>${e(t.melden_vollstaendig)}</summary><pre tabindex="0"></pre></details><p>${e(t.melden_nicht)}</p></div>` +
+      (liest ? `<div class="eta-lesen"><span>${e(t.melden_liest)}</span><progress max="1" value="0" aria-label="${e(t.melden_liest)}"></progress><span class="eta-neben" role="status">${e(t.melden_liest_beginn)}</span></div>` : "") +
+      `<div class="eta-bericht-inhalt"><b>${e(t.melden_inhalt)}</b><ul>${umfang()}</ul><details><summary>${e(t.melden_vollstaendig)}</summary><pre tabindex="0"></pre></details><p>${e(t.melden_nicht)}</p></div>` +
       `<p class="eta-hinweis">${e(t.melden_wohin)} <a href="${e(vorschau.adresse)}" target="_blank" rel="noopener noreferrer">${e(t.melden_datenschutz)}</a></p>` +
       `<label class="eta-haken"><input type="checkbox" name="zustimmen" required><span>${e(t.melden_zustimmen)}</span></label>` +
       knoepfe(true);
     const angaben = () => Object.fromEntries(["kessel", "modell", "software", "fehlt"].map((name) => [name, formular.elements[name].value.trim()]).filter(([, wert]) => wert));
     const ganz = formular.querySelector("details");
     const fuellen = () => {
-      if (ganz.open) ganz.querySelector("pre").textContent = JSON.stringify({ angaben: angaben(), ...vorschau.inhalt }, null, 1);
+      if (ganz.open) ganz.querySelector("pre").textContent = JSON.stringify({ angaben: angaben(), ...inhalt }, null, 1);
     };
+    if (liest) this._allesLesen(formular, eintrag, nummer, (fertig) => {
+      if (fertig) ({ nummer, inhalt } = fertig);
+      liest = false;
+      formular.querySelector(".eta-bericht-inhalt ul").innerHTML = umfang();
+      fuellen();
+    });
     ganz.addEventListener("toggle", fuellen);
     formular.addEventListener("input", fuellen);
     formular.addEventListener("submit", async (ereignis) => {
@@ -4120,7 +4273,7 @@ class EtaUebersichtKarte extends HTMLElement {
       knopf.textContent = t.melden_sendet;
       zeigen("");
       try {
-        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer: vorschau.nummer, angaben: angaben() });
+        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer, angaben: angaben() });
         formular.innerHTML = zurueckziehbar(`${t.melden_danke} ${t.melden_danke_mehr}`) + knoepfe(false);
         formular.querySelector("[data-bisher]").setAttribute("role", "status");
         formular.querySelector("[data-zurueck]").focus();

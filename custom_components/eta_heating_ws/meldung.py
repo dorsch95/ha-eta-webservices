@@ -7,8 +7,9 @@ ohne Datei. Er führt ins Internet, deshalb gelten enge Regeln:
   selbst auslöst. Nichts geschieht von allein, auch kein zweiter Versuch.
 - Vorher zeigt die Karte den vollständigen Inhalt. Gesendet wird genau
   diese Fassung, siehe async_vorschau.
-- Die Meldung enthält nur, was nötig ist, um die Suche an die Anlage
-  anzupassen, siehe meldung_bauen.
+- Die Meldung enthält, was die Heizung über ihr Menü hergibt, siehe
+  auslesen.py, und aus Home Assistant nur die Einrichtung dieser Anlage,
+  siehe meldung_bauen.
 - Sie lässt sich jederzeit zurückziehen. Dafür behält die Integration je
   Anlage eine zufällige Kennung. Eine neue Meldung mit derselben Kennung
   ersetzt die alte. Die Kennung steht nicht in der Diagnose-Datei.
@@ -20,10 +21,10 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import secrets
+import time
 from datetime import timedelta
-from typing import Any
+from typing import Any, Callable
 
 import aiohttp
 import voluptuous as vol
@@ -34,9 +35,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .api import ETAApiError
+from .auslesen import async_alles_lesen
 from .const import DOMAIN, GEAENDERT, VERSION
 from .diagnostics import async_get_config_entry_diagnostics
-from .weitere_werte import NIE_GENANNT, VERBORGEN
 
 ADRESSE = "https://eta-meldungen.eta-berichte.workers.dev"
 """Wohin Meldungen gehen. Im Browser geöffnet zeigt die Adresse den Datenschutzhinweis."""
@@ -52,9 +54,6 @@ MENUE_MINDESTENS = 5
 
 FRIST = 30
 """So viele Sekunden darf das Senden dauern."""
-
-ABWESENHEIT = re.compile(r"urlaub|ferien|abwesen|party|holiday|vacation", re.IGNORECASE)
-"""Weitere Werte mit einem solchen Namen bleiben weg: Sie verraten, wann niemand zu Hause ist."""
 
 ANGABEN = vol.Schema(
     {
@@ -74,6 +73,12 @@ HINWEIS = f"{DOMAIN}_meldung_hinweis"
 
 HINWEIS_NACH = timedelta(days=3)
 """So lange nach dem Einrichten bleibt die Karte ohne Hinweis - erst soll die Anlage laufen."""
+
+LESEN = f"{DOMAIN}_meldung_lesen"
+"""Unter diesem Schlüssel steht je Anlage die laufende Aufgabe, die alle Werte liest, und wer davon hört."""
+
+FORTSCHRITT_ALLE = 0.4
+"""So viele Sekunden liegen mindestens zwischen zwei Meldungen über den Fortschritt."""
 
 RIEGEL = f"{DOMAIN}_meldung_riegel"
 """Unter diesem Schlüssel liegt das Schloss, damit sich zwei Vorgänge nicht überholen."""
@@ -166,26 +171,13 @@ async def async_hinweis_wegnehmen(hass: HomeAssistant, eintrag) -> dict[str, Any
     return {}
 
 
-def _ohne_verborgene(zeilen: list[str]) -> list[str]:
-    """Der Menübaum ohne die Funktionsblöcke, die die Integration nirgends zeigt, siehe weitere_werte.VERBORGEN."""
-    ausgabe: list[str] = []
-    weglassen = False
-    for zeile in zeilen:
-        if not zeile.startswith(" "):
-            name, _, uri = zeile.rpartition("  ")
-            weglassen = name.strip() in NIE_GENANNT or uri.rstrip("/").rpartition("/")[2] in VERBORGEN
-        if not weglassen:
-            ausgabe.append(zeile)
-    return ausgabe
-
-
 def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
     """Wählt aus der Diagnose aus, was gesendet wird - alles andere bleibt in Home Assistant.
 
     Die Adresse der Heizung ist dort schon geschwärzt. Weg bleiben die
-    Verbrauchsprognose, die übrigen Angaben zum Schreibzugriff und alle
-    Werte zu Urlaub und Abwesenheit. Von den Zeitprogrammen fehlt nur, mit
-    welchem Zeitplan aus Home Assistant sie verknüpft sind.
+    Verbrauchsprognose und die übrigen Angaben zum Schreibzugriff. Von den
+    Zeitprogrammen fehlt nur, mit welchem Zeitplan aus Home Assistant sie
+    verknüpft sind.
 
     Die Fühler nicht eingerichteter Teile stehen bei den weiteren Werten,
     erkennbar an "nicht_verwendet".
@@ -195,11 +187,7 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
         quelle = diagnose.get(name) or {}
         return {feld: quelle[feld] for feld in felder if feld in quelle}
 
-    weitere = [
-        wert
-        for wert in (diagnose.get("weitere_werte") or {}).get("werte") or []
-        if not ABWESENHEIT.search(str(wert.get("name") or ""))
-    ]
+    weitere = (diagnose.get("weitere_werte") or {}).get("werte") or []
     nicht_verwendet = [
         {
             "name": f"{wert['block']} › {wert['messwert']}",
@@ -221,7 +209,7 @@ def meldung_bauen(diagnose: dict[str, Any]) -> dict[str, Any]:
     return {
         "integration_version": VERSION,
         "data": {
-            "menuebaum": _ohne_verborgene(diagnose.get("menuebaum") or []),
+            "menuebaum": diagnose.get("menuebaum") or [],
             "messwerte": diagnose.get("messwerte") or {},
             "zustandstexte": diagnose.get("zustandstexte") or {},
             "konfiguration": teil("konfiguration", "components", "fub_names", "puffer_volumen"),
@@ -263,6 +251,31 @@ async def async_vorschau(hass: HomeAssistant, eintrag) -> dict[str, Any]:
     async with _riegel(hass):
         stand = _stand(await speicher(hass).async_load() or {}, hass, eintrag)
     return {"nummer": nummer, "inhalt": inhalt, "adresse": ADRESSE, **_fuer_karte(stand)}
+
+
+async def async_alles_ergaenzen(
+    hass: HomeAssistant, eintrag, nummer: str, fortschritt: Callable[[int, int], None]
+) -> dict[str, Any]:
+    """Liest alle Werte der Heizung und ergänzt damit die gezeigte Vorschau.
+
+    Die ergänzte Fassung bekommt eine neue Nummer und ersetzt die alte.
+    Bricht das Lesen vorher ab, enthält sie, was bis dahin gelesen ist.
+    """
+    gezeigt = hass.data.get(VORSCHAU, {}).get(eintrag.entry_id)
+    if gezeigt is None or gezeigt[0] != nummer:
+        raise MeldungFehler("veraltet", "Die Vorschau ist nicht mehr aktuell")
+    coordinator = eintrag.runtime_data
+    try:
+        menue = await coordinator.client.async_get_menu()
+    except ETAApiError as err:
+        raise MeldungFehler("heizung", "Die Heizung antwortet nicht") from err
+    alles = await async_alles_lesen(
+        coordinator.client, menue, coordinator.api_version not in ("1.0", "1.1"), fortschritt
+    )
+    inhalt = {**gezeigt[1], "data": {**gezeigt[1]["data"], "alle_werte": alles}}
+    nummer = secrets.token_hex(8)
+    hass.data[VORSCHAU][eintrag.entry_id] = (nummer, inhalt)
+    return {"nummer": nummer, "inhalt": inhalt}
 
 
 async def _schicken(hass: HomeAssistant, methode: str, kennung: str, koerper: bytes | None) -> int:
@@ -383,17 +396,22 @@ async def async_entfernt(hass: HomeAssistant, eintrag) -> None:
 def async_meldung_anmelden(hass: HomeAssistant) -> None:
     """Meldet die Websocket-Befehle an, alle nur für Administratoren."""
     websocket_api.async_register_command(hass, _ws_vorschau)
+    websocket_api.async_register_command(hass, _ws_lesen)
     websocket_api.async_register_command(hass, _ws_senden)
     websocket_api.async_register_command(hass, _ws_zurueckziehen)
     websocket_api.async_register_command(hass, _ws_hinweis)
 
 
+def _geladen(hass: HomeAssistant, entry_id: str):
+    """Die geladene Anlage mit dieser Kennung oder None."""
+    return next(
+        (e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id == entry_id), None
+    )
+
+
 async def _beantworten(hass: HomeAssistant, connection, msg: dict, arbeit) -> None:
     """Führt arbeit für die geladene Anlage aus und schickt Ergebnis oder Grund."""
-    eintrag = next(
-        (e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id == msg["eintrag"]),
-        None,
-    )
+    eintrag = _geladen(hass, msg["eintrag"])
     if eintrag is None:
         connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
         return
@@ -411,8 +429,65 @@ async def _beantworten(hass: HomeAssistant, connection, msg: dict, arbeit) -> No
 async def _ws_vorschau(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
-    """Der vollständige Inhalt der Meldung und ob schon eine gesendet ist. Sendet nichts."""
+    """Der Inhalt der Meldung und ob schon eine gesendet ist. Sendet nichts.
+
+    Alle Werte der Heizung kommen erst mit _ws_lesen dazu, das dauert.
+    """
     await _beantworten(hass, connection, msg, lambda eintrag: async_vorschau(hass, eintrag))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/meldung_lesen",
+        vol.Required("eintrag"): str,
+        vol.Required("nummer"): str,
+    }
+)
+@websocket_api.require_admin
+@callback
+def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Liest alle Werte für die gezeigte Vorschau und meldet den Fortschritt. Sendet nichts.
+
+    Ereignisse: gelesen und gesamt, am Ende nummer und inhalt der
+    ergänzten Fassung oder fehler. Schließt jemand das Fenster, endet das
+    Lesen. Je Anlage läuft höchstens eines: Ein neues beendet das alte, und
+    dessen Fenster erfährt, dass seine Vorschau nicht mehr gilt.
+    """
+    eintrag = _geladen(hass, msg["eintrag"])
+    if eintrag is None:
+        connection.send_error(msg["id"], "nicht_gefunden", "Diese Anlage ist gerade nicht geladen")
+        return
+    laufend = hass.data.setdefault(LESEN, {})
+    zuletzt = 0.0
+
+    def ereignis(**inhalt: Any) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], inhalt))
+
+    def fortschritt(gelesen: int, gesamt: int) -> None:
+        nonlocal zuletzt
+        if gelesen == gesamt or time.monotonic() - zuletzt >= FORTSCHRITT_ALLE:
+            zuletzt = time.monotonic()
+            ereignis(gelesen=gelesen, gesamt=gesamt)
+
+    async def lesen() -> None:
+        try:
+            ereignis(**await async_alles_ergaenzen(hass, eintrag, msg["nummer"], fortschritt))
+        except MeldungFehler as fehler:
+            ereignis(fehler=fehler.grund)
+        finally:
+            if laufend.get(eintrag.entry_id) == (aufgabe, ereignis):
+                del laufend[eintrag.entry_id]
+
+    if (altes := laufend.get(eintrag.entry_id)) is not None:
+        alte_aufgabe, altes_ereignis = altes
+        alte_aufgabe.cancel()
+        altes_ereignis(fehler="veraltet")
+    connection.send_result(msg["id"])
+    aufgabe = eintrag.async_create_background_task(
+        hass, lesen(), f"{DOMAIN} alles lesen", eager_start=False
+    )
+    laufend[eintrag.entry_id] = (aufgabe, ereignis)
+    connection.subscriptions[msg["id"]] = aufgabe.cancel
 
 
 @websocket_api.websocket_command(

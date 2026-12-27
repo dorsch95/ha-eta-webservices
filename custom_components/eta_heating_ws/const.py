@@ -109,6 +109,25 @@ DEFAULT_PELLET_KWH_PER_KG = 4.8
 ENplus A1 liegt je nach Restfeuchte zwischen etwa 4,6 und 5,0; 4,8 ist der
 übliche Richtwert. In den Optionen an die eigene Lieferung anpassbar.
 """
+HACKGUT_KWH_PER_KG = 3.5
+"""Heizwert von Hackgut in kWh/kg bei etwa 25 bis 30 % Wassergehalt.
+
+Damit rechnet nur der Ausgleich der Puffer in der Prognose, wo eine grobe
+Zahl genügt. Der eingestellte Heizwert gilt den Pellets.
+"""
+
+CONF_HACKGUT_KORREKTUR = "hackgut_korrektur"
+"""Womit der Verbrauch eines Hackgutkessels malgenommen wird, 1 heißt: wie die Heizung ihn zählt.
+
+Die Heizung wiegt das Hackgut nicht. Wer weiß, wie viel er wirklich
+verbrannt hat, gleicht den Verbrauch damit an, siehe
+ETADataUpdateCoordinator.verbrauch_faktor. Gestellt wird er über das
+Zahlenfeld HACKGUT_KORREKTUR_ZAHL, nicht in den Formularen der Einrichtung.
+"""
+DEFAULT_HACKGUT_KORREKTUR = 1.0
+MIN_HACKGUT_KORREKTUR = 0.2
+MAX_HACKGUT_KORREKTUR = 5.0
+
 MIN_PELLET_KWH_PER_KG = 3.0
 MAX_PELLET_KWH_PER_KG = 6.0
 
@@ -212,6 +231,8 @@ MAX_LIEFERUNGEN = 20
 """So viele Lieferungen bleiben gemerkt - die mit dem ältesten Datum fallen weg."""
 PELLET_PREIS_ZAHL = "pellet_preis"
 """Schlüssel des Zahlenfelds "Pelletpreis". Es stellt CONF_PELLET_PREIS."""
+HACKGUT_KORREKTUR_ZAHL = "hackgut_korrektur"
+"""Schlüssel des Zahlenfelds "Hackgut Korrekturfaktor". Es stellt CONF_HACKGUT_KORREKTUR."""
 LAGER_VORRAT_ZAHL = "lager_vorrat_stellen"
 """Schlüssel des Zahlenfelds "Lager Vorrat" in ZAHLEN."""
 
@@ -719,10 +740,9 @@ PARTIKEL_BILDER = ["automatisch", "kurz", "lang"]
 Kurz ist der eckige Bügel mit Zacken unter dem Isolator, wie ihn Pellet-
 und Stückholzkessel haben, lang der hohe Stab mit Ästen nach beiden
 Seiten der Hackgutkessel. Automatisch heißt: lang am Hackgutkessel, sonst
-kurz, siehe ETADataUpdateCoordinator.hackgut. Woran die Integration den
-Hackgutkessel erkennt, ist an keiner echten Anlage belegt, und ein großer
-Pelletkessel hat ebenfalls die lange - deshalb lässt sich das Bild auch
-von Hand wählen, siehe BILD_AUSWAHLEN.
+kurz, siehe ETADataUpdateCoordinator.hackgut. Ein großer Pelletkessel hat
+ebenfalls die lange - deshalb lässt sich das Bild auch von Hand wählen,
+siehe BILD_AUSWAHLEN.
 """
 
 BILD_AUSWAHLEN = {
@@ -1471,6 +1491,24 @@ SENSORS = {
         "device_class": SensorDeviceClass.WEIGHT,
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "kg",
+    },
+    "hackgut_austragung": {
+        "component": "kessel",
+        "name": "Hackgut Austragung",
+        "translation_key": "hackgut_austragung",
+        "nur_wenn_vorhanden": True,
+        "nur_hackgut": True,
+        "icon": "mdi:screw-lag",
+        "is_string": True,
+    },
+    "hackgut_stoker": {
+        "component": "kessel",
+        "name": "Hackgut Stoker",
+        "translation_key": "hackgut_stoker",
+        "nur_wenn_vorhanden": True,
+        "nur_hackgut": True,
+        "icon": "mdi:screw-lag",
+        "is_string": True,
     },
     "aschebox_schwelle": {
         "component": "kessel",

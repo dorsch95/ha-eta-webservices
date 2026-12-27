@@ -68,6 +68,7 @@ ALLE_TEILE = tuple(teil for teile in TEILE_JE_ART.values() for teil in teile)
 NUMMERN: dict[int, tuple[str, int]] = {
     1002: ("kessel", 0),
     1039: ("kessel", 0),
+    1056: ("kessel", 0),
     1089: ("kessel", 0),
     1010: ("heizkreis", 0),
     1053: ("warmwasser", 0),
@@ -376,7 +377,7 @@ async def async_nicht_verwendete(
             "block": block.name,
             "messwert": key,
             "adresse": uri,
-            "wert": wert and (wert.text if wert.display is None else wert.display),
+            "wert": wert and (wert.display if _misst(wert) else wert.text),
             "einheit": wert.unit if wert else "",
         }
         for block in frei

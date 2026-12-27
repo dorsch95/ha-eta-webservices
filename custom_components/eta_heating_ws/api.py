@@ -20,7 +20,11 @@ class ETAApiError(Exception):
     """Fehler beim Zugriff auf die ETA-Webservices."""
 
 
-class ETANotFoundError(ETAApiError):
+class ETAAntwortError(ETAApiError):
+    """Die Anlage hat geantwortet, aber nicht mit dem Gefragten - sie ist also erreichbar."""
+
+
+class ETANotFoundError(ETAAntwortError):
     """Die Anlage kennt die angefragte Ressource nicht.
 
     Tritt zum Beispiel auf, wenn ein Variablensatz nach einem Neustart der
@@ -181,7 +185,7 @@ class ETAApiClient:
                 if response.status == 404:
                     raise ETANotFoundError(f"{url} ist der Anlage nicht bekannt")
                 if response.status not in (200, 201):
-                    raise ETAApiError(f"HTTP {response.status} für {url}")
+                    raise ETAAntwortError(f"HTTP {response.status} für {url}")
                 return await response.text()
         except asyncio.TimeoutError as err:
             raise ETAApiError(f"Zeitüberschreitung bei {url}") from err
@@ -414,6 +418,33 @@ class ETAApiClient:
             raise ETAApiError("Antwort enthält kein <value>-Element")
 
         return _parse_value_node(root["value"])
+
+    async def async_get_rohwert(self, uri: str) -> dict[str, str]:
+        """Ein Messwert mit allen Angaben, so wie die Anlage ihn schickt.
+
+        text ist die Anzeige, roh die Zahl dahinter. einheit, faktor,
+        stellen und offset fehlen, wenn sie nichts aussagen. So lässt sich
+        die Antwort der Anlage später genau nachstellen, siehe auslesen.py.
+        """
+        parsed = await self._parse_xml(await self._get_text(f"/user/var{uri}", REQUEST_TIMEOUT))
+        root = next(iter(parsed.values()), None)
+        knoten = root.get("value") if isinstance(root, dict) else None
+        if not isinstance(knoten, dict):
+            raise ETAAntwortError(f"Antwort zu {uri} enthält kein <value>-Element")
+        angaben = {
+            "text": knoten.get("@strValue") or "",
+            "roh": (knoten.get("#text") or "").strip(),
+            "einheit": knoten.get("@unit") or "",
+            "faktor": knoten.get("@scaleFactor") or "",
+            "stellen": knoten.get("@decPlaces") or "",
+            "offset": knoten.get("@advTextOffset") or "",
+        }
+        ohne_aussage = {"faktor": "1", "stellen": "0", "offset": "0"}
+        return {
+            name: wert
+            for name, wert in angaben.items()
+            if name in ("text", "roh") or wert not in ("", ohne_aussage.get(name))
+        }
 
     async def async_get_values(self, uris: dict[str, str]) -> dict[str, ETAValue]:
         """Liest mehrere Messwerte parallel.

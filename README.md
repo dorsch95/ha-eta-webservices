@@ -213,6 +213,11 @@ Gut zu wissen:
 | `sensor.eta_heizung_rucklauftemperatur` | Rücklauftemperatur | °C |
 | `sensor.eta_heizung_abgastemperatur` | Abgastemperatur | °C |
 | `sensor.eta_heizung_verbrauch_seit_entaschung` | Verbrauch seit Entaschung | kg |
+| `sensor.eta_heizung_hackgut_austragung` | Austragung | Text |
+| `sensor.eta_heizung_hackgut_stoker` | Stoker | Text |
+| `sensor.eta_heizung_hackgutverbrauch_heute` … `_diese_woche`, `_dieses_jahr`, `_diese_saison`, `_letzte_saison` | am Hackgutkessel statt des Pelletverbrauchs, Richtwert, siehe [Hackgutkessel](#hackgutkessel) | kg |
+| `sensor.eta_heizung_hackgutprognose_morgen`, `…_treffsicherheit`, `…_status` | am Hackgutkessel statt der Pelletprognose | kg, %, Text |
+| `number.eta_heizung_hackgut_korrekturfaktor` | Korrekturfaktor für den Verbrauch, nur am [Hackgutkessel](#hackgutkessel) | – |
 | `switch.eta_heizung_kessel` | Ein/Aus | Schalter |
 | `switch.eta_heizung_kessel_sperren` | Kessel sperren, wenn in den Einstellungen angekreuzt oder wenn ein Fremderzeuger den Kessel sperrt | Schalter |
 | `button.eta_heizung_kessel_entaschen` | Entaschen | Knopf |
@@ -407,7 +412,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 - **Stellen:** Am Heizkreis stellst du die Betriebsart und, mit Thermostat, **Raum Soll** in Schritten von 0,5 °C. Im Anlagenbild und in der Kompaktansicht klappt ein Tipp auf den Heizkreis die Tasten auf.
 - **Eigene Werte:** Über das **Zahnrad** oben an der Karte wählst du je Teil bis zu drei Entitäten, die dort zusätzlich stehen, etwa die Volllaststunden am Kessel oder einen der [weiteren Werte](#weitere-werte). Das Dashboard musst du dafür nicht bearbeiten. Die Auswahl gilt für jede Karte dieser Heizung, das Zahnrad sehen nur Administratoren. Je Wert stellst du dort auch ein, ob er **immer** dasteht, erst **beim Antippen** erscheint oder **als Kurve**: in den Kacheln mit einem Tipp auf den Namen der Kachel, in der Kompaktansicht mit einem Tipp auf die Zeile. Ein Pfeil zeigt, wo noch etwas steckt. So bleibt eine Kachel schlank. **Als Kurve** zeigt den Wert beim Antippen zusätzlich mit seinem Verlauf der letzten 24 Stunden, das gibt es für Zahlen. Das Anlagenbild hat wenig Platz und zeigt eigene Werte von sich aus alle erst nach einem Tipp auf das Teil; in den Einstellungen der Karte legst du fest, dass es sich an deine Wahl am Zahnrad hält. Ein Tipp auf den Wert öffnet seinen Verlauf.
 - **Heizkurve:** Am Heizkreis öffnet der Knopf mit der Kurve ein Diagramm der Heizkurve: Vorlauftemperatur über der Außentemperatur, die Kurve für das Absenken, beide Heizgrenzen, die maximale Vorlauftemperatur und der aktuelle Betriebspunkt. Darunter stehen Vorlauf bei −10 °C und +10 °C, die Vorlauf Absenkung und die Heizgrenzen für Heizen und Absenken - einstellbar, wenn deine Anlage es zulässt, siehe [Heizkurve](#heizkurve).
-- **Heizsaison:** Am Kessel öffnet der Knopf mit den Balken ein Diagramm der Heizsaison: der Pelletverbrauch je Monat von Juli bis Juni, diese Saison neben der letzten, darunter die mittlere Außentemperatur. Ein Tipp auf einen Monat nennt Menge, Kosten und Temperatur. Den laufenden Monat vergleicht die Karte mit demselben Zeitraum des Vorjahres. Den Knopf gibt es an Anlagen mit Gesamtverbrauch, siehe [Pelletverbrauch](#-verbrauch-kosten-und-energie-dashboard).
+- **Heizsaison:** Am Kessel öffnet der Knopf mit den Balken ein Diagramm der Heizsaison: der Pelletverbrauch je Monat von Juli bis Juni, diese Saison neben der letzten, darunter die mittlere Außentemperatur. Ein Tipp auf einen Monat nennt Menge, Kosten und Temperatur. Den laufenden Monat vergleicht die Karte mit demselben Zeitraum des Vorjahres. Den Knopf gibt es an Anlagen mit Gesamtverbrauch und an Hackgutkesseln, siehe [Pelletverbrauch](#-verbrauch-kosten-und-energie-dashboard).
 - **Pelletlieferungen:** Am Pelletlager öffnet der Knopf mit den Balken alle eingetragenen Lieferungen: Menge je Lieferung, darunter der Preis je Tonne, dazu der Durchschnittspreis und der niedrigste Preis. Ein Tipp auf eine Lieferung nennt Datum, Menge, Preis und Kosten. Den Knopf gibt es, sobald eine Lieferung eingetragen ist, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung). Frühere Lieferungen lassen sich nachtragen.
 - **Uhr:** Hat ein Teil ein Zeitprogramm, öffnet der Knopf mit der Uhr seine Zeiten wie in der Karte [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard).
 - **Anlage melden:** Unten im Fenster hinter dem Zahnrad, direkt aus Home Assistant oder über GitHub, siehe [Anlage melden](#anlage-melden).
@@ -432,7 +437,8 @@ Die Integration legt in der Seitenleiste von Home Assistant den Eintrag **ETA** 
 
 Welche Werte ankommen, entscheidet die Anlage.
 
-- **Pelletkessel** führen einen Gesamtverbrauch. Daraus entstehen Energiewert, Verbrauch je Zeitraum und Prognose. **Hackgut und Stückholz** messen ihren Verbrauch nicht, ihre Pelletwerte fallen weg, siehe [Fehlende Werte](#fehlende-werte).
+- **Pelletkessel** führen einen Gesamtverbrauch. Daraus entstehen Energiewert, Verbrauch je Zeitraum und Prognose. **Stückholzkessel** messen ihren Verbrauch nicht, die Pelletwerte fallen dort weg, siehe [Fehlende Werte](#fehlende-werte).
+- **Hackgutkessel** zählen die Kilogramm seit der letzten Entaschung. Daraus entstehen Verbrauch je Zeitraum, Heizsaison und Prognose, siehe [Hackgutkessel](#hackgutkessel).
 - **Ältere Stückholzkessel:** Belegt an einem SH30 von 2015. Kessel, Rücklauf, Abgas und Restsauerstoff stehen dort an anderer Stelle im Menü und werden trotzdem gefunden.
 - **TWIN:** für einen Stückholzkessel mit angebautem Pelletteil (SH TWIN). Dann erscheinen Pelletverbrauch, Tagesbehälter und Aschebox wie bei einem Pelletkessel.
 - **Abgastemperatur:** nur, wenn der Kessel einen Abgasfühler im Menübaum führt.
@@ -466,15 +472,17 @@ Von diesen Anlagen liegt der Menübaum vor. Die Tests prüfen bei jeder Änderun
 | Pelletkessel mit Software von 2017, Pelletlager, älterer Puffer, Solar und Fremdwärme (Webservices 1.1) | Diagnose einer älteren Anlage |
 | Stückholzkessel SH30 von 2015 mit älterem Puffer (Webservices 1.1) | [Issue #11](https://github.com/dorsch95/ha-eta-webservices/issues/11) |
 
-**Noch gesucht:** Hackgut, SH TWIN, PE-K, Heizkreis 3 und 4, PV-Heizmodul und Solar, die den Warmwasserspeicher lädt. Hast du so eine Anlage? Ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei genügt, dann kommt sie in diese Liste und in die Tests.
+**Noch gesucht:** weitere Hackgutkessel, SH TWIN, PE-K, Heizkreis 3 und 4, PV-Heizmodul und Solar, die den Warmwasserspeicher lädt. Hast du so eine Anlage? Ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei genügt, dann kommt sie in diese Liste und in die Tests.
 
 ---
 
 ## 📈 Verbrauch, Kosten und Energie-Dashboard
 
-Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN.
+Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN. Was am Hackgutkessel anders ist, steht unter [Hackgutkessel](#hackgutkessel).
 
 **Je Zeitraum:** Die Integration zählt, was **heute**, **diese Woche** (ab Montag) und **dieses Jahr** verbrannt wurde, in kg und mit Pelletpreis auch in Euro. Gezählt wird ab dem Einrichten.
+
+**Stimmt die Menge nicht mit deinen Lieferungen überein?** Neuere Software der Heizung hat dafür im Menü des Kessels unter **Einschub** die **Verbrauchskorrektur**. Stell sie dort ein, dann stimmen Verbrauch und Vorrat auch am Display. Die Integration übernimmt die Werte der Heizung.
 
 **Heizsaison:** Eine Saison läuft vom 1. Juli bis zum 30. Juni. `sensor.eta_heizung_pelletverbrauch_diese_saison` und `…_letzte_saison` zeigen die Pellets je Saison, die Kosten-Sensoren dazu die Euro zum heutigen Pelletpreis. Gerechnet wird aus der Langzeitstatistik von Home Assistant, deshalb gibt es auch die vergangene Saison, sofern Home Assistant den Gesamtverbrauch damals schon aufgezeichnet hat; das Attribut `vollstaendig` sagt, ob die ganze Saison erfasst ist.
 
@@ -485,6 +493,15 @@ Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN.
 > ⚠️ Ändere den Heizwert möglichst nur beim Einrichten. Bei einer späteren Änderung springt der Wert, und der Gesamtverbrauch fällt einmalig zu hoch aus.
 
 **Strom und Wärme der Heizung:** Neuere Kessel messen ihren Stromverbrauch selbst, manche auch die abgegebene Wärme (Wärmemengenmessung). Dann gibt es `sensor.eta_heizung_kessel_stromverbrauch` und `sensor.eta_heizung_heizungsumfeld_stromverbrauch` (Pumpen und Ventile) - beide wählst du unter **Einstellungen → Dashboards → Energie → Einzelne Geräte** und siehst, was die Heizung an Strom kostet. `sensor.eta_heizung_kessel_warmemenge` ist die Wärme, die der Kessel insgesamt abgegeben hat, `sensor.eta_heizung_kessel_ertrag_heute` die von heute und `sensor.eta_heizung_kessel_warmeleistung` die jetzige. Misst deine Anlage das nicht, gibt es diese Sensoren nicht.
+
+### Hackgutkessel
+
+Ein Hackgutkessel führt keinen Gesamtverbrauch. Er zählt aber die Kilogramm seit der letzten Entaschung, und damit rechnet die Integration. Sie zählt auch weiter, wenn der Zähler bei einer Entaschung wieder bei null beginnt.
+
+- **Richtwert:** Die Heizung wiegt das Hackgut nicht, sie errechnet die Kilogramm selbst. Wassergehalt und Dichte des Hackguts verändern das Ergebnis. Der Vergleich zwischen Tagen und Heizsaisons ist aussagekräftig, solange das Hackgut ähnlich bleibt. Kosten und Kilowattstunden berechnet die Integration daraus nicht.
+- **Korrekturfaktor:** Weißt du, wie viel wirklich verbrannt wurde, gleichst du den Verbrauch mit `number.eta_heizung_hackgut_korrekturfaktor` an. Du findest das Feld am Gerät *Kessel*. Teile dafür die wirkliche Menge durch die angezeigte: 10 t geliefert und verbrannt, 8 t angezeigt, ergibt 1,25. Der Faktor gilt sofort und auch rückwirkend für Verbrauch, Heizsaison und Prognose. Die Zähler der Heizung selbst bleiben unverändert, an die Heizung wird nichts geschrieben. Führt deine Heizung im Menü selbst eine **Verbrauchskorrektur**, nimm diese und lass den Faktor auf 1.
+- **Aschebox:** Steht **Aschebox leeren nach** an der Heizung auf 0 kg, ist die Meldung dort ausgeschaltet. Dann zeigt die Integration nur den Verbrauch seit dem letzten Leeren, ohne Schwelle, Datum und Erinnerung. Stellst du dort später eine Menge ein, erscheint das Datum nach einem Neustart von Home Assistant. Auf Verbrauch und Prognose hat das keinen Einfluss.
+- **Hackgutlager:** Die Karte „ETA Übersicht“ zeichnet es neben dem Kessel, mit dem Zustand von Austragung und Stoker. Das Rührwerk dreht sich, solange die Austragung fördert. Einen Füllstand nennt die Heizung nicht. Hast du einen eigenen Sensor dafür, wählst du ihn über das Zahnrad der Karte.
 
 ---
 
@@ -502,7 +519,7 @@ Die Integration lernt aus deinem Verlauf, wie viel dein Haus bei welcher Außent
 | `sensor.eta_heizung_lager_reichweite` | Tage, die der Vorrat noch reicht |
 | `sensor.eta_heizung_aschebox_voll_am` | Tag, an dem die Aschebox voraussichtlich geleert werden muss, mit *frühestens* und *spätestens* |
 
-- **Was sie braucht:** einen Kessel mit Gesamtverbrauch, den Recorder von Home Assistant und 14 vollständige Tage, davon 7 mit höchstens 12 °C. Bis dahin steht im Status, worauf sie wartet. Die drei Lager-Werte gibt es nur mit Pelletlager, das Datum der Aschebox nur, wenn die Heizung ihren Verbrauch seit dem Leeren und die Schwelle **Aschebox Leeren nach** meldet.
+- **Was sie braucht:** einen Kessel mit Gesamtverbrauch oder einen [Hackgutkessel](#hackgutkessel), den Recorder von Home Assistant und 14 vollständige Tage, davon 7 mit höchstens 12 °C. Bis dahin steht im Status, worauf sie wartet. Die drei Lager-Werte gibt es nur mit Pelletlager, das Datum der Aschebox nur, wenn die Heizung ihren Verbrauch seit dem Leeren und die Schwelle **Aschebox Leeren nach** meldet. Steht die Schwelle auf 0 kg, entfällt das Datum.
 - **Aktualisierung:** stündlich, außerdem sofort nach einer Lieferung und nach dem Leeren der Aschebox.
 - **Wettervorhersage:** Wähle unter **Konfigurieren → Pellets** eine Wetter-Entität. Gibt es genau eine, nimmt die Prognose sie von selbst. Ohne Vorhersage rechnet sie mit dem langjährigen Mittel.
 - **Pufferspeicher:** Mit bekanntem [Puffervolumen](#puffervolumen) rechnet sie heraus, was der Puffer über Mitternacht mitnimmt. Beim PufferFlex steht es an der Heizung ab Werk auf 1000 l - prüf, ob das zu deinem Puffer passt.
@@ -759,8 +776,9 @@ Für das direkte Senden gilt:
 
 - **Nur auf Knopfdruck:** Gesendet wird ausschließlich, wenn ein Administrator den Inhalt gesehen, zugestimmt und auf **Senden** getippt hat. Es gibt keine automatischen Meldungen und keine Wiederholung im Hintergrund.
 - **Einmaliger Hinweis:** Einige Tage nach dem Einrichten weist die Karte Administratoren darauf hin, dass sich die Anlage melden lässt. Der Hinweis sendet nichts. Nach einer Meldung oder mit **Nicht mehr anzeigen** verschwindet er dauerhaft.
-- **Was gesendet wird:** der Menübaum der Heizung mit den Namen darin, die letzten Messwerte und die möglichen Zustandstexte, die eingerichteten Komponenten mit ihren Namen und dem Puffervolumen, die Werte der Temperaturfühler von Teilen, die im Menü der Heizung stehen, aber nicht eingerichtet sind, die Zeitprogramme mit ihren Uhrzeiten, deine Zuordnungen und weiteren Werte, die Version der Integration und der Webservices sowie deine Angaben. Das Fenster zeigt den vollständigen Inhalt.
-- **Was nicht gesendet wird:** die Adresse der Heizung, Urlaubszeiten, die Verbrauchsprognose und alles Übrige aus Home Assistant.
+- **Was gesendet wird:** der komplette Menübaum der Heizung mit allen Werten, Einstellungen, Zeiten und Namen, dazu die Einrichtung dieser Anlage in Home Assistant (Komponenten, Puffervolumen, Zuordnungen, weitere Werte), die Version der Integration und der Webservices sowie deine Angaben. Das Fenster zeigt den vollständigen Inhalt.
+- **Auslesen:** Beim Öffnen des Fensters liest die Integration die Heizung vollständig aus. Bei rund tausend Menüpunkten kann das einige Minuten dauern, das Fenster zeigt den Fortschritt. Sie liest dabei nur und verändert nichts. Die laufende Abfrage geht weiter.
+- **Was nicht gesendet wird:** die Adresse der Heizung, die Verbrauchsprognose und alles Übrige aus Home Assistant.
 - **Wohin:** verschlüsselt an `eta-meldungen.eta-berichte.workers.dev`, einen Server bei Cloudflare, und von dort an den Entwickler dieser Integration. Die Meldung wird nicht veröffentlicht. Unter [dieser Adresse](https://eta-meldungen.eta-berichte.workers.dev) steht der Datenschutzhinweis mit Speicherdauer und Kontakt.
 - **Zurückziehen:** jederzeit über das **Zahnrad** → **Anlage melden**. Die Meldung wird dann gelöscht. Eine neue Meldung ersetzt die bisherige. Ziehe sie zurück, bevor du die Integration entfernst - danach geht es erst wieder, wenn du dieselbe Heizung neu eingerichtet hast.
 

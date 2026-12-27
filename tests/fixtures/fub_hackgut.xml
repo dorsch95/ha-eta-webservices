@@ -1,0 +1,41 @@
+<fub uri="/40/10561" name="Kessel">
+  <object uri="/40/10561/0/0/10990" name="Eingänge">
+    <object uri="/40/10561/0/11109/0" name="Kessel" />
+    <object uri="/40/10561/0/11160/0" name="Rücklauf" />
+    <object uri="/40/10561/0/0/12180" name="Kesseldruck" />
+  </object>
+  <object uri="/40/10561/0/0/10991" name="Ausgänge">
+    <object uri="/40/10561/0/2203/0" name="Austragung">
+      <object uri="/40/10561/0/2203/2001" name="Anforderung" />
+      <object uri="/40/10561/0/2203/2002" name="Zustand" />
+    </object>
+    <object uri="/40/10561/0/2201/0" name="Stoker">
+      <object uri="/40/10561/0/2201/2001" name="Anforderung" />
+      <object uri="/40/10561/0/2201/2002" name="Zustand" />
+    </object>
+  </object>
+  <object uri="/40/10561/0/0/10992" name="Zählerstände">
+    <object uri="/40/10561/0/0/12153" name="Volllaststunden" />
+    <object uri="/40/10561/0/0/12012" name="Verbrauch seit Entaschung" />
+    <object uri="/40/10561/0/0/12013" name="Verbrauch seit Aschebox leeren" />
+    <object uri="/40/10561/0/0/12017" name="Zähler Heizbetriebe" />
+    <object uri="/40/10561/0/0/12154" name="Laufzeit Stoker" />
+    <object uri="/40/10561/0/0/12236" name="Laufzeit Austragschnecke" />
+  </object>
+  <object uri="/40/10561/0/0/10993" name="Kessel">
+    <object uri="/40/10561/0/0/10994" name="Einstellungen">
+      <object uri="/40/10561/0/0/12389" name="Wassergehalt" />
+      <object uri="/40/10561/0/0/12390" name="Brennstoff Dichte" />
+    </object>
+    <object uri="/40/10561/0/0/10995" name="Entaschung">
+      <object uri="/40/10561/0/0/12120" name="Aschebox leeren nach" />
+    </object>
+  </object>
+  <object uri="/40/10561/0/0/12058" name="Austragung">
+    <object uri="/40/10561/14882/0/0" name="Stoker Einheit" />
+    <object uri="/40/10561/0/0/12069" name="Brennstoffverstärkung" />
+  </object>
+  <object uri="/40/10561/0/0/10996" name="Sonstiges">
+    <object uri="/40/10561/0/0/12000" name="Kessel" />
+  </object>
+</fub>

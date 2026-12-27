@@ -7,8 +7,9 @@ ETADataUpdateCoordinator._zahlen_pruefen. Fassungsvermögen und
 Puffervolumen gibt es auch sonst: Dann merken sie sich ihren Wert in Home
 Assistant.
 
-Der Pelletpreis und die Sperrtemperatur des Fremderzeugers gehören allein
-zu Home Assistant, siehe ETAPelletPreis und ETAFremderzeugerSchwelle.
+Der Pelletpreis, der Korrekturfaktor für Hackgut und die Sperrtemperatur
+des Fremderzeugers gehören allein zu Home Assistant, siehe ETAPelletPreis,
+ETAHackgutKorrektur und ETAFremderzeugerSchwelle.
 """
 
 from __future__ import annotations
@@ -24,8 +25,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     FREMDERZEUGER_SCHWELLE_ZAHL,
+    HACKGUT_KORREKTUR_ZAHL,
     MAX_FREMDERZEUGER_SCHWELLE,
+    MAX_HACKGUT_KORREKTUR,
     MAX_PELLET_PREIS,
+    MIN_HACKGUT_KORREKTUR,
     PELLET_PREIS_ZAHL,
     ZAHLEN,
 )
@@ -72,6 +76,8 @@ async def async_setup_entry(
     )
     if pelletpreis_vorgesehen(coordinator):
         entities.append(ETAPelletPreis(coordinator))
+    if coordinator.hackgut and coordinator.verbrauchszaehler:
+        entities.append(ETAHackgutKorrektur(coordinator))
     if coordinator.fremderzeuger is not None and coordinator.fremderzeuger.fuehler:
         entities.append(ETAFremderzeugerSchwelle(coordinator))
     ids_vorschlagen(coordinator.feste_ids, "number", entities)
@@ -320,6 +326,45 @@ class ETAPelletPreis(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
                 f"Nur zwischen {self.native_min_value:g} und {self.native_max_value:g} Euro je Tonne"
             )
         self.coordinator.pellet_preis_merken(value)
+        self.async_write_ha_state()
+
+
+class ETAHackgutKorrektur(CoordinatorEntity[ETADataUpdateCoordinator], NumberEntity):
+    """Womit der Verbrauch des Hackgutkessels malgenommen wird, siehe const.CONF_HACKGUT_KORREKTUR.
+
+    Zählt die Heizung 8 Tonnen und waren es in Wirklichkeit 10, ist 1,25
+    richtig. An die Heizung geht nichts.
+    """
+
+    _attr_has_entity_name = True
+    _attr_mode = NumberMode.BOX
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_min_value = MIN_HACKGUT_KORREKTUR
+    _attr_native_max_value = MAX_HACKGUT_KORREKTUR
+    _attr_native_step = 0.01
+    _attr_translation_key = HACKGUT_KORREKTUR_ZAHL
+    _attr_icon = "mdi:scale-balance"
+
+    def __init__(self, coordinator: ETADataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"eta_static_{coordinator.config_entry.entry_id}_{HACKGUT_KORREKTUR_ZAHL}"
+        self._attr_device_info = coordinator.device_info
+
+    @property
+    def available(self) -> bool:
+        """Der Faktor steht in Home Assistant - er bleibt stellbar, auch wenn die Anlage fehlt."""
+        return True
+
+    @property
+    def native_value(self) -> float:
+        return self.coordinator.hackgut_korrektur
+
+    async def async_set_native_value(self, value: float) -> None:
+        if not self.native_min_value <= value <= self.native_max_value:
+            raise HomeAssistantError(
+                f"Nur zwischen {self.native_min_value:g} und {self.native_max_value:g}"
+            )
+        self.coordinator.hackgut_korrektur_merken(value)
         self.async_write_ha_state()
 
 

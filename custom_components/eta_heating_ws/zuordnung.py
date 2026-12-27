@@ -104,6 +104,7 @@ def fehlende(komponenten, gefunden, zuordnungen=None) -> list[str]:
         for key, info in SENSORS.items()
         if info["component"] in aktiv
         and zuordenbar(key)
+        and (not info.get("nur_hackgut") or "kessel_austragung" in gefunden)
         and (key not in gefunden or key in zugeordnet)
     ]
 

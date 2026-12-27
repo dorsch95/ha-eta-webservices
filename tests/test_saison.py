@@ -286,6 +286,7 @@ def sensor(key, rueckblick_, preis=350.0):
         config_entry=SimpleNamespace(entry_id="testeintrag"),
         device_info=None,
         pellet_preis=preis,
+        verbrauch_schluessel=str,
     )
     return ETASaisonSensor(SimpleNamespace(data=rueckblick_), haupt, key)
 

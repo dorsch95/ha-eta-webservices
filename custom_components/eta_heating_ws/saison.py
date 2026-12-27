@@ -294,7 +294,9 @@ class ETASaisonKoordinator(DataUpdateCoordinator[Rueckblick]):
         hass: HomeAssistant,
         entry,
         statistik_ids: Callable[[], tuple[str | None, str | None]],
+        faktor: Callable[[], float] = lambda: 1.0,
     ) -> None:
+        """faktor: womit jeder Tagesverbrauch malgenommen wird, siehe ETADataUpdateCoordinator.verbrauch_faktor."""
         super().__init__(
             hass,
             _LOGGER,
@@ -303,6 +305,7 @@ class ETASaisonKoordinator(DataUpdateCoordinator[Rueckblick]):
             update_interval=AKTUALISIERUNG,
         )
         self._statistik_ids = statistik_ids
+        self._faktor = faktor
 
     async def _async_update_data(self) -> Rueckblick:
         heute = dt_util.now().date()
@@ -317,4 +320,5 @@ class ETASaisonKoordinator(DataUpdateCoordinator[Rueckblick]):
         except Exception as err:
             _LOGGER.debug("ETA Saison: Statistik nicht lesbar: %s", err)
             return rueckblick({}, {}, heute)
-        return rueckblick(verbrauch, temperatur, heute)
+        faktor = self._faktor()
+        return rueckblick({tag: kg * faktor for tag, kg in verbrauch.items()}, temperatur, heute)

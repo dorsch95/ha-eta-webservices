@@ -1891,7 +1891,10 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
         entitaeten_abmelden(
             self.hass,
             self.config_entry,
-            abhaengige({key for key in ohne_adresse(koordinator) if key not in kuenftig}),
+            abhaengige(
+                {key for key in ohne_adresse(koordinator) if key not in kuenftig},
+                koordinator.verbrauchszaehler,
+            ),
         )
 
     async def _ohne_zuordnung(self) -> ConfigFlowResult:

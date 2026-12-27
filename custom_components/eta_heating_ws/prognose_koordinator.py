@@ -1,8 +1,8 @@
 """Holt die Daten für die Verbrauchsprognose und rechnet sie stündlich neu.
 
 Die Tageswerte stammen aus der Langzeitstatistik von Home Assistant:
-Stundenweise, wie viel der Gesamtverbrauch zugelegt hat und wie warm es
-draußen im Mittel war. Die Statistik gibt es seit dem Einrichten der
+Stundenweise, wie viel der Verbrauchszähler zugelegt hat und wie warm es
+draußen im Mittel war, siehe ETADataUpdateCoordinator.verbrauchszaehler. Die Statistik gibt es seit dem Einrichten der
 Integration - die Prognose lernt deshalb sofort aus allem, was seitdem
 angefallen ist, und nicht erst ab jetzt. Ist das Puffervolumen bekannt,
 kommen die Stundenmittel der Pufferfühler dazu.
@@ -192,7 +192,7 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
         self._statistik_ids = statistik_ids
         self._puffer_quellen = puffer_quellen
         self.puffer_tage = 0
-        self._gegenrechnung_bis: date | None = None
+        self._gegenrechnung_bis: tuple[date | None, float] | None = None
         self._gegenrechnung = None
         self.vorhersage_tage = 0
         self._gerechnet_mit: tuple[float | None, float | None] | None = None
@@ -217,16 +217,18 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
         return self._zahl("lager_vorrat"), self._zahl("lager_warngrenze")
 
     def _asche_rest(self) -> float | None:
-        """Wie viele kg Pellets noch verbrennen, bis die Aschebox geleert werden soll.
+        """Wie viele kg Brennstoff noch verbrennen, bis die Aschebox geleert werden soll.
 
         Beides nennt die Anlage: den Verbrauch seit dem letzten Leeren und
         die eingestellte Menge, nach der sie das Leeren verlangt. Ist die
-        schon erreicht, bleibt 0.
+        schon erreicht, bleibt 0. Der Verlauf ist mit dem Faktor für
+        Hackgut malgenommen, also auch dieser Rest - das Datum bleibt so,
+        wie die Heizung zählt.
         """
         verbrauch, schwelle = self._zahl("aschebox_verbrauch"), self._zahl("aschebox_schwelle")
         if verbrauch is None or schwelle is None or schwelle <= 0:
             return None
-        return max(0.0, schwelle - verbrauch)
+        return max(0.0, schwelle - verbrauch) * self.haupt.verbrauch_faktor
 
     @callback
     def bestand_pruefen(self) -> None:
@@ -273,7 +275,7 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
             return prognose.Ergebnis(status="wartet auf Gesamtverbrauch und Außentemperatur")
         quellen = self._puffer()
         puffer_ids = [i for quelle in quellen for i in quelle["ids"]]
-        kwh_je_kg = getattr(self.haupt, "pellet_kwh_per_kg", 0.0) * prognose.KESSEL_WIRKUNGSGRAD
+        kwh_je_kg = getattr(self.haupt, "brennstoff_kwh_per_kg", 0.0) * prognose.KESSEL_WIRKUNGSGRAD
         try:
             verbrauch, temperatur, puffer = await async_stundenwerte(
                 self.hass, verbrauch_id, temperatur_id, heute, puffer_ids
@@ -282,6 +284,8 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
             _LOGGER.warning("ETA Prognose: Verlauf nicht lesbar: %s", err)
             return prognose.Ergebnis(status="Verlauf nicht lesbar")
 
+        faktor = self.haupt.verbrauch_faktor
+        verbrauch = [(zeit, None if kg is None else kg * faktor) for zeit, kg in verbrauch]
         tage, heute_schon, self.puffer_tage = await self.hass.async_add_executor_job(
             tage_vorbereiten,
             verbrauch,
@@ -300,7 +304,9 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
         self._gerechnet_mit = (vorrat, asche_rest)
 
         letzter = tage[-1].datum if tage else None
-        gegenrechnung = self._gegenrechnung if letzter == self._gegenrechnung_bis else None
+        gegenrechnung = (
+            self._gegenrechnung if (letzter, faktor) == self._gegenrechnung_bis else None
+        )
         ergebnis = await self.hass.async_add_executor_job(
             prognose.berechnen,
             tage,
@@ -313,7 +319,7 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
             asche_rest,
         )
         if ergebnis.bereit:
-            self._gegenrechnung_bis = letzter
+            self._gegenrechnung_bis = (letzter, faktor)
             self._gegenrechnung = (
                 ergebnis.treffsicherheit,
                 ergebnis.verglichene_tage,

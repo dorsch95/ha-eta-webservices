@@ -26,7 +26,9 @@ from .const import (
     CONF_ENABLE_ERRORS,
     CONF_PELLET_KWH_PER_KG,
     CONF_LAGER_MAXIMUM,
+    CONF_HACKGUT_KORREKTUR,
     CONF_PELLET_PREIS,
+    DEFAULT_HACKGUT_KORREKTUR,
     ASCHEBOX_ENTITAETEN,
     BILD_AUSWAHLEN,
     CONF_FREMDERZEUGER_ENTITAET,
@@ -40,6 +42,7 @@ from .const import (
     FREMDERZEUGER_SCHALTER,
     FREMDERZEUGER_SCHWELLE_ZAHL,
     KESSEL_SPERRE,
+    HACKGUT_KORREKTUR_ZAHL,
     PELLET_PREIS_ZAHL,
     CONF_PROGNOSE,
     CONF_WEITERE_INTERVALL,
@@ -155,6 +158,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     coordinator.zuordnungen = zuordnung.gueltige(config.get(CONF_ZUORDNUNGEN))
 
     coordinator.pellet_preis = config.get(CONF_PELLET_PREIS, DEFAULT_PELLET_PREIS)
+    coordinator.hackgut_korrektur = config.get(CONF_HACKGUT_KORREKTUR, DEFAULT_HACKGUT_KORREKTUR)
     coordinator.lager_maximum_eingetragen = float(config.get(CONF_LAGER_MAXIMUM) or 0)
     sperrt = fremderzeuger_sperrt(config, components)
     coordinator.kessel_sperre = kessel_sperre_gewaehlt(config) or bool(sperrt)
@@ -182,13 +186,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
             entry,
             coordinator,
             config.get(CONF_WETTER),
-            lambda: _statistik_ids(hass, entry),
+            lambda: _statistik_ids(hass, entry, coordinator.verbrauchszaehler),
             lambda: _puffer_quellen(hass, entry, coordinator),
         )
 
     if _saison_moeglich(hass, coordinator):
         coordinator.saison = ETASaisonKoordinator(
-            hass, entry, lambda: _statistik_ids(hass, entry)
+            hass,
+            entry,
+            lambda: _statistik_ids(hass, entry, coordinator.verbrauchszaehler),
+            lambda: coordinator.verbrauch_faktor,
         )
 
     if _aschebox_moeglich(coordinator):
@@ -440,30 +447,34 @@ def _zeitplaene_starten(
 
 
 def _prognose_moeglich(hass: HomeAssistant, coordinator: ETADataUpdateCoordinator) -> bool:
-    """Die Prognose lernt aus der Langzeitstatistik von Gesamtverbrauch
-    und Außentemperatur - ohne Recorder oder einen der beiden Werte nicht.
+    """Die Prognose lernt aus der Langzeitstatistik von Verbrauch und Außentemperatur.
+
+    Ohne Recorder oder einen der beiden Werte gibt es sie nicht, siehe
+    ETADataUpdateCoordinator.verbrauchszaehler.
     """
     if "recorder" not in getattr(hass.config, "components", set()):
         return False
-    return all(
-        coordinator.sensor_defs.get(key, {}).get("uri")
-        for key in ("pellet_gesamtverbrauch", "aussentemperatur")
+    return bool(
+        coordinator.verbrauchszaehler
+        and coordinator.sensor_defs.get("aussentemperatur", {}).get("uri")
     )
 
 
 def _saison_moeglich(hass: HomeAssistant, coordinator: ETADataUpdateCoordinator) -> bool:
-    """Der Heizsaison-Rückblick rechnet aus der Langzeitstatistik des Gesamtverbrauchs.
+    """Der Heizsaison-Rückblick rechnet aus der Langzeitstatistik des Verbrauchs.
 
-    Ohne Recorder oder Gesamtverbrauch gibt es ihn nicht. Die
+    Ohne Recorder oder Verbrauchszähler gibt es ihn nicht. Die
     Außentemperatur braucht nur der Vergleich zum Vorjahr, siehe saison.py.
     """
     if "recorder" not in getattr(hass.config, "components", set()):
         return False
-    return bool(coordinator.sensor_defs.get("pellet_gesamtverbrauch", {}).get("uri"))
+    return bool(coordinator.verbrauchszaehler)
 
 
-def _statistik_ids(hass: HomeAssistant, entry: ETAConfigEntry) -> tuple[str | None, str | None]:
-    """Unter welchen Entitäts-IDs Gesamtverbrauch und Außentemperatur gerade stehen.
+def _statistik_ids(
+    hass: HomeAssistant, entry: ETAConfigEntry, zaehler: str
+) -> tuple[str | None, str | None]:
+    """Unter welchen Entitäts-IDs Verbrauchszähler und Außentemperatur gerade stehen.
 
     Jedes Mal neu nachgeschlagen, weil der Nutzer sie umbenennen kann;
     Home Assistant zieht die Statistik dann mit um.
@@ -473,7 +484,7 @@ def _statistik_ids(hass: HomeAssistant, entry: ETAConfigEntry) -> tuple[str | No
         registry.async_get_entity_id(
             "sensor", DOMAIN, f"eta_static_{entry.entry_id}_{key}"
         )
-        for key in ("pellet_gesamtverbrauch", "aussentemperatur")
+        for key in (zaehler, "aussentemperatur")
     )
 
 
@@ -613,6 +624,8 @@ def entitaet_vorgesehen(
         return ofenfuehler and "fremderzeuger" in aktiv
     if key == FREMDERZEUGER_SCHALTER:
         return ofenschalter and "fremderzeuger" in aktiv
+    if key == HACKGUT_KORREKTUR_ZAHL:
+        return "kessel" in aktiv
     if key == PELLET_PREIS_ZAHL:
         return "kessel" in aktiv or "lager" in aktiv
     if key in _EIGENE_ENTITAETEN:
@@ -656,11 +669,24 @@ Gesamtverbrauch - die Prognose braucht dazu die Außentemperatur, siehe
 _prognose_moeglich.
 """
 
-def abhaengige(schluessel: set[str]) -> set[str]:
-    """Diese Messwerte samt den Entitäten, die an ihnen hängen, siehe _HAENGT_AN."""
-    return schluessel | {
-        key for key, quellen in _HAENGT_AN.items() if any(q in schluessel for q in quellen)
-    }
+_NUR_GESAMTVERBRAUCH = {"pellet_energie_gesamt", *_KOSTEN, *_SAISON_KOSTEN}
+"""Was es am Hackgutkessel nicht gibt: Heizwert und Preis gelten den Pellets."""
+
+
+def abhaengige(schluessel: set[str], zaehler: str | None = None) -> set[str]:
+    """Diese Messwerte samt den Entitäten, die an ihnen hängen, siehe _HAENGT_AN.
+
+    zaehler: woraus diese Anlage ihren Verbrauch rechnet, siehe
+    ETADataUpdateCoordinator.verbrauchszaehler. Am Hackgutkessel hängen
+    Verbrauch und Prognose an ihm und nicht am fehlenden Gesamtverbrauch.
+    """
+
+    def quellen(key: str) -> tuple[str, ...]:
+        if zaehler is None or key in _NUR_GESAMTVERBRAUCH:
+            return _HAENGT_AN[key]
+        return tuple(zaehler if q == "pellet_gesamtverbrauch" else q for q in _HAENGT_AN[key])
+
+    return schluessel | {key for key in _HAENGT_AN if any(q in schluessel for q in quellen(key))}
 
 
 def ohne_adresse(coordinator: ETADataUpdateCoordinator) -> set[str]:
@@ -680,7 +706,7 @@ def ohne_adresse(coordinator: ETADataUpdateCoordinator) -> set[str]:
 
 def platzhalter(coordinator: ETADataUpdateCoordinator) -> set[str]:
     """Die Platzhalter dieser Anlage samt den Entitäten, die an ihnen hängen."""
-    return abhaengige(ohne_adresse(coordinator))
+    return abhaengige(ohne_adresse(coordinator), coordinator.verbrauchszaehler)
 
 
 def entitaeten_abmelden(hass: HomeAssistant, entry: ETAConfigEntry, schluessel: set[str]) -> None:

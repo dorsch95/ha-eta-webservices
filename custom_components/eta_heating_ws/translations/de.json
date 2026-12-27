@@ -636,6 +636,9 @@
       "pellet_preis": {
         "name": "Pelletpreis"
       },
+      "hackgut_korrektur": {
+        "name": "Hackgut Korrekturfaktor"
+      },
       "fremderzeuger_schwelle": {
         "name": "Sperrtemperatur"
       },
@@ -1700,6 +1703,36 @@
       },
       "pellet_saison_vergleich": {
         "name": "Saisonvergleich"
+      },
+      "hackgut_verbrauch_heute": {
+        "name": "Hackgutverbrauch heute"
+      },
+      "hackgut_verbrauch_woche": {
+        "name": "Hackgutverbrauch diese Woche"
+      },
+      "hackgut_verbrauch_jahr": {
+        "name": "Hackgutverbrauch dieses Jahr"
+      },
+      "hackgut_verbrauch_saison": {
+        "name": "Hackgutverbrauch diese Saison"
+      },
+      "hackgut_verbrauch_vorsaison": {
+        "name": "Hackgutverbrauch letzte Saison"
+      },
+      "hackgut_prognose_morgen": {
+        "name": "Hackgutprognose morgen"
+      },
+      "hackgut_prognose_status": {
+        "name": "Hackgutprognose Status"
+      },
+      "hackgut_prognose_treffsicherheit": {
+        "name": "Hackgutprognose Treffsicherheit"
+      },
+      "hackgut_austragung": {
+        "name": "Austragung"
+      },
+      "hackgut_stoker": {
+        "name": "Stoker"
       }
     },
     "switch": {

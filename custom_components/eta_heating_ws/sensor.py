@@ -12,13 +12,14 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ASCHEBOX_PHASEN, PARTIKEL_BEIWERTE
+from .const import ASCHEBOX_PHASEN, DOMAIN, PARTIKEL_BEIWERTE
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator, puffer_fuehler_schluessel
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
@@ -51,18 +52,17 @@ async def async_setup_entry(
         for key in ("aschebox_verbrauch", "aschebox_schwelle")
     ):
         entities.append(ETAAscheboxStatusSensor(coordinator))
-    if coordinator.mit_zeitraeumen and coordinator.sensor_defs.get(
-        "pellet_gesamtverbrauch", {}
-    ).get("uri"):
+    mit_kosten = coordinator.pellet_preis > 0 and not coordinator.hackgut
+    if coordinator.mit_zeitraeumen and coordinator.verbrauchszaehler:
         for zeitraum in ZEITRAEUME:
             entities.append(ETAPelletZeitraumSensor(coordinator, zeitraum))
-            if coordinator.pellet_preis > 0:
+            if mit_kosten:
                 entities.append(ETAPelletZeitraumSensor(coordinator, zeitraum, kosten=True))
     if coordinator.saison is not None:
         entities.extend(
             ETASaisonSensor(coordinator.saison, coordinator, key)
             for key in SAISON
-            if (not SAISON[key].get("kosten") or coordinator.pellet_preis > 0)
+            if (not SAISON[key].get("kosten") or mit_kosten)
             and (not SAISON[key].get("gradtage") or coordinator.sensor_defs.get("aussentemperatur", {}).get("uri"))
         )
     if "lager_vorrat" in coordinator.sensor_defs:
@@ -71,10 +71,7 @@ async def async_setup_entry(
         schluessel = list(PROGNOSE)
         if "lager_vorrat" not in coordinator.sensor_defs:
             schluessel = [key for key in schluessel if not key.startswith("lager_")]
-        if not all(
-            coordinator.sensor_defs.get(key, {}).get("uri")
-            for key in ("aschebox_verbrauch", "aschebox_schwelle")
-        ):
+        if not _aschebox_mit_datum(hass, coordinator):
             schluessel.remove("aschebox_voll_am")
         entities.extend(
             ETAPrognoseSensor(coordinator.prognose, coordinator, key) for key in schluessel
@@ -95,6 +92,25 @@ async def async_setup_entry(
         for key, eintrag in coordinator.weitere_werte.items()
     )
     async_add_entities(entities)
+
+
+def _aschebox_mit_datum(hass: HomeAssistant, coordinator: ETADataUpdateCoordinator) -> bool:
+    """Ob es "Aschebox voll am" gibt: nur mit beiden Werten der Aschebox und einer Schwelle über 0 kg.
+
+    Hat die Anlage das Datum schon und wird die Schwelle später auf 0
+    gestellt, bleibt die Entität ohne Wert bestehen. Sonst stünde sie in
+    Home Assistant als nicht mehr bereitgestellt da.
+    """
+    if not all(
+        coordinator.sensor_defs.get(key, {}).get("uri")
+        for key in ("aschebox_verbrauch", "aschebox_schwelle")
+    ):
+        return False
+    return not coordinator.aschebox_abgeschaltet or bool(
+        er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"eta_static_{coordinator.config_entry.entry_id}_aschebox_voll_am"
+        )
+    )
 
 
 def _messwert(coordinator: ETADataUpdateCoordinator, key: str, info: dict) -> SensorEntity:
@@ -372,6 +388,9 @@ class ETAPlaceholderSensor(ETAMeasurementSensor):
 class ETAAscheboxStatusSensor(ETABaseSensor):
     """Kombinierte Anzeige "Verbrauch/Schwellwert", z.B. "459/1000kg".
 
+    Ist die Aschebox an der Heizung abgeschaltet, steht nur der Verbrauch
+    seit dem Leeren da, siehe ETADataUpdateCoordinator.aschebox_abgeschaltet.
+
     Die Einheit steckt im Text selbst, weil ein Textwert keine
     unit_of_measurement tragen darf.
 
@@ -397,6 +416,8 @@ class ETAAscheboxStatusSensor(ETABaseSensor):
         if verbrauch is None or schwelle is None:
             return None
         try:
+            if self.coordinator.aschebox_abgeschaltet:
+                return f"{float(verbrauch.value):.0f} kg"
             return f"{float(verbrauch.value):.0f}/{float(schwelle.value):.0f}kg"
         except (TypeError, ValueError):
             return None
@@ -574,25 +595,50 @@ def zeitraum_beginn(zeitraum: str, jetzt: datetime) -> datetime:
 class _Zaehlerstand(ExtraStoredData):
     """Was ein Zeitraum-Sensor über einen Neustart hinweg behalten muss."""
 
-    def __init__(self, beginn: datetime | None, basis: float | None) -> None:
+    def __init__(
+        self,
+        beginn: datetime | None,
+        basis: float | None,
+        davor: float = 0.0,
+        zuletzt: float | None = None,
+        zaehler: str | None = None,
+    ) -> None:
         self.beginn = beginn
         self.basis = basis
+        self.davor = davor
+        self.zuletzt = zuletzt
+        self.zaehler = zaehler
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "beginn": self.beginn.isoformat() if self.beginn else None,
             "basis": self.basis,
+            "davor": self.davor,
+            "zuletzt": self.zuletzt,
+            "zaehler": self.zaehler,
         }
 
 
-class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
-    """Pelletverbrauch oder -kosten seit Beginn des Tages, der Woche, des Jahres.
+VON_VORN = 0.9
+"""Fällt ein Zähler unter diesen Teil seines letzten Stands, hat er neu begonnen.
 
-    Grundlage ist der Gesamtverbrauch der Anlage, ein Zähler, der nie
-    zurückspringt. Zu Beginn jedes Zeitraums merkt sich der Sensor dessen
-    Stand; angezeigt wird der Zuwachs seitdem. Den gemerkten Stand
-    behält er über einen Neustart von Home Assistant hinweg. Beim ersten
-    Einrichten beginnt die Zählung mit dem Einrichten, nicht rückwirkend.
+Dieselbe Grenze zieht die Langzeitstatistik von Home Assistant.
+"""
+
+
+class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
+    """Verbrauch oder Kosten seit Beginn des Tages, der Woche, des Jahres.
+
+    Grundlage ist der Zähler aus ETADataUpdateCoordinator.verbrauchszaehler.
+    Zu Beginn jedes Zeitraums merkt sich der Sensor dessen Stand; angezeigt
+    wird der Zuwachs seitdem. Den gemerkten Stand behält er über einen
+    Neustart von Home Assistant hinweg. Beim ersten Einrichten beginnt die
+    Zählung mit dem Einrichten, nicht rückwirkend.
+
+    Der Gesamtverbrauch springt nie zurück. Der Verbrauch seit der
+    Entaschung beginnt mit jeder Entaschung bei null: Was bis dahin
+    verbrannt ist, steht dann in _davor und zählt weiter mit. So auch, wenn
+    die Anlage nach einem Neustart über einen anderen Zähler rechnet.
 
     Die Kosten rechnen den Verbrauch mit dem eingestellten Pelletpreis in
     Euro je Tonne um.
@@ -605,11 +651,14 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
     ) -> None:
         key = f"pellet_{'kosten' if kosten else 'verbrauch'}_{zeitraum}"
         super().__init__(coordinator, key)
-        self._attr_translation_key = key
+        self._attr_translation_key = coordinator.verbrauch_schluessel(key)
+        self._zaehler = coordinator.verbrauchszaehler
         self._zeitraum = zeitraum
         self._kosten = kosten
         self._beginn: datetime | None = None
         self._basis: float | None = None
+        self._davor = 0.0
+        self._zuletzt: float | None = None
         if kosten:
             self._attr_device_class = SensorDeviceClass.MONETARY
             self._attr_native_unit_of_measurement = "EUR"
@@ -622,7 +671,7 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
             self._attr_icon = "mdi:fire"
 
     def _gesamt(self) -> float | None:
-        wert = (self.coordinator.data or {}).get("pellet_gesamtverbrauch")
+        wert = (self.coordinator.data or {}).get(self._zaehler)
         if wert is None:
             return None
         try:
@@ -631,14 +680,23 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
             return None
 
     def _pruefen(self) -> None:
-        """Beginnt bei Bedarf einen neuen Zeitraum."""
+        """Beginnt bei Bedarf einen neuen Zeitraum, erkennt einen geleerten Zähler."""
         beginn = zeitraum_beginn(self._zeitraum, dt_util.now())
         gesamt = self._gesamt()
         if self._beginn != beginn:
             self._beginn = beginn
             self._basis = gesamt
-        elif self._basis is None or (gesamt is not None and gesamt < self._basis):
+            self._davor = 0.0
+        elif self._basis is None:
             self._basis = gesamt
+        elif gesamt is not None and self._zaehler != "pellet_gesamtverbrauch":
+            if self._zuletzt is not None and gesamt < self._zuletzt * VON_VORN:
+                self._davor += max(0.0, self._zuletzt - self._basis)
+                self._basis = 0.0
+        elif gesamt is not None and gesamt < self._basis:
+            self._basis = gesamt
+        if gesamt is not None:
+            self._zuletzt = gesamt
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -648,6 +706,11 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
             if daten.get("beginn"):
                 self._beginn = dt_util.parse_datetime(daten["beginn"])
             self._basis = daten.get("basis")
+            self._davor = daten.get("davor") or 0.0
+            self._zuletzt = daten.get("zuletzt")
+            if daten.get("zaehler") not in (None, self._zaehler):
+                self._davor += max(0.0, (self._zuletzt or 0.0) - (self._basis or 0.0))
+                self._basis = self._zuletzt = None
         self._pruefen()
         self.async_on_remove(
             async_track_time_change(
@@ -668,7 +731,7 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
 
     @property
     def extra_restore_state_data(self) -> _Zaehlerstand:
-        return _Zaehlerstand(self._beginn, self._basis)
+        return _Zaehlerstand(self._beginn, self._basis, self._davor, self._zuletzt, self._zaehler)
 
     @property
     def last_reset(self) -> datetime | None:
@@ -679,10 +742,10 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
         gesamt = self._gesamt()
         if gesamt is None or self._basis is None:
             return None
-        verbrauch = max(0.0, gesamt - self._basis)
+        verbrauch = self._davor + max(0.0, gesamt - self._basis)
         if self._kosten:
             return round(verbrauch * self.coordinator.pellet_preis / 1000, 2)
-        return verbrauch
+        return verbrauch * self.coordinator.verbrauch_faktor
 
 
 class ETAErrorSensor(ETABaseSensor):
@@ -838,7 +901,7 @@ class ETASaisonSensor(CoordinatorEntity[ETASaisonKoordinator], SensorEntity):
         super().__init__(saison)
         self._haupt = haupt
         self._art = SAISON[key]
-        self._attr_translation_key = key
+        self._attr_translation_key = haupt.verbrauch_schluessel(key)
         self._attr_unique_id = f"eta_static_{haupt.config_entry.entry_id}_{key}"
         self._attr_device_info = haupt.device_info
         self._attr_icon = self._art["icon"]
@@ -913,7 +976,7 @@ class ETAPrognoseSensor(CoordinatorEntity[ETAPrognoseKoordinator], SensorEntity)
         self._key = key
         art = PROGNOSE[key]
         self._wert = art["wert"]
-        self._attr_translation_key = key
+        self._attr_translation_key = haupt.verbrauch_schluessel(key)
         self._attr_unique_id = f"eta_static_{haupt.config_entry.entry_id}_{key}"
         self._attr_device_info = haupt.device_info
         self._attr_icon = art["icon"]
