@@ -76,11 +76,13 @@ NUMMERN: dict[int, tuple[str, int]] = {
     1060: ("puffer", 0),
     1025: ("puffer", 1),
     1020: ("lager", 0),
+    1021: ("lager", 1),
     1022: ("solar", 0),
     1024: (SYS, 0),
     1028: ("brenner", 0),
     1029: ("fremdwaerme", 0),
     1033: ("fernleitung", 0),
+    1040: ("twin", 0),
     1057: ("partikelabscheider", 0),
     1085: ("brennwert", 0),
     1096: ("pvm", 0),
@@ -90,7 +92,9 @@ NUMMERN: dict[int, tuple[str, int]] = {
 Die letzte Ziffer zählt die Blöcke gleicher Art: 10101 ist HK, 10102 ist
 HK2. So steht es in jedem gemeldeten Menübaum. Der Rang ordnet zwei
 Bauarten derselben Art: PufferFlex (1060) vor dem älteren Puffer (1025),
-Frischwassermodul (1053) vor dem Warmwasserspeicher (1011).
+Frischwassermodul (1053) vor dem Warmwasserspeicher (1011). Das Pelletlager
+hat am SH TWIN eine andere Nummer (1021) als am Pelletkessel (1020), 1040
+ist dort der Pelletteil.
 
 Eine Nummer, die hier fehlt, kennt die Integration noch nicht. Dann
 entscheidet der Name, siehe _art_nach_namen, und sonst der Nutzer.

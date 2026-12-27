@@ -126,6 +126,17 @@ def test_ein_umbenannter_block_wird_an_seiner_nummer_erkannt():
     ) == {"HK Bernd": "hk1", "Fußboden": "hk2", "Silo": "lager", "Kachelofen": "fremdwaerme"}
 
 
+def test_der_sh_twin_wird_mit_eigenen_namen_vollstaendig_erkannt():
+    """Die Nummern stammen von einer gemeldeten Anlage: Lager und Pelletteil haben dort andere als am Pelletkessel."""
+    assert erkannt(
+        ("10211", "Silo"), ("10391", "Kessel"), ("10401", "Pellets"), ("10101", "HK"),
+        ("10221", "Solar"), ("10241", "Technik"), ("10601", "Puffer"),
+    ) == {
+        "Silo": "lager", "Kessel": "kessel", "Pellets": "twin", "HK": "hk1",
+        "Solar": "solar", "Technik": "sys", "Puffer": "puffer",
+    }
+
+
 def test_eine_unbekannte_nummer_entscheidet_der_name():
     assert erkannt(("10990", "Twin"), ("20001", "WW 2"), ("20002", "STM")) == {
         "Twin": "twin",

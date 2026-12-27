@@ -1,0 +1,46 @@
+<fub uri="/40/10401" name="Twin">
+  <object uri="/40/10401/0/0/10990" name="Eingänge">
+    <object uri="/40/10401/0/11032/0" name="Not-Aus Schalter" />
+    <object uri="/40/10401/0/11033/0" name="STB" />
+    <object uri="/40/10401/0/11034/0" name="Aschebox" />
+    <object uri="/40/10401/0/11037/0" name="Pelletsbehälter" />
+    <object uri="/40/10401/0/11108/0" name="Restsauerstoff" />
+    <object uri="/40/10401/0/11109/0" name="Kessel" />
+    <object uri="/40/10401/0/11160/0" name="Rücklauf" />
+    <object uri="/40/10401/0/11110/0" name="Abgas" />
+  </object>
+  <object uri="/40/10401/0/0/10991" name="Ausgänge">
+    <object uri="/40/10401/0/11030/0" name="Stokerschnecke" />
+    <object uri="/40/10401/0/11048/0" name="Entaschung und Rost" />
+    <object uri="/40/10401/0/11041/0" name="Zündung" />
+    <object uri="/40/10401/0/11042/0" name="Saugturbine" />
+    <object uri="/40/10401/0/0/12165" name="Abgasgebläse" />
+    <object uri="/40/10401/0/11123/0" name="Kesselpumpe" />
+  </object>
+  <object uri="/40/10401/0/0/12010" name="Zählerstände">
+    <object uri="/40/10401/0/0/12153" name="Volllaststunden" />
+    <object uri="/40/10401/0/0/12016" name="Gesamtverbrauch" />
+    <object uri="/40/10401/0/0/12014" name="Verbrauch seit Wartung" />
+    <object uri="/40/10401/0/0/12011" name="Inhalt Pelletsbehälter" />
+    <object uri="/40/10401/0/0/12012" name="Verbrauch seit Entaschung" />
+    <object uri="/40/10401/0/0/12013" name="Verbrauch seit Aschebox leeren" />
+    <object uri="/40/10401/0/0/12017" name="Zähler Heizbetriebe" />
+    <object uri="/40/10401/0/0/12154" name="Laufzeit Stoker" />
+  </object>
+  <object uri="/40/10401/0/0/19402" name="Kessel">
+    <object uri="/40/10401/0/0/12161" name="Kessel" />
+    <object uri="/40/10401/0/0/12220" name="Rücklauf" />
+    <object uri="/40/10401/0/0/12162" name="Abgas" />
+    <object uri="/40/10401/0/0/12164" name="Restsauerstoff" />
+    <object uri="/40/10401/0/0/12007" name="Einschub" />
+    <object uri="/40/10401/0/0/12050" name="Entaschung">
+      <object uri="/40/10401/0/0/12120" name="Aschebox leeren nach" />
+    </object>
+    <object uri="/40/10401/0/0/12005" name="Pelletsbehälter" />
+  </object>
+  <object uri="/40/10401/0/0/12182" name="Sonstiges">
+    <object uri="/40/10401/0/0/12080" name="Ein/Aus Taste" />
+    <object uri="/40/10401/0/0/12112" name="Entaschentaste" />
+    <object uri="/40/10401/0/0/12528" name="Ladezustand" />
+  </object>
+</fub>

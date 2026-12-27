@@ -64,7 +64,7 @@ BLOECKE_AB_WERK = {
     "brenner": ("10281", "Brenner"),
     "fremdwaerme": ("10291", "F.Wärme"),
     "fernleitung": ("10331", "Fernl"),
-    "twin": ("10990", "Twin"),
+    "twin": ("10401", "Twin"),
     **{f"hk{n}": (f"1010{n}", "HK" if n == 1 else f"HK{n}") for n in range(1, 5)},
     **{
         f"{teil}{n if n > 1 else ''}": (f"{gruppe}{n}", name if n == 1 else f"{name} {n}")

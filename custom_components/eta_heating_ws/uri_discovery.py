@@ -1062,6 +1062,10 @@ def _find_fub(fubs, fub_name):
     return None
 
 
+SYS_NUMMER = "1024"
+"""Die Nummer des Blocks mit der Außentemperatur ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
+
+
 def _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen=None):
     """Ordnet jeder FUB-Rolle einmalig den passenden FUB-Knoten zu.
 
@@ -1084,6 +1088,9 @@ def _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen=None):
     greifen die übrigen Standardnamen, und zwar nur auf Blöcke, die noch
     frei sind. Sonst nähme etwa Puffer 1 mit seinem Standardnamen "Puffer"
     den Block, den Puffer 3 ausdrücklich so genannt hat.
+
+    Bleibt der Block mit der Außentemperatur dabei übrig, zählt seine
+    Nummer, siehe _sys_nach_nummer.
     """
     overrides = fub_name_overrides or {}
     resolved = {}
@@ -1118,7 +1125,29 @@ def _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen=None):
                 vergeben.add(id(fub))
                 break
 
+    sys_name = overrides.get("sys")
+    if "sys" not in resolved and (
+        not sys_name or _vergleichsname(sys_name) in {n.casefold() for n in FUB_ROLE_DEFAULT_NAMES["sys"]}
+    ):
+        fub = _sys_nach_nummer([fub for fub in fubs if id(fub) not in vergeben])
+        if fub is not None:
+            resolved["sys"] = fub
     return resolved
+
+
+def _sys_nach_nummer(fubs) -> dict | None:
+    """Der Block mit der Außentemperatur, wenn er am Display umbenannt ist, erkannt an SYS_NUMMER.
+
+    Einrichtungen bis 0.32 haben den Standardnamen "Sys" gespeichert, auch
+    wenn der Block anders heißt. Die Außentemperatur fehlte dann. Der
+    Block gehört zu jeder Anlage, deshalb sucht ihn die Integration selbst,
+    statt auf eine neue Einrichtung zu warten. Führt das Menü mehrere,
+    bleibt es dabei, dass keiner gilt.
+    """
+    gefunden = [
+        fub for fub in fubs if (fub.get("@uri") or "").rstrip("/").rsplit("/", 1)[-1][:-1] == SYS_NUMMER
+    ]
+    return gefunden[0] if len(gefunden) == 1 else None
 
 
 def _block_eintraege(fub) -> list[tuple[tuple[str, ...], str]]:

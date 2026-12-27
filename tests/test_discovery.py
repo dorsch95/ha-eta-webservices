@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 
 import pytest
+import xmltodict
 
 from eta_heating_ws.api import ETAApiClient
+from eta_heating_ws.bloecke import bloecke_im_menue, einrichtung, vorschlagen
 from eta_heating_ws.const import SENSORS
-from eta_heating_ws.uri_discovery import async_discover_uris
+from eta_heating_ws.uri_discovery import TWIN_SCHLUESSEL, async_discover_uris
 
-from .conftest import ohne_objekt
+from .conftest import FIXTURES, ohne_objekt
 
 
 async def discover(hass, overrides=None):
@@ -113,6 +116,50 @@ async def test_twin_liefert_die_pelletwerte(hass, menu_xml):
     assert uris["aschebox_schwelle"] == "/264/10891/0/0/12120"
     assert uris["kessel_temperatur"] == "/264/10301/0/11109/0"
     assert uris["kessel_zustand"] == "/264/10301/0/0/12000"
+
+
+async def test_pelletteil_mit_den_menuepunkten_einer_gemeldeten_anlage(hass, menu_xml):
+    """Der Block steht verkürzt in fixtures/fub_twin.xml und ist am Display umbenannt."""
+    pelletteil = (FIXTURES / "fub_twin.xml").read_text(encoding="utf-8").replace('name="Twin"', 'name="Pellets"')
+    hass.session.menu = re.sub(
+        r'<fub uri="/264/10891" name="Kessel">.*?</fub>', STUECKHOLZ_KESSEL + pelletteil, menu_xml, flags=re.DOTALL
+    ).replace("/264/10201", "/40/10211").replace('name="Lager"', 'name="Silo"')
+    bloecke = bloecke_im_menue(xmltodict.parse(hass.session.menu))
+    komponenten, namen, adressen = einrichtung(bloecke, vorschlagen(bloecke))
+    assert {"kessel", "twin", "lager"} <= set(komponenten)
+
+    uris, _ = await async_discover_uris(ETAApiClient(hass, hass.session, "192.0.2.10", 8080), namen, fub_adressen=adressen)
+
+    assert {key: uris[key] for key in TWIN_SCHLUESSEL} == {
+        "pellet_gesamtverbrauch": "/40/10401/0/0/12016",
+        "pellet_tagesbehälter": "/40/10401/0/0/12011",
+        "entaschung_verbrauch": "/40/10401/0/0/12012",
+        "aschebox_verbrauch": "/40/10401/0/0/12013",
+        "aschebox_schwelle": "/40/10401/0/0/12120",
+    }
+    assert uris["lager_vorrat"] == "/40/10211/0/0/12015"
+    assert uris["kessel_temperatur"] == "/264/10301/0/11109/0"
+
+
+@pytest.mark.parametrize(
+    ("namen", "gefunden"),
+    [({"sys": "Sys"}, True), ({}, True), ({"sys": "Draußen"}, False)],
+    ids=["Standardname gespeichert", "nichts gespeichert", "eigener Name"],
+)
+async def test_aussentemperatur_auch_wenn_ihr_block_umbenannt_ist(hass, menu_xml, namen, gefunden):
+    """Ein eigener Name gilt dagegen allein, wie bei allen anderen Teilen."""
+    hass.session.menu = menu_xml.replace('name="Sys"', 'name="Technik"')
+    assert hass.session.menu != menu_xml
+    uris, _ = await discover(hass, namen)
+    assert ("aussentemperatur" in uris) is gefunden
+
+
+async def test_bei_zwei_umbenannten_bloecken_bleibt_die_aussentemperatur_offen(hass, menu_xml):
+    block = re.search(r'<fub uri="[^"]*/10241" name="Sys">.*?</fub>', menu_xml, re.DOTALL).group(0)
+    umbenannt = block.replace('name="Sys"', 'name="Technik"')
+    hass.session.menu = menu_xml.replace(block, umbenannt + umbenannt.replace("/10241", "/10242").replace("Technik", "Modul"))
+    uris, _ = await discover(hass, {"sys": "Sys"})
+    assert "aussentemperatur" not in uris
 
 
 async def test_ohne_twin_auswahl_keine_pelletwerte(hass, menu_xml):
