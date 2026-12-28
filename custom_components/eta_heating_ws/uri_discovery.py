@@ -346,7 +346,8 @@ TWIN_PLAN = {
 Die Ein/Aus-Taste, der eigene Zustand des Pelletteils, das Abgasgebläse,
 der Antrieb der Entaschung und der Schalter, der die eingesetzte Aschebox
 meldet. So steht es in den Menübäumen gemeldeter Anlagen, den eigenen
-Zustand führt nicht jede. Entitäten entstehen daraus nicht.
+Zustand führt nicht jede. Eine Entität entsteht nur aus der Taste, siehe
+const.SWITCHES.
 """
 
 AUSWEICHPFADE = {

@@ -2326,6 +2326,9 @@
       "kessel_schalter": {
         "name": "On/off"
       },
+      "twin_schalter": {
+        "name": "Pellet burner on/off"
+      },
       "kessel_sperre": {
         "name": "Lock"
       },

@@ -1045,6 +1045,14 @@ def fremderzeuger_ohne_hass(monkeypatch) -> SimpleNamespace:
 
 
 @pytest.fixture(autouse=True)
+def ohne_nachlesen(monkeypatch) -> None:
+    """Nach einem Schaltbefehl liest die Integration sonst noch 45 Sekunden lang nach, siehe test_gegenkontrolle.py."""
+    from eta_heating_ws import switch
+
+    monkeypatch.setattr(switch, "NACHLESEN", ())
+
+
+@pytest.fixture(autouse=True)
 def sperre_meldungen(monkeypatch) -> list[str]:
     """Fängt die Meldungen ab, mit denen eine verwaiste Kesselsperre aufgelöst wird.
 

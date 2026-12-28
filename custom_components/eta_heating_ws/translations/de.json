@@ -2326,6 +2326,9 @@
       "kessel_schalter": {
         "name": "Ein/Aus"
       },
+      "twin_schalter": {
+        "name": "Pelletbrenner Ein/Aus"
+      },
       "kessel_sperre": {
         "name": "Sperren"
       },

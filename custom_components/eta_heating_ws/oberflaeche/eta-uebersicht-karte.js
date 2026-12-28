@@ -196,6 +196,12 @@ const TEXTE = {
     aschebox_voll_am: "Aschebox voll am",
     kessel_ein: "Kessel Ein",
     kessel_aus: "Kessel Aus",
+    stueckholz_ein: "Stückholz Ein",
+    stueckholz_aus: "Stückholz Aus",
+    twin_ein: "TWIN Ein",
+    twin_aus: "TWIN Aus",
+    schalter_brennt: "Solange das Holz brennt, lässt sich der Stückholzkessel nicht ausschalten.",
+    schalter_abgelehnt: "Die Heizung hat das Schalten nicht übernommen.",
     entaschen: "Entaschen",
     entaschen_stueckholz: "Entaschen Stückholz",
     entaschen_twin: "Entaschen TWIN",
@@ -539,6 +545,12 @@ const TEXTE = {
     aschebox_voll_am: "Ash box full on",
     kessel_ein: "Boiler on",
     kessel_aus: "Boiler off",
+    stueckholz_ein: "Log burner on",
+    stueckholz_aus: "Log burner off",
+    twin_ein: "TWIN on",
+    twin_aus: "TWIN off",
+    schalter_brennt: "The log boiler cannot be switched off while the wood is burning.",
+    schalter_abgelehnt: "The heating system did not accept the switching.",
     entaschen: "De-ash",
     entaschen_stueckholz: "De-ash log burner",
     entaschen_twin: "De-ash TWIN",
@@ -1058,7 +1070,9 @@ const STIL = `
   .eta-warnzeichen .eta-icon { width: 16px; height: 16px; }
   .eta-messung-kopf b { display: inline-flex; align-items: center; gap: 6px; }
   .eta-balken u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
+  .eta-bedienung { display: flex; flex-direction: column; gap: 8px; }
   .eta-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; }
+  .eta-knoepfe:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(clamp(72px, (312px - 100%) * 999, 50% - 4px), 1fr)); }
   .eta-knopf { min-height: 54px; padding: 6px 4px; border: 0; border-radius: 12px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: transform .1s; }
   .eta-knopf:active { transform: scale(.97); }
   .eta-knopf[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
@@ -1294,7 +1308,7 @@ const STIL = `
   .eta-kennzahlen div { display: flex; flex-direction: column; gap: 1px; }
   .eta-kennzahlen dt { font-size: 12px; color: var(--text-2); }
   .eta-kennzahlen dd { margin: 0; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
-  .eta-szenenfuss .eta-bedienung { flex: 1 1 300px; max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
+  .eta-szenenfuss .eta-bedienung { flex: 1 1 300px; max-width: 420px; }
   .eta-station[data-aktion] { cursor: pointer; }
   .eta-station[data-aktion]:focus-visible { outline: 2px solid var(--akzent); outline-offset: 6px; border-radius: 12px; }
   .eta-station[aria-expanded="true"] { outline: 2px solid var(--akzent); outline-offset: 6px; border-radius: 12px; }
@@ -3135,7 +3149,12 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const mitPellets = zustand?.roh === PELLET_BETRIEB, einschub = wert("twin_einschub");
       const pellets = Boolean(teil.pelletbrenner) && (mitPellets || (einschub?.n ?? 0) > 0);
       const feuer = teil.pelletbrenner && mitPellets ? "aus" : bild;
-      const schalter = stand("kessel_schalter");
+      /* Am SH TWIN hat jeder Brenner seine eigene Ein/Aus-Taste. Die am Stückholzkessel sagt, ob er starten darf. Brennt er, stellt die Heizung sie von selbst wieder auf Ein. */
+      const schalter = [["kessel_schalter", "kessel", teil.pelletbrenner ? "stueckholz" : "kessel"], ["twin_schalter", "schalter", "twin"]]
+        .map(([schluessel, aktion, name]) => [stand(schluessel), aktion, name])
+        .filter(([taste]) => taste)
+        .map(([taste, aktion, name]) => ({ id: taste.entity_id, aktion, an: taste.state === "on", name: t[`${name}_${taste.state === "on" ? "ein" : "aus"}`], abgelehnt: taste.attributes?.nicht_uebernommen === true }));
+      const abgelehnt = schalter.find((taste) => taste.abgelehnt);
       const sperre = stand("kessel_sperre"), gesperrt = sperre?.state === "on";
       const plan = wert("aschebox_plan");
       /* Am SH TWIN hat jeder Brenner seine eigene Entaschentaste. */
@@ -3167,7 +3186,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
         asche,
         ascheStatus: wert("aschebox_status"),
         ascheAnteil: asche && schwelle && asche.n !== null && schwelle.n ? Math.min(asche.n / schwelle.n, 1) : null,
-        schalter: schalter ? { id: schalter.entity_id, an: schalter.state === "on" } : null,
+        schalter,
+        schalterHinweis: abgelehnt ? (abgelehnt.aktion === "kessel" && abgelehnt.an && ["flamme", "glut", "zuendung"].includes(feuer) && stueckholz(teil.bauart) ? t.schalter_brennt : t.schalter_abgelehnt) : "",
         entaschen,
         leeren: struktur.entitaeten.aschebox_leeren_um || null,
         abbrechen: struktur.entitaeten.aschebox_plan_abbrechen || null,
@@ -4369,12 +4389,14 @@ class EtaUebersichtKarte extends HTMLElement {
     const t = this._t;
     if (!anlage.schreiben || !kessel) return "";
     const knoepfe = [];
-    if (kessel.schalter) knoepfe.push(`<button type="button" class="eta-knopf" data-aktion="kessel" aria-pressed="${kessel.schalter.an}">${ICON.aus}<span>${e(kessel.schalter.an ? t.kessel_ein : t.kessel_aus)}</span></button>`);
+    for (const taste of kessel.schalter) knoepfe.push(`<button type="button" class="eta-knopf" data-aktion="${taste.aktion}" data-ziel="${e(taste.id)}" aria-pressed="${taste.an}">${ICON.aus}<span>${e(taste.name)}</span></button>`);
     for (const taste of kessel.entaschen) knoepfe.push(`<button type="button" class="eta-knopf" data-aktion="entaschen" data-ziel="${e(taste.id)}" ${taste.vorgemerkt ? "data-vorgemerkt" : ""} aria-pressed="${taste.vorgemerkt || (kessel.entaschen.length === 1 && kessel.bild === "entaschen")}">${ICON.besen}<span>${e(taste.name)}</span></button>`);
     if (kessel.entaschen.length && kessel.leeren) knoepfe.push(`<button type="button" class="eta-knopf" data-info="${e(kessel.leeren)}" aria-pressed="${Boolean(kessel.plan)}">${ICON.box}<span>${e(t.aschebox_leeren)}</span></button>`);
     if (!knoepfe.length) return "";
     const frage = this._frage
       ? `<div class="eta-frage" role="alertdialog"><span>${e(t[`frage_${this._frage}`])}</span><div><button type="button" data-aktion="ja">${e(t.ja)}</button><button type="button" data-aktion="nein">${e(t.nein)}</button></div></div>`
+      : kessel.schalterHinweis
+        ? `<div class="eta-frage" role="status"><span>${e(kessel.schalterHinweis)}</span></div>`
       : kessel.plan && kessel.abbrechen
         ? `<div class="eta-frage"><span>${e(kessel.plan.text)}</span><div><button type="button" data-aktion="plan">${e(t.plan_abbrechen)}</button></div></div>`
         : kessel.bild !== "entaschen" && kessel.entaschen.some((taste) => taste.vorgemerkt)

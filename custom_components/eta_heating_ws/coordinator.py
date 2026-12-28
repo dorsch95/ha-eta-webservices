@@ -701,6 +701,21 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self._foerdern_merken(gelesen)
         self._schnell_uebernehmen(gelesen)
 
+    async def async_nachlesen(self, uris: dict[str, str]) -> bool:
+        """Liest einzelne Werte sofort und gibt sie weiter, siehe switch.Gegenkontrolle.
+
+        Gibt zurück, ob die Anlage zu allen geantwortet hat. Sonst wird
+        nichts übernommen: Aus einem Teil der Tasten einer Betriebsart
+        ergäbe sich eine falsche.
+        """
+        if self.data is None or not self.last_update_success:
+            return False
+        gelesen = await self.client.async_get_values(uris)
+        if set(gelesen) != set(uris) or self.data is None:
+            return False
+        self._schnell_uebernehmen(gelesen)
+        return True
+
     @callback
     def _schnell_uebernehmen(self, gelesen: dict[str, ETAValue]) -> None:
         """Gibt weiter, was sich zwischen zwei vollen Abfragen geändert hat."""
@@ -882,24 +897,19 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         return {"uri": uri, **geprueft}
 
     async def _pelletteil_pruefen(self) -> None:
-        """Prüft am SH TWIN die Ein/Aus-Taste des Pelletteils - wie einen Schalter.
+        """Bereitet am SH TWIN vor, was der Aschebox-Plan am Pelletteil braucht.
 
-        Einen Schalter gibt es dafür nicht. Bedient wird sie nur vom
-        Aschebox-Plan, denn zum Leeren der Aschebox müssen beide Brenner
-        aus sein, siehe aschebox.TwinPlan. Ihr Zustand und was der Plan
-        sonst am Pelletteil beobachtet, wird mitgelesen, Vermerk
+        Seine Ein/Aus-Taste ist ein Schalter wie die des Kessels, siehe
+        _schalter_pruefen. Der Plan bedient sie auch, denn zum Leeren der
+        Aschebox müssen beide Brenner aus sein, siehe aschebox.TwinPlan.
+        Was er sonst am Pelletteil beobachtet, wird mitgelesen, Vermerk
         "platform": "plan".
         """
-        self.pelletteil_def = None
-        uri = self.discovered_uris.get("twin_schalter")
-        if "twin" not in self.components or not uri:
+        self.pelletteil_def = self.switch_defs.get("twin_schalter")
+        if self.pelletteil_def is None:
             return
-        geprueft = await self._zweizustand_pruefen("twin_schalter", uri)
-        if geprueft is None:
-            return
-        self.pelletteil_def = {"uri": uri, **geprueft}
         for key in TWIN_PLAN:
-            if key in self.discovered_uris:
+            if key in self.discovered_uris and key not in self.sensor_defs:
                 self.sensor_defs[key] = {
                     "component": "twin",
                     "translation_key": key,
@@ -907,7 +917,6 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     "uri": self.discovered_uris[key],
                     "platform": "plan",
                 }
-        _LOGGER.info("ETA: Ein/Aus-Taste des Pelletteils erkannt (%s)", uri)
 
     async def _zweizustand_pruefen(self, key: str, uri: str) -> dict | None:
         """Prüft an der Anlage nach, ob sich eine Taste schalten lässt.

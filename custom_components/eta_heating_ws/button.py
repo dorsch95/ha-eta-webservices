@@ -13,7 +13,6 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import logbuch
 from .api import ETAApiError
@@ -21,7 +20,7 @@ from .const import STUECKHOLZ_ENTASCHEN
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
-from .switch import vorwegnahme_pruefen
+from .switch import Gegenkontrolle, vorwegnahme_pruefen
 
 
 async def async_setup_entry(
@@ -44,7 +43,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class ETAEntaschenKnopf(CoordinatorEntity[ETADataUpdateCoordinator], ButtonEntity):
+class ETAEntaschenKnopf(Gegenkontrolle, ButtonEntity):
     """Drückt eine Entaschentaste - wie am Display.
 
     Der Kessel geht davon nicht aus. Die Taste merkt die Entaschung nur
@@ -71,6 +70,9 @@ class ETAEntaschenKnopf(CoordinatorEntity[ETADataUpdateCoordinator], ButtonEntit
         self._erwartet: bool | None = None
         self._erwartet_seit = 0.0
         self._widerspruch = 0
+
+    def _nachzulesen(self) -> dict[str, str]:
+        return {self._key: self._definition["uri"]}
 
     def _gemeldet(self) -> bool:
         wert = (self.coordinator.data or {}).get(self._key)
@@ -99,6 +101,7 @@ class ETAEntaschenKnopf(CoordinatorEntity[ETADataUpdateCoordinator], ButtonEntit
         super()._handle_coordinator_update()
 
     async def _schreiben(self, ein: bool) -> None:
+        self._kontrolle_beenden()
         try:
             await self.coordinator.client.async_set_value(
                 self._definition["uri"], self._definition["ein_roh" if ein else "aus_roh"]
@@ -108,6 +111,7 @@ class ETAEntaschenKnopf(CoordinatorEntity[ETADataUpdateCoordinator], ButtonEntit
         self._erwartet = ein
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0
+        self._kontrolle_starten()
         self.async_write_ha_state()
 
     async def async_press(self) -> None:

@@ -662,17 +662,48 @@ async def test_was_er_schaltet_steht_im_logbuch(hass, twin, uhr, aschebox_ohne_h
     ]
 
 
-async def test_einen_schalter_fuer_den_pelletbrenner_gibt_es_nicht(hass, twin):
-    """Freigegeben ist das Schalten nur für diesen Plan."""
+async def test_der_pelletbrenner_hat_seinen_eigenen_schalter(hass, twin):
+    """Beim Einrichten wird nichts geschrieben, und jeder Schalter bedient nur seine eigene Taste."""
     from eta_heating_ws import switch as switch_platform
 
     coordinator, nach_name = await setup_integration(hass, twin)
-    assert "twin_schalter" not in coordinator.switch_defs
-    assert not [key for key, angaben in SWITCHES.items() if angaben.get("component") == "twin"]
+    assert hass.session.gesetzte_werte == []
     schalter: list = []
     await switch_platform.async_setup_entry(hass, twin, schalter.extend)
-    assert not [s for s in schalter if "twin" in (s.unique_id or "")]
+    nach_schluessel = {s.translation_key: s for s in schalter}
+    pellets, holz = nach_schluessel["twin_schalter"], nach_schluessel["kessel_schalter"]
+    assert pellets.entity_id == "switch.eta_heizung_pelletbrenner"
+    for einer in (pellets, holz):
+        einer.hass = hass
+        einer.async_write_ha_state = lambda: None
+    definition = coordinator.pelletteil_def
+    assert definition["uri"] == SCHALTER
+    await pellets.async_turn_off()
+    await holz.async_turn_off()
+    adressen = [uri for uri, _ in hass.session.gesetzte_werte]
+    assert adressen == [SCHALTER, coordinator.switch_defs["kessel_schalter"]["uri"]]
+    assert hass.session.gesetzte_werte[0][1] == definition["aus_roh"]
+
+    assert coordinator.sensor_defs["twin_schalter"]["platform"] == "switch"
     assert "twin_zustand" not in coordinator.discovered_uris, "diese Anlage führt keinen"
-    for key in ("twin_schalter", "twin_geblaese", "twin_entaschung", "twin_aschebox"):
+    for key in ("twin_geblaese", "twin_entaschung", "twin_aschebox"):
         assert coordinator.sensor_defs[key]["platform"] == "plan"
         assert not [s for s in nach_name.values() if (s.unique_id or "").endswith(key)]
+
+
+async def test_schaltet_ihn_jemand_waehrend_des_plans_ein_endet_der_plan(hass, twin, uhr, aschebox_ohne_hass):
+    """Der Schalter in Home Assistant wirkt wie die Taste am Display."""
+    from eta_heating_ws import switch as switch_platform
+
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    schalter: list = []
+    await switch_platform.async_setup_entry(hass, twin, schalter.extend)
+    pellets = next(s for s in schalter if s.translation_key == "twin_schalter")
+    pellets.hass = hass
+    pellets.async_write_ha_state = lambda: None
+    await pellets.async_turn_on()
+    uhr.weiter(minutes=15)
+    await abfrage(coordinator, plan)
+    assert plan.phase == "aus"
+

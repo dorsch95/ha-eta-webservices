@@ -73,6 +73,14 @@ mehr für gesperrt - und nichts schaltete ihn wieder ein.
 """
 
 
+NACHLESEN = (3, 8, 20, 45)
+"""So viele Sekunden nach einem Schaltbefehl liest die Integration die Taste nach, siehe Gegenkontrolle."""
+
+
+HINWEIS_DAUER = 60
+"""So viele Sekunden sagt ein Schalter, dass die Anlage den Befehl nicht übernommen hat."""
+
+
 def vorwegnahme_pruefen(
     coordinator: ETADataUpdateCoordinator,
     widerspruch: int,
@@ -124,8 +132,79 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
-    """Schaltet eine Funktion der Anlage ein oder aus."""
+class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
+    """Liest nach einem Schaltbefehl mehrmals nach, was die Anlage wirklich meldet.
+
+    Angezeigt wird sofort der gewünschte Zustand. Nimmt die Anlage ihn
+    nicht an oder stellt sie die Taste gleich wieder zurück, stünde ohne
+    Nachlesen bis zur übernächsten Abfrage etwas Falsches da. So springt
+    die Taste eines Stückholzkessels von selbst wieder auf "Ein", solange
+    das Holz brennt.
+
+    Als abgelehnt gilt ein Befehl, wenn die Anlage ihn erst bestätigt und
+    dann zurücknimmt, oder wenn sie ihn VERWERFEN_FRUEHESTENS Sekunden
+    lang nicht bestätigt. So lange kann sie dafür brauchen. Antwortet sie
+    nicht, zählt das nicht. Geschrieben wird beim Nachlesen nie.
+    """
+
+    _erwartet: Any = None
+    _kontrolle: asyncio.Task | None = None
+
+    def _gemeldet(self) -> Any:
+        raise NotImplementedError
+
+    def _nachzulesen(self) -> dict[str, str]:
+        """Die Werte, aus denen sich _gemeldet ergibt: Schlüssel und Adresse."""
+        raise NotImplementedError
+
+    async def _abgelehnt(self, gemeldet: Any) -> None:
+        """Die Anlage meldet etwas anderes als befohlen."""
+
+    @callback
+    def _kontrolle_beenden(self) -> None:
+        if self._kontrolle is not None:
+            self._kontrolle.cancel()
+            self._kontrolle = None
+
+    @callback
+    def _kontrolle_starten(self) -> None:
+        self._kontrolle_beenden()
+        self._kontrolle = self.coordinator.config_entry.async_create_background_task(
+            self.coordinator.hass, self._nachlesen(self._erwartet), f"eta_nachlesen_{self.unique_id}"
+        )
+
+    async def _nachlesen(self, ziel: Any) -> None:
+        bestaetigt = False
+        vergangen = 0
+        for sekunde in NACHLESEN:
+            await asyncio.sleep(sekunde - vergangen)
+            vergangen = sekunde
+            if not await self.coordinator.async_nachlesen(self._nachzulesen()):
+                continue
+            gemeldet = self._gemeldet()
+            if gemeldet is None:
+                continue
+            if gemeldet == ziel:
+                bestaetigt = True
+                self._erwartet = None
+            elif bestaetigt or sekunde >= VERWERFEN_FRUEHESTENS:
+                self._erwartet = None
+                self.async_write_ha_state()
+                await self._abgelehnt(gemeldet)
+                return
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._kontrolle_beenden()
+        await super().async_will_remove_from_hass()
+
+
+class ETASwitch(Gegenkontrolle, SwitchEntity):
+    """Schaltet eine Funktion der Anlage ein oder aus.
+
+    Das Attribut nicht_uebernommen steht HINWEIS_DAUER Sekunden auf wahr,
+    wenn die Anlage einen Schaltbefehl nicht angenommen hat, siehe
+    Gegenkontrolle. Die Karte sagt es dann dazu.
+    """
 
     _attr_has_entity_name = True
 
@@ -150,6 +229,22 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
         self._erwartet: bool | None = None
         self._erwartet_seit = 0.0
         self._widerspruch = 0
+        self._nicht_uebernommen = False
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"nicht_uebernommen": self._nicht_uebernommen}
+
+    def _nachzulesen(self) -> dict[str, str]:
+        return {self._key: self._uri}
+
+    async def _abgelehnt(self, gemeldet: bool) -> None:
+        self._nicht_uebernommen = True
+        self.async_write_ha_state()
+        logbuch.nicht_uebernommen(self, logbuch.ein_aus(self.hass, gemeldet))
+        await asyncio.sleep(HINWEIS_DAUER)
+        self._nicht_uebernommen = False
+        self.async_write_ha_state()
 
     def _gemeldet(self) -> bool | None:
         """Der Zustand, den die Anlage zuletzt gemeldet hat."""
@@ -198,6 +293,8 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
         """Schreibt den Rohwert, trägt es ins Logbuch ein und liest danach neu ein."""
         davor = self.is_on
         kontext = self._context
+        self._kontrolle_beenden()
+        self._nicht_uebernommen = False
         try:
             await self.coordinator.client.async_set_value(self._uri, roh_wert)
         except ETAApiError as err:
@@ -209,6 +306,7 @@ class ETASwitch(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity):
         self._widerspruch = 0
         if self._key == KESSEL_TASTE and self.coordinator.kesselsperre is not None:
             self.coordinator.kesselsperre.befohlen(erwartet)
+        self._kontrolle_starten()
         self.async_write_ha_state()
         await logbuch.aenderung(
             self,

@@ -43,6 +43,7 @@ TEXTE = {
         "gestellt": "von {alt} auf {neu} gestellt",
         "gesetzt": "auf {neu} gestellt",
         "gedrueckt": "gedrückt",
+        "nicht_uebernommen": "steht an der Heizung auf {stand}, der Befehl wurde nicht übernommen",
         "von": " – {wer}",
         "automation": "Automation oder Skript",
         "ein": "Ein",
@@ -66,6 +67,7 @@ TEXTE = {
         "gestellt": "changed from {alt} to {neu}",
         "gesetzt": "set to {neu}",
         "gedrueckt": "pressed",
+        "nicht_uebernommen": "is {stand} on the heating system, the command was not accepted",
         "von": " – {wer}",
         "automation": "automation or script",
         "ein": "On",
@@ -233,6 +235,17 @@ def _bei(hass: HomeAssistant, plattform: str, unique_id: str, ersatz: str) -> tu
 
 
 @_nie_stoerend
+def nicht_uebernommen(entitaet, stand: str) -> None:
+    """Trägt ein, dass die Anlage einen Schaltbefehl nicht übernommen hat, siehe switch.Gegenkontrolle."""
+    hass = entitaet.hass
+    if hass is None or getattr(hass, "bus", None) is None:
+        return
+    zustand = hass.states.get(entitaet.entity_id) if entitaet.entity_id else None
+    name = getattr(zustand, "name", None) or _eigener_name(entitaet)
+    eintragen(hass, name, texte(hass)["nicht_uebernommen"].format(stand=stand), entitaet.entity_id)
+
+
+@_nie_stoerend
 def kessel_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool, durch: str) -> None:
     """Trägt ein, dass Home Assistant selbst den Kessel geschaltet hat.
 
@@ -249,11 +262,10 @@ def kessel_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool, durch: str)
 def pelletbrenner_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool) -> None:
     """Trägt ein, dass der Aschebox-Plan am SH TWIN den Pelletbrenner geschaltet hat.
 
-    Eine eigene Entität hat dessen Taste nicht. Der Eintrag steht deshalb
-    beim Aschebox-Plan.
+    Der Eintrag steht beim Schalter des Pelletbrenners.
     """
     t = texte(hass)
-    entity_id, _name = _bei(hass, "sensor", f"eta_static_{entry_id}_aschebox_plan", t["pelletbrenner"])
+    entity_id, _name = _bei(hass, "switch", f"eta_switch_{entry_id}_twin_schalter", t["pelletbrenner"])
     nachricht = t["gestellt"].format(alt=ein_aus(hass, not ein), neu=ein_aus(hass, ein))
     eintragen(hass, t["pelletbrenner"], nachricht + t["von"].format(wer=t["plan"]), entity_id)
 

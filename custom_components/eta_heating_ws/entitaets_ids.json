@@ -508,6 +508,7 @@
     "heizkreis8_schalter": "switch.eta_heizung_heizkreis_8",
     "heizkreis_schalter": "switch.eta_heizung_heizkreis_1",
     "kessel_schalter": "switch.eta_heizung_kessel",
-    "kessel_sperre": "switch.eta_heizung_kessel_sperren"
+    "kessel_sperre": "switch.eta_heizung_kessel_sperren",
+    "twin_schalter": "switch.eta_heizung_pelletbrenner"
   }
 }

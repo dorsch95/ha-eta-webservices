@@ -10,7 +10,6 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import logbuch
 from .api import ETAApiError
@@ -18,7 +17,7 @@ from .const import BETRIEBSART_AUS, BILD_AUSWAHLEN, ERZEUGER_BILDER
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
-from .switch import vorwegnahme_pruefen
+from .switch import Gegenkontrolle, vorwegnahme_pruefen
 
 
 async def async_setup_entry(
@@ -78,9 +77,7 @@ class ETABildAuswahl(SelectEntity, RestoreEntity):
         self.async_write_ha_state()
 
 
-class ETABetriebsartSelect(
-    CoordinatorEntity[ETADataUpdateCoordinator], SelectEntity
-):
+class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
     """Automatik, Heizen, Absenken oder Aus - für einen Heizkreis.
 
     An der Anlage sind das drei Tasten plus die Ein/Aus-Taste: Läuft der
@@ -109,6 +106,14 @@ class ETABetriebsartSelect(
         self._erwartet_seit = 0.0
         self._widerspruch = 0
 
+    def _nachzulesen(self) -> dict[str, str]:
+        return {f"{self._key}_{modus}": taste["uri"] for modus, taste in self._tasten.items()}
+
+    async def _abgelehnt(self, gemeldet: str) -> None:
+        logbuch.nicht_uebernommen(
+            self, await logbuch.option_text(self.hass, self.translation_key, gemeldet)
+        )
+
     def _gemeldet(self) -> str | None:
         """Die Betriebsart, die die Anlage zuletzt gemeldet hat."""
         return self.coordinator.betriebsart_gemeldet(self._key)
@@ -136,6 +141,7 @@ class ETABetriebsartSelect(
 
         davor = self.current_option
         kontext = self._context
+        self._kontrolle_beenden()
         try:
             if option == BETRIEBSART_AUS:
                 await self._schalter_setzen(ein=False)
@@ -154,6 +160,7 @@ class ETABetriebsartSelect(
         self._erwartet = option
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0
+        self._kontrolle_starten()
         self.async_write_ha_state()
         await logbuch.aenderung(
             self,

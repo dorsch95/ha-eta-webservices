@@ -735,6 +735,11 @@ SWITCHES = {
         "translation_key": "kessel_schalter",
         "icon": "mdi:power",
     },
+    "twin_schalter": {
+        "component": "twin",
+        "translation_key": "twin_schalter",
+        "icon": "mdi:power",
+    },
     **{
         f"{praefix}_schalter": {
             "component": heizkreis,
