@@ -806,7 +806,7 @@ const STIL = `
     --guss: #8b8e94; --guss-dunkel: #6c747b; --motor: #b4b8bf; --gelenk: #93492f;
     --kessel-weiss: #f4f5f6; --kessel-gelb: #fbaa0c; --kessel-rand: #cc8500; --kessel-dunkel: #3f434a; --kessel-sockel: #2c2f34;
     --akzent: #ff9b00; --auf-akzent: #1a1c20;
-    --heiss: #e5484d; --kalt: #3b82f6; --pellet: #c8963e;
+    --heiss: #e5484d; --kalt: #3b82f6; --vorlauf: #e5484d; --pellet: #c8963e;
     --sonne: #f2a900; --kollektor: #3b4f6b; --modul: #33373d; --modul-hell: #4a4f57; --kupfer: #b8764b; --griff-rot: #b8342c;
     --beton: #b3b6b9; --beton-hell: #cfd1d3; --beton-dunkel: #969a9e; --holz: #cfa976; --holz-hell: #d8b585; --holz-dunkel: #ad8450; --daemmung: #e7d9a6;
     --erde: #a08a72; --erde-dunkel: #7d6a55; --sand: #cdb78f; --wiese: #97a880; --wiese-dunkel: #7c8d67; --brenner: #b5392f; --brenner-hell: #c65247; --brenner-dunkel: #862820;
@@ -878,7 +878,7 @@ const STIL = `
   .eta-buehne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px; border-radius: 12px; background: var(--buehne); min-height: 132px; }
   [data-info] { cursor: pointer; }
   [data-info]:focus-visible, .eta-knopf:focus-visible, .eta-modus:focus-visible, button.eta-chip:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-  .eta-figur { position: relative; width: min(var(--b, 110px), 46%); flex: none; }
+  .eta-figur { --w: var(--vorlauf); position: relative; width: min(var(--b, 110px), 46%); flex: none; }
   .eta-figur[data-info] { border-radius: 10px; }
   .eta-tippzeichen { position: absolute; right: -5px; top: -5px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--karte); color: var(--text); box-shadow: 0 0 0 1px var(--rand), 0 1px 3px rgba(0, 0, 0, .18); }
   .eta-tippzeichen .eta-icon { width: 15px; height: 15px; }
@@ -1127,23 +1127,24 @@ const STIL = `
   .asche { animation: eta-fallen 1.1s ease-in infinite; animation-delay: calc(var(--i) * -.23s); }
   .blink { animation: eta-blinken 1s steps(2, jump-none) infinite; }
 
-  .rohr { fill: none; stroke: var(--metall-dunkel); stroke-linejoin: round; }
+  .rohr { fill: none; stroke: var(--metall); stroke-linejoin: round; }
   .rohr .schatten { stroke: #000; stroke-opacity: .2; }
   .rohr .licht { stroke: #fff; stroke-opacity: .24; }
   .h-rippe { fill: transparent; }
   .h-rillen { fill: none; stroke: #000; stroke-opacity: .15; stroke-width: 1.4; stroke-linecap: round; }
   .h-rillen.hell { stroke: #fff; stroke-opacity: .24; stroke-width: 1; }
   .h-kerben { fill: none; stroke: #000; stroke-opacity: .16; stroke-width: 1; stroke-linecap: round; }
-  .h-fluss, .f-fluss, .fe-fluss { display: none; fill: none; stroke: #fff; stroke-opacity: .8; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .1 10; }
-  .h-schleife, .h-schleife-an, .h-schatten, .h-licht { fill: none; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
-  .h-schleife { stroke: var(--metall-dunkel); }
-  .h-schleife-an { display: none; }
+  .h-fluss, .f-fluss, .fe-fluss, .p-fluss { display: none; fill: none; stroke: #fff; stroke-opacity: .8; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .1 10; }
+  .h-schleife, .h-schleife-an, .h-schleife-ab, .h-schatten, .h-licht { fill: none; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
+  .h-schleife { stroke: var(--metall); }
+  .h-schleife-an { display: none; stroke: var(--w); }
   .h-schatten { stroke: #000; stroke-opacity: .18; stroke-width: 4.6; }
   .h-licht { stroke: #fff; stroke-opacity: .24; stroke-width: 1.1; }
-  [data-aktiv] .h-schleife-an { display: inline; }
-  .h-wellen path { fill: none; stroke: var(--heiss); stroke-width: 3; stroke-linecap: round; opacity: 0; }
-  [data-aktiv] .h-rippe { fill: url(#eta-heizt); }
-  [data-aktiv] .h-vor { stroke: var(--heiss); }
+  .h-schleife-ab, .h-abgekuehlt { display: none; }
+  [data-aktiv] :is(.h-schleife-an, .h-schleife-ab, .h-abgekuehlt) { display: inline; }
+  .h-wellen path { fill: none; stroke: var(--w); stroke-width: 3; stroke-linecap: round; opacity: 0; }
+  [data-aktiv] .h-rippe { fill: var(--w); }
+  [data-aktiv] .h-vor { stroke: var(--w); }
   [data-aktiv] .h-rueck { stroke: var(--kalt); }
   [data-aktiv] .h-fluss { display: inline; animation: eta-fluss-kurz .7s linear infinite; }
   [data-aktiv] .h-wellen path { animation: eta-aufsteigen 2.4s ease-out infinite; animation-delay: calc(var(--i) * -.8s); }
@@ -1169,7 +1170,7 @@ const STIL = `
   .ww-wendel { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 2.6; stroke-linecap: round; }
   [data-laedt] .ww-wendel { stroke-opacity: .85; }
   [data-fliesst] .f-platte { fill: var(--f); animation: eta-leuchten 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.2s); }
-  [data-fliesst] .f-vor { stroke: var(--heiss); }
+  [data-fliesst] .f-vor { stroke: var(--w); }
   [data-fliesst] .f-rueck { stroke: var(--kalt); }
   [data-fliesst] .f-fluss.prim, [data-zapft] .f-fluss.sek { display: inline; animation: eta-fluss-kurz .7s linear infinite; }
   [data-zapft] .f-strahl { display: inline; }
@@ -1186,8 +1187,8 @@ const STIL = `
   [data-fordert] :is(.x-hebel, .x-draht) { stroke: var(--akzent); }
   [data-fordert] .x-klemme { fill: var(--akzent); }
   .fe-rad { fill: none; stroke: var(--metall-dunkel); stroke-width: 2.6; stroke-linecap: round; transform-origin: 22px 26px; }
-  [data-pumpt] .fe-rohr { stroke: var(--heiss); }
-  [data-pumpt] .fe-rad { stroke: var(--heiss); animation: eta-drehen 1.2s linear infinite; }
+  [data-pumpt] .fe-rohr { stroke: var(--w); }
+  [data-pumpt] .fe-rad { stroke: var(--w); animation: eta-drehen 1.2s linear infinite; }
   [data-pumpt] .fe-fluss { display: inline; animation: eta-fluss-kurz .7s linear infinite; }
 
   .p-blitz { fill: var(--metall-dunkel); }
@@ -1199,8 +1200,9 @@ const STIL = `
   [data-aktiv] .p-stab { stroke: #ff8a3a; animation: eta-gluehstab 2s ease-in-out infinite; }
   [data-aktiv] .p-schein { opacity: 1; }
   [data-aktiv] .p-pumpe { animation: eta-drehen 1.2s linear infinite; }
-  [data-aktiv] :is(.p-rohr, .p-innen.warm) { stroke: var(--heiss); }
+  [data-aktiv] :is(.p-rohr, .p-innen.warm) { stroke: var(--vorlauf); }
   [data-aktiv] :is(.p-zulauf, .p-innen:not(.warm)) { stroke: var(--kalt); }
+  [data-aktiv] .p-fluss { display: inline; animation: eta-fluss-kurz .7s linear infinite; }
 
   .eta-figur { position: relative; }
   .w-tauscher { cursor: pointer; }
@@ -1254,9 +1256,12 @@ const STIL = `
   .eta-rohr-schatten, .eta-rohr-licht { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .eta-rohr-schatten { stroke: #000; stroke-opacity: .17; stroke-width: 1.8; transform: translate(.6px, 1.6px); }
   .eta-rohr-licht { stroke: #fff; stroke-opacity: .22; stroke-width: 1.3; transform: translate(-.6px, -1.1px); }
-  .eta-rohr[data-aktiv][data-art="heiss"] { stroke: var(--heiss); }
+  .eta-rohr[data-aktiv][data-art="heiss"] { stroke: var(--vorlauf); }
   .eta-rohr[data-aktiv][data-art="pellets"] { stroke: var(--pellet); }
+  .eta-rohr[data-aktiv][data-art="kalt"] { stroke: var(--kalt); }
+  .eta-bild[data-dicht] .eta-rohr { stroke-width: 4.3; }
   .eta-rohr-fluss { fill: none; stroke: #fff; stroke-opacity: .9; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 13; animation: eta-fluss .85s linear infinite; }
+  [data-zulauf] .eta-svg :is(.zu, .ab), .eta-bild:not([data-schmal]) .eta-station :is([data-abgang] .fort, [data-belegt] .ab) { display: none; }
   .eta-spalte { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; min-width: 0; }
   .eta-verbraucher { align-items: stretch; gap: 14px; }
   .eta-station { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-width: 0; }
@@ -1298,7 +1303,6 @@ const STIL = `
   .eta-bild[data-schmal] .eta-klappe.eta-inline { display: flex; padding: 0 0 4px 22px; }
   .eta-bild[data-schmal] ~ .eta-stellen { display: none; }
   .eta-bild[data-schmal] { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 0; }
-  .eta-bild[data-schmal] .eta-leitungen { display: none; }
   .eta-bild[data-schmal] .eta-spalte { display: contents; }
   .eta-bild[data-schmal] .eta-station { flex-direction: row; align-items: center; text-align: left; gap: 14px; padding-left: 22px; }
   .eta-bild[data-schmal] .eta-station .eta-figur { --b: 88px !important; }
@@ -1308,8 +1312,8 @@ const STIL = `
   .eta-bild[data-schmal] [data-art="puffer"][data-kombi] .eta-figur { --tankhoehe: 232px !important; }
   .eta-bild[data-schmal] .eta-station::before { content: ""; position: absolute; left: 3px; top: -9px; bottom: -9px; width: 6px; border-radius: 3px; background-color: var(--metall); }
   .eta-bild[data-schmal] .eta-station[data-erste]::before { top: 50%; }
-  .eta-bild[data-schmal] .eta-station[data-letzte]::before { bottom: 50%; }
-  .eta-bild[data-schmal] .eta-station[data-fluss]::before { background-color: var(--heiss); background-image: radial-gradient(circle, rgba(255, 255, 255, .95) 1.2px, transparent 1.7px); background-size: 6px 13px; animation: eta-schiene .85s linear infinite; }
+  .eta-bild[data-schmal] .eta-station[data-letzte]::before { bottom: var(--rest, 50%); }
+  .eta-bild[data-schmal] .eta-station[data-fluss]::before { background-color: var(--vorlauf); background-image: radial-gradient(circle, rgba(255, 255, 255, .95) 1.2px, transparent 1.7px); background-size: 6px 13px; animation: eta-schiene .85s linear infinite; }
   .eta-bild[data-schmal] .eta-station[data-fluss="pellets"]::before { background-color: var(--pellet); }
 
   .eta-kompakt { max-width: 480px; margin: 0 auto; }
@@ -2007,6 +2011,15 @@ function kesselBild(kessel, tauscher = "", pelletbrenner = "") {
 
 /** Ein Rohr entlang eines Weges, matt: seine Farbe, unten Schatten, oben etwas Licht. klasse färbt es je nach Zustand. */
 const leitung = (weg, klasse, breite = 7) => `<g class="rohr ${klasse}" stroke-width="${breite}"><path d="${weg}"/><path class="schatten" d="${weg}" stroke-width="${(breite * 0.36).toFixed(2)}" transform="translate(${(breite * 0.12).toFixed(2)} ${(breite * 0.3).toFixed(2)})"/><path class="licht" d="${weg}" stroke-width="${(breite * 0.26).toFixed(2)}" transform="translate(${(-breite * 0.12).toFixed(2)} ${(-breite * 0.2).toFixed(2)})"/></g>`;
+/**
+ * Ein Rohr, dessen Ende offen ist: Nach außen wird es durchsichtig, denn
+ * dort geht es weiter, ohne dass die Karte zeigt, wohin. wohin nennt die
+ * Seite, siehe OFFEN. Fließt etwas, wandern Punkte mit, und zwar in der
+ * Richtung, in der der Weg gezeichnet ist. Im Anlagenbild führen die
+ * Leitungen bis an das Gerät. Dann entfallen "zu" (der Vorlauf), "ab" (der
+ * Rücklauf) und "fort" (was das Gerät weitergibt), siehe _leitungen.
+ */
+const offen = (wohin, weg, klasse, fluss, art = "", breite = 7) => `<g ${art ? `class="${art}"` : ""} mask="url(#eta-offen-${wohin})">${leitung(weg, klasse, breite)}<path class="${fluss}" d="${weg}"/></g>`;
 /** Eine Verschraubung auf einem waagerechten Rohr, x und y sind ihre Mitte. */
 const mutter = (x, y, b = 5.5, h = 10.6, farbe = "guss") => `<g>${kasten(+(x - b / 2).toFixed(1), +(y - h / 2).toFixed(1), b, h, 1.2, farbe, "eta-walze", 0.55)}</g>`;
 /** Ein Kugelhahn auf einem stehenden Rohr mit seinem roten Griff. */
@@ -2051,14 +2064,14 @@ const deckel = (mitte, r, y, hoch) => `<path d="M${mitte - r} ${y}A${r} ${r * 0.
 /** Der Heizkreis als Heizkörper auf Standfüßen, rechts oben sein Thermostat. Heizt er, färbt er sich: am Vorlauf stärker als am Rücklauf. */
 const heizkreisBild = einmal(() => {
   const s = szene(680, { mass: 0.104, x: 36, unten: 107 }), u = 84, o = 684, [, vor] = s.stelle(0, 590, 50), [, rueck] = s.stelle(0, 180, 50), [rx, ry] = s.stelle(1000, 604, 50), [y1, y2] = [vor.toFixed(1), rueck.toFixed(1)];
-  const rillen = (x) => reihe(11, (i) => strecke(s, [x + i * 91, o - 40, 0], [x + i * 91, u + 40, 0]));
+  const rillen = (x) => reihe(11, (i) => strecke(s, [x + i * 91, o - 40, 0], [x + i * 91, u + 40, 0])), flaeche = umriss(s.ecken([0, o, 0], [1000, o, 0], [1000, u, 0], [0, u, 0]), 1.4);
   return `<svg class="eta-svg" viewBox="0 0 150 114" aria-hidden="true">
   ${WELLEN}${s.setzen(`${s.schatten(20, 980, 52, 30)}${[90, 850].map((x) => s.quader([x, x + 34], [8, u + 6], [36, 68], { seite: SOCKEL, vorn: SOCKEL }) + s.quader([x - 24, x + 58], [0, 10], [20, 84], { seite: SOCKEL, vorn: SOCKEL, oben: ["kessel-dunkel"] })).join("")}`)}
   ${kasten(+(rx + 0.5).toFixed(1), +(ry - 2.2).toFixed(1), 4, 4.4, 0.6, "guss", "eta-walze", 0.55)}${kasten(+(rx + 4).toFixed(1), +(ry - 4.6).toFixed(1), 9.5, 9.2, 2.2, "kessel-weiss", "eta-walze", 0.42)}<path class="h-kerben" d="${[-1.9, 0, 1.9].map((d) => `M${(rx + 6.2).toFixed(1)} ${(ry + d).toFixed(1)}h5`).join("")}"/>
-  ${leitung(`M3 ${y1}H36`, "h-vor")}${leitung(`M3 ${y2}H36`, "h-rueck")}<path class="h-fluss" d="M4 ${y1}H35"/><path class="h-fluss" d="M35 ${y2}H4"/>
+  ${offen("links", `M-18 ${y1}H36`, "h-vor", "h-fluss", "zu")}${offen("links", `M36 ${y2}H-18`, "h-rueck", "h-fluss", "ab")}
   ${s.setzen(`${s.quader([0, 1000], [u, o], [0, 104], { seite: ["blech-hell", "eta-wand"], oben: ["blech-hell"] })}${[20, 48, 76].map((z) => s.strich("blech-dunkel", 5, [16, o, z], [984, o, z])).join("")}
     ${platte(s.vorn(0, u, 1000, o, 0), "blech-hell", "eta-weissglanz", 12)}`)}
-  <path class="h-rippe" d="${umriss(s.ecken([0, o, 0], [1000, o, 0], [1000, u, 0], [0, u, 0]), 1.4)}"/>
+  <path class="h-rippe" d="${flaeche}"/><path class="h-abgekuehlt" d="${flaeche}" fill="url(#eta-abgekuehlt)"/>
   <path class="h-rillen" d="${rillen(45)}"/><path class="h-rillen hell" d="${rillen(58)}"/>
   ${mutter(32.5, vor, 4, 9.4)}${mutter(32.5, rueck, 4, 9.4)}
 </svg>`;
@@ -2068,18 +2081,19 @@ const heizkreisBild = einmal(() => {
 const fussbodenBild = einmal(() => {
   const s = szene(1500, { mass: 0.0588, x: 35, unten: 92.2, augenhoehe: 2.35 }), b = 1920, t = 1750, reihen = 6;
   const z = (i) => t - 170 - (i * (t - 340)) / (reihen - 1), k = (...p) => s.stelle(...p).map((n) => n.toFixed(1)).join(" ");
-  const [, vor] = s.stelle(-60, 0, z(0)), [, rueck] = s.stelle(-60, 0, z(reihen - 1));
-  let schleife = `M3 ${vor.toFixed(1)}L${k(-60, 0, z(0))}`;
+  const [x1, vor] = s.stelle(-60, 0, z(0)), [x2, rueck] = s.stelle(-60, 0, z(reihen - 1)), [y1, y2] = [vor.toFixed(1), rueck.toFixed(1)];
+  let schleife = `M${k(-60, 0, z(0))}`;
   for (let i = 0; i < reihen; i += 1) {
     const x = i % 2 ? 230 : b - 210, h = i % 2 ? -150 : 150;
-    schleife += i === reihen - 1 ? `L${k(-60, 0, z(i))}L3 ${rueck.toFixed(1)}` : `L${k(x, 0, z(i))}C${k(x + h, 0, z(i))} ${k(x + h, 0, z(i + 1))} ${k(x, 0, z(i + 1))}`;
+    schleife += i === reihen - 1 ? `L${k(-60, 0, z(i))}` : `L${k(x, 0, z(i))}C${k(x + h, 0, z(i))} ${k(x + h, 0, z(i + 1))} ${k(x, 0, z(i + 1))}`;
   }
   const diele = (i) => 1230 + i * 230;
   return `<svg class="eta-svg" viewBox="0 0 150 114" aria-hidden="true">
   ${WELLEN}
   ${s.setzen(`${s.schatten(60, b - 40, 0, 74)}${s.quader([0, b], [-150, -80], [0, t], { seite: ["beton", "eta-wand"], vorn: ["beton"] })}${s.quader([0, b], [-80, 0], [0, t], { seite: ["daemmung", "eta-wand"], vorn: ["daemmung"], oben: ["daemmung"] })}`)}
-  <path class="h-schatten" d="${schleife}" transform="translate(.7 1.500)"/><path class="h-schleife" d="${schleife}"/><path class="h-schleife-an" stroke="url(#eta-boden)" d="${schleife}"/><path class="h-licht" d="${schleife}" transform="translate(-.4 -.9)"/>
+  <path class="h-schatten" d="${schleife}" transform="translate(.7 1.500)"/><path class="h-schleife" d="${schleife}"/><path class="h-schleife-an" d="${schleife}"/><path class="h-schleife-ab" stroke="url(#eta-boden)" d="${schleife}"/><path class="h-licht" d="${schleife}" transform="translate(-.4 -.9)"/>
   <path class="h-fluss" d="${schleife}"/>
+  ${offen("links", `M-18 ${y1}H${(x1 + 1).toFixed(1)}`, "h-vor", "h-fluss", "zu")}${offen("links", `M${(x2 + 1).toFixed(1)} ${y2}H-18`, "h-rueck", "h-fluss", "ab")}${mutter(x1 + 1, vor)}${mutter(x2 + 1, rueck)}
   ${s.setzen(`${dunkler(s.oben(1180, 0, 1240, t, 0), 0.14)}${s.quader([1230, b], [0, 62], [0, t], { seite: ["holz-dunkel", "eta-wand"], vorn: ["holz-dunkel"], oben: ["holz"] })}
     ${platte(s.oben(diele(1), 0, diele(2), t, 62), "holz-hell")}${[1, 2].map((i) => s.strich("holz-dunkel", 8, [diele(i), 62, 0], [diele(i), 62, t])).join("")}
     ${[[0, 620], [1, 1180], [2, 800]].map(([i, q]) => s.strich("holz-dunkel", 8, [diele(i), 62, q], [i === 2 ? b : diele(i + 1), 62, q])).join("")}`)}
@@ -2233,7 +2247,7 @@ const pvmBild = einmal(() => {
   const [ox, oy] = s.stelle(300, h, 90), [ux, uy] = s.stelle(105, 0, 90), [ax, ay] = s.stelle(300, 0, 90);
   const fenster = sichtfenster(s, [62, 66, 316, 446, 0], 20, [0, 0, 48, 70], { tief: 70, rahmen: "kessel-sockel" });
   return `<svg class="eta-svg" viewBox="0 0 94 124" aria-hidden="true">
-  ${leitung(`M${ox.toFixed(1)} ${(oy + 4).toFixed(1)}V14.200a7 7 0 0 1 7-7H92`, "p-rohr", 6.4)}${leitung(`M${ux.toFixed(1)} ${(uy - 3).toFixed(1)}V122`, "p-zulauf", 6.4)}
+  ${offen("rechts", `M${ox.toFixed(1)} ${(oy + 4).toFixed(1)}V14.200a7 7 0 0 1 7-7H102`, "p-rohr", "p-fluss", "fort", 6.4)}${offen("unten", `M${ux.toFixed(1)} 142V${(uy - 3).toFixed(1)}`, "p-zulauf", "p-fluss", "", 6.4)}
   ${kasten(+(ax - 1.8).toFixed(1), +(ay - 3).toFixed(1), 3.6, 14, 0.6, "kessel-weiss", "eta-rohr", 0.5)}
   ${kugelhahn(ox, oy - 6)}${kugelhahn(ux, uy + 7)}
   ${s.setzen(`${s.quader([0, b], [0, h], [0, 180], { seite: ["modul", "eta-wand"], oben: ["modul-hell"] })}${platte(s.vorn(0, 0, b, h, 0), "modul", "eta-blech", 26)}
@@ -2348,12 +2362,11 @@ const fwmBild = einmal(() => {
   const vor = hoehe(0, 470, 80), rueck = hoehe(0, 150, 80), warm = hoehe(400, 480, 0), kalt = hoehe(400, 120, 0), [y1, y2, y3] = [vor, rueck, kalt].map((y) => y.toFixed(1));
   const fenster = sichtfenster(s, [66, 120, 268, 370, 0], 18, [0, 0, 46, 66], { tief: 70, rahmen: "kessel-sockel" });
   return `<svg class="eta-svg" viewBox="0 0 150 116" aria-hidden="true">
-  ${leitung(`M3 ${y1}H42`, "f-vor")}${leitung(`M3 ${y2}H42`, "f-rueck")}${leitung(`M96 ${y3}H147`, "f-kalt")}
-  <path class="f-fluss prim" d="M4 ${y1}H41"/><path class="f-fluss prim" d="M41 ${y2}H4"/><path class="f-fluss sek" d="M146 ${y3}H98"/>
+  ${offen("links", `M-18 ${y1}H42`, "f-vor", "f-fluss prim", "zu")}${offen("links", `M42 ${y2}H-18`, "f-rueck", "f-fluss prim", "ab")}${offen("weitrechts", `M156 ${y3}H96`, "f-kalt", "f-fluss sek")}
   ${mutter(107, kalt)}${wasserhahn(101, warm)}
   ${s.setzen(`${s.quader([0, 400], [0, 600], [0, 190], { seite: ["modul", "eta-wand"], oben: ["modul-hell"] })}${platte(s.vorn(0, 0, 400, 600, 0), "modul", "eta-blech", 16)}`)}
   ${mutter(33, vor)}${mutter(33, rueck)}
-  ${fenster(reihe(6, (i) => `<rect class="f-platte" style="--f:${i % 2 ? "var(--kalt)" : "var(--heiss)"};--i:${i}" x="${(6 + i * 6).toFixed(1)}" y="6" width="4.400" height="54" rx="2"/>`))}
+  ${fenster(reihe(6, (i) => `<rect class="f-platte" style="--f:${i % 2 ? "var(--kalt)" : "var(--w)"};--i:${i}" x="${(6 + i * 6).toFixed(1)}" y="6" width="4.400" height="54" rx="2"/>`))}
 </svg>`;
 });
 
@@ -2366,7 +2379,7 @@ const fwmBild = einmal(() => {
 const fernBild = einmal(() => {
   const s = szene(700, { mass: 0.108, x: 30, unten: 96, augenhoehe: 1.62 }), z = zufall(5), b = 940, h = 440, tief = 190, links = 185, rechts = 755, bogen = 7;
   const [lx, ly] = s.stelle(links, h, tief), [rx, ry] = s.stelle(rechts, h, tief), [ax, ay] = s.stelle(links, 105, tief), [bx, by] = s.stelle(rechts, 105, tief), f = (...n) => n.map((k) => k.toFixed(1)).join(" ");
-  const unten = `M${f(ax, ay - 46)}V${f(ay - bogen)}Q${f(ax, ay, ax + bogen, ay)}L${f(bx - bogen, by)}Q${f(bx, by, bx, by - bogen)}V${f(by - 46)}`, hin = `M3 26H${f(lx - bogen)}Q${f(lx, 26, lx, 26 + bogen)}V${f(ly + 1)}`, zurueck = `M${f(rx, ry + 1)}V${f(26 + bogen)}Q${f(rx, 26, rx + bogen, 26)}H147`;
+  const unten = `M${f(ax, ay - 46)}V${f(ay - bogen)}Q${f(ax, ay, ax + bogen, ay)}L${f(bx - bogen, by)}Q${f(bx, by, bx, by - bogen)}V${f(by - 46)}`, hin = `M10.500 26H${f(lx - bogen)}Q${f(lx, 26, lx, 26 + bogen)}V${f(ly + 1)}`, weiter = `M${f(rx, ry - 6)}V${f(26 + bogen)}Q${f(rx, 26, rx + bogen, 26)}H156`;
   const schnitt = umriss(s.ecken([70, 320, 0], [b - 70, 320, 0], [b - 70, 70, 0], [70, 70, 0]), 5);
   const steine = Array.from({ length: 34 }, () => [zwischen(z, 25, b - 25), zwischen(z, 20, 395)]).filter(([x, y]) => y < 62 || y > 328 || x < 62 || x > b - 62).map(([x, y]) => { const [u, v] = s.stelle(x, y, 0); return `<ellipse cx="${f(u)}" cy="${f(v)}" rx="${zwischen(z, 0.7, 1.7).toFixed(1)}" ry="${zwischen(z, 0.5, 1).toFixed(1)}"/>`; }).join("");
   const eintritt = (x, y) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="8.500" ry="3" fill="var(--erde-dunkel)"/><path d="M${f(x - 5.2, y - 8)}V${f(y)}A5.200 1.800 0 0 0 ${f(x + 5.2, y)}V${f(y - 8)}Z" fill="var(--kessel-sockel)"/><path d="M${f(x - 5.2, y - 8)}V${f(y)}A5.200 1.800 0 0 0 ${f(x + 5.2, y)}V${f(y - 8)}Z" fill="url(#eta-rohr)" opacity=".6"/><ellipse cx="${f(x)}" cy="${f(y - 8)}" rx="5.200" ry="1.800" fill="var(--daemmung)"/>`;
@@ -2374,8 +2387,8 @@ const fernBild = einmal(() => {
   <defs><clipPath id="eta-graben"><path d="${schnitt}"/></clipPath></defs>
   ${s.setzen(`${s.schatten(-20, b + 10, 40, 40)}${s.quader([0, b], [0, h], [0, 520], { seite: ["erde-dunkel", "eta-wand"], vorn: ["erde", "eta-blech"], oben: ["wiese"] })}${platte(s.vorn(0, h - 34, b, h, 0), "wiese-dunkel")}${platte(s.seite(0, h - 34, 520, h, 0), "wiese-dunkel", "eta-wand")}`)}<g fill="var(--erde-dunkel)">${steine}</g>
   <g clip-path="url(#eta-graben)"><path d="${schnitt}" fill="var(--sand)"/><path d="${unten}" class="fe-mantel"/><path d="${unten}" class="fe-schaum"/>${leitung(unten, "fe-rohr", 6)}<path class="fe-fluss" d="${unten}"/><path d="${schnitt}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="3"/></g>
-  ${eintritt(rx, ry)}${leitung(zurueck, "fe-rohr", 6)}<path class="fe-fluss" d="${zurueck}"/>
-  ${eintritt(lx, ly)}${leitung(hin, "fe-rohr", 6)}<path class="fe-fluss" d="${hin}"/>
+  ${eintritt(rx, ry)}${leitung(`M${f(rx, ry + 1)}V${f(ry - 7)}`, "fe-rohr", 6)}${offen("weitrechts", weiter, "fe-rohr", "fe-fluss", "fort", 6)}${kasten(+(rx - 5).toFixed(1), +(ry - 7.5).toFixed(1), 10, 4, 1.2, "guss", "eta-rohr", 0.6)}
+  ${eintritt(lx, ly)}${offen("links", "M-18 26H11", "fe-rohr", "fe-fluss", "zu", 6)}${leitung(hin, "fe-rohr", 6)}<path class="fe-fluss" d="${hin}"/>
   ${mutter(10.5, 26, 4.5, 10)}${mutter(33.5, 26, 4.5, 10)}${kasten(12, 16, 20, 20, 5, "guss-dunkel", "eta-blech")}<circle cx="22" cy="26" r="7.200" fill="var(--kammer)"/><g class="fe-rad"><path d="M22 26v-5.200M22 26l4.500 2.600M22 26l-4.500 2.600"/></g>
 </svg>`;
 });
@@ -2389,7 +2402,7 @@ const externBild = einmal(() => {
   const s = szene(400, { mass: 0.205, x: 37, unten: 100 }), [, vor] = s.stelle(0, 310, 80), [, rueck] = s.stelle(0, 75, 80), [y1, y2] = [vor.toFixed(1), rueck.toFixed(1)];
   const fenster = sichtfenster(s, [58, 80, 364, 226, 0], 18, [0, 0, 78, 45], { tief: 46 });
   return `<svg class="eta-svg" viewBox="0 0 150 110" aria-hidden="true">
-  ${leitung(`M3 ${y1}H37`, "h-vor")}${leitung(`M3 ${y2}H37`, "h-rueck")}<path class="h-fluss" d="M4 ${y1}H36"/><path class="h-fluss" d="M36 ${y2}H4"/>
+  ${offen("links", `M-18 ${y1}H37`, "h-vor", "h-fluss", "zu")}${offen("links", `M37 ${y2}H-18`, "h-rueck", "h-fluss", "ab")}
   ${s.setzen(`${s.quader([0, 480], [0, 400], [0, 170], { seite: WAND, oben: HELL })}${platte(s.vorn(0, 0, 480, 400, 0), "blech-hell", "eta-weissglanz", 14)}`)}
   ${mutter(27, vor)}${mutter(27, rueck)}
   ${fenster(`<path class="x-draht" d="M7 24h13M58 24h13"/><path class="x-hebel" d="M20 24h38"/><circle class="x-klemme" cx="20" cy="24" r="4.800"/><circle class="x-klemme" cx="58" cy="24" r="4.800"/>`)}
@@ -2671,16 +2684,37 @@ function lieferungenBild(lieferungen, t, sprache) {
   return `<svg class="eta-saisonbild" viewBox="0 0 ${B} ${H}" role="group" aria-label="${e(t.lieferungen)}">${teile.join("")}</svg>`;
 }
 
-function farbe(grad) {
+function farbe(grad, stufen = STUFEN) {
   const rgb = (c) => `rgb(${c.join(",")})`;
-  if (grad <= STUFEN[0][0]) return rgb(STUFEN[0][1]);
-  for (let i = 1; i < STUFEN.length; i++) {
-    if (grad <= STUFEN[i][0]) {
-      const [t0, c0] = STUFEN[i - 1], [t1, c1] = STUFEN[i], f = (grad - t0) / (t1 - t0);
+  if (grad <= stufen[0][0]) return rgb(stufen[0][1]);
+  for (let i = 1; i < stufen.length; i++) {
+    if (grad <= stufen[i][0]) {
+      const [t0, c0] = stufen[i - 1], [t1, c1] = stufen[i], f = (grad - t0) / (t1 - t0);
       return rgb(c0.map((c, k) => Math.round(c + (c1[k] - c) * f)));
     }
   }
-  return rgb(STUFEN[STUFEN.length - 1][1]);
+  return rgb(stufen[stufen.length - 1][1]);
+}
+
+/**
+ * Die Farbe eines Vorlaufs, der so warm ist: hell, solange er lauwarm ist,
+ * kräftig rot, wenn er heiß ist. Blau wird er nie, daran erkennt man den
+ * Rücklauf. Auf 5 °C gerundet, damit sie nicht bei jedem Messwert wechselt.
+ * Ohne Temperatur ist es das Rot der Schiene in der Liste.
+ */
+const vorlauffarbe = (grad) => (typeof grad === "number" ? farbe(Math.round(grad / 5) * 5, VORLAUFSTUFEN) : "var(--vorlauf)");
+const VORLAUFSTUFEN = [[25, [240, 148, 132]], [35, [235, 116, 106]], [45, [231, 91, 89]], [60, [229, 72, 77]], [80, [207, 46, 52]]];
+
+/** Ein Messwert in °C, null, wenn er keine Temperatur ist. */
+const celsius = (w) => (w && w.n !== null ? (/°F/.test(w.einheit) ? ((w.n - 32) * 5) / 9 : /°C/.test(w.einheit) ? w.n : null) : null);
+
+/** Wie warm das Wasser ist, das ein Teil weitergibt: am Puffer sein oberster Fühler, an der Fernleitung, was bei ihr ankommt. null, wenn es niemand misst. */
+const abgabe = (teil, teile) => (teil.art === "fernleitung" ? ankunft(teil, teile) : celsius({ kessel: teil.temperatur, solar: teil.kollektor, puffer: teil.fuehler?.[0], brenner: teil.temperatur, fremdwaerme: teil.temperatur, fremderzeuger: teil.temperatur }[teil.art]));
+
+/** Wie warm es bei einem Teil ankommt: am Heizkreis sein Vorlauf, sonst das, was das Teil abgibt, an dem er hängt. */
+function ankunft(teil, teile) {
+  const uebrige = teile.filter((x) => x !== teil), von = uebrige.find((x) => x.id === teil.von);
+  return (teil.art === "heizkreis" ? celsius(teil.vorlauf) : null) ?? (von ? abgabe(von, uebrige) : null);
 }
 
 function e(text) {
@@ -2691,10 +2725,19 @@ function sprache(code) {
   return String(code || "de").toLowerCase().startsWith("de") ? "de" : "en";
 }
 
+/**
+ * Eine Maske, unter der ein Rohr von einem Punkt an durchsichtig wird: weg
+ * ist es ganz verschwunden, da ganz zu sehen. bereich ist, was sie bedeckt.
+ */
+const ausblenden = (id, weg, da, [x, y, breite, hoehe]) => `<linearGradient id="${id}-verlauf" gradientUnits="userSpaceOnUse" x1="${weg[0]}" y1="${weg[1]}" x2="${da[0]}" y2="${da[1]}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="${id}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${breite}" height="${hoehe}"><rect x="${x}" y="${y}" width="${breite}" height="${hoehe}" fill="url(#${id}-verlauf)"/></mask>`;
+/** Nach welcher Seite ein offenes Rohr verschwindet, siehe offen, in den Einheiten der Zeichnungen. */
+const OFFEN = { links: [[-18, 0], [24, 0]], rechts: [[102, 0], [68, 0]], weitrechts: [[156, 0], [118, 0]], unten: [[0, 140], [0, 112]] };
+
 /** Verläufe, Muster und der Speichermantel, auf die sich die Zeichnungen beziehen. Sie stehen einmal in der Karte und werden nicht mit jedem Messwert neu gezeichnet. */
 const vorrat = einmal(() => `<svg class="eta-defs" aria-hidden="true"><defs>
   <radialGradient id="eta-schein" cx=".5" cy="1" r=".95"><stop offset="0" stop-color="#ff9b00" stop-opacity=".8"/><stop offset="1" stop-color="#ff9b00" stop-opacity="0"/></radialGradient>
-  <linearGradient id="eta-boden" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="86"><stop offset="0" style="stop-color:var(--heiss)"/><stop offset="1" style="stop-color:var(--kalt)"/></linearGradient>
+  ${Object.entries(OFFEN).map(([seite, wo]) => ausblenden(`eta-offen-${seite}`, ...wo, [-24, -10, 186, 160])).join("")}
+  <linearGradient id="eta-boden" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="86"><stop offset="0" style="stop-color:var(--kalt)" stop-opacity="0"/><stop offset="1" style="stop-color:var(--kalt)"/></linearGradient>
   <linearGradient id="eta-wand"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".17"/></linearGradient>
   <linearGradient id="eta-weissglanz" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3d4652" stop-opacity=".16"/></linearGradient>
   <linearGradient id="eta-blende"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -2706,7 +2749,7 @@ const vorrat = einmal(() => `<svg class="eta-defs" aria-hidden="true"><defs>
   <linearGradient id="eta-tauscher" gradientUnits="userSpaceOnUse" x1="0" y1="54" x2="0" y2="78"><stop offset="0" style="stop-color:var(--heiss)"/><stop offset="1" style="stop-color:var(--kalt)"/></linearGradient>
   <radialGradient id="eta-korona"><stop offset="0" stop-color="#f2f8ff"/><stop offset=".3" stop-color="#9cc4ff" stop-opacity=".9"/><stop offset="1" stop-color="#7d5cff" stop-opacity="0"/></radialGradient>
   <linearGradient id="eta-mantel"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".16" stop-color="#000" stop-opacity=".08"/><stop offset=".36" stop-color="#fff" stop-opacity=".26"/><stop offset=".58" stop-color="#fff" stop-opacity=".02"/><stop offset=".84" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
-  <linearGradient id="eta-heizt" x2="1" y2=".9"><stop offset="0" style="stop-color:var(--heiss)" stop-opacity=".94"/><stop offset=".55" style="stop-color:var(--heiss)" stop-opacity=".76"/><stop offset="1" style="stop-color:var(--heiss)" stop-opacity=".52"/></linearGradient>
+  <linearGradient id="eta-abgekuehlt" x2="1" y2=".9"><stop offset="0" style="stop-color:var(--blech-hell)" stop-opacity=".06"/><stop offset=".55" style="stop-color:var(--blech-hell)" stop-opacity=".24"/><stop offset="1" style="stop-color:var(--blech-hell)" stop-opacity=".48"/></linearGradient>
   <linearGradient id="eta-kollektor" x2="0" y2="1"><stop offset="0" style="stop-color:var(--heiss)"/><stop offset=".5" stop-color="#8f5aa8"/><stop offset="1" style="stop-color:var(--kalt)"/></linearGradient>
   <linearGradient id="eta-glasfeld" x2=".4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
   <radialGradient id="eta-heizstab" r=".8"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a1a" stop-opacity=".12"/></radialGradient>
@@ -2751,7 +2794,7 @@ const speicherBild = (grad, laedt) => {
   return `<svg class="eta-svg" viewBox="0 0 150 132" ${laedt ? "data-laedt" : ""} aria-hidden="true">
   <defs><linearGradient id="${id}" x2="0" y2="1"><stop offset=".12" stop-color="${oben}"/><stop offset=".88" stop-color="${unten}"/></linearGradient></defs>
   ${boden(76, 124, 50, 6)}
-  ${leitung("M3 72H42", "h-vor")}${leitung("M3 101H42", "h-rueck")}<path class="h-fluss" d="M4 72H40"/><path class="h-fluss" d="M40 101H4"/>
+  ${offen("links", "M-18 72H42", "h-vor", "h-fluss", "zu")}${offen("links", "M42 101H-18", "h-rueck", "h-fluss", "ab")}
   ${wasserhahn(109, 37)}<rect x="48" y="26" width="52" height="84" fill="url(#${id})"/>
   <path class="ww-wendel" d="${reihe(5, (i) => `M50 ${70 + i * 7}q24 7 48 0`)}"/>
   ${zylinder([74, 35, 16, 114], "kessel-weiss", [25, 27, 100, 3.4, 4])}${deckel(74, 35, 12, 6)}
@@ -2806,6 +2849,9 @@ function pfad(punkte, r = 12) {
   }
   return `${d} L${f(p[p.length - 1])}`;
 }
+
+/** Wo in der Liste die Schiene am linken Rand läuft: die Mitte von .eta-station::before. */
+const SCHIENE = 6;
 
 /** So weit laufen zwei Leitungen im Anlagenbild nebeneinander, wenn der Platz reicht. */
 const SPURABSTAND = 14;
@@ -2862,9 +2908,17 @@ function spurenLegen(wege) {
   }
 }
 
-/** Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von Breite und Höhe. Am Kessel hängt es von seiner Bauart ab, siehe amKessel; hier steht der Pelletkessel. */
-const AUS = { lager: [0.935, 0.745], hackgutlager: [0.935, 0.745], kessel: [0.985, 0.3], solar: [0.845, 0.604], pvm: [0.96, 0.058], brenner: [0.712, 0.45], fremdwaerme: [0.687, 0.423], puffer: [1, 0.14], fernleitung: [0.98, 0.25] };
-const EIN = { puffer: [0, 0.14], fernleitung: [0.02, 0.25], heizkreis: [0.02, 0.397], externe_anforderung: [0.02, 0.318], fwm: [0.02, 0.272], speicher: [0.02, 0.545], solarspeicher: [0.02, 0.765], solarpuffer: [1, 0.86] };
+/**
+ * Wo eine Leitung an der Zeichnung eines Teils ansetzt, als Anteil von
+ * Breite und Höhe. An den Geräten liegt der Punkt unter der Verschraubung,
+ * so reicht die Leitung bis an das Gehäuse. Eine dritte Zahl heißt, dass sie
+ * nach oben beginnt und erst auf dieser Höhe zur Seite geht. Am Kessel hängt
+ * es von seiner Bauart ab, siehe amKessel; hier steht der Pelletkessel.
+ */
+const AUS = { lager: [0.935, 0.745], hackgutlager: [0.935, 0.745], kessel: [0.985, 0.3], solar: [0.845, 0.604], pvm: [0.532, 0.14, 0.058], brenner: [0.712, 0.45], fremdwaerme: [0.687, 0.423], puffer: [1, 0.14], fernleitung: [0.611, 0.3, 0.25] };
+const EIN = { puffer: [0, 0.14], fernleitung: [0.073, 0.25], heizkreis: [0.235, 0.397], fussboden: [0.083, 0.397], externe_anforderung: [0.2, 0.318], fwm: [0.24, 0.272], speicher: [0.267, 0.545], solarspeicher: [0.267, 0.765], solarpuffer: [1, 0.86] };
+/** Wo der Rücklauf ein Gerät verlässt. */
+const RUECKLAUF = { heizkreis: [0.235, 0.764], fussboden: [0.2, 0.759], externe_anforderung: [0.2, 0.733], fwm: [0.24, 0.676], speicher: [0.267, 0.765] };
 
 /**
  * Wie ein Teil in der Karte heißt. Gibt es mehrere Puffer oder mehrere
@@ -3394,6 +3448,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
     return stoerung?.state === "on" ? meldungen.filter((m) => bloecke.includes(gleich(m.block))) : [];
   };
   const teile = struktur.teile.filter((teil) => lesen[teil.art]).map((teil) => ({ ...teil, name: teilName(teil, struktur.teile, t), meldungen: meldungenVon(teil), ...lesen[teil.art](teil) }));
+  for (const teil of teile) teil.zulauf = ankunft(teil, teile);
   const animationen = stand("animationen");
   const verbindung = stand("verbindung");
   return {
@@ -4132,7 +4187,8 @@ class EtaUebersichtKarte extends HTMLElement {
   /** Die Zeichnung eines Teils. Hat der Nutzer dort etwas zum Öffnen gewählt, trägt sie ein kleines Zeichen, siehe _tipp. */
   _figur(teil, inhalt, breite, stil = "") {
     const [tipp, zeichen] = this._tipp(teil);
-    return `<div class="eta-figur" style="--b:${breite}px;${stil}" ${tipp}>${inhalt}${zeichen}</div>`;
+    const warm = typeof teil.zulauf === "number" ? `--w:${vorlauffarbe(teil.zulauf)};` : "";
+    return `<div class="eta-figur" style="--b:${breite}px;${warm}${stil}" ${tipp}>${inhalt}${zeichen}</div>`;
   }
 
   /**
@@ -4435,8 +4491,8 @@ class EtaUebersichtKarte extends HTMLElement {
    * rückt im breiten Bild von selbst nach oben (Klasse oben), in der
    * schmalen Liste folgt es dem Kessel - außer, in seiner Spalte ist
    * etwas gezogen: Dann gilt dort überall dieselbe Reihenfolge. Jede
-   * Verbindung ist genau eine Linie; Vor- und Rücklauf zeigt die Karte
-   * nicht getrennt.
+   * Verbindung ist genau eine Linie, der Vorlauf. Den Rücklauf zeigt die
+   * Karte nur dort, wo er ein Gerät verlässt, siehe _leitungen.
    *
    * Lädt Solar einen Warmwasserspeicher (ziele, gewählt unter
    * Konfigurieren), steht sie unter dem Teil, an dem der Speicher hängt,
@@ -4487,8 +4543,12 @@ class EtaUebersichtKarte extends HTMLElement {
       const inhalt = info.includes('data-aktion="aufklappen"') ? "" : klappe(teil);
       const offen = this._offen === teil.id;
       const tipp = inhalt ? `data-aktion="aufklappen" data-teil="${teil.id}" tabindex="0" role="button" aria-expanded="${offen}"` : info;
-      return `<div class="eta-station ${klasse}" data-id="${teil.id}" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale} ${tipp}>${bild}${text}</div>${inhalt && offen ? `<div class="eta-klappe eta-inline">${inhalt}</div>` : ""}`;
+      const rohre = [kanten.some((k) => k.geraet && k.nach === teil.id) ? "data-zulauf" : "", kanten.some((k) => k.von === teil.id) ? "data-abgang" : "", vonSolar.has(teil.id) ? "data-belegt" : ""].join(" ");
+      return `<div class="eta-station ${klasse}" data-id="${teil.id}" data-art="${teil.art}" ${teil.meldungen.length ? "data-meldung" : ""} ${merkmale} ${rohre} ${tipp}>${bild}${text}</div>${inhalt && offen ? `<div class="eta-klappe eta-inline">${inhalt}</div>` : ""}`;
     };
+    const kanten = [];
+    /** Speicher, die Solar unten lädt, siehe EIN.solarspeicher. Ihr Rücklauf hat dort keinen Platz. */
+    const vonSolar = new Set(anlage.teile.map(speicherZiel).filter(Boolean));
     const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, externe_anforderung: 2.5, warmwasser: 3 };
 
     const zeichnen = {
@@ -4530,32 +4590,34 @@ class EtaUebersichtKarte extends HTMLElement {
       warmwasser: (w) => station(w, "quer", `${this._warmwasserMerkmale(w)} ${w.laedt || w.fliesst ? "data-fluss" : ""}`, this._info(w.temperatur), this._warmwasserBild(w, 96), schild(w, w.temperatur, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "))),
     };
 
-    const kanten = [];
-    const kante = (von, nach, art, aktiv, aus, ein, weg = null, grad = null) => kanten.push({ von, nach, art, aktiv, aus, ein, weg, grad });
-    const celsius = (w) => (w && w.n !== null ? (/°F/.test(w.einheit) ? ((w.n - 32) * 5) / 9 : /°C/.test(w.einheit) ? w.n : null) : null);
-    const waerme = (teil) => celsius({ kessel: teil.temperatur, solar: teil.kollektor, puffer: teil.fuehler?.[0], brenner: teil.temperatur, fremdwaerme: teil.temperatur, fremderzeuger: teil.temperatur }[teil.art]);
+    /**
+     * Eine Leitung. farben: womit sie beginnt und womit sie ankommt. geraet:
+     * Sie versorgt ein Gerät, dann zeichnet _leitungen auch dessen Rücklauf,
+     * ruecklauf ist sein Ansatz. belegt: Dort kommt schon Solar an.
+     */
+    const kante = (von, nach, art, aktiv, aus, ein, weitere = {}) => kanten.push({ von, nach, art, aktiv, aus, ein, weg: null, farben: [null, null], geraet: false, ruecklauf: null, belegt: vonSolar.has(nach), ...weitere });
+    const gibtAb = (teil) => vorlauffarbe(abgabe(teil, anlage.teile));
     const mittlere = (teil) => ["brenner", "fremdwaerme", "fremderzeuger"].includes(teil.art);
     const einMitte = (teil, von) => {
       const reihe = anlage.teile.map((x, platz) => ({ x, platz })).filter(({ x }) => mittlere(x) && quelle(x) === von).sort((a, b) => anlage.gewaehlt(a.x) - anlage.gewaehlt(b.x) || a.platz - b.platz).map(({ x }) => x.id);
       return [0, reihe.length < 2 ? 0.6 : 0.46 + (0.28 * reihe.indexOf(teil.id)) / (reihe.length - 1)];
     };
-    const eingang = (teil) => EIN[teil.art === "warmwasser" ? teil.bauart : teil.art];
+    const bauform = (teil) => (teil.art === "warmwasser" ? teil.bauart : teil.boden ? "fussboden" : teil.art);
     const ausgang = (teil) => (teil.art === "kessel" ? amKessel(teil, "aus") : AUS[teil.art]);
     const aktiv = (teil) => Boolean(teil.laedt || teil.heizt || teil.pumpt || teil.fliesst);
     for (const teil of anlage.teile) {
       const von = quelle(teil);
-      if (istLager(teil) && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS[teil.art], amKessel(nachId.kessel, "ein"), { fall: gehaeuse(nachId.kessel).fall });
+      if (istLager(teil) && nachId.kessel) kante(teil.id, "kessel", "pellets", teil.foerdert, AUS[teil.art], amKessel(nachId.kessel, "ein"), { weg: { fall: gehaeuse(nachId.kessel).fall } });
       if (!von || istLager(teil) || teil.art === "kessel") continue;
       const speicher = speicherZiel(teil);
       if (speicher) {
         const weg = { ueber: [teil.id, quelle(nachId[speicher])].filter(Boolean), bis: speicher };
-        for (const ziel of ladeziele(teil)) kante(teil.id, ziel, "heiss", teil.aktiv, AUS.solar, nachId[ziel].art === "warmwasser" ? EIN.solarspeicher : EIN.solarpuffer, weg, waerme(teil));
+        for (const ziel of ladeziele(teil)) kante(teil.id, ziel, "heiss", teil.aktiv, AUS.solar, nachId[ziel].art === "warmwasser" ? EIN.solarspeicher : EIN.solarpuffer, { weg, farben: [gibtAb(teil), gibtAb(teil)] });
       } else if (erzeugt(teil)) {
-        kante(teil.id, von, "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von), null, waerme(teil));
-      } else if (nachId[von].art === "kessel" && teil.art === "puffer") {
-        kante(von, teil.id, "heiss", nachId[von].brennt, ausgang(nachId[von]), [0, 0.27], null, waerme(nachId[von]));
+        kante(teil.id, von, "heiss", teil.aktiv, teil.erzeuger?.aus || AUS[teil.art], { solar: [0, 0.14], pvm: [0, 0.88] }[teil.art] || einMitte(teil, von), { farben: [gibtAb(teil), gibtAb(teil)] });
       } else {
-        kante(von, teil.id, "heiss", aktiv(teil), ausgang(nachId[von]), eingang(teil), null, teil.art === "heizkreis" ? celsius(teil.vorlauf) : waerme(nachId[von]));
+        const vomKessel = nachId[von].art === "kessel" && teil.art === "puffer", farben = [gibtAb(nachId[von]), vorlauffarbe(teil.zulauf)];
+        kante(von, teil.id, "heiss", vomKessel ? nachId[von].brennt : aktiv(teil), ausgang(nachId[von]), vomKessel ? [0, 0.27] : EIN[bauform(teil)], { farben, geraet: teil.art !== "puffer", ruecklauf: RUECKLAUF[bauform(teil)] });
       }
     }
     this._kanten = kanten;
@@ -4599,13 +4661,15 @@ class EtaUebersichtKarte extends HTMLElement {
    * werden jedes Mal nachgemessen und nur neu gezeichnet, wenn sie
    * anders verlaufen.
    *
-   * Eine Leitung, durch die Wärme fließt, hat die Farbe ihrer
-   * Temperatur - dieselbe Skala wie im Speicher, blau bei 20 °C, rot ab
-   * 80 °C: vom Kessel seine Temperatur, von Solar der Kollektor, vom
-   * Puffer der oberste Fühler, zum Heizkreis dessen Vorlauf. Auf 5 °C
-   * gerundet, damit sie nicht bei jedem Messwert neu gezeichnet wird und
-   * der Fluss nicht ruckt. Ohne Temperatur bleibt sie rot, ebenso die
-   * Schiene am Rand, wenn das Bild zur Liste wird.
+   * Eine Leitung, durch die Wärme fließt, ist rot, umso kräftiger, je
+   * wärmer sie ist, siehe vorlauffarbe. Sie beginnt in der Farbe ihrer
+   * Quelle, so passen alle zusammen, die ein Stück gemeinsam laufen. Zum
+   * Heizkreis wechselt sie hinter dem Abzweig zur Farbe seines Vorlaufs.
+   *
+   * Zu jedem Gerät, das versorgt wird, gehört sein Rücklauf: aus denselben
+   * Rohren, blau, und nach links wird er durchsichtig. Er reicht höchstens
+   * bis vor die nächste senkrechte Leitung. In der Liste zweigen die
+   * Leitungen von der Schiene am Rand ab, sie endet am letzten Abzweig.
    *
    * Eine Leitung mit fall kommt von oben an: Sie läuft so viele Pixel über
    * ihrem Ziel und fällt dann hinein. So erreicht das Hackgut das
@@ -4663,17 +4727,43 @@ class EtaUebersichtKarte extends HTMLElement {
         ? { gasse: spalte(kante.weg.bis) - 1, links, rechts: ziel[0], zurueck: q[0] <= links, mitte: links + (ziel[0] - links) * 0.2 }
         : { gasse: spalte(kante.von), links: p[0], rechts: q[0], zurueck: false, mitte: (p[0] + q[0]) / 2 };
     };
-    const wege = [];
-    for (const kante of bild.hasAttribute("data-schmal") ? [] : this._kanten) {
-      const p = kante.aus && anker(kante.von, kante.aus), q = kante.ein && anker(kante.nach, kante.ein);
-      if (!p || !q) continue;
-      wege.push({ ...kante, p, q, hoehe: q[1] - (kante.weg?.fall || 0), ...verlauf(kante, p, q) });
+    const schmal = bild.hasAttribute("data-schmal"), wege = [];
+    for (const kante of this._kanten) {
+      const q = kante.ein && anker(kante.nach, kante.ein);
+      if (!q || (schmal && !kante.geraet)) continue;
+      if (schmal) {
+        wege.push({ ...kante, farben: [vorlauffarbe(null), kante.farben[1]], ab: SCHIENE, q, d: pfad([[SCHIENE, q[1]], q]) });
+        continue;
+      }
+      const [x, y, hoch = y] = kante.aus || [], fuss = kante.aus && anker(kante.von, [x, y]), p = kante.aus && anker(kante.von, [x, hoch]);
+      if (p) wege.push({ ...kante, fuss, p, q, hoehe: q[1] - (kante.weg?.fall || 0), ...verlauf(kante, p, q) });
     }
-    spurenLegen(wege);
-    for (const w of wege) w.d = pfad([w.p, [w.mitte, w.p[1]], [w.mitte, w.hoehe], [w.q[0], w.hoehe], w.q]);
+    if (schmal) {
+      const letzte = stationen.at(-1), r = letzte.getBoundingClientRect(), abzweig = wege.find((w) => w.nach === letzte.dataset.id);
+      letzte.style.setProperty("--rest", abzweig ? `${(r.bottom - rahmen.top - abzweig.q[1] - 3).toFixed(1)}px` : "50%");
+    }
+    if (!schmal) spurenLegen(wege);
+    if (!schmal) for (const w of wege) [w.ab, w.d] = [w.mitte, pfad([w.fuss, w.p, [w.mitte, w.p[1]], [w.mitte, w.hoehe], [w.q[0], w.hoehe], w.q])];
     wege.sort((a, b) => a.aktiv - b.aktiv);
-    const gefaerbt = (w) => (w.aktiv && w.art === "heiss" && typeof w.grad === "number" ? `style="stroke:${farbe(Math.round(w.grad / 5) * 5)}"` : "");
-    const rohre = wege.map((w) => `<path class="eta-rohr" data-art="${w.art}" ${w.aktiv ? "data-aktiv" : ""} ${gefaerbt(w)} d="${w.d}"/><path class="eta-rohr-schatten" data-art="${w.art}" d="${w.d}"/><path class="eta-rohr-licht" data-art="${w.art}" d="${w.d}"/>`).join("") + wege.filter((w) => w.aktiv).map((w) => `<path class="eta-rohr-fluss" d="${w.d}"/>`).join("");
+    const defs = [], gerundet = (n) => +n.toFixed(1);
+    const rohr = (d, art, an, farbton = "") => `<path class="eta-rohr" data-art="${art}" ${an ? "data-aktiv" : ""} ${an && farbton ? `style="stroke:${farbton}"` : ""} d="${d}"/><path class="eta-rohr-schatten" data-art="${art}" d="${d}"/><path class="eta-rohr-licht" data-art="${art}" d="${d}"/>`;
+    const fluss = (d) => `<path class="eta-rohr-fluss" d="${d}"/>`;
+    const farbton = ({ art, aktiv, farben: [von, bis], ab, q }) => {
+      if (art !== "heiss" || !aktiv || von === bis) return art === "heiss" ? bis || "" : "";
+      const id = `eta-wechsel-${defs.length}`;
+      defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${ab.toFixed(1)}" y1="0" x2="${q[0].toFixed(1)}" y2="0"><stop offset="0" style="stop-color:${von}"/><stop offset="1" style="stop-color:${bis}"/></linearGradient>`);
+      return `url(#${id})`;
+    };
+    const ruecklauf = (w) => {
+      if (!w.ruecklauf || (w.belegt && !schmal)) return "";
+      const [x, y] = anker(w.nach, w.ruecklauf).map(gerundet), davor = (a) => a === w || (a.mitte < x - 4 && y > Math.min(a.p[1], a.hoehe) - 10 && y < Math.max(a.p[1], a.hoehe) + 10);
+      const wand = schmal ? SCHIENE : Math.max(...wege.filter(davor).map((a) => a.mitte)), ende = gerundet(x - Math.max(16, Math.min(60, x - wand - 10)));
+      const id = `eta-ruecklauf-${defs.length}`, d = pfad([[x, y], [ende, y]]);
+      defs.push(ausblenden(id, [ende, 0], [gerundet(x - (x - ende) * 0.2), 0], [ende - 3, y - 8, x - ende + 8, 16].map(gerundet)));
+      return `<g class="eta-ruecklauf" mask="url(#${id})">${rohr(d, "kalt", w.aktiv)}${w.aktiv ? fluss(d) : ""}</g>`;
+    };
+    const inhalt = wege.map((w) => rohr(w.d, w.art, w.aktiv, farbton(w))).join("") + wege.filter((w) => w.aktiv).map((w) => fluss(w.d)).join("") + wege.map(ruecklauf).join("");
+    const rohre = `<defs>${defs.join("")}</defs>${inhalt}`;
     const groesse = `0 0 ${rahmen.width.toFixed(1)} ${rahmen.height.toFixed(1)}`;
     if (svg.getAttribute("viewBox") !== groesse) svg.setAttribute("viewBox", groesse);
     if (rohre === this._rohre && Boolean(svg.childNodes.length) === Boolean(rohre)) return;

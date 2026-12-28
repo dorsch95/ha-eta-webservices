@@ -416,7 +416,7 @@ Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage
 | Ansicht | Zeigt |
 |---|---|
 | Kacheln | je Teil der Anlage eine Kachel mit Zeichnung, Werten und Tasten |
-| Anlagenbild | die Anlage als Schema: links die Erzeuger, dann Puffer und Verbraucher, dazwischen Leitungen. Fließt Wärme, hat die Leitung die Farbe ihrer Temperatur - blau bei 20 °C, rot ab 80 °C, wie im Speicher. Wird das Bild bei wenig Platz zur Liste, bleibt die Leitung am Rand rot |
+| Anlagenbild | die Anlage als Schema: links die Erzeuger, dann Puffer und Verbraucher, dazwischen Leitungen. Fließt Wärme, sind sie rot: hell, wenn das Wasser lauwarm ist, kräftig, wenn es heiß ist. Blau ist der Rücklauf eines Geräts, er wird nach außen durchsichtig. Bei wenig Platz wird das Bild zur Liste, dann zweigen die Leitungen von einer Schiene am Rand ab |
 | Kompakt | das Wichtigste als Liste, für das Handy oder neben anderen Karten |
 
 - **Kesselbild:** Die Karte zeichnet deinen Kessel nach seinem Vorbild: PU, PC, ePE, ePE-BW, HACK, eHACK, SH oder eSH, die letzten beiden auch mit TWIN. PU und PC gibt es in den heutigen Farben und in Grau, wie sie bis 2016 waren. Grau ist er auch an einer Regelung, die sich nicht über Software 3.35 hinaus aktualisieren lässt. Welcher es ist, erkennt sie am Menü der Heizung, einen PC bei älteren Heizungen erst an seinem gefüllten Tagesbehälter. Passt das Bild nicht, wählst du es am Gerät „Kessel“ unter „Konfiguration“ → „Bild“. Das Sichtfenster in der Front gibt es am echten Kessel nicht. Es zeigt, was im Brennraum geschieht: Zünden, Heizen, Glut oder Entaschen.
@@ -486,7 +486,7 @@ Von diesen Anlagen liegt der Menübaum vor. Die Tests prüfen bei jeder Änderun
 | Pelletkessel mit Software von 2017, Pelletlager, älterer Puffer, Solar und Fremdwärme (Webservices 1.1) | Diagnose einer älteren Anlage |
 | Stückholzkessel SH30 von 2015 mit älterem Puffer (Webservices 1.1) | [Issue #11](https://github.com/dorsch95/ha-eta-webservices/issues/11) |
 
-**Noch gesucht:** weitere Hackgutkessel und SH TWIN, PE-K, PV-Heizmodul, Frischwassermodule der ersten Generation mit nur einer Pumpe und Solar, die den Warmwasserspeicher lädt. Hast du so eine Anlage? Ein [Issue](https://github.com/dorsch95/ha-eta-webservices/issues/new/choose) mit der Diagnose-Datei genügt, dann kommt sie in diese Liste und in die Tests.
+**Noch gesucht:** HACK, eSH, eSH TWIN, ePE ohne Brennwert, PE-K und PC ab 33 kW, dazu das PV-Heizmodul und Frischwassermodule der ersten Generation mit nur einer Pumpe. Von diesen Geräten liegt noch kein Menübaum vor. Steht eines davon bei dir, melde deine Anlage bitte über [Anlage melden](#anlage-melden) im Fenster hinter dem Zahnrad der Karte „ETA Übersicht“. Ein GitHub-Konto brauchst du dafür nicht.
 
 ---
 
