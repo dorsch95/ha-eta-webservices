@@ -103,8 +103,8 @@ TASTE_AUFGEBEN_NACH = timedelta(hours=2)
 TWIN_RUHE = timedelta(minutes=15)
 """Am SH TWIN: So lange müssen beide Brenner am Stück aus sein, vor dem Entaschen und danach noch einmal.
 
-Der Pelletteil meldet keinen eigenen Zustand. Ein kurzer Blick auf den
-des Kessels genügt deshalb nicht.
+Nicht jede Anlage führt für den Pelletteil einen eigenen Zustand. Ein
+kurzer Blick auf den des Kessels genügt deshalb nicht.
 """
 
 TWIN_BEREIT = timedelta(hours=1)
@@ -130,8 +130,46 @@ TWIN_WARTEN_HOECHSTENS = timedelta(hours=24)
 TWIN_LERNEN_BIS = timedelta(minutes=90)
 """Am SH TWIN: Dauerte es länger, hat Holz gebrannt. Das sagt nichts über das nächste Mal."""
 
-BRENNT = ("heiz", "zünd", "glut", "ausbrand", "pellet betrieb")
-"""Woran man einem Zustand des Kessels ansieht, dass Feuer brennt oder glüht."""
+BRENNT = ("heiz", "zünd", "glut", "ausbrand", "pellet betrieb", "umschaltung auf stückholz")
+"""Woran man einem Zustand des Kessels ansieht, dass Feuer brennt oder glüht.
+
+Bei der Umschaltung auf Stückholz glüht der Pelletteil aus, während das
+Holz anbrennt.
+"""
+
+PELLETTEIL_AUS = KEIN_FEUER | {"verriegelt"}
+"""So meldet sich der Pelletteil eines SH TWIN, wenn er nicht arbeitet.
+
+"Verriegelt" steht dort an einer gemeldeten Anlage, solange das Holz brennt.
+"""
+
+ANTRIEB_RUHT = {
+    "aus",
+    "halt",
+    "halt (ohne endschalter)",
+    "halt (end)",
+    "halt (kurz)",
+    "fertig",
+}
+"""So meldet sich der Antrieb der Entaschung am SH TWIN, wenn er steht.
+
+Aus der Liste seiner Zustände an einer gemeldeten Anlage. Nach dem Lauf
+steht dort womöglich ein anderes dieser Worte als davor.
+"""
+
+BOX_HERAUSGENOMMEN = {
+    "nein": True,
+    "ja": False,
+    "verriegelt": False,
+    "sicherung defekt": False,
+    "keine klemme zugewiesen": False,
+    "klemme nicht verfügbar": False,
+}
+"""Was der Schalter an der Aschebox eines SH TWIN über sie sagt, aus der Liste einer gemeldeten Anlage.
+
+"Ja" steht dort bei eingesetzter Aschebox. Die übrigen Worte betreffen
+nur den Schalter selbst.
+"""
 
 VERWAIST_HOECHSTENS = timedelta(days=1)
 """So lange wartet ein Plan, der nicht weiterlaufen kann, auf einen Start, bei dem es wieder geht."""
@@ -569,11 +607,15 @@ class AscheboxPlan:
             self._daten.pop("taste", None)
             await self._sichern()
 
-    def _kessel_zustand(self) -> str | None:
-        wert = (self.coordinator.data or {}).get("kessel_zustand")
+    def _wort(self, key: str) -> str | None:
+        """Was die Anlage hier meldet, zum Vergleichen klein geschrieben."""
+        wert = (self.coordinator.data or {}).get(key)
         if wert is None or not wert.text:
             return None
         return wert.text.strip().casefold()
+
+    def _kessel_zustand(self) -> str | None:
+        return self._wort("kessel_zustand")
 
     def _von_hand_eingeschaltet(self) -> bool:
         """Meldet die Anlage den Kessel an, hat ihn jemand eingeschaltet."""
@@ -689,15 +731,17 @@ class TwinPlan(AscheboxPlan):
     Stückholzkessel lässt sich nicht ausschalten, er brennt, bis sein Holz
     verbraucht ist. Der Plan wartet darauf und bedient ihn nie.
 
-    Der Pelletteil meldet keinen eigenen Zustand. Als aus gelten beide
-    erst, wenn der Kessel "Bereit" oder "Ausgeschaltet" meldet, der Einschub
-    auf 0 % steht und das Abgasgebläse steht, TWIN_RUHE lang am Stück. Den
-    Zustand allein muss er TWIN_BEREIT lang melden. Die Entaschung zeigt sich am Zustand des Kessels, am Antrieb, solange er
-    etwas anderes meldet als in Ruhe, oder am Verbrauch seit der letzten
-    Entaschung, der dabei auf 0 geht. Welche dieser Werte eine Anlage
-    liefert, ist nicht belegt, deshalb genügt einer. Dass die Aschebox
-    herausgenommen ist, sagt der Schalter an ihr: Er meldet dann etwas
-    anderes als beim Abschalten.
+    Als aus gelten beide erst, wenn der Kessel "Bereit" oder "Ausgeschaltet"
+    meldet, der Einschub auf 0 % steht und das Abgasgebläse steht,
+    TWIN_RUHE lang am Stück. Das Gebläse teilen sich beide Brenner, es
+    läuft also auch für das Holz. Führt die Anlage für den Pelletteil einen
+    eigenen Zustand, muss auch er passen, siehe _lage. Die Zustände allein
+    genügen nach TWIN_BEREIT.
+
+    Die Entaschung zeigt sich an einem der Zustände, am Antrieb oder am
+    Verbrauch seit der letzten Entaschung, der dabei auf 0 geht. Nicht jede
+    Anlage liefert alles davon, deshalb genügt eines. Dass die Aschebox
+    herausgenommen ist, sagt der Schalter an ihr.
 
     War der Pelletteil schon vor dem Plan aus, bleibt er es auch danach.
     """
@@ -745,7 +789,7 @@ class TwinPlan(AscheboxPlan):
 
     async def _taste_nachholen(self, zustand: str | None, jetzt: datetime) -> None:
         """Wie sonst. Dass der Pelletteil noch entascht, zeigt aber womöglich nur sein Antrieb."""
-        if zustand is not None and self._anders("twin_entaschung", "antrieb_ruhe"):
+        if zustand is not None and self._entascht_gerade(zustand):
             zustand = "entaschen"
         await super()._taste_nachholen(zustand, jetzt)
 
@@ -774,6 +818,48 @@ class TwinPlan(AscheboxPlan):
         vorher, jetzt = self._daten.get(gemerkt), self._anzeige(key)
         return vorher is not None and jetzt is not None and jetzt != vorher
 
+    def _lage(self, zustand: str | None) -> str:
+        """Was beide Brenner zusammen melden: "aus", "brennt", "entascht", "störung" oder "ungewiss".
+
+        zustand ist der des Kessels. Führt die Anlage für den Pelletteil
+        einen eigenen, zählt er genauso: Aus sind beide nur, wenn keiner
+        etwas anderes sagt.
+        """
+        pelletteil = self._wort("twin_zustand")
+        worte = [wort for wort in (zustand, pelletteil) if wort]
+        if any(wort.startswith("störung") for wort in worte):
+            return "störung"
+        if any("entasch" in wort for wort in worte):
+            return "entascht"
+        if any(self._brennt(wort) for wort in worte):
+            return "brennt"
+        if zustand in KEIN_FEUER and (pelletteil is None or pelletteil in PELLETTEIL_AUS):
+            return "aus"
+        return "ungewiss"
+
+    def _entascht_gerade(self, zustand: str | None) -> bool:
+        """Läuft die Entaschung? Das zeigt ein Zustand oder der Antrieb, solange er sich bewegt.
+
+        Meldet der Antrieb ein unbekanntes Wort, bewegt er sich, wenn es
+        ein anderes ist als vor dem Drücken der Taste.
+        """
+        if self._lage(zustand) == "entascht":
+            return True
+        return self._wort("twin_entaschung") not in ANTRIEB_RUHT and self._anders(
+            "twin_entaschung", "antrieb_ruhe"
+        )
+
+    def _box_herausgenommen(self) -> bool:
+        """Ist die Aschebox laut Heizung draußen?
+
+        Meldet der Schalter an ihr ein unbekanntes Wort, ist sie es, wenn
+        es ein anderes ist als beim Abschalten.
+        """
+        if self._wort("twin_zustand") in BOX_FEHLT:
+            return True
+        draussen = BOX_HERAUSGENOMMEN.get(self._wort("twin_aschebox"))
+        return self._anders("twin_aschebox", "box_drin") if draussen is None else draussen
+
     def _kessel_zustand(self) -> str | None:
         """Der Zustand des Kessels, aber nur, solange die Anlage ihn auch meldet."""
         if (
@@ -801,7 +887,7 @@ class TwinPlan(AscheboxPlan):
 
     async def _lange_genug_aus(self, zustand: str | None, jetzt: datetime, laeuft: bool = False) -> bool:
         """Sind beide Brenner lange genug aus? laeuft: Der Pelletteil arbeitet noch, etwa beim Entaschen."""
-        bereit = zustand in KEIN_FEUER
+        bereit = self._lage(zustand) == "aus"
         laeuft = laeuft or any(
             (self.coordinator.zahl(key) or 0) > 0 for key in ("twin_einschub", "twin_geblaese")
         )
@@ -848,11 +934,10 @@ class TwinPlan(AscheboxPlan):
             await self._beenden(f"Aschebox-Plan beendet: Der {self.geraet} wurde wieder eingeschaltet.")
             return True
         seit = _zeit(self._daten.get("abgeschaltet_um")) or jetzt
-        text = zustand or ""
-        ungewiss = zustand not in KEIN_FEUER and "entasch" not in text and not self._brennt(zustand)
-        if text.startswith("störung"):
+        lage = self._lage(zustand)
+        if lage == "störung":
             grund = "Der Kessel meldet eine Störung."
-        elif await self._seit("ungewiss_seit", ungewiss, jetzt) >= TWIN_UNGEWISS_HOECHSTENS:
+        elif await self._seit("ungewiss_seit", lage == "ungewiss", jetzt) >= TWIN_UNGEWISS_HOECHSTENS:
             grund = "Am Zustand des Kessels ist nicht zu erkennen, ob beide Brenner aus sind."
         elif jetzt - seit >= TWIN_WARTEN_HOECHSTENS:
             stunden = int(TWIN_WARTEN_HOECHSTENS.total_seconds() // 3600)
@@ -908,7 +993,7 @@ class TwinPlan(AscheboxPlan):
         if await self._vorzeitig_zu_ende(zustand, jetzt):
             return
         gedrueckt = _zeit(self._daten.get("gedrueckt_um")) or jetzt
-        laeuft = "entasch" in (zustand or "") or self._anders("twin_entaschung", "antrieb_ruhe")
+        laeuft = self._entascht_gerade(zustand)
         fertig = self._zaehler_zurueck("entaschung_verbrauch", self._daten.get("zaehler_entaschung"))
         if (laeuft or fertig) and not self._daten.get("entascht"):
             self._daten["entascht"] = True
@@ -928,7 +1013,7 @@ class TwinPlan(AscheboxPlan):
         Heizt ihn jemand an, bevor die Aschebox geleert ist, gilt die
         Meldung nicht mehr: Der Plan wartet dann erneut, bis er aus ist.
         """
-        if self._anders("twin_aschebox", "box_drin") and not self._von_hand_eingeschaltet():
+        if self._box_herausgenommen() and not self._von_hand_eingeschaltet():
             if not self._daten.get("box_raus"):
                 self._daten.update(box_raus=True, box_raus_seit=_text(jetzt))
                 await self._sichern()
