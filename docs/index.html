@@ -31,7 +31,7 @@ document.body.classList.toggle("dunkel", dunkel);
 const fern = q.get("anlage") === "fern";
 const kesselZustand = q.get("kessel") || "Heizen";
 const st = {};
-const DOM = { lager_niedrig: "binary_sensor", aschebox_faellig: "binary_sensor", kessel_schalter: "switch", animationen: "switch", kessel_entaschen: "button", aschebox_plan_abbrechen: "button", aschebox_leeren_um: "datetime", stoerung: "binary_sensor", verbindung: "binary_sensor", lager_maximum_stellen: "number", lager_vorrat_stellen: "number", pellet_preis: "number" };
+const DOM = { lager_niedrig: "binary_sensor", aschebox_faellig: "binary_sensor", kessel_schalter: "switch", animationen: "switch", kessel_entaschen: "button", kessel_entaschen_stueckholz: "button", aschebox_plan_abbrechen: "button", aschebox_leeren_um: "datetime", stoerung: "binary_sensor", verbindung: "binary_sensor", lager_maximum_stellen: "number", lager_vorrat_stellen: "number", pellet_preis: "number" };
 const ent = {};
 function s(key, state, unit, attrs) {
   const dom = DOM[key] || (key.endsWith("_betriebsart") ? "select" : key.endsWith("_thermostat") ? "climate" : "sensor");
@@ -222,6 +222,7 @@ if (kesselart === "sh" || kesselart === "esh") {
 if (twin) {
   s("twin_einschub", q.get("einschub") ?? 45, "%");
   if (!q.get("kessel")) s("kessel_zustand", "Pellet Betrieb");
+  s("kessel_entaschen_stueckholz", "unknown");
   Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bauart: kesselart === "etwin" ? "esh" : "sh", bloecke: ["Kessel", "Twin"] });
   for (const id of ["aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen"]) delete ent[id];
 }
@@ -340,6 +341,7 @@ function hass() {
       if (bereich === "switch") st[daten.entity_id] = { ...alt, state: name === "turn_on" ? "on" : "off" };
       if (bereich === "select") st[daten.entity_id] = { ...alt, state: daten.option };
       if (bereich === "climate") st[daten.entity_id] = { ...alt, attributes: { ...alt.attributes, temperature: daten.temperature } };
+      if ([ent.kessel_entaschen, ent.kessel_entaschen_stueckholz].includes(daten.entity_id)) st[daten.entity_id] = { ...alt, attributes: { ...alt.attributes, vorgemerkt: name === "press" } };
       if (name === "toggle") st[daten.entity_id] = { ...alt, state: alt.state === "on" ? "off" : "on" };
       if (bereich === "number") {
         if (q.get("lieferfehler") === "1") return Promise.reject({ message: "Die Anlage hat den Wert nicht angenommen" });
