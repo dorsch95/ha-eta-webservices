@@ -66,6 +66,7 @@ from .const import (
     DOMAIN,
     PLATFORMS,
     PUFFER_SPEICHER,
+    RAEUME,
     SELECTS,
     SENSORS,
     STUECKHOLZ_ENTASCHEN,
@@ -108,6 +109,7 @@ from .nachrichten import async_nachrichten_anmelden, async_taeglich_nachsehen
 from .seitenleiste import async_seitenleiste_anmelden
 from .zeitplan import ZeitplanAbgleich
 from .zeitplan import speicher as zeitplan_speicher
+from .raeume import async_karte_anmelden as async_raeume_anmelden
 from .uebersicht import aenderungen_melden, async_uebersicht_anmelden
 from .zeitprogramm import OBERFLAECHE, async_karte_anmelden
 
@@ -130,6 +132,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_aktionen_registrieren(hass)
     async_karte_anmelden(hass)
     async_uebersicht_anmelden(hass)
+    async_raeume_anmelden(hass)
     async_seitenleiste_anmelden(hass)
     async_meldung_anmelden(hass)
     async_nachrichten_anmelden(hass)
@@ -672,7 +675,8 @@ def entitaet_vorgesehen(
     if weitere_werte.gewaehlt(key):
         return key in weitere
     if key in SENSORS:
-        return SENSORS[key]["component"] in aktiv
+        teil = SENSORS[key]["component"]
+        return teil in aktiv or teil in RAEUME
     if key in SWITCHES:
         definition = SWITCHES[key]
         return definition["component"] in aktiv and not definition.get("nur_fuer_auswahl")
@@ -686,6 +690,8 @@ def entitaet_vorgesehen(
         return "kessel" in aktiv
     if key == STUECKHOLZ_ENTASCHEN:
         return {"kessel", "twin"} <= aktiv
+    if key.removesuffix("_thermostat") in RAEUME:
+        return True
     if key in _STOERUNG:
         return enable_errors
     if key in _ZEITRAUM:

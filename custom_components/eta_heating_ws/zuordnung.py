@@ -41,13 +41,13 @@ from __future__ import annotations
 from typing import Any
 
 from .api import ETAValue
-from .const import SENSORS, ZAHLEN, normalize_components
+from .const import RAEUME, SENSORS, ZAHLEN, normalize_components
 from .weitere_werte import TEXT_LAENGE, einordnen
 
 BESCHRIEBEN = frozenset(definition["quelle"] for definition in ZAHLEN.values())
 """Messwerte, an deren Adresse die Integration auch schreibt, siehe const.ZAHLEN."""
 
-OHNE_ZUORDNUNG = frozenset({"partikelabscheider"})
+OHNE_ZUORDNUNG = frozenset({"partikelabscheider", *RAEUME})
 """Komponenten, deren Messwerte sich nie von Hand zuordnen lassen."""
 
 NUR_MIT_MESSUNG = frozenset(

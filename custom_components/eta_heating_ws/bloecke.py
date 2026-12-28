@@ -45,6 +45,7 @@ from .uri_discovery import (
     _resolve_fubs_by_role,
     _vergleichsname,
     async_discover_uris,
+    raum_nach_nummer,
 )
 from .weitere_werte import verborgen
 
@@ -83,6 +84,7 @@ NUMMERN: dict[int, tuple[str, int]] = {
     1056: ("kessel", 0),
     1089: ("kessel", 0),
     1010: ("heizkreis", 0),
+    1048: ("heizkreis", 1),
     1023: ("warmwasser", 0),
     1053: ("warmwasser", 0),
     1011: ("warmwasser", 1),
@@ -108,7 +110,9 @@ HK2. So steht es in jedem gemeldeten Menübaum. Der Rang ordnet zwei
 Bauarten derselben Art: PufferFlex (1060) vor dem älteren Puffer (1025),
 Frischwassermodul (1053) vor dem Warmwasserspeicher (1011). Auch das
 Pelletlager hat zwei Nummern: 1020, und an einem SH TWIN und einem
-Pelletkessel 1021. 1040 ist der Pelletteil des SH TWIN.
+Pelletkessel 1021. 1040 ist der Pelletteil des SH TWIN. 1048 ist der
+gemeinsame Heizkreis einer Einzelraumregelung. Ihre Räume stehen nicht
+hier, sie sind keine Teile zum Zuordnen, siehe const.RAEUME.
 
 Von vier Kesseln liegt noch kein Menübaum vor, ihre Nummern sind unbelegt:
 1026 PE-K, 1030 ein Hackgutkessel vor dem eHACK, 1034 ein Hackgutkessel mit
@@ -193,12 +197,13 @@ def _fubs(menue: Any) -> list[dict[str, Any]]:
 def bloecke_im_menue(menue: Any) -> list[Block]:
     """Die Funktionsblöcke eines gelesenen Menübaums, ohne den Block Diagnose.
 
-    Den zeigt die Integration nirgends, siehe weitere_werte.VERBORGEN.
+    Den zeigt die Integration nirgends, siehe weitere_werte.VERBORGEN. Auch
+    ohne die Räume einer Einzelraumregelung: Die verwendet sie immer.
     """
     bloecke = []
     for fub in _fubs(menue):
         uri, name = fub.get("@uri"), (fub.get("@name") or "").strip()
-        if not uri or not name or verborgen(fub):
+        if not uri or not name or verborgen(fub) or raum_nach_nummer(uri):
             continue
         art, rang, nummer = _art_nach_nummer(uri) or _art_nach_namen(name) or (None, 0, 1)
         if art == "partikelabscheider" and not _zeigt_netzteil(fub):

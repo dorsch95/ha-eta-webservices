@@ -301,6 +301,7 @@ const TEXTE = {
     angefordert: "Angefordert",
     an_teil: "an",
     vorrat_niedrig: "Vorrat niedrig",
+    vorrat_eintragen: "Bitte den Vorrat eintragen",
     bestellen_bis: "Bestellen bis",
     verbrauch_heute: "Verbrauch heute",
     schliessen: "Schließen",
@@ -652,6 +653,7 @@ const TEXTE = {
     angefordert: "Requested",
     an_teil: "on",
     vorrat_niedrig: "Stock low",
+    vorrat_eintragen: "Please enter the stock",
     bestellen_bis: "Order by",
     verbrauch_heute: "Used today",
     schliessen: "Close",
@@ -3268,6 +3270,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const vorrat = wert("lager_vorrat"), maximum = wert("lager_maximum"), warnung = wert("lager_warngrenze");
       const fuellstand = wert("lager_fuellstand"), zustand = wert("lager_zustand");
       const eingetragen = stand("pellet_preis")?.attributes?.lieferungen;
+      /* Hat nie jemand eine Lieferung eingetragen, zählt die Heizung unter null weiter. */
+      const falsch = (vorrat?.n ?? 0) < 0, niedrig = falsch || stand("lager_niedrig")?.state === "on";
       const anteil = fuellstand && fuellstand.n !== null ? fuellstand.n / 100 : vorrat && maximum && vorrat.n !== null && maximum.n ? vorrat.n / maximum.n : null;
       return {
         vorrat,
@@ -3278,10 +3282,11 @@ function anlageLesen(hass, struktur, t, fussboden) {
         warnAnteil: warnung && maximum && warnung.n !== null && maximum.n ? Math.min(warnung.n / maximum.n, 1) : null,
         zustand,
         foerdert: zustand?.roh === LAGER_FOERDERT,
-        reichtBis: wert("lager_reicht_bis"),
-        bestellenBis: wert("lager_bestellen_bis"),
+        reichtBis: falsch ? null : wert("lager_reicht_bis"),
+        bestellenBis: falsch ? null : wert("lager_bestellen_bis"),
         heute: wert("pellet_verbrauch_heute"),
-        niedrig: stand("lager_niedrig")?.state === "on",
+        niedrig,
+        mangel: falsch ? t.vorrat_eintragen : niedrig ? t.vorrat_niedrig : "",
         stellen: wert("lager_maximum_stellen"),
         vorratStellen: wert("lager_vorrat_stellen"),
         preis: wert("pellet_preis"),
@@ -4493,7 +4498,7 @@ class EtaUebersichtKarte extends HTMLElement {
         ${this._zeilen([[t.raum, h.raum && h.raumSoll && !(anlage.schreiben && h.soll) ? { ...h.raum, text: `${h.raum.text} · ${t.soll} ${h.raumSoll}` } : h.raum], [t.zeitprogramm, h.programm], [t.anforderung, h.anforderung]], h)}
         ${this._raumSoll(h, anlage)}
         ${this._modi(h, anlage)}`),
-      lager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", l.niedrig ? this._chip(t.vorrat_niedrig, false, "warn") : l.zustand ? this._chip(l.zustand.text, l.foerdert) : "", `
+      lager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", l.mangel ? this._chip(l.mangel, false, "warn") : l.zustand ? this._chip(l.zustand.text, l.foerdert) : "", `
         <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(l, lagerBild(l.fuellung), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
@@ -4603,7 +4608,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, externe_anforderung: 2.5, warmwasser: 3 };
 
     const zeichnen = {
-      lager: (l) => station(l, "", l.foerdert ? "data-foerdert" : "", this._info(l.vorrat), this._figur(l, lagerBild(l.fuellung), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
+      lager: (l) => station(l, "", l.foerdert ? "data-foerdert" : "", this._info(l.vorrat), this._figur(l, lagerBild(l.fuellung), 128), schild(l, l.vorrat, [l.mangel, l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
       hackgutlager: (l) => station(l, "", l.foerdert ? "data-foerdert" : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.aus, !l.heute)),
       kessel: (k) => {
         const brenner = k.brenner.map(([name, w]) => `<span class="eta-neben" ${this._info(w)}>${e(name)}: ${e(w.text)}</span>`).join("");
@@ -4878,7 +4883,7 @@ class EtaUebersichtKarte extends HTMLElement {
         if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h), h);
         return klappzeile(h, "heizung", h.heizt, neben, h.vorlauf ? h.vorlauf.text : "–", stellen);
       },
-      lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
+      lager: (l) => zeile("lager", l.foerdert, l.name, [l.mangel, l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
       hackgutlager: (l) => zeile("lager", l.aktiv, l.name, [l.aktiv ? t.in_betrieb : t.aus, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
       solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
       partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung, "", "", a),

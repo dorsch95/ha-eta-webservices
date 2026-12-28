@@ -112,7 +112,7 @@ def aenderungen_melden(hass: HomeAssistant, eintrag, coordinator) -> None:
         daten = ereignis.data
         if daten["action"] != "update" or "name_by_user" not in daten["changes"]:
             return
-        benannte = [k for k in coordinator.components if art(k) in BENANNT]
+        benannte = [*(k for k in coordinator.components if art(k) in BENANNT), *coordinator.raeume]
         geraete = (_untergeraet(coordinator, teil) for teil in benannte)
         if daten["device_id"] in {geraet.id for geraet in geraete if geraet}:
             geladen()
@@ -167,7 +167,7 @@ def _untergeraet(coordinator, komponente: str) -> dr.ChildDeviceEntry | None:
 
 
 def _name_des_teils(coordinator, komponente: str) -> str | None:
-    """Wie ein Heizkreis oder eine externe Anforderung in der Karte heißt, oder None für "Heizkreis 1".
+    """Wie ein Heizkreis, eine externe Anforderung oder ein Raum in der Karte heißt, oder None für "Heizkreis 1".
 
     Zuerst gilt der Name, den der Nutzer seinem Gerät in Home Assistant
     gegeben hat, dann der vom Display der Heizung.

@@ -58,6 +58,11 @@ ERWARTETE_IDS = {
             "leistung": "angeforderte_leistung",
         }.items()
     },
+    **{
+        f"raum{n}_{wert}": f"sensor.eta_heizung_raum_{n}_{wert}"
+        for n in range(1, 17)
+        for wert in ("temperatur", "soll", "ventil", "zustand")
+    },
     "fremdwaerme_ladepumpe": "sensor.eta_heizung_fremdwarme_ladepumpe",
     "fremdwaerme_speicher": "sensor.eta_heizung_fremdwarme_speichertemperatur",
     "fremdwaerme_temperatur": "sensor.eta_heizung_fremdwarme_temperatur",

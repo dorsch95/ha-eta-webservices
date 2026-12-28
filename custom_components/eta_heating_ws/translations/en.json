@@ -730,6 +730,54 @@
       },
       "heizkreis_thermostat": {
         "name": "Thermostat"
+      },
+      "raum1_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum2_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum3_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum4_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum5_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum6_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum7_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum8_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum9_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum10_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum11_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum12_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum13_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum14_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum15_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum16_thermostat": {
+        "name": "Thermostat"
       }
     },
     "datetime": {
@@ -2302,6 +2350,198 @@
       },
       "twin_volllaststunden": {
         "name": "Pellet burner full-load hours"
+      },
+      "raum1_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum1_soll": {
+        "name": "Room target"
+      },
+      "raum1_ventil": {
+        "name": "Valve"
+      },
+      "raum1_zustand": {
+        "name": "State"
+      },
+      "raum2_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum2_soll": {
+        "name": "Room target"
+      },
+      "raum2_ventil": {
+        "name": "Valve"
+      },
+      "raum2_zustand": {
+        "name": "State"
+      },
+      "raum3_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum3_soll": {
+        "name": "Room target"
+      },
+      "raum3_ventil": {
+        "name": "Valve"
+      },
+      "raum3_zustand": {
+        "name": "State"
+      },
+      "raum4_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum4_soll": {
+        "name": "Room target"
+      },
+      "raum4_ventil": {
+        "name": "Valve"
+      },
+      "raum4_zustand": {
+        "name": "State"
+      },
+      "raum5_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum5_soll": {
+        "name": "Room target"
+      },
+      "raum5_ventil": {
+        "name": "Valve"
+      },
+      "raum5_zustand": {
+        "name": "State"
+      },
+      "raum6_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum6_soll": {
+        "name": "Room target"
+      },
+      "raum6_ventil": {
+        "name": "Valve"
+      },
+      "raum6_zustand": {
+        "name": "State"
+      },
+      "raum7_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum7_soll": {
+        "name": "Room target"
+      },
+      "raum7_ventil": {
+        "name": "Valve"
+      },
+      "raum7_zustand": {
+        "name": "State"
+      },
+      "raum8_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum8_soll": {
+        "name": "Room target"
+      },
+      "raum8_ventil": {
+        "name": "Valve"
+      },
+      "raum8_zustand": {
+        "name": "State"
+      },
+      "raum9_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum9_soll": {
+        "name": "Room target"
+      },
+      "raum9_ventil": {
+        "name": "Valve"
+      },
+      "raum9_zustand": {
+        "name": "State"
+      },
+      "raum10_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum10_soll": {
+        "name": "Room target"
+      },
+      "raum10_ventil": {
+        "name": "Valve"
+      },
+      "raum10_zustand": {
+        "name": "State"
+      },
+      "raum11_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum11_soll": {
+        "name": "Room target"
+      },
+      "raum11_ventil": {
+        "name": "Valve"
+      },
+      "raum11_zustand": {
+        "name": "State"
+      },
+      "raum12_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum12_soll": {
+        "name": "Room target"
+      },
+      "raum12_ventil": {
+        "name": "Valve"
+      },
+      "raum12_zustand": {
+        "name": "State"
+      },
+      "raum13_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum13_soll": {
+        "name": "Room target"
+      },
+      "raum13_ventil": {
+        "name": "Valve"
+      },
+      "raum13_zustand": {
+        "name": "State"
+      },
+      "raum14_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum14_soll": {
+        "name": "Room target"
+      },
+      "raum14_ventil": {
+        "name": "Valve"
+      },
+      "raum14_zustand": {
+        "name": "State"
+      },
+      "raum15_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum15_soll": {
+        "name": "Room target"
+      },
+      "raum15_ventil": {
+        "name": "Valve"
+      },
+      "raum15_zustand": {
+        "name": "State"
+      },
+      "raum16_temperatur": {
+        "name": "Room temperature"
+      },
+      "raum16_soll": {
+        "name": "Room target"
+      },
+      "raum16_ventil": {
+        "name": "Valve"
+      },
+      "raum16_zustand": {
+        "name": "State"
       }
     },
     "switch": {

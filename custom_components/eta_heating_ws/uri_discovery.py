@@ -24,6 +24,7 @@ from .const import (
     PARTIKEL_WERTE,
     PUFFER_FUEHLER_MAX,
     PUFFER_SPEICHER,
+    RAEUME,
     SELECTS,
     STUECKHOLZ_ENTASCHEN,
     THERMOSTATE,
@@ -211,6 +212,7 @@ DISCOVERY_PATHS = {
             "leistung": [],
         }.items()
     },
+    **{f"{raum}_{art}": (raum, []) for raum in RAEUME for art in ("temperatur", "soll", "ventil", "zustand")},
 }
 """Je Messwert die Rolle seines Funktionsblocks und der Namenspfad darin.
 
@@ -410,6 +412,16 @@ KENNUNGEN = {
     "hackgut_stoker": "0/2201/2001",
     **{f"{k}_zustand": "0/0/12424" for k in FERNLEITUNGEN},
     **{
+        f"{raum}_{art}": kennung
+        for raum in RAEUME
+        for art, kennung in {
+            "temperatur": "0/0/12634",
+            "soll": "0/0/12127",
+            "ventil": "0/0/12925",
+            "zustand": "0/0/19412",
+        }.items()
+    },
+    **{
         f"{k}_{art}": kennung
         for k in EXTERNE_ANFORDERUNGEN
         for art, kennung in {
@@ -567,6 +579,7 @@ Diagnose ebenfalls unter "ueber_kennung_gefunden".
 
 WEITERE_ANZEIGEWERTE = {
     "ruecklauf_temperatur": ("0/0/12220",),
+    **{f"{d['praefix']}_anforderung": ("0/0/13922",) for d in THERMOSTATE.values()},
     **{f"{k}_warmwasser": ("0/0/12291",) for k in WARMWASSER_SPEICHER},
     **{f"{k}_zustand": ("0/0/12195",) for k in WARMWASSER_SPEICHER},
     **{f"{k}_durchfluss": ("12785/0/0",) for k in WARMWASSER_SPEICHER},
@@ -1260,6 +1273,27 @@ def _find_fub(fubs, fub_name):
     return None
 
 
+RAUM_NUMMERN = range(10441, 10457)
+"""Die Nummern der Räume einer Einzelraumregelung, der Reihe nach, siehe const.RAEUME."""
+
+
+def raum_nach_nummer(uri: str | None) -> str | None:
+    """Welcher Raum einer Einzelraumregelung hinter der Adresse eines Funktionsblocks steht, sonst None."""
+    letzte = (uri or "").rstrip("/").rsplit("/", 1)[-1]
+    if not letzte.isdigit() or int(letzte) not in RAUM_NUMMERN:
+        return None
+    return f"raum{RAUM_NUMMERN.index(int(letzte)) + 1}"
+
+
+NUMMERN_DER_ROLLE = {
+    "pufferflex": ("1060", "1025"),
+    "fwm": ("1053", "1011", "1023"),
+    "lager": ("1020", "1021"),
+    "solar": ("1022",),
+}
+"""Womit die Nummern der Blöcke dieser Rollen beginnen, siehe bloecke.NUMMERN und _nach_nummer_finden."""
+
+
 SYS_NUMMER = "1024"
 """Die Nummer des Blocks mit der Außentemperatur ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
 
@@ -1288,7 +1322,10 @@ def _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen=None):
     den Block, den Puffer 3 ausdrücklich so genannt hat.
 
     Bleibt der Block mit der Außentemperatur dabei übrig, zählt seine
-    Nummer, siehe _sys_nach_nummer.
+    Nummer, siehe _sys_nach_nummer. Ebenso, wenn ein umbenannter Puffer,
+    ein Warmwasser, das Lager oder Solar übrig bleibt, siehe
+    _nach_nummer_finden. Die Räume einer Einzelraumregelung kommen immer
+    nach ihrer Nummer dazu.
     """
     overrides = fub_name_overrides or {}
     resolved = {}
@@ -1330,7 +1367,39 @@ def _resolve_fubs_by_role(fubs, fub_name_overrides, fub_adressen=None):
         fub = _sys_nach_nummer([fub for fub in fubs if id(fub) not in vergeben])
         if fub is not None:
             resolved["sys"] = fub
+    resolved |= _nach_nummer_finden(
+        [fub for fub in fubs if id(fub) not in vergeben], overrides, resolved
+    )
+    for fub in fubs:
+        if raum := raum_nach_nummer(fub.get("@uri")):
+            resolved[raum] = fub
     return resolved
+
+
+def _nach_nummer_finden(fubs, namen, gefunden) -> dict[str, dict]:
+    """Umbenannte Blöcke zu eingerichteten Teilen, die unter ihrem Standardnamen nicht zu finden sind.
+
+    Einrichtungen bis 0.32 haben nur einen Namen gespeichert, und zwar den
+    Standardnamen, auch wenn der Block am Display anders heißt. Dann fehlen
+    alle Werte dieses Teils. Zugeordnet wird nur, wenn es eindeutig ist:
+    Genau ein Teil dieser Art fehlt, und genau ein Block dieser Art ist
+    noch frei. Hat der Nutzer einen eigenen Namen gewählt, gilt nur der.
+    """
+    treffer = {}
+    for anfang, nummern in NUMMERN_DER_ROLLE.items():
+        rollen = [rolle for rolle in namen if re.fullmatch(rf"{anfang}\d*", rolle)]
+        offen = [rolle for rolle in rollen if rolle not in gefunden]
+        frei = [
+            fub for fub in fubs
+            if (fub.get("@uri") or "").rstrip("/").rsplit("/", 1)[-1][:-1] in nummern
+        ]
+        if len(offen) != 1 or len(frei) != 1:
+            continue
+        rolle = offen[0]
+        standard = {name.casefold() for name in FUB_ROLE_DEFAULT_NAMES[rolle]}
+        if not namen[rolle] or _vergleichsname(namen[rolle]) in standard:
+            treffer[rolle] = frei[0]
+    return treffer
 
 
 def _sys_nach_nummer(fubs) -> dict | None:

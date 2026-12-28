@@ -189,7 +189,7 @@ def entitaetstabelle() -> list[str]:
     """Die Zeilen, die die Entitätsübersicht im README enthalten muss."""
     import json
 
-    from eta_heating_ws.const import SELECTS, SENSORS, SWITCHES
+    from eta_heating_ws.const import RAEUME, SELECTS, SENSORS, SWITCHES
     from eta_heating_ws.entitaets_ids import feste_ids
 
     from .conftest import UEBERSETZUNGEN
@@ -213,7 +213,7 @@ def entitaetstabelle() -> list[str]:
             or ("Text" if info.get("is_string") else "–"),
         )
         for key, info in SENSORS.items()
-        if info["component"] not in weitere_speicher() and key not in weitere_netzteile()
+        if info["component"] not in weitere_speicher() | set(list(RAEUME)[1:]) and key not in weitere_netzteile()
     ]
     zeilen += [
         zeile("switch", i["translation_key"], "Schalter")

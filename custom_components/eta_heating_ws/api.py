@@ -382,7 +382,11 @@ class ETAApiClient:
             "POST", f"/user/var{uri}", REQUEST_TIMEOUT, {"value": raw_value}
         )
         if "<success" not in antwort:
-            raise ETAApiError(f"Setzen von {uri} auf {raw_value} wurde abgelehnt")
+            grund = re.search(r"<error[^>]*>([^<]*)<", antwort)
+            raise ETAAntwortError(
+                f"Setzen von {uri} auf {raw_value} wurde abgelehnt"
+                + (f": {grund[1].strip()}" if grund and grund[1].strip() else "")
+            )
 
     async def async_create_varset(self, name: str, uris: list[str]) -> None:
         """Legt einen Variablensatz an und füllt ihn.

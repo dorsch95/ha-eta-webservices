@@ -24,57 +24,61 @@ from .const import (
     BETRIEBSART_AUS,
     BETRIEBSART_TASTEN,
     COMPONENTS,
-    CONF_FREMDERZEUGER_SCHWELLE,
     CONF_FREMDERZEUGER_NAME,
+    CONF_FREMDERZEUGER_SCHWELLE,
+    CONF_HACKGUT_KORREKTUR,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
-    CONF_HACKGUT_KORREKTUR,
+    CONF_PC_ERKANNT,
     CONF_PELLET_PREIS,
-    DEFAULT_HACKGUT_KORREKTUR,
+    CONF_RAUM_SOLL_ABGELEHNT,
     DEFAULT_FREMDERZEUGER_NAME,
-    KESSEL_GESPERRT_AUSGESCHALTET,
-    KESSEL_GESPERRT_WAR_AUS,
-    KESSEL_GESPERRT_WARTET,
-    KESSEL_TASTE,
-    SPERRE_GEMERKT,
-    LAGER_VORRAT_ZAHL,
-    MAX_LIEFERUNGEN,
-    SELECTS,
-    STUECKHOLZ_ENTASCHEN,
-    SWITCHES,
-    VERBRAUCHSKORREKTUR_ZAHL,
-    ZAHLEN,
+    DEFAULT_HACKGUT_KORREKTUR,
     DOMAIN,
     ECHTZEIT_PAUSE,
+    EXTERNE_ANFORDERUNGEN,
+    GEAENDERT,
+    GROSSE_PELLETKESSEL,
     HACKGUT_FOERDERT,
     HACKGUT_KWH_PER_KG,
     HACKGUT_NACHLAUF,
     HEIZKREISE,
-    CONF_PC_ERKANNT,
-    EXTERNE_ANFORDERUNGEN,
-    GEAENDERT,
-    GROSSE_PELLETKESSEL,
+    HEIZKREIS_NAMEN,
+    HEIZKURVE_ZAHLEN,
     KESSELNUMMERN,
+    KESSEL_GESPERRT_AUSGESCHALTET,
+    KESSEL_GESPERRT_WARTET,
+    KESSEL_GESPERRT_WAR_AUS,
+    KESSEL_TASTE,
+    KOMBI_GRENZEN,
+    LAGER_VORRAT_ZAHL,
+    MAX_LIEFERUNGEN,
+    PARTIKEL_BEIWERTE,
     PC_AB_KG,
     PC_AB_KW,
-    HEIZKURVE_ZAHLEN,
     PUFFER_FUEHLER_MINDEST,
-    PARTIKEL_BEIWERTE,
     PUFFER_SPEICHER,
+    RAEUME,
+    RAUM_HEIZKREIS,
+    SELECTS,
     SENSORS,
+    SPERRE_GEMERKT,
+    STUECKHOLZ_ENTASCHEN,
+    SWITCHES,
     THERMOSTATE,
     UNBENUTZT,
+    VERBRAUCHSKORREKTUR_ZAHL,
     WAHLWEISE,
-    WARMWASSER_SPEICHER,
-    KOMBI_GRENZEN,
     WARMWASSER_GRENZEN,
+    WARMWASSER_SPEICHER,
     WOCHENTAGE,
+    ZAHLEN,
     ZEITFENSTER_JE_TAG,
+    absenkwert_schluessel,
     normalize_components,
     puffer_fuehler_info,
     puffer_volumen_schluessel,
     puffer_volumen_zahl,
-    absenkwert_schluessel,
     zeitfenster_schluessel,
 )
 from . import logbuch
@@ -166,7 +170,7 @@ siehe sensor.ETALagerMaximumSensor.
 
 
 def build_sensor_defs(
-    discovered_uris, puffer_fuehler_indices, components, fehlende_ausblenden: bool = False
+    discovered_uris, puffer_fuehler_indices, components, fehlende_ausblenden: bool = False, raeume=()
 ):
     """Stellt zusammen, welche Sensoren diese Anlage hat und unter welcher URI.
 
@@ -176,7 +180,8 @@ def build_sensor_defs(
     dann dauerhaft "-", siehe CONF_FEHLENDE_AUSBLENDEN. Ausgenommen ist,
     was als "nur_wenn_vorhanden" markiert ist: Das entsteht in jedem Fall
     nur mit URI. Umgekehrt bleibt, was in BLEIBT_OHNE_ADRESSE steht. Für
-    nicht ausgewählte Komponenten entsteht nichts.
+    nicht ausgewählte Komponenten entsteht nichts. raeume sind die Räume
+    einer Einzelraumregelung, die die Anlage führt.
 
     Das Gesamtvolumen eines Puffers wird mitgelesen, bekommt aber keinen
     Sensor: Es steht im Zahlenfeld "Puffervolumen", daher der Vermerk
@@ -189,7 +194,7 @@ def build_sensor_defs(
     uri_discovery.HEIZKURVE_TEILE. Auch die Verbrauchskorrektur des
     Pelletkessels steht nur im Zahlenfeld.
     """
-    aktiv = set(normalize_components(components))
+    aktiv = {*normalize_components(components), *raeume}
     sensor_defs = {
         key: {**info, "uri": discovered_uris.get(key)}
         for key, info in SENSORS.items()
@@ -440,6 +445,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.stueckholz_entaschen_def: dict | None = None
         """Die Entaschentaste des Stückholzteils an einem SH TWIN, siehe _entaschen_pruefen."""
         self.pelletteil_def: dict | None = None
+        self.raum_defs: dict[str, dict] = {}
         self.aschebox = None
         self.fehlzyklen: dict[str, int] = {}
         self.feste_ids: Ids = {}
@@ -529,7 +535,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         if teil is None or self.geraet_id is None:
             return self.device_info
         teil = geraet_des_teils(teil)
-        if teil not in self.components:
+        if teil not in self.components and teil not in self.raeume:
             return self.device_info
         kennung = {(DOMAIN, f"{self.config_entry.entry_id}_{teil}")}
         if teil == "fremderzeuger":
@@ -1042,6 +1048,60 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             _LOGGER.info(
                 "ETA: Thermostat für %s erkannt (%s)", heizkreis, ", ".join(sorted(objekte))
             )
+
+    @property
+    def raeume(self) -> list[str]:
+        """Die Räume einer Einzelraumregelung, die diese Anlage führt, siehe const.RAEUME."""
+        return [raum for raum in RAEUME if raum in self.fub_namen]
+
+    async def _raeume_pruefen(self) -> None:
+        """Prüft je Raum, ob sich "Raum Soll" verstellen lässt.
+
+        Eine neue Regelung sagt es selbst. Eine alte mit Webservices vor 1.2
+        kennt die Frage nicht. Dort steht "auf_verdacht" dabei: Das Verstellen
+        wird angeboten, bis die Anlage es einmal ablehnt, siehe
+        CONF_RAUM_SOLL_ABGELEHNT. Sie prüft Berechtigung und Grenzen selbst.
+        """
+        self.raum_defs = {}
+        adressen = {
+            raum: self.discovered_uris[f"{raum}_soll"]
+            for raum in self.raeume
+            if f"{raum}_soll" in self.discovered_uris
+        }
+        if self.api_version in ("1.0", "1.1"):
+            if not self.config_entry.options.get(CONF_RAUM_SOLL_ABGELEHNT):
+                self.raum_defs = {
+                    raum: {"uri": uri, "auf_verdacht": True} for raum, uri in adressen.items()
+                }
+            return
+        for (raum, uri), info in zip(adressen.items(), await self._varinfos(list(adressen.values()))):
+            if info and info.get("writable"):
+                self.raum_defs[raum] = {
+                    "uri": uri,
+                    "auf_verdacht": False,
+                    **{name: info[name] for name in ("scale", "min_roh", "max_roh")},
+                }
+
+    @callback
+    def raum_soll_abgelehnt(self) -> None:
+        """Merkt sich, dass diese alte Regelung "Raum Soll" nicht verstellen lässt - für alle Räume."""
+        self.raum_defs = {}
+        self.hass.config_entries.async_update_entry(
+            self.config_entry, options={**self.config_entry.options, CONF_RAUM_SOLL_ABGELEHNT: True}
+        )
+        self.async_update_listeners()
+
+    def raum_heizkreis(self) -> str | None:
+        """Der gemeinsame Heizkreis der Räume, erkannt an der Nummer seines Funktionsblocks."""
+        return next(
+            (
+                heizkreis
+                for heizkreis, (praefix, _name) in HEIZKREIS_NAMEN.items()
+                if heizkreis in self.components
+                and "".join(self._block(f"{praefix}_vorlauf")[1:])[:-1] == RAUM_HEIZKREIS
+            ),
+            None,
+        )
 
     async def _zahlen_pruefen(self) -> None:
         """Prüft die Zahlen, die sich an der Anlage einstellen lassen, siehe ZAHLEN.
@@ -2009,6 +2069,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             indices,
             self.components,
             fehlende_ausblenden=self.fehlende_ausblenden,
+            raeume=self.raeume,
         )
         self.components_without_data = async_check_components(
             self.hass,
@@ -2022,6 +2083,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         await self._pelletteil_pruefen()
         await self._betriebsarten_pruefen()
         await self._thermostate_pruefen()
+        await self._raeume_pruefen()
         await self._zahlen_pruefen()
         await self._varset_anlegen()
 
@@ -2107,10 +2169,11 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         einer Leistung, und nicht jede hat eine eigene Pumpe. Ebenso die
         Ersatzwerte einer alten Regelung, etwa eine Zirkulation, die nicht
         aktiviert ist, und Fühler, die nicht jede Anlage hat, siehe
-        WAHLWEISE. Antwortet die Anlage zu einem Menüpunkt gerade nicht,
+        WAHLWEISE. Auch ein Raum einer Einzelraumregelung nutzt nicht alles,
+        was er im Menü führt. Antwortet die Anlage zu einem Menüpunkt gerade nicht,
         bleibt er, ebenso, was der Nutzer von Hand zugeordnet hat.
         """
-        vorhanden = EXTERNE_ANFORDERUNGEN.keys() & set(self.components)
+        vorhanden = {*(EXTERNE_ANFORDERUNGEN.keys() & set(self.components)), *self.raeume}
         gelesen = await self.client.async_get_values(
             {
                 key: uri
@@ -2211,7 +2274,12 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         return (self.fub_namen.get(rollen[0]) if rollen else None) or COMPONENTS[komponente]["name"]
 
     def name_am_display(self, komponente: str) -> str | None:
-        """Wie jemand diesen Heizkreis oder diese externe Anforderung dort genannt hat, etwa "HK Bernd", sonst None."""
+        """Wie jemand diesen Heizkreis oder diese externe Anforderung dort genannt hat, etwa "HK Bernd", sonst None.
+
+        Ein Raum einer Einzelraumregelung heißt immer wie am Display.
+        """
+        if komponente in RAEUME:
+            return (self.fub_namen.get(komponente) or "").strip() or None
         if komponente not in HEIZKREISE and komponente not in EXTERNE_ANFORDERUNGEN:
             return None
         name = self.fub_namen.get(COMPONENTS[komponente]["roles"][0])

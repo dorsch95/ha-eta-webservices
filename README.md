@@ -361,6 +361,12 @@ Gut zu wissen:
 | `sensor.eta_heizung_externe_anforderung_angeforderte_temperatur` | Angeforderte Temperatur | °C |
 | `sensor.eta_heizung_externe_anforderung_angeforderte_leistung` | Angeforderte Leistung | kW |
 | `switch.eta_heizung_externe_anforderung` | Ein/Aus | Schalter |
+| **Raum 1 bis 16** einer [Einzelraumregelung](#räume-auf-dem-dashboard) (hier für Nummer 1, die weiteren heißen genauso mit ihrer Nummer) | | |
+| `sensor.eta_heizung_raum_1_temperatur` | Raumtemperatur | °C |
+| `sensor.eta_heizung_raum_1_soll` | Raum Soll | °C |
+| `sensor.eta_heizung_raum_1_ventil` | Ventil | % |
+| `sensor.eta_heizung_raum_1_zustand` | Zustand | Text |
+| `climate.eta_heizung_raum_1` | Thermostat | Thermostat |
 | **Unabhängig von den Komponenten** | | |
 | `sensor.eta_heizung_aschebox_status` | „459/1000kg“ für die Dashboard-Anzeige | Text |
 | `sensor.eta_heizung_pellet_energieverbrauch_gesamt` | Gesamtverbrauch als Energie fürs Energie-Dashboard | kWh |
@@ -409,7 +415,7 @@ Nicht jede Heizung führt jeden Wert: Ein Stückholzkessel misst keinen Pelletve
 
 ## 📺 Dashboard-Karten
 
-Die Integration bringt zwei Karten mit: **ETA Übersicht** für die ganze Anlage und [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard) für die Heiz- und Ladezeiten. Home Assistant lädt beide von selbst, YAML ist nicht nötig. Die frühere YAML-Karte (Aktion „Dashboard-Karte erzeugen“, `dashboard/eta-karte.yaml`) gibt es nicht mehr. An ihre Stelle tritt die Karte „ETA Übersicht“.
+Die Integration bringt drei Karten mit: **ETA Übersicht** für die ganze Anlage, [ETA Räume](#räume-auf-dem-dashboard) für eine Einzelraumregelung und [ETA Zeitprogramm](#zeitprogramm-auf-dem-dashboard) für die Heiz- und Ladezeiten. Home Assistant lädt sie von selbst, YAML ist nicht nötig. Die frühere YAML-Karte (Aktion „Dashboard-Karte erzeugen“, `dashboard/eta-karte.yaml`) gibt es nicht mehr. An ihre Stelle tritt die Karte „ETA Übersicht“.
 
 ### Karte „ETA Übersicht“
 
@@ -717,6 +723,17 @@ Die Heizung erlaubt höchstens 3 Zeitfenster je Tag, Zeiten in Viertelstunden un
 | Zirkulation | wann die Zirkulationspumpe läuft | keine |
 
 > ⚠️ Beim Warmwasser muss über 60 °C **zwingend ein Verbrühschutz** verbaut sein. Beim Frischwassermodul ist unter 40 °C keine gleichmäßige Regelung mehr gewährleistet. Die Karte weist vor dem Speichern darauf hin.
+
+### Räume auf dem Dashboard
+
+Manche Heizungen regeln jeden Raum einzeln, mit eigenem Fühler, eigenem Sollwert und eigenem Ventil. Die Räume erkennt die Integration von selbst, bis zu 16. Jeder ist in Home Assistant ein eigenes Gerät und heißt wie am Display.
+
+Die Karte **ETA Räume** zeigt alle in einer Tabelle: Temperatur, Sollwert und ob das Ventil offen ist. Darüber steht, wie viele Räume gerade heizen, dazu Vorlauf und Pumpe des gemeinsamen Heizkreises. Liegt ein Raum mindestens 1 °C unter seinem Sollwert, ist seine Temperatur blau. Ein Tipp auf den Namen öffnet den Verlauf.
+
+Den Sollwert stellst du mit **−** und **+** in halben Grad, zwischen 10 und 30 °C, oder mit `climate.eta_heizung_raum_1`. Ob die Heizung das zulässt, ist unterschiedlich:
+
+- **Webservices ab 1.2:** Die Heizung sagt es selbst. Ohne ihre Erlaubnis zeigt die Karte den Sollwert nur an.
+- **Ältere Webservices:** Die Heizung sagt es nicht vorher. Die Karte bietet das Verstellen an. Lehnt die Heizung es einmal ab, bleibt der Sollwert, wie er war, und die Karte zeigt ihn danach nur noch an.
 
 ### Zeitprogramm aus Home Assistant
 

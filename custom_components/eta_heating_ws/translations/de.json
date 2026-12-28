@@ -730,6 +730,54 @@
       },
       "heizkreis_thermostat": {
         "name": "Thermostat"
+      },
+      "raum1_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum2_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum3_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum4_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum5_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum6_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum7_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum8_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum9_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum10_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum11_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum12_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum13_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum14_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum15_thermostat": {
+        "name": "Thermostat"
+      },
+      "raum16_thermostat": {
+        "name": "Thermostat"
       }
     },
     "datetime": {
@@ -2302,6 +2350,198 @@
       },
       "twin_volllaststunden": {
         "name": "Pelletbrenner Volllaststunden"
+      },
+      "raum1_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum1_soll": {
+        "name": "Raum Soll"
+      },
+      "raum1_ventil": {
+        "name": "Ventil"
+      },
+      "raum1_zustand": {
+        "name": "Zustand"
+      },
+      "raum2_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum2_soll": {
+        "name": "Raum Soll"
+      },
+      "raum2_ventil": {
+        "name": "Ventil"
+      },
+      "raum2_zustand": {
+        "name": "Zustand"
+      },
+      "raum3_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum3_soll": {
+        "name": "Raum Soll"
+      },
+      "raum3_ventil": {
+        "name": "Ventil"
+      },
+      "raum3_zustand": {
+        "name": "Zustand"
+      },
+      "raum4_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum4_soll": {
+        "name": "Raum Soll"
+      },
+      "raum4_ventil": {
+        "name": "Ventil"
+      },
+      "raum4_zustand": {
+        "name": "Zustand"
+      },
+      "raum5_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum5_soll": {
+        "name": "Raum Soll"
+      },
+      "raum5_ventil": {
+        "name": "Ventil"
+      },
+      "raum5_zustand": {
+        "name": "Zustand"
+      },
+      "raum6_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum6_soll": {
+        "name": "Raum Soll"
+      },
+      "raum6_ventil": {
+        "name": "Ventil"
+      },
+      "raum6_zustand": {
+        "name": "Zustand"
+      },
+      "raum7_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum7_soll": {
+        "name": "Raum Soll"
+      },
+      "raum7_ventil": {
+        "name": "Ventil"
+      },
+      "raum7_zustand": {
+        "name": "Zustand"
+      },
+      "raum8_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum8_soll": {
+        "name": "Raum Soll"
+      },
+      "raum8_ventil": {
+        "name": "Ventil"
+      },
+      "raum8_zustand": {
+        "name": "Zustand"
+      },
+      "raum9_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum9_soll": {
+        "name": "Raum Soll"
+      },
+      "raum9_ventil": {
+        "name": "Ventil"
+      },
+      "raum9_zustand": {
+        "name": "Zustand"
+      },
+      "raum10_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum10_soll": {
+        "name": "Raum Soll"
+      },
+      "raum10_ventil": {
+        "name": "Ventil"
+      },
+      "raum10_zustand": {
+        "name": "Zustand"
+      },
+      "raum11_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum11_soll": {
+        "name": "Raum Soll"
+      },
+      "raum11_ventil": {
+        "name": "Ventil"
+      },
+      "raum11_zustand": {
+        "name": "Zustand"
+      },
+      "raum12_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum12_soll": {
+        "name": "Raum Soll"
+      },
+      "raum12_ventil": {
+        "name": "Ventil"
+      },
+      "raum12_zustand": {
+        "name": "Zustand"
+      },
+      "raum13_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum13_soll": {
+        "name": "Raum Soll"
+      },
+      "raum13_ventil": {
+        "name": "Ventil"
+      },
+      "raum13_zustand": {
+        "name": "Zustand"
+      },
+      "raum14_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum14_soll": {
+        "name": "Raum Soll"
+      },
+      "raum14_ventil": {
+        "name": "Ventil"
+      },
+      "raum14_zustand": {
+        "name": "Zustand"
+      },
+      "raum15_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum15_soll": {
+        "name": "Raum Soll"
+      },
+      "raum15_ventil": {
+        "name": "Ventil"
+      },
+      "raum15_zustand": {
+        "name": "Zustand"
+      },
+      "raum16_temperatur": {
+        "name": "Raumtemperatur"
+      },
+      "raum16_soll": {
+        "name": "Raum Soll"
+      },
+      "raum16_ventil": {
+        "name": "Ventil"
+      },
+      "raum16_zustand": {
+        "name": "Zustand"
       }
     },
     "switch": {

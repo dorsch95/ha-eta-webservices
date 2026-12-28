@@ -73,6 +73,7 @@ ALLES = {
     "kessel_sperre": True,
     "kessel_sperre_brenner": "stueckholz",
     "twin_gesperrt": "ausgeschaltet",
+    "raum_soll_abgelehnt": True,
     "verbrauch_zeitraeume": False,
     "prognose": False,
     "pellet_kwh_per_kg": 4.7,

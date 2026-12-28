@@ -56,6 +56,7 @@ ZUORDNUNG = (
     (re.compile(r"^fremdwaerme_"), "fremdwaerme"),
     (re.compile(r"^fernleitung(\d?)_"), "fernleitung"),
     (re.compile(r"^externe_anforderung(\d?)_"), "externe_anforderung"),
+    (re.compile(r"^raum(\d+)_"), "raum"),
     (re.compile(r"^fremderzeuger_"), "fremderzeuger"),
     (
         re.compile(
@@ -83,7 +84,7 @@ def teil_der_entitaet(schluessel: str | None) -> str | None:
         treffer = muster.match(schluessel)
         if treffer is None:
             continue
-        if teil in ("hk", "puffer", "fwm", "fernleitung", "externe_anforderung"):
+        if teil in ("hk", "puffer", "fwm", "fernleitung", "externe_anforderung", "raum"):
             nummer = treffer.group(1)
             if teil == "hk":
                 return f"hk{nummer or 1}"

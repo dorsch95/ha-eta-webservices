@@ -172,6 +172,8 @@ class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
 
     _erwartet: Any = None
     _kontrolle: asyncio.Task | None = None
+    _bestaetigt = False
+    """Ob die Anlage den letzten Befehl wenigstens kurz bestätigt hat."""
 
     def _gemeldet(self) -> Any:
         raise NotImplementedError
@@ -201,7 +203,7 @@ class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
         )
 
     async def _nachlesen(self, ziel: Any) -> None:
-        bestaetigt = False
+        self._bestaetigt = False
         vergangen = 0
         for sekunde in NACHLESEN:
             await asyncio.sleep(sekunde - vergangen)
@@ -212,9 +214,9 @@ class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
             if gemeldet is None:
                 continue
             if gemeldet == ziel:
-                bestaetigt = True
+                self._bestaetigt = True
                 self._erwartet = None
-            elif bestaetigt or sekunde >= VERWERFEN_FRUEHESTENS:
+            elif self._bestaetigt or sekunde >= VERWERFEN_FRUEHESTENS:
                 self._erwartet = None
                 self.async_write_ha_state()
                 await self._abgelehnt(gemeldet)

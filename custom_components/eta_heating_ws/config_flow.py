@@ -103,6 +103,7 @@ from .const import (
     CONF_PC_ERKANNT,
     CONF_PELLET_KWH_PER_KG,
     CONF_PELLET_PREIS,
+    CONF_RAUM_SOLL_ABGELEHNT,
     CONF_PROGNOSE,
     CONF_SCAN_INTERVAL,
     CONF_SCHNELL_INTERVALL,
@@ -1850,6 +1851,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             CONF_ZUORDNUNGEN,
             CONF_SEITENLEISTE,
             CONF_PC_ERKANNT,
+            CONF_RAUM_SOLL_ABGELEHNT,
         ):
             if schluessel in self._current and schluessel not in daten:
                 daten = {schluessel: self._current[schluessel], **daten}

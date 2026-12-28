@@ -36,6 +36,9 @@ eintragen.
 KARTE_ZEITPROGRAMM = "eta-zeitprogramm-karte.js"
 """Die Karte "ETA Zeitprogramm", siehe zeitprogramm.py."""
 
+KARTE_RAEUME = "eta-raeume-karte.js"
+"""Die Karte "ETA Räume", siehe raeume.py."""
+
 KARTE_UEBERSICHT = "eta-uebersicht-karte.js"
 """Die Karte "ETA Übersicht", siehe uebersicht.py."""
 
@@ -542,6 +545,29 @@ EXTERNE_ANFORDERUNGEN = {
 Dahinter steht ein fremdes Gerät, das bei der Heizung Wärme anfordert, über
 einen Kontakt oder mit einer Temperatur. Welches es ist, weiß die Heizung
 nicht; am Display hat der Block deshalb meist einen eigenen Namen.
+"""
+
+RAUM_ANZAHL = 16
+"""So viele einzeln geregelte Räume kann eine Anlage haben."""
+
+RAEUME = {f"raum{nummer}": nummer for nummer in range(1, RAUM_ANZAHL + 1)}
+"""Die Räume einer Einzelraumregelung und ihre Nummer an der Anlage.
+
+Jeder Raum ist ein eigener Funktionsblock mit eigenem Fühler, eigenem
+Sollwert und eigenem Ventil, alle hängen an einem gemeinsamen Heizkreis.
+Eine Komponente ist ein Raum nicht: Ausgewählt wird nichts, was die Anlage
+an Räumen führt, zeigt die Integration. In der Karte "ETA Übersicht"
+stehen sie nicht, dafür gibt es "ETA Räume", siehe raeume.py.
+"""
+
+RAUM_HEIZKREIS = "1048"
+"""Womit die Nummer des gemeinsamen Heizkreises der Räume beginnt, siehe bloecke.NUMMERN."""
+
+CONF_RAUM_SOLL_ABGELEHNT = "raum_soll_abgelehnt"
+"""Gemerkt, sobald eine alte Regelung das Verstellen von "Raum Soll" abgelehnt hat.
+
+Sie sagt nicht vorher, ob sich ein Wert verstellen lässt. Danach bietet die
+Karte es dort nicht mehr an, siehe climate.ETARaumThermostat.
 """
 
 UNBENUTZT = ("xxx", "Keine Klemme zugewiesen")
@@ -1385,6 +1411,40 @@ def _externe_sensoren():
     }
 
 
+def _raum_sensoren():
+    """Je Raum einer Einzelraumregelung Temperatur, Sollwert, Ventil und Zustand."""
+    temperatur = {
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "°C",
+    }
+    arten = {
+        "temperatur": ("Raumtemperatur", {"icon": "mdi:home-thermometer-outline", **temperatur}),
+        "soll": ("Raum Soll", {"icon": "mdi:thermometer-check", **temperatur}),
+        "ventil": (
+            "Ventil",
+            {
+                "icon": "mdi:valve",
+                "device_class": None,
+                "state_class": SensorStateClass.MEASUREMENT,
+                "default_unit": "%",
+            },
+        ),
+        "zustand": ("Zustand", {"icon": "mdi:information-outline", "is_string": True}),
+    }
+    return {
+        f"{raum}_{art}": {
+            "component": raum,
+            "name": f"Raum {nummer} {bezeichnung}",
+            "translation_key": f"{raum}_{art}",
+            "nur_wenn_vorhanden": True,
+            **angaben,
+        }
+        for raum, nummer in RAEUME.items()
+        for art, (bezeichnung, angaben) in arten.items()
+    }
+
+
 def _heizkreis_sensoren():
     """Je Heizkreis Vorlauf, Anforderung, Raumtemperatur und Zeitprogramm."""
     temperatur = {
@@ -2191,6 +2251,7 @@ SENSORS = {
     },
     **_fernleitung_sensoren(),
     **_externe_sensoren(),
+    **_raum_sensoren(),
     **_partikel_sensoren(),
     "brennwert_zustand": {
         "component": "brennwert",
