@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -533,6 +534,18 @@ def test_karte_liegt_bei_der_integration():
 
     assert ohne_version(karte_adresse()) == "/eta_heating_ws/oberflaeche/eta-uebersicht-karte.js"
     assert (OBERFLAECHE / "eta-uebersicht-karte.js").is_file()
+
+
+def test_fenster_der_karte_lassen_die_statusleiste_frei():
+    """Lange Fenster schoben am iPhone Titel und X unter Uhrzeit und Akku, dort kommt kein Tippen an."""
+    from eta_heating_ws.zeitprogramm import OBERFLAECHE
+
+    karte = (OBERFLAECHE / "eta-uebersicht-karte.js").read_text(encoding="utf-8")
+    regel = re.search(r"\.eta-dialog \{[^}]*\}", karte).group()
+    for rand in ("top", "bottom"):
+        assert f"var(--safe-area-inset-{rand}, env(safe-area-inset-{rand}, 0px))" in regel
+    assert "inset: var(--oben) 0 var(--unten)" in regel
+    assert "100vh" not in karte, "am Handy ist das mehr als der sichtbare Bereich"
 
 
 VOLLLAST = "sensor.eta_heizung_kessel_volllaststunden"

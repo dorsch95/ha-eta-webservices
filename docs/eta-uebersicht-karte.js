@@ -1076,7 +1076,7 @@ const STIL = `
   .eta-kopf-rechts { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; max-width: 100%; }
   .eta-name .eta-zeit, .eta-label .eta-zeit { display: inline-flex; vertical-align: middle; width: 26px; height: 26px; margin: -5px 0 -3px 6px; }
   .eta-name .eta-zeit svg, .eta-label .eta-zeit svg { width: 15px; height: 15px; }
-  .eta-dialog { border: 0; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); border-radius: 16px; overflow: auto; background: var(--card-background-color, #fff); color: var(--text); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .45); }
+  .eta-dialog { --oben: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --unten: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); inset: var(--oben) 0 var(--unten); margin: auto; border: 0; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100% - 32px - var(--oben) - var(--unten)); border-radius: 16px; overflow: auto; background: var(--card-background-color, #fff); color: var(--text); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .45); }
   .eta-dialog::backdrop { background: rgba(0, 0, 0, .5); }
   .eta-dialog-kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 0 16px; background: var(--card-background-color, #fff); }
   .eta-dialog-kopf b { font-size: 15px; font-weight: 500; color: var(--text-2); }
@@ -2976,18 +2976,22 @@ const OHNE_WERT = ["button", "input_button", "scene", "script", "automation", "u
  */
 const EIGENE_GEAENDERT = "eta-eigene-werte-geaendert";
 
+/** So melden Sensoren ein Datum. */
+const DATUM = /^\d{4}-\d\d-\d\d$/;
+
 /**
  * Wie die Karte den Stand einer Entität zeigt: als Text mit Einheit, dazu
  * die Zahl allein und der Rohwert. null, wenn es die Entität nicht gibt
  * oder die Anlage dafür "-" meldet - dann fehlt die Zeile. Meldet die
- * Entität nichts, steht ein Strich.
+ * Entität nichts, steht ein Strich. Ein Datum schreibt die Karte selbst
+ * aus: Home Assistant zeigt es bei Sensoren als 2027-03-26.
  */
 function wertVon(hass, s) {
   if (!s) return null;
   if (s.state === "-") return null;
   const fehlt = s.state === "unavailable" || s.state === "unknown";
   const einheit = fehlt ? "" : s.attributes.unit_of_measurement || "";
-  const gezeigt = fehlt ? "–" : hass.formatEntityState ? hass.formatEntityState(s) : `${s.state}${einheit ? ` ${einheit}` : ""}`;
+  const gezeigt = fehlt ? "–" : DATUM.test(s.state) ? new Date(`${s.state}T12:00:00`).toLocaleDateString(hass.locale?.language || "de", { day: "2-digit", month: "2-digit", year: "numeric" }) : hass.formatEntityState ? hass.formatEntityState(s) : `${s.state}${einheit ? ` ${einheit}` : ""}`;
   const text = einheit && gezeigt.endsWith(` ${einheit}`) ? `${gezeigt.slice(0, -einheit.length - 1)}\u00a0${einheit}` : gezeigt;
   const zahl = einheit && text.endsWith(einheit) ? text.slice(0, -einheit.length).trim() : text;
   const n = fehlt || s.state === "" || Number.isNaN(Number(s.state)) ? null : Number(s.state);
@@ -3129,7 +3133,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const plan = wert("aschebox_plan");
       const asche = wert("aschebox_verbrauch"), schwelle = wert("aschebox_schwelle");
       const ascheFaellig = stand("aschebox_faellig")?.state === "on";
-      const voll = stand("aschebox_voll_am"), vollTag = /^\d{4}-\d\d-\d\d$/.test(voll?.state || "") ? new Date(`${voll.state}T12:00:00`) : null;
+      const voll = stand("aschebox_voll_am"), vollTag = DATUM.test(voll?.state || "") ? new Date(`${voll.state}T12:00:00`) : null;
       return {
         zustand,
         bild,
@@ -3244,7 +3248,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
         vorratStellen: wert("lager_vorrat_stellen"),
         preis: wert("pellet_preis"),
         lieferungen: (Array.isArray(eingetragen) ? eingetragen : [])
-          .filter((l) => /^\d{4}-\d\d-\d\d$/.test(l?.datum || "") && Number(l.menge) > 0)
+          .filter((l) => DATUM.test(l?.datum || "") && Number(l.menge) > 0)
           .map((l) => ({ datum: l.datum, menge: Number(l.menge), preis: Number(l.preis) > 0 ? Number(l.preis) : null }))
           .reverse()
           .sort((a, b) => a.datum.localeCompare(b.datum)),
