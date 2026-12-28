@@ -573,7 +573,8 @@ Alte Regelungen führen diesen Zweig nicht, so die Anlage mit Software von
 Ladepumpe" 12274 unter "Warmwasserspeicher", "Kollektorpumpe" 12278 unter
 "Solar", die Pufferladepumpe unter "Puffer oben" und die Fernpumpe unter
 "Fernleitung", diese beiden mit derselben Kennung wie an neueren Anlagen.
-"Zirkulation" 12273 meldet "Ein" oder "Aus".
+Sie melden "Ein" oder "Aus", ebenso die "Zirkulation" 12273. Nur die
+Kollektorpumpe nennt ihre Drehzahl, siehe pumpen.py.
 
 Gilt nur für Blöcke ohne "Ausgänge": Eine neuere Anlage führt dieselben
 Menüpunkte auch dann, wenn es die Pumpe gar nicht gibt.

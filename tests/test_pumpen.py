@@ -44,9 +44,8 @@ def test_es_zaehlt_die_nummer_nicht_das_wort():
 @pytest.mark.parametrize(
     "uri, wert, erwartet",
     [
-        ("/121/10111/0/0/12274", ETAValue(100.0, "100", "%", False), "Ein"),
-        ("/121/10111/0/0/12274", ETAValue(0.0, "0", "%", False), "Aus"),
         ("/121/10221/0/0/12278", ETAValue(35.0, "35", "%", False), "Ein"),
+        ("/121/10221/0/0/12278", ETAValue(0.0, "0", "%", False), "Aus"),
         ("/121/10221/0/0/12278", ETAValue(None, "---", "%", False), "---"),
         ("/121/10111/0/0/12274", ETAValue(1041.0, "Ein", "", True), "Ein"),
         ("/120/10101/0/11124/2001", ETAValue(950.0, "Aus", "", True), "Aus"),

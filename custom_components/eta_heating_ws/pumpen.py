@@ -30,8 +30,8 @@ melden, passt der Zustand genau zur Pumpe.
 gilt, nicht ob gerade Wärme fließt.
 """
 
-DREHZAHLEN = ("/0/0/12274", "/0/0/12278")
-"""Pumpen, die statt "Ein" und "Aus" ihre Drehzahl nennen: Ladepumpe des Warmwasserspeichers und Kollektorpumpe."""
+KOLLEKTORPUMPE = "/0/0/12278"
+"""Womit die Adresse der Kollektorpumpe endet. Statt "Ein" und "Aus" nennt sie ihre Drehzahl in Prozent."""
 
 
 def ein_oder_aus(uri: str, wert: ETAValue) -> ETAValue:
@@ -40,7 +40,7 @@ def ein_oder_aus(uri: str, wert: ETAValue) -> ETAValue:
         if wert.value is None:
             return wert
         laeuft = wert.value in HEIZKREIS_LAEUFT
-    elif uri.endswith(DREHZAHLEN) and not wert.is_text and wert.value is not None:
+    elif uri.endswith(KOLLEKTORPUMPE) and not wert.is_text and wert.value is not None:
         laeuft = wert.value > 0
     else:
         return wert
