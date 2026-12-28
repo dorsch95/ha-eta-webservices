@@ -172,15 +172,19 @@ def ohne_adresse(daten: Any, host: str | None) -> Any:
 
 
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant, entry: ETAConfigEntry
+    hass: HomeAssistant, entry: ETAConfigEntry, menue: Any = None
 ) -> dict[str, Any]:
-    """Die Diagnose einer Anlage, mit überall geschwärzter Adresse, siehe ohne_adresse."""
+    """Die Diagnose einer Anlage, mit überall geschwärzter Adresse, siehe ohne_adresse.
+
+    Hat der Aufrufer das Menü der Heizung schon gelesen, kommt es als menue
+    mit und wird nicht noch einmal geholt, siehe meldung.async_vorschau.
+    """
     return ohne_adresse(
-        await _diagnose(hass, entry), {**entry.data, **entry.options}.get(CONF_HOST)
+        await _diagnose(hass, entry, menue), {**entry.data, **entry.options}.get(CONF_HOST)
     )
 
 
-async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any]:
+async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry, menue: Any) -> dict[str, Any]:
     """Stellt den Zustand einer eingerichteten Anlage zusammen.
 
     Läuft kurz nach dem Start noch die Prüfung der Zeitprogramme, wartet
@@ -204,7 +208,7 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry) -> dict[str, Any
     angaben = {**entry.data, **entry.options}
     nicht_verwendet: list[dict[str, Any]] = []
     try:
-        menue = await coordinator.client.async_get_menu()
+        menue = menue if menue is not None else await coordinator.client.async_get_menu()
     except ETAApiError as err:
         menuebaum = [f"Menübaum nicht lesbar: {err}"]
     else:

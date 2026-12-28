@@ -19,6 +19,7 @@ import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
 from eta_heating_ws import meldung
+from eta_heating_ws.api import ETAApiError
 from eta_heating_ws.const import VERSION
 from eta_heating_ws.diagnostics import async_get_config_entry_diagnostics
 from eta_heating_ws.meldung import (
@@ -27,6 +28,7 @@ from eta_heating_ws.meldung import (
     HOECHSTENS_BYTES,
     KESSELTYPEN,
     MeldungFehler,
+    async_alles_ergaenzen,
     async_entfernt,
     async_gemerktes_laden,
     async_hinweis_wegnehmen,
@@ -49,6 +51,12 @@ def stand(ablage, entry_id="testeintrag") -> dict:
     return ablage["eta_heating_ws.meldung"][entry_id]
 
 
+async def vorschau_ganz(hass, eintrag) -> dict:
+    """Die Vorschau und danach alle Werte, so wie das Fenster der Karte beides anfordert."""
+    kurz = await async_vorschau(hass, eintrag)
+    return {**kurz, **await async_alles_ergaenzen(hass, eintrag, kurz["nummer"], lambda *_: None)}
+
+
 async def test_die_vorschau_sendet_nichts_und_speichert_nichts(hass, anlage, gegenstelle, ablage):
     vorschau = await async_vorschau(hass, anlage)
 
@@ -61,7 +69,7 @@ async def test_die_vorschau_sendet_nichts_und_speichert_nichts(hass, anlage, geg
 
 async def test_gesendet_wird_genau_die_gezeigte_fassung(hass, anlage, gegenstelle):
     """Auch wenn sich seit der Vorschau ein Wert geändert hat."""
-    vorschau = await async_vorschau(hass, anlage)
+    vorschau = await vorschau_ganz(hass, anlage)
     gezeigt = copy.deepcopy(vorschau["inhalt"])
     anlage.runtime_data.data.clear()
 
@@ -151,14 +159,14 @@ def test_die_meldung_enthaelt_den_ganzen_menuebaum():
 async def test_eine_neue_meldung_behaelt_die_kennung(hass, anlage, gegenstelle, ablage):
     """Daran erkennt die Annahmestelle, welche Meldung sie ersetzt."""
     for _ in range(2):
-        await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+        await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
 
     erste, zweite = gegenstelle.anfragen
     assert erste.kopf["X-ETA-Kennung"] == zweite.kopf["X-ETA-Kennung"] == stand(ablage)["kennung"]
 
 
 async def test_die_kennung_bleibt_in_home_assistant(hass, anlage, ablage):
-    vorschau = await async_vorschau(hass, anlage)
+    vorschau = await vorschau_ganz(hass, anlage)
     antwort = await async_senden(hass, anlage, vorschau["nummer"], ANGABE)
     kennung = stand(ablage)["kennung"]
 
@@ -181,7 +189,7 @@ async def test_ohne_gueltige_vorschau_geht_nichts_hinaus(hass, anlage, gegenstel
 
 async def test_nach_dem_senden_gilt_die_vorschau_nicht_mehr(hass, anlage, gegenstelle):
     """Ein doppelter Tipp sendet nicht zweimal."""
-    nummer = (await async_vorschau(hass, anlage))["nummer"]
+    nummer = (await vorschau_ganz(hass, anlage))["nummer"]
     await async_senden(hass, anlage, nummer, ANGABE)
     with pytest.raises(MeldungFehler):
         await async_senden(hass, anlage, nummer, ANGABE)
@@ -194,7 +202,7 @@ async def test_nach_dem_senden_gilt_die_vorschau_nicht_mehr(hass, anlage, gegens
 )
 async def test_eine_ablehnung_nennt_den_grund_und_wird_nicht_wiederholt(hass, anlage, gegenstelle, ablage, status, grund):
     gegenstelle.status["POST"] = status
-    nummer = (await async_vorschau(hass, anlage))["nummer"]
+    nummer = (await vorschau_ganz(hass, anlage))["nummer"]
     with pytest.raises(MeldungFehler) as fehler:
         await async_senden(hass, anlage, nummer, ANGABE)
 
@@ -207,11 +215,11 @@ async def test_eine_ablehnung_nennt_den_grund_und_wird_nicht_wiederholt(hass, an
 
 
 async def test_eine_ablehnung_vergisst_die_fruehere_meldung_nicht(hass, anlage, gegenstelle, ablage):
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     gesendet = stand(ablage)["gesendet"]
     gegenstelle.status["POST"] = 503
     with pytest.raises(MeldungFehler):
-        await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+        await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     assert stand(ablage)["gesendet"] == gesendet
 
 
@@ -233,7 +241,7 @@ async def test_bricht_die_verbindung_ab_laesst_sich_die_meldung_zurueckziehen(
     """Kam gar keine Verbindung zustande, gibt es nichts zurückzuziehen. Riss sie ab, kann die Meldung da sein."""
     gegenstelle.fehler = fehler
     with pytest.raises(MeldungFehler) as gemeldet:
-        await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+        await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     assert gemeldet.value.grund == grund
     assert (await async_vorschau(hass, anlage))["ungewiss"] is ungewiss
 
@@ -251,13 +259,13 @@ async def test_die_kennung_ist_gespeichert_bevor_etwas_hinausgeht(hass, anlage, 
     """Fällt Home Assistant mitten im Senden aus, ist die Meldung trotzdem noch zurückziehbar."""
     gegenstelle.fehler = KeyboardInterrupt()
     with pytest.raises(KeyboardInterrupt):
-        await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+        await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     assert stand(ablage)["ungewiss"] is True
     assert stand(ablage)["kennung"] == gegenstelle.anfragen[0].kopf["X-ETA-Kennung"]
 
 
 async def test_zurueckziehen(hass, anlage, gegenstelle, ablage):
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     kennung = stand(ablage)["kennung"]
 
     assert await async_zurueckziehen(hass, anlage) == NICHTS
@@ -268,7 +276,7 @@ async def test_zurueckziehen(hass, anlage, gegenstelle, ablage):
 
 
 async def test_scheitert_das_zurueckziehen_bleibt_die_meldung_vermerkt(hass, anlage, gegenstelle, ablage):
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     gegenstelle.status["DELETE"] = 429
     with pytest.raises(MeldungFehler) as fehler:
         await async_zurueckziehen(hass, anlage)
@@ -278,7 +286,7 @@ async def test_scheitert_das_zurueckziehen_bleibt_die_meldung_vermerkt(hass, anl
 
 async def test_neu_eingerichtet_laesst_sich_die_alte_meldung_zurueckziehen(hass, anlage, gegenstelle, ablage):
     """Entfernen und neu einrichten ändert den Eintrag, die Anlage ist dieselbe."""
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     kennung = stand(ablage)["kennung"]
     await async_entfernt(hass, anlage)
     anlage.entry_id = "neuer_eintrag"
@@ -291,7 +299,7 @@ async def test_neu_eingerichtet_laesst_sich_die_alte_meldung_zurueckziehen(hass,
 
 
 async def test_eine_andere_anlage_uebernimmt_nichts(hass, anlage, ablage):
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     await async_entfernt(hass, anlage)
     anlage.entry_id, anlage.unique_id = "zweite", "192.0.2.99:8080"
     assert (await async_vorschau(hass, anlage))["gesendet"] is None
@@ -300,17 +308,19 @@ async def test_eine_andere_anlage_uebernimmt_nichts(hass, anlage, ablage):
 async def test_ohne_offene_meldung_bleibt_nach_dem_entfernen_nichts_liegen(hass, anlage, ablage):
     await async_entfernt(hass, anlage)
     assert ablage == {}
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
     await async_zurueckziehen(hass, anlage)
     await async_entfernt(hass, anlage)
     assert ablage == {}
 
 
-async def test_antwortet_die_heizung_nicht_geht_nur_das_zurueckziehen(hass, anlage, gegenstelle, monkeypatch):
-    await async_senden(hass, anlage, (await async_vorschau(hass, anlage))["nummer"], ANGABE)
+@pytest.mark.parametrize("stumm", [True, False], ids=["ohne Antwort", "leeres Menue"])
+async def test_antwortet_die_heizung_nicht_geht_nur_das_zurueckziehen(hass, anlage, gegenstelle, monkeypatch, stumm):
+    await async_senden(hass, anlage, (await vorschau_ganz(hass, anlage))["nummer"], ANGABE)
+    if stumm:
+        monkeypatch.setattr(anlage.runtime_data.client, "async_get_menu", _keine_antwort)
     monkeypatch.setattr(
-        meldung, "async_get_config_entry_diagnostics",
-        lambda *_: _fertig({"menuebaum": ["Menübaum nicht lesbar: Zeitüberschreitung"]}),
+        meldung, "async_get_config_entry_diagnostics", lambda *_: _fertig({"menuebaum": ["nur eine Zeile"]})
     )
     vorschau = await async_vorschau(hass, anlage)
     assert (vorschau["nummer"], vorschau["inhalt"]) == (None, None)
@@ -325,8 +335,26 @@ async def _fertig(wert):
     return wert
 
 
+async def _keine_antwort():
+    raise ETAApiError("Zeitüberschreitung")
+
+
+async def test_unvollstaendig_geht_nichts_hinaus_ausser_es_ist_ausdruecklich_gewollt(hass, anlage, gegenstelle, ablage):
+    """Eine Karte aus einer älteren Version sendet gleich nach der Vorschau. Sie zeigt dann, was zu tun ist."""
+    kurz = await async_vorschau(hass, anlage)
+    for sprache, bitte in (("de", "Bitte lade diese Seite neu"), ("de-AT", "Bitte lade diese Seite neu"), ("fr", "Please reload this page")):
+        hass.config.language = sprache
+        with pytest.raises(MeldungFehler, match=bitte) as fehler:
+            await async_senden(hass, anlage, kurz["nummer"], ANGABE)
+        assert fehler.value.grund == "nicht_ausgelesen"
+    assert gegenstelle.anfragen == [] and ablage == {}
+
+    await async_senden(hass, anlage, kurz["nummer"], ANGABE, unvollstaendig=True)
+    assert gegenstelle.anfragen[0].inhalt["data"] == kurz["inhalt"]["data"], "auch dann genau die gezeigte Fassung"
+
+
 async def test_zu_grosses_geht_gar_nicht_erst_hinaus(hass, anlage, gegenstelle):
-    vorschau = await async_vorschau(hass, anlage)
+    vorschau = await vorschau_ganz(hass, anlage)
     vorschau["inhalt"]["data"]["menuebaum"].append("x" * HOECHSTENS_BYTES)
     with pytest.raises(MeldungFehler) as fehler:
         await async_senden(hass, anlage, vorschau["nummer"], ANGABE)
@@ -361,7 +389,8 @@ async def test_die_befehle_der_karte(hass, anlage, gegenstelle):
     verbindung = als_admin()
     await ruf(hass, meldung._ws_vorschau, verbindung)
     [(_, vorschau)] = verbindung.ergebnisse
-    await ruf(hass, meldung._ws_senden, verbindung, nummer=vorschau["nummer"], angaben=ANGABE)
+    ganz = await async_alles_ergaenzen(hass, anlage, vorschau["nummer"], lambda *_: None)
+    await ruf(hass, meldung._ws_senden, verbindung, nummer=ganz["nummer"], angaben=ANGABE)
     await ruf(hass, meldung._ws_zurueckziehen, verbindung)
     assert [a.methode for a in gegenstelle.anfragen] == ["POST", "DELETE"]
     assert verbindung.fehler == []
@@ -369,6 +398,15 @@ async def test_die_befehle_der_karte(hass, anlage, gegenstelle):
     await ruf(hass, meldung._ws_zurueckziehen, verbindung)
     await ruf(hass, meldung._ws_vorschau, verbindung, eintrag="fremd")
     assert [grund for _, grund, _ in verbindung.fehler] == ["nichts_gesendet", "nicht_gefunden"]
+
+
+async def test_unvollstaendig_senden_sagt_die_karte_dazu(hass, anlage, gegenstelle):
+    verbindung = als_admin()
+    nummer = (await async_vorschau(hass, anlage))["nummer"]
+    await ruf(hass, meldung._ws_senden, verbindung, nummer=nummer, angaben=ANGABE)
+    assert [grund for _, grund, _ in verbindung.fehler] == ["nicht_ausgelesen"] and gegenstelle.anfragen == []
+    await ruf(hass, meldung._ws_senden, verbindung, nummer=nummer, angaben=ANGABE, unvollstaendig=True)
+    assert len(gegenstelle.anfragen) == 1
 
 
 @pytest.mark.parametrize("befehl", ["_ws_vorschau", "_ws_senden", "_ws_zurueckziehen"])
@@ -381,6 +419,7 @@ async def test_nur_administratoren(hass, anlage, gegenstelle, befehl):
 async def test_die_karte_erfaehrt_dass_es_den_weg_gibt(hass, anlage):
     [struktur] = await uebersicht(hass)
     assert struktur["direkt_melden"] is True
+    assert struktur["alles_lesen"] == 2, "daran erkennt die Karte, dass sie eine unvollständige Meldung ansagen muss"
 
 
 def test_nichts_geschieht_von_allein():
@@ -427,21 +466,21 @@ async def test_weggetippt_kommt_der_hinweis_nie_wieder(hass, seit_einer_woche, g
 
 async def test_nach_dem_wegtippen_laesst_sich_die_anlage_trotzdem_melden(hass, seit_einer_woche, ablage):
     await async_hinweis_wegnehmen(hass, seit_einer_woche)
-    vorschau = await async_vorschau(hass, seit_einer_woche)
+    vorschau = await vorschau_ganz(hass, seit_einer_woche)
     assert vorschau["gesendet"] is None
     await async_senden(hass, seit_einer_woche, vorschau["nummer"], ANGABE)
     assert re.fullmatch(r"[0-9a-f]{32}", stand(ablage)["kennung"])
 
 
 async def test_das_wegtippen_loescht_keine_gesendete_meldung(hass, seit_einer_woche, ablage):
-    await async_senden(hass, seit_einer_woche, (await async_vorschau(hass, seit_einer_woche))["nummer"], ANGABE)
+    await async_senden(hass, seit_einer_woche, (await vorschau_ganz(hass, seit_einer_woche))["nummer"], ANGABE)
     vorher = copy.deepcopy(stand(ablage))
     await async_hinweis_wegnehmen(hass, seit_einer_woche)
     assert stand(ablage) == vorher
 
 
 async def test_nach_einer_meldung_kommt_kein_hinweis_auch_nicht_nach_dem_zurueckziehen(hass, seit_einer_woche):
-    await async_senden(hass, seit_einer_woche, (await async_vorschau(hass, seit_einer_woche))["nummer"], ANGABE)
+    await async_senden(hass, seit_einer_woche, (await vorschau_ganz(hass, seit_einer_woche))["nummer"], ANGABE)
     assert hinweis_offen(hass, seit_einer_woche) is False
     await async_zurueckziehen(hass, seit_einer_woche)
     await async_gemerktes_laden(hass, seit_einer_woche)

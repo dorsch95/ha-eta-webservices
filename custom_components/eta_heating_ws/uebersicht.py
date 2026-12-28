@@ -447,9 +447,10 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
     version: die Version der Integration - "Anlage melden" trägt sie ins
     Formular auf GitHub ein. direkt_melden: dass sich die Anlage auch ohne
     GitHub melden lässt, siehe meldung.py. alles_lesen: dass die Meldung
-    dafür alle Werte der Heizung liest. Auch das fehlt nach einem Update
-    ohne Neustart, ebenso nachrichten. Dazu kommt, was die Karte von sich
-    aus zur Meldung zeigt, siehe meldung.karte_zeigt.
+    dafür alle Werte der Heizung liest, mit 2 auch, dass sie unvollständig
+    nur auf ausdrücklichen Wunsch hinausgeht. Auch das fehlt nach einem
+    Update ohne Neustart, ebenso nachrichten. Dazu kommt, was die Karte von
+    sich aus zur Meldung zeigt, siehe meldung.karte_zeigt.
 
     Ein Teil, das die Anlage nicht führt, fehlt - und mit ihm die Leitung
     zu allem, was laut Auswahl an ihm hängt.
@@ -491,7 +492,7 @@ def anlage(hass: HomeAssistant, eintrag) -> dict:
         "nachtragen": True,
         "version": VERSION,
         "direkt_melden": True,
-        "alles_lesen": True,
+        "alles_lesen": 2,
         **karte_zeigt(hass, eintrag),
         "teile": teile,
         "entitaeten": entitaeten(hass, eintrag.entry_id),

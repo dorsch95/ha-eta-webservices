@@ -12,11 +12,20 @@ from homeassistant.exceptions import Unauthorized
 
 from eta_heating_ws import auslesen, meldung
 from eta_heating_ws.api import ETAApiClient, ETAApiError, ETANotFoundError
-from eta_heating_ws.auslesen import GLEICHZEITIG, async_alles_lesen, menuepunkte
+from eta_heating_ws.auslesen import GLEICHZEITIG, PAUSEN, Lesestand, async_alles_lesen, menuepunkte
 from eta_heating_ws.meldung import MeldungFehler, async_alles_ergaenzen, async_senden, async_vorschau
 
 from .conftest import FIXTURES
 from .test_meldung import ANGABE
+
+DURCHGAENGE = len(PAUSEN)
+
+
+@pytest.fixture(autouse=True)
+def ohne_pausen(monkeypatch):
+    """Zwischen zwei Durchgängen wartet das Lesen bis zu 20 Sekunden, hier nicht."""
+    monkeypatch.setattr(auslesen, "PAUSEN", (0,) * DURCHGAENGE)
+
 
 MENUE = """<eta version="1.0"><menu uri="/user/menu">
 <fub uri="/120/10101" name="HK">
@@ -105,7 +114,7 @@ async def test_jeder_wert_so_wie_die_anlage_ihn_schickt():
     assert list(alles["werte"]) == menuepunkte(xmltodict.parse(MENUE))
     assert alles["werte"]["/120/10101/0/0/1"] == zahl()
     assert heizung.hoechstens <= GLEICHZEITIG
-    assert stand[-1] == (10, 10, False)
+    assert stand[-1] == (10, 10, "")
     assert heizung.beschrieben == [], "zu reinen Zahlen wird nichts nachgefragt, das dauert der Heizung zu lang"
 
 
@@ -126,7 +135,7 @@ async def test_moegliche_zustaende_werden_je_gruppe_nur_einmal_gelesen():
     liste = {uri: alles["worte"][wert["worte"]] for uri, wert in alles["werte"].items()}
     assert liste == {**dict.fromkeys(fuehler, ZUSTAND), pumpe: AUS_EIN, zweite: AUS_EIN, mischer: MISCHER, taste: AUS_EIN, andere: AUS_EIN}
     assert len(alles["worte"]) == 3, "gleiche Listen stehen nur einmal da"
-    assert stand[-1] == (4, 4, True)
+    assert stand[-1] == (4, 4, "angaben")
 
 
 async def test_ein_zustand_ausserhalb_der_liste_bekommt_sie_nicht():
@@ -196,24 +205,78 @@ def grosses_menue(anzahl: int) -> dict:
 
 async def test_antwortet_die_heizung_nicht_mehr_endet_das_lesen():
     """Sonst liefe jede der tausend Anfragen in die Zeitüberschreitung."""
-    heizung = Heizung(fehler=lambda uri: ETAApiError("weg") if int(uri.rsplit("/", 1)[1]) >= 50 else None)
+    heizung = Heizung()
+    heizung.fehler = lambda uri: ETAApiError("weg") if len(heizung.gelesen) > 50 else None
     alles = await async_alles_lesen(heizung, grosses_menue(1000), True, lambda *_: None)
-    assert alles["vollstaendig"] is False
+    assert (alles["vollstaendig"], alles["grund"]) == (False, "heizung")
     assert len(alles["werte"]) == 50, "was gelesen ist, bleibt"
-    assert len(heizung.gelesen) < 50 + auslesen.AUSFAELLE + GLEICHZEITIG
+    assert len(heizung.gelesen) < 50 + DURCHGAENGE * (auslesen.AUSFAELLE + GLEICHZEITIG) + 2
 
 
 async def test_einzelne_ausfaelle_beenden_das_lesen_nicht():
-    heizung = Heizung(fehler=lambda uri: ETAApiError("kurz weg") if uri.endswith("5") else None)
+    """Die Heizung ist da, nur einzelne Menüpunkte liefern nie etwas. Die übrigen sind vollständig, samt Zuständen."""
+    taste = "/120/10101/0/0/3"
+    heizung = Heizung({taste: zustand("Aus")}, {taste: AUS_EIN}, lambda uri: ETAApiError("weg") if uri.endswith("5") else None)
     alles = await async_alles_lesen(heizung, grosses_menue(300), True, lambda *_: None)
-    assert (len(alles["werte"]), alles["vollstaendig"]) == (270, False)
+    assert (len(alles["werte"]), alles["vollstaendig"], alles["grund"]) == (270, False, "punkte")
+    assert alles["worte"] == [AUS_EIN]
+
+
+async def test_was_beim_ersten_mal_ausfaellt_wird_noch_einmal_versucht():
+    versuche: dict[str, int] = {}
+
+    def fehler(uri):
+        versuche[uri] = versuche.get(uri, 0) + 1
+        return ETAApiError("kurz weg") if uri.endswith("5") and versuche[uri] < 3 else None
+
+    alles = await async_alles_lesen(Heizung(fehler=fehler), grosses_menue(50), True, lambda *_: None)
+    assert (len(alles["werte"]), alles["vollstaendig"]) == (50, True) and "grund" not in alles
+    assert list(alles["werte"]) == menuepunkte(grosses_menue(50)), "in der Reihenfolge des Menüs"
+    assert {uri: n for uri, n in versuche.items() if n > 1} == {f"/120/10101/0/0/{n}": 3 for n in (5, 15, 25, 35, 45)}
+
+
+async def test_eine_kurze_unterbrechung_kostet_nichts():
+    """Die Heizung ist mitten im Lesen für einige Anfragen weg und kommt wieder."""
+    heizung, stand = Heizung(), []
+    heizung.fehler = lambda uri: ETAApiError("weg") if 100 < len(heizung.gelesen) <= 110 else None
+    alles = await async_alles_lesen(heizung, grosses_menue(300), True, lambda *s: stand.append(s))
+    assert (len(alles["werte"]), alles["vollstaendig"]) == (300, True)
+    assert [s[0] for s in stand] == list(range(1, 301)), "gezählt wird jeder Menüpunkt einmal"
+
+
+async def test_vor_einem_weiteren_durchgang_wird_gewartet(monkeypatch):
+    pausen: list[float] = []
+
+    async def schlafen(sekunden):
+        if sekunden:
+            pausen.append(sekunden)
+
+    monkeypatch.setattr(auslesen, "PAUSEN", PAUSEN)
+    monkeypatch.setattr(auslesen, "asyncio", SimpleNamespace(sleep=schlafen, gather=asyncio.gather))
+    stand: list[tuple] = []
+    alles = await async_alles_lesen(Heizung(fehler=lambda uri: ETAApiError("weg")), grosses_menue(50), True, lambda *s: stand.append(s))
+    assert alles == {"werte": {}, "worte": [], "vollstaendig": False, "grund": "heizung"}
+    assert pausen == [p for p in PAUSEN if p] and stand == [(0, 50, "wartet")] * len(pausen)
+
+
+async def test_ein_neuer_versuch_liest_nur_den_rest():
+    menue, stand = grosses_menue(200), Lesestand()
+    erste = Heizung()
+    erste.fehler = lambda uri: ETAApiError("weg") if len(erste.gelesen) > 80 else None
+    halb = await async_alles_lesen(erste, menue, False, lambda *_: None, stand)
+    zweite, fortschritt = Heizung(), []
+    ganz = await async_alles_lesen(zweite, menue, False, lambda *s: fortschritt.append(s), stand)
+    assert len(halb["werte"]) == 80 and halb["vollstaendig"] is False
+    assert len(ganz["werte"]) == 200 and ganz["vollstaendig"] is True
+    assert len(zweite.gelesen) == 120 and not set(zweite.gelesen) & set(halb["werte"])
+    assert fortschritt[0] == (81, 200, ""), "der Fortschritt beginnt dort, wo er stand"
 
 
 async def test_nach_der_frist_ist_schluss(monkeypatch):
     zeiten = iter(range(0, 100000, 10))
     monkeypatch.setattr(auslesen, "time", SimpleNamespace(monotonic=lambda: next(zeiten)))
     alles = await async_alles_lesen(Heizung(), grosses_menue(1000), False, lambda *_: None)
-    assert 0 < len(alles["werte"]) < 100 and alles["vollstaendig"] is False
+    assert 0 < len(alles["werte"]) < 100 and (alles["vollstaendig"], alles["grund"]) == (False, "frist")
 
 
 async def test_der_rohwert_kommt_so_wie_die_anlage_ihn_schickt(hass):
@@ -238,6 +301,60 @@ async def test_die_vorschau_waechst_um_alle_werte_und_genau_die_wird_gesendet(ha
     await async_senden(hass, anlage, ganz["nummer"], ANGABE)
     assert gegenstelle.anfragen[0].inhalt["data"]["alle_werte"] == json.loads(json.dumps(alles))
     assert hass.session.gesetzte_werte == [], "gelesen, nicht geschrieben"
+
+
+async def test_das_menue_wird_nur_einmal_geholt(hass, anlage, monkeypatch):
+    """Antwortete die Heizung beim zweiten Mal nicht, blieb die Meldung früher unbemerkt kurz."""
+    client, geholt = anlage.runtime_data.client, []
+    holen = client.async_get_menu
+
+    async def zaehlen():
+        geholt.append(1)
+        return await holen()
+
+    monkeypatch.setattr(client, "async_get_menu", zaehlen)
+    kurz = await async_vorschau(hass, anlage)
+    ganz = await async_alles_ergaenzen(hass, anlage, kurz["nummer"], lambda *_: None)
+    assert ganz["inhalt"]["data"]["alle_werte"]["vollstaendig"] is True and geholt == [1]
+
+
+async def test_bleibt_etwas_aus_steht_der_grund_dabei_und_ein_neuer_versuch_ergaenzt_es(hass, anlage, gegenstelle, monkeypatch):
+    client = anlage.runtime_data.client
+    lesen, gelesen = client.async_get_rohwert, []
+
+    async def nach_zwanzig_ist_schluss(uri):
+        if len(gelesen) >= 20:
+            raise ETAApiError("weg")
+        gelesen.append(uri)
+        return await lesen(uri)
+
+    kurz = await async_vorschau(hass, anlage)
+    monkeypatch.setattr(client, "async_get_rohwert", nach_zwanzig_ist_schluss)
+    teil = await async_alles_ergaenzen(hass, anlage, kurz["nummer"], lambda *_: None)
+    alles = teil["inhalt"]["data"]["alle_werte"]
+    assert (len(alles["werte"]), alles["vollstaendig"], alles["grund"]) == (20, False, "heizung")
+    with pytest.raises(MeldungFehler) as fehler:
+        await async_senden(hass, anlage, teil["nummer"], ANGABE)
+    assert fehler.value.grund == "nicht_ausgelesen" and gegenstelle.anfragen == []
+
+    monkeypatch.setattr(client, "async_get_rohwert", lesen)
+    ganz = await async_alles_ergaenzen(hass, anlage, teil["nummer"], lambda *_: None)
+    alles = ganz["inhalt"]["data"]["alle_werte"]
+    assert alles["vollstaendig"] is True and "grund" not in alles and set(gelesen) <= set(alles["werte"])
+    await async_senden(hass, anlage, ganz["nummer"], ANGABE)
+    assert gegenstelle.anfragen[0].inhalt["data"]["alle_werte"] == json.loads(json.dumps(alles))
+
+
+async def test_eine_neue_vorschau_laesst_das_alte_lesen_nicht_mehr_gelten(hass, anlage):
+    """Öffnet jemand das Fenster woanders noch einmal, gilt nur dessen Fassung."""
+    kurz = await async_vorschau(hass, anlage)
+    lesen = asyncio.create_task(async_alles_ergaenzen(hass, anlage, kurz["nummer"], lambda *_: None))
+    await asyncio.sleep(0)
+    neu = await async_vorschau(hass, anlage)
+    with pytest.raises(MeldungFehler) as fehler:
+        await lesen
+    assert fehler.value.grund == "veraltet"
+    assert hass.data[meldung.VORSCHAU][anlage.entry_id].nummer == neu["nummer"]
 
 
 async def test_ohne_gueltige_vorschau_wird_nicht_gelesen(hass, anlage):
@@ -307,7 +424,11 @@ async def test_schliesst_jemand_das_fenster_endet_das_lesen(hass, anlage, hinter
     verbindung.subscriptions[5]()
     ergebnis = await asyncio.gather(*hintergrund, return_exceptions=True)
     assert isinstance(ergebnis[0], asyncio.CancelledError)
-    assert hass.data[meldung.VORSCHAU][anlage.entry_id][0] == nummer, "die kurze Fassung gilt weiter"
+    assert hass.data[meldung.VORSCHAU][anlage.entry_id].nummer == nummer
+
+    fortgesetzt = lesen_anfordern(hass, anlage.entry_id, nummer)
+    await hintergrund[-1]
+    assert fortgesetzt.ereignisse[-1]["inhalt"]["data"]["alle_werte"]["vollstaendig"] is True, "nach dem Verbinden geht es weiter"
 
 
 async def test_ein_neues_lesen_beendet_das_alte(hass, anlage, hintergrund):
@@ -328,6 +449,33 @@ async def test_fehler_kommen_als_ereignis(hass, anlage, hintergrund):
         meldung._ws_lesen(hass, Aufrufer(SimpleNamespace(is_admin=False)), {"id": 1, "eintrag": anlage.entry_id, "nummer": "x"})
     fremd = lesen_anfordern(hass, "gibt es nicht", "x")
     assert fremd.fehler == ["nicht_gefunden"] and fremd.subscriptions == {}
+
+
+async def test_auch_ein_unerwarteter_fehler_kommt_an(hass, anlage, hintergrund, monkeypatch, caplog):
+    """Sonst wartete das Fenster ewig."""
+    async def kaputt(*_):
+        raise ValueError("unvorhergesehen")
+
+    nummer = (await async_vorschau(hass, anlage))["nummer"]
+    monkeypatch.setattr(meldung, "async_alles_lesen", kaputt)
+    verbindung = lesen_anfordern(hass, anlage.entry_id, nummer)
+    await asyncio.gather(*hintergrund)
+    assert verbindung.ereignisse == [{"fehler": "unerwartet"}] and "unvorhergesehen" in caplog.text
+
+
+async def test_die_karte_erfaehrt_dass_die_heizung_nicht_antwortet(hass, anlage, hintergrund, monkeypatch):
+    nummer = (await async_vorschau(hass, anlage))["nummer"]
+    monkeypatch.setattr(auslesen, "PAUSEN", (0, 0.001))
+
+    async def weg(_uri):
+        raise ETAApiError("weg")
+
+    monkeypatch.setattr(anlage.runtime_data.client, "async_get_rohwert", weg)
+    verbindung = lesen_anfordern(hass, anlage.entry_id, nummer)
+    await asyncio.gather(*hintergrund)
+    wartet, ende = verbindung.ereignisse
+    assert wartet["wartet"] is True and wartet["gelesen"] == 0 and wartet["gesamt"] > 100
+    assert ende["inhalt"]["data"]["alle_werte"]["grund"] == "heizung"
 
 
 async def test_an_einer_echten_anlage_bleiben_wenige_beschreibungen():

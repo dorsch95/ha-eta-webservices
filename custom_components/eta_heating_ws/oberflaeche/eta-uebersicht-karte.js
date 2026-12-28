@@ -87,12 +87,18 @@ const TEXTE = {
     melden_inhalt_werte: "{n} Messwerte mit ihrem letzten Stand",
     melden_inhalt_alles: "alle {n} Werte und Einstellungen aus diesem Menü mit ihrer Einheit, dazu mögliche Zustände und Grenzen",
     melden_inhalt_alles_gleich: "alle Werte und Einstellungen aus diesem Menü mit ihrer Einheit, dazu mögliche Zustände und Grenzen",
+    melden_inhalt_teil: "nur {n} Werte und Einstellungen aus diesem Menü mit ihrer Einheit",
     melden_liest: "Die Heizung wird vollständig ausgelesen. Du kannst das Formular inzwischen ausfüllen.",
     melden_liest_stand: "{n} von {gesamt} Werten gelesen",
     melden_liest_angaben: "Alle Werte sind gelesen. Mögliche Zustände: {n} von {gesamt}",
     melden_liest_beginn: "Das Auslesen beginnt …",
-    melden_liest_teil: "Die Heizung hat nicht alle Werte geliefert. Die Meldung enthält, was gelesen wurde.",
-    melden_liest_nicht: "Die Heizung ließ sich nicht vollständig auslesen. Die Meldung enthält die Messwerte der Integration.",
+    melden_liest_wartet: "Die Heizung antwortet gerade nicht. Das Auslesen geht gleich weiter.",
+    melden_liest_teil: "Die Heizung hat nicht alle Werte geliefert, gelesen sind {n} von {gesamt}. Am meisten hilft eine vollständige Meldung.",
+    melden_liest_nicht: "Die Heizung hat beim Auslesen nicht geantwortet. Am meisten hilft eine vollständige Meldung.",
+    melden_nochmal: "Noch einmal versuchen",
+    melden_trotzdem: "Unvollständig melden",
+    melden_liest_trotzdem: "Die Meldung enthält nur, was bisher gelesen wurde.",
+    melden_gesperrt: "Senden ist möglich, sobald die Heizung vollständig ausgelesen ist.",
     melden_inhalt_anlage: "die eingerichteten Komponenten mit ihren Namen, ihrem Platz im Menü und dem Puffervolumen",
     melden_inhalt_nicht_verwendet: "die Werte der Temperaturfühler von Teilen, die im Menü der Heizung stehen, aber nicht eingerichtet sind",
     melden_inhalt_zeiten: "die Zeitprogramme mit ihren Uhrzeiten",
@@ -126,6 +132,7 @@ const TEXTE = {
     melden_grund_ungewiss: "Die Verbindung ist abgebrochen. Ob die Meldung angekommen ist, ist nicht bekannt. Du kannst sie erneut senden oder zurückziehen.",
     melden_grund_ungewiss_zurueck: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal.",
     melden_grund_veraltet: "Der angezeigte Inhalt ist nicht mehr aktuell. Bitte öffne das Fenster noch einmal.",
+    melden_grund_nicht_ausgelesen: "Die Heizung ist noch nicht vollständig ausgelesen. Bitte öffne das Fenster noch einmal.",
     melden_grund_zurueckgenommen: "Diese Nachricht wurde inzwischen zurückgenommen.",
     melden_grund_geschlossen_antwort: "Zurzeit werden keine Antworten angenommen. Bitte versuche es später noch einmal.",
     melden_grund_ungewiss_antwort: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal.",
@@ -420,12 +427,18 @@ const TEXTE = {
     melden_inhalt_werte: "{n} measured values with their latest reading",
     melden_inhalt_alles: "all {n} values and settings from this menu with their unit, plus possible states and limits",
     melden_inhalt_alles_gleich: "all values and settings from this menu with their unit, plus possible states and limits",
+    melden_inhalt_teil: "only {n} values and settings from this menu with their unit",
     melden_liest: "The heating system is being read out completely. You can fill in the form in the meantime.",
     melden_liest_stand: "{n} of {gesamt} values read",
     melden_liest_angaben: "All values have been read. Possible states: {n} of {gesamt}",
     melden_liest_beginn: "Starting to read …",
-    melden_liest_teil: "The heating system did not provide all values. The report contains what was read.",
-    melden_liest_nicht: "The heating system could not be read out completely. The report contains the measured values of the integration.",
+    melden_liest_wartet: "The heating system is not responding at the moment. Reading will continue shortly.",
+    melden_liest_teil: "The heating system did not provide all values, {n} of {gesamt} have been read. A complete report helps the most.",
+    melden_liest_nicht: "The heating system did not respond while being read out. A complete report helps the most.",
+    melden_nochmal: "Try again",
+    melden_trotzdem: "Send incomplete report",
+    melden_liest_trotzdem: "The report only contains what has been read so far.",
+    melden_gesperrt: "Sending is possible once the heating system has been read out completely.",
     melden_inhalt_anlage: "the configured components with their names, their place in the menu and the buffer volume",
     melden_inhalt_nicht_verwendet: "the temperature sensor readings of parts that are listed in the heater's menu but not configured",
     melden_inhalt_zeiten: "the time programs with their times",
@@ -459,6 +472,7 @@ const TEXTE = {
     melden_grund_ungewiss: "The connection was lost. It is not known whether the report arrived. You can send it again or withdraw it.",
     melden_grund_ungewiss_zurueck: "The connection was lost. Please try again.",
     melden_grund_veraltet: "The displayed content is no longer current. Please open the window again.",
+    melden_grund_nicht_ausgelesen: "The heating system has not been read out completely yet. Please open the window again.",
     melden_grund_zurueckgenommen: "This message has been withdrawn in the meantime.",
     melden_grund_geschlossen_antwort: "No replies are accepted at the moment. Please try again later.",
     melden_grund_ungewiss_antwort: "The connection was lost. Please try again.",
@@ -930,6 +944,8 @@ const STIL = `
   .eta-saisonbild .stelle { fill: var(--akzent); stroke: var(--card-background-color, #fff); stroke-width: 1.5; pointer-events: none; }
   .eta-saison[data-ruhe] .balken { animation: none; }
   .eta-lesen { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--flaeche); color: var(--text); font-size: 14px; line-height: 1.45; }
+  .eta-lesen-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+  .eta-lesen .eta-textknopf { background: var(--karte); }
   .eta-lesen progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--rand); }
   .eta-lesen progress::-webkit-progress-bar { background: var(--rand); }
   .eta-lesen progress::-webkit-progress-value { background: var(--akzent); transition: inline-size .3s linear; }
@@ -5172,17 +5188,26 @@ class EtaUebersichtKarte extends HTMLElement {
 
   /**
    * Lässt die Integration alle Werte der Heizung lesen und zeigt, wie weit
-   * sie ist. So lange bleibt "Senden" gesperrt, sonst ginge die kurze
-   * Fassung hinaus. fertig bekommt die ergänzte. Endet das Lesen ohne
-   * Ergebnis, bekommt es null: Dann bleibt es bei der kurzen, und das
-   * Fenster sagt es. Wird es geschlossen, hört auch das Lesen auf.
+   * sie ist. So lange bleibt "Senden" gesperrt, sonst ginge eine
+   * unvollständige Meldung hinaus. Warum, steht auch neben dem Knopf, der
+   * Fortschritt ist von dort aus nicht zu sehen. uebernehmen bekommt jede
+   * ergänzte Fassung und gibt deren Nummer zurück. Fehlt etwas, bleibt
+   * "Senden" gesperrt: "Noch einmal versuchen" holt nur den Rest, und erst
+   * "Unvollständig melden" gibt frei, was da ist - trotzdem erfährt davon.
+   * Wird das Fenster geschlossen, hört auch das Lesen auf.
    */
-  async _allesLesen(formular, eintrag, nummer, fertig) {
-    const t = this._t, sprache = this._sprache || "de";
-    const kasten = formular.querySelector(".eta-lesen"), balken = kasten.querySelector("progress"), stand = kasten.querySelector('[role="status"]');
-    const knopf = formular.querySelector('button[type="submit"]');
-    knopf.disabled = true;
-    let abmelden = null, vorbei = false;
+  async _allesLesen(formular, eintrag, nummer, uebernehmen, trotzdem) {
+    const t = this._t, zahl = (n) => n.toLocaleString(this._sprache || "de");
+    const kasten = formular.querySelector(".eta-lesen"), knopf = formular.querySelector('button[type="submit"]'), gesperrt = formular.querySelector("[data-gesperrt]");
+    const sperren = (grund) => {
+      knopf.disabled = Boolean(grund);
+      gesperrt.textContent = grund;
+      gesperrt.hidden = !grund;
+    };
+    sperren(t.melden_gesperrt);
+    kasten.innerHTML = `<span>${e(t.melden_liest)}</span><progress max="1" value="0" aria-label="${e(t.melden_liest)}"></progress><span class="eta-neben" role="status">${e(t.melden_liest_beginn)}</span>`;
+    const balken = kasten.querySelector("progress"), stand = kasten.querySelector('[role="status"]');
+    let abmelden = null, vorbei = false, zuletzt = null;
     const schluss = () => {
       vorbei = true;
       clearInterval(wache);
@@ -5191,30 +5216,45 @@ class EtaUebersichtKarte extends HTMLElement {
     const wache = setInterval(() => {
       if (!formular.isConnected) schluss();
     }, 500);
-    const enden = (hinweis = "", ergebnis = null) => {
+    const unvollstaendig = (text) => {
       schluss();
-      fertig(ergebnis);
-      knopf.disabled = false;
-      if (hinweis) kasten.innerHTML = `<span role="status">${e(hinweis)}</span>`;
-      else kasten.remove();
+      kasten.innerHTML = `<span role="status">${e(text)}</span><div class="eta-lesen-knoepfe"><button type="button" class="eta-textknopf" data-nochmal>${e(t.melden_nochmal)}</button><button type="button" class="eta-textknopf" data-trotzdem>${e(t.melden_trotzdem)}</button></div>`;
+      kasten.querySelector("[data-nochmal]").addEventListener("click", () => this._allesLesen(formular, eintrag, nummer, uebernehmen, trotzdem));
+      kasten.querySelector("[data-trotzdem]").addEventListener("click", () => {
+        kasten.innerHTML = `<span role="status">${e(t.melden_liest_trotzdem)}</span>`;
+        sperren("");
+        trotzdem();
+      });
     };
     const ereignis = (x) => {
       if (vorbei) return;
       if (x.inhalt) {
-        enden(x.inhalt.data.alle_werte.vollstaendig ? "" : t.melden_liest_teil, x);
+        nummer = uebernehmen(x);
+        if (x.inhalt.data.alle_werte.vollstaendig) {
+          schluss();
+          kasten.remove();
+          sperren("");
+        } else {
+          unvollstaendig(zuletzt?.gelesen ? t.melden_liest_teil.replace("{n}", zahl(zuletzt.gelesen)).replace("{gesamt}", zahl(zuletzt.gesamt)) : t.melden_liest_nicht);
+        }
+      } else if (x.fehler === "veraltet") {
+        schluss();
+        kasten.innerHTML = `<span role="status">${e(t.melden_grund_veraltet)}</span>`;
+        sperren(t.melden_grund_veraltet);
       } else if (x.fehler) {
-        enden(x.fehler === "veraltet" ? t.melden_grund_veraltet : t.melden_liest_nicht);
+        unvollstaendig(t.melden_liest_nicht);
       } else {
+        if (!x.angaben) zuletzt = x;
         balken.max = x.gesamt;
         balken.value = x.gelesen;
-        stand.textContent = (x.angaben ? t.melden_liest_angaben : t.melden_liest_stand).replace("{n}", x.gelesen.toLocaleString(sprache)).replace("{gesamt}", x.gesamt.toLocaleString(sprache));
+        stand.textContent = x.wartet ? t.melden_liest_wartet : (x.angaben ? t.melden_liest_angaben : t.melden_liest_stand).replace("{n}", zahl(x.gelesen)).replace("{gesamt}", zahl(x.gesamt));
       }
     };
     try {
       abmelden = await this._hass.connection.subscribeMessage(ereignis, { type: "eta_heating_ws/meldung_lesen", eintrag, nummer });
       if (vorbei) abmelden();
     } catch {
-      if (formular.isConnected) enden(t.melden_liest_nicht);
+      if (formular.isConnected) unvollstaendig(t.melden_liest_nicht);
     }
   }
 
@@ -5330,7 +5370,7 @@ class EtaUebersichtKarte extends HTMLElement {
       kopf.textContent = titel;
       rahmen.replaceChildren(davor);
     };
-    const knoepfe = (senden) => `<p class="eta-fehler" role="alert" hidden></p><div class="eta-formular-knoepfe"><button type="button" data-zurueck>${e(davor ? t.zurueck : t.schliessen)}</button>${senden ? `<button type="submit">${e(t.melden_senden)}</button>` : ""}</div>`;
+    const knoepfe = (senden) => `<p class="eta-fehler" role="alert" hidden></p>${senden ? `<p class="eta-neben" data-gesperrt hidden></p>` : ""}<div class="eta-formular-knoepfe"><button type="button" data-zurueck>${e(davor ? t.zurueck : t.schliessen)}</button>${senden ? `<button type="submit">${e(t.melden_senden)}</button>` : ""}</div>`;
     const grund = (fehler, art) => this._meldegrund(fehler, art);
     const zeigen = (text) => {
       const zeile = formular.querySelector(".eta-fehler");
@@ -5409,14 +5449,14 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     let nummer = vorschau.nummer, inhalt = vorschau.inhalt;
     const anzahl = (n) => n.toLocaleString(this._sprache || "de");
-    let liest = Boolean(this._struktur.alles_lesen && this._hass.connection?.subscribeMessage);
+    let liest = Boolean(this._struktur.alles_lesen && this._hass.connection?.subscribeMessage), unvollstaendig = false;
     const umfang = () => {
-      const daten = inhalt.data, alles = daten.alle_werte;
+      const daten = inhalt.data, alles = daten.alle_werte, gelesen = alles ? Object.keys(alles.werte).length : 0;
       const unbenutzt = daten.weitere_werte.werte.filter((x) => x.nicht_verwendet).length;
       const werte = Object.values(daten.messwerte).filter((x) => x.letzter_wert !== null).length + daten.weitere_werte.werte.length - unbenutzt;
       return [
         t.melden_inhalt_menue.replace("{n}", anzahl(daten.menuebaum.length)),
-        ...(liest ? [t.melden_inhalt_alles_gleich] : alles ? [t.melden_inhalt_alles.replace("{n}", anzahl(Object.keys(alles.werte).length))] : [t.melden_inhalt_werte.replace("{n}", anzahl(werte)), ...(unbenutzt ? [t.melden_inhalt_nicht_verwendet] : [])]),
+        ...(liest ? [t.melden_inhalt_alles_gleich] : alles?.vollstaendig ? [t.melden_inhalt_alles.replace("{n}", anzahl(gelesen))] : [...(gelesen ? [t.melden_inhalt_teil.replace("{n}", anzahl(gelesen))] : []), t.melden_inhalt_werte.replace("{n}", anzahl(werte)), ...(unbenutzt ? [t.melden_inhalt_nicht_verwendet] : [])]),
         t.melden_inhalt_anlage,
         ...(Object.keys(daten.schreibzugriff?.zeitprogramme || {}).length ? [t.melden_inhalt_zeiten] : []),
         t.melden_inhalt_version,
@@ -5432,7 +5472,7 @@ class EtaUebersichtKarte extends HTMLElement {
       feld("software", t.melden_software, `<input name="software" maxlength="20" autocomplete="off" placeholder="3.66.1">`, t.melden_software_hilfe) +
       feld("fehlt", t.melden_fehlt, `<textarea name="fehlt" maxlength="500" rows="3" placeholder="${e(t.melden_fehlt_beispiel)}"></textarea>`) +
       (vorschau.gesendet ? "" : rueckfragen) +
-      (liest ? `<div class="eta-lesen"><span>${e(t.melden_liest)}</span><progress max="1" value="0" aria-label="${e(t.melden_liest)}"></progress><span class="eta-neben" role="status">${e(t.melden_liest_beginn)}</span></div>` : "") +
+      (liest ? `<div class="eta-lesen"></div>` : "") +
       `<div class="eta-bericht-inhalt"><b>${e(t.melden_inhalt)}</b><ul>${umfang()}</ul><details><summary>${e(t.melden_vollstaendig)}</summary><pre tabindex="0"></pre></details><p>${e(t.melden_nicht)}</p></div>` +
       `<p class="eta-hinweis">${e(t.melden_wohin)} <a href="${e(vorschau.adresse)}" target="_blank" rel="noopener noreferrer">${e(t.melden_datenschutz)}</a></p>` +
       `<label class="eta-haken"><input type="checkbox" name="zustimmen" required><span>${e(t.melden_zustimmen)}</span></label>` +
@@ -5444,11 +5484,19 @@ class EtaUebersichtKarte extends HTMLElement {
     const fuellen = () => {
       if (ganz.open) ganz.querySelector("pre").textContent = JSON.stringify({ angaben: angaben(), ...erlaubt(), ...inhalt }, null, 1);
     };
-    if (liest) this._allesLesen(formular, eintrag, nummer, (fertig) => {
-      if (fertig) ({ nummer, inhalt } = fertig);
-      liest = false;
+    const neuerUmfang = () => {
       formular.querySelector(".eta-bericht-inhalt ul").innerHTML = umfang();
       fuellen();
+    };
+    if (liest) this._allesLesen(formular, eintrag, nummer, (fassung) => {
+      ({ nummer, inhalt } = fassung);
+      liest = !inhalt.data.alle_werte.vollstaendig;
+      neuerUmfang();
+      return nummer;
+    }, () => {
+      unvollstaendig = this._struktur.alles_lesen > 1;
+      liest = false;
+      neuerUmfang();
     });
     ganz.addEventListener("toggle", fuellen);
     formular.addEventListener("input", fuellen);
@@ -5461,7 +5509,7 @@ class EtaUebersichtKarte extends HTMLElement {
       knopf.textContent = t.melden_sendet;
       zeigen("");
       try {
-        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer, angaben: angaben(), ...erlaubt() });
+        await this._hass.callWS({ type: "eta_heating_ws/meldung_senden", eintrag, nummer, angaben: angaben(), ...erlaubt(), ...(unvollstaendig ? { unvollstaendig } : {}) });
         formular.innerHTML = zurueckziehbar(`${t.melden_danke} ${t.melden_danke_mehr}`) + knoepfe(false);
         formular.querySelector("[data-bisher]").setAttribute("role", "status");
         formular.querySelector("[data-zurueck]").focus();

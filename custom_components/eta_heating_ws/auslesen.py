@@ -15,6 +15,10 @@ Heizung welche im Menü führte.
 Eine Anlage hat etwa tausend Menüpunkte. Gelesen wird deshalb nur auf
 Knopfdruck, wenige auf einmal, damit die laufende Abfrage weitergeht, und
 mit einer Meldung über den Fortschritt.
+
+Bleibt eine Antwort aus, versucht das Modul es nach einer Pause noch
+einmal. Reicht das nicht, macht ein neuer Versuch dort weiter, wo der
+letzte aufgehört hat, siehe Lesestand.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .api import ETAAntwortError, ETAApiClient, ETAApiError, _as_list
@@ -29,8 +34,11 @@ from .api import ETAAntwortError, ETAApiClient, ETAApiError, _as_list
 GLEICHZEITIG = 3
 """So viele Menüpunkte werden zugleich gelesen - weniger als die Heizung verträgt, siehe const.MAX_PARALLEL_REQUESTS."""
 
-AUSFAELLE = 12
-"""Nach so vielen Ausfällen in Folge gilt die Heizung als nicht erreichbar, das Lesen endet."""
+AUSFAELLE = 6
+"""Nach so vielen Ausfällen in Folge gilt die Heizung als nicht erreichbar, der Durchgang endet."""
+
+PAUSEN = (0, 3, 10, 20)
+"""So viele Durchgänge gibt es höchstens und so viele Sekunden wartet das Lesen davor. Die späteren lesen nur, was noch fehlt."""
 
 FRIST = 600
 """So viele Sekunden darf das Lesen der Werte höchstens dauern. Nach einer Messung an einer echten Anlage sind es rund 30."""
@@ -43,6 +51,19 @@ STUMM = 4
 
 ZUGANGSDATEN = re.compile(r"passwor[dt]|kennwort|\bpin\b|zugangscode", re.IGNORECASE)
 """Menüpunkte mit einem solchen Namen bleiben weg. In den bekannten Menüs kommt keiner vor."""
+
+
+@dataclass
+class Lesestand:
+    """Was schon gelesen ist. Ein neuer Versuch liest nur den Rest, auch nach einem Abbruch.
+
+    gelesen enthält auch Überschriften, zu denen die Heizung keinen Wert
+    hat. versuche zählt je Menüpunkt, wie oft eine Antwort ausblieb.
+    """
+
+    werte: dict[str, dict[str, Any]] = field(default_factory=dict)
+    gelesen: set[str] = field(default_factory=set)
+    versuche: dict[str, int] = field(default_factory=dict)
 
 
 def menuepunkte(menue: Any) -> list[str]:
@@ -116,16 +137,20 @@ async def async_alles_lesen(
     client: ETAApiClient,
     menue: Any,
     mit_beschreibung: bool,
-    fortschritt: Callable[[int, int, bool], None],
+    fortschritt: Callable[[int, int, str], None],
+    stand: Lesestand | None = None,
 ) -> dict[str, Any]:
     """Liest alle Menüpunkte und gibt "werte", "worte" und "vollstaendig" zurück.
 
     werte: je Adresse der Wert, wie ihn die Anlage schickt, siehe
     ETAApiClient.async_get_rohwert, und was über ihn bekannt ist.
     Überschriften ohne Wert fehlen. mit_beschreibung ist False bei Anlagen,
-    die /user/varinfo nicht kennen. vollstaendig ist False, wenn das Lesen
-    der Werte vorher endete, weil die Heizung nicht mehr antwortete oder
-    FRIST um war. Was bis dahin gelesen ist, bleibt.
+    die /user/varinfo nicht kennen. vollstaendig ist False, wenn zu einem
+    Menüpunkt trotz mehrerer Versuche keine Antwort kam. Dann nennt grund,
+    warum: "heizung", wenn die Heizung gar nicht mehr antwortete, "punkte",
+    wenn nur einzelne Menüpunkte ausblieben, "frist", wenn FRIST um war.
+    Was bis dahin gelesen ist, bleibt. Mit demselben stand aufgerufen,
+    liest ein neuer Versuch nur den Rest.
 
     Eine Beschreibung kostet die Heizung dreißigmal so viel Zeit wie ein
     Wert, an einer echten Anlage 0,76 statt 0,025 Sekunden. Gelesen wird
@@ -134,44 +159,88 @@ async def async_alles_lesen(
     Das sind alle Menüpunkte, die sie stellen kann. Nur dort steht, ob sie
     sich beschreiben lassen, und ihre Grenzen.
 
-    fortschritt bekommt gelesen, gesamt und ob es um die Beschreibungen geht.
+    fortschritt bekommt gelesen, gesamt und worum es geht: "" bei den
+    Werten, "wartet" vor einem weiteren Durchgang, "angaben" bei den
+    Beschreibungen.
     """
-    offen = menuepunkte(menue)
-    gesamt, gelesen, ausfaelle = len(offen), 0, 0
+    alle = menuepunkte(menue)
+    stand = stand if stand is not None else Lesestand()
     ende = time.monotonic() + FRIST
-    werte: dict[str, dict[str, Any]] = {}
+
+    for pause in PAUSEN:
+        offen = [uri for uri in alle if uri not in stand.gelesen]
+        if not offen or time.monotonic() > ende:
+            break
+        if pause:
+            fortschritt(len(stand.gelesen), len(alle), "wartet")
+            await asyncio.sleep(pause)
+        offen.sort(key=lambda uri: stand.versuche.get(uri, 0))
+        await _durchgang(client, offen, stand, ende, len(alle), fortschritt)
+
+    vollstaendig = all(uri in stand.gelesen for uri in alle)
+    abgelaufen = time.monotonic() > ende
+    erreichbar = vollstaendig or await _antwortet(client, stand)
+    werte = {uri: dict(stand.werte[uri]) for uri in alle if uri in stand.werte}
+    worte: list[dict[str, str]] = []
+    if mit_beschreibung and erreichbar:
+        await _beschreiben(client, werte, worte, fortschritt)
+    ergebnis = {"werte": werte, "worte": worte, "vollstaendig": vollstaendig}
+    if not vollstaendig:
+        ergebnis["grund"] = "frist" if abgelaufen else "punkte" if erreichbar else "heizung"
+    return ergebnis
+
+
+async def _antwortet(client: ETAApiClient, stand: Lesestand) -> bool:
+    """Fragt noch einmal nach einem Wert, der schon gelesen ist: Kommt er, fehlen nur einzelne Menüpunkte."""
+    uri = next(iter(stand.werte), None)
+    if uri is None:
+        return False
+    try:
+        await client.async_get_rohwert(uri)
+    except ETAAntwortError:
+        return True
+    except ETAApiError:
+        return False
+    return True
+
+
+async def _durchgang(
+    client: ETAApiClient,
+    offen: list[str],
+    stand: Lesestand,
+    ende: float,
+    gesamt: int,
+    fortschritt: Callable[[int, int, str], None],
+) -> None:
+    """Liest die offenen Menüpunkte einmal. Endet vorher, wenn die Heizung nicht mehr antwortet oder die Zeit um ist."""
+    ausfaelle = 0
     reihe = iter(offen)
 
     async def lesen() -> None:
-        nonlocal gelesen, ausfaelle
+        nonlocal ausfaelle
         for uri in reihe:
             if ausfaelle >= AUSFAELLE or time.monotonic() > ende:
                 return
             try:
-                werte[uri] = await client.async_get_rohwert(uri)
-                ausfaelle = 0
+                stand.werte[uri] = await client.async_get_rohwert(uri)
             except ETAAntwortError:
-                ausfaelle = 0
+                pass
             except ETAApiError:
                 ausfaelle += 1
+                stand.versuche[uri] = stand.versuche.get(uri, 0) + 1
                 continue
-            gelesen += 1
-            fortschritt(gelesen, gesamt, False)
+            ausfaelle = 0
+            stand.gelesen.add(uri)
+            fortschritt(len(stand.gelesen), gesamt, "")
 
     await asyncio.gather(*(lesen() for _ in range(GLEICHZEITIG)))
-    vollstaendig = gelesen == gesamt
-    werte = {uri: werte[uri] for uri in offen if uri in werte}
-    worte: list[dict[str, str]] = []
-    if mit_beschreibung and ausfaelle < AUSFAELLE:
-        await _beschreiben(client, werte, worte, fortschritt)
-    return {"werte": werte, "worte": worte, "vollstaendig": vollstaendig}
 
 
 async def _beschreiben(
     client: ETAApiClient,
     werte: dict[str, dict[str, Any]],
     worte: list[dict[str, str]],
-    fortschritt: Callable[[int, int, bool], None],
+    fortschritt: Callable[[int, int, str], None],
 ) -> None:
     """Ergänzt mögliche Zustände, Grenzen und "schreibbar", siehe async_alles_lesen.
 
@@ -195,7 +264,7 @@ async def _beschreiben(
             varinfo = await client.async_get_beschreibung(vertreter)
             stumm = 0 if varinfo else stumm + 1
             fertig += 1
-            fortschritt(fertig, len(gruppen), True)
+            fortschritt(fertig, len(gruppen), "angaben")
             if varinfo:
                 angaben = _beschreibung(varinfo, worte)
                 for uri in gruppe:

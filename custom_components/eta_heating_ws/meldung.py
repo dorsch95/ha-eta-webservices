@@ -9,7 +9,8 @@ ohne Datei. Er führt ins Internet, deshalb gelten enge Regeln:
   diese Fassung, siehe async_vorschau.
 - Die Meldung enthält, was die Heizung über ihr Menü hergibt, siehe
   auslesen.py, und aus Home Assistant nur die Einrichtung dieser Anlage,
-  siehe meldung_bauen.
+  siehe meldung_bauen. Fehlt etwas davon, geht sie nur hinaus, wenn der
+  Nutzer das ausdrücklich so will.
 - Sie lässt sich jederzeit zurückziehen. Dafür behält die Integration je
   Anlage eine zufällige Kennung. Eine neue Meldung mit derselben Kennung
   ersetzt die alte. Die Kennung steht nicht in der Diagnose-Datei.
@@ -23,10 +24,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import secrets
 import time
 from datetime import timedelta
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 import aiohttp
 import voluptuous as vol
@@ -38,9 +40,11 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .api import ETAApiError
-from .auslesen import async_alles_lesen
+from .auslesen import Lesestand, async_alles_lesen
 from .const import DOMAIN, GEAENDERT, VERSION
 from .diagnostics import async_get_config_entry_diagnostics
+
+_LOGGER = logging.getLogger(__name__)
 
 ADRESSE = "https://eta-meldungen.eta-berichte.workers.dev"
 """Wohin Meldungen gehen. Im Browser geöffnet zeigt die Adresse den Datenschutzhinweis."""
@@ -84,6 +88,31 @@ FORTSCHRITT_ALLE = 0.4
 
 RIEGEL = f"{DOMAIN}_meldung_riegel"
 """Unter diesem Schlüssel liegt das Schloss, damit sich zwei Vorgänge nicht überholen."""
+
+
+NICHT_AUSGELESEN = {
+    "de": "Die Heizung ist noch nicht vollständig ausgelesen. Bitte lade diese Seite neu und öffne „Anlage melden“ noch einmal.",
+    "en": "The heating system has not been read out completely yet. Please reload this page and open “Report your system” again.",
+}
+"""Was eine Karte aus einer älteren Version anzeigt, die nach der Vorschau sofort senden will.
+
+Sie kennt das vollständige Auslesen nicht und übersetzt den Grund auch
+nicht. Die Karte von heute hat dafür ihren eigenen Text.
+"""
+
+
+class Vorschau(NamedTuple):
+    """Die zuletzt gezeigte Fassung einer Meldung und was ein weiteres Auslesen braucht.
+
+    menue ist das Menü der Heizung, wie es in der Vorschau steht: Geholt
+    wird es nur einmal. stand sagt, was davon schon gelesen ist. Ohne
+    Antwort der Heizung sind alle vier leer.
+    """
+
+    nummer: str | None = None
+    inhalt: dict[str, Any] | None = None
+    menue: Any = None
+    stand: Lesestand | None = None
 
 
 class MeldungFehler(Exception):
@@ -274,41 +303,54 @@ async def async_vorschau(hass: HomeAssistant, eintrag) -> dict[str, Any]:
     Antwortet die Heizung gerade nicht, sind nummer und inhalt None. Der
     Stand kommt trotzdem mit: Zurückziehen geht auch dann.
     """
-    nummer: str | None = secrets.token_hex(8)
-    inhalt: dict[str, Any] | None = meldung_bauen(
-        await async_get_config_entry_diagnostics(hass, eintrag)
-    )
-    if len(inhalt["data"]["menuebaum"]) < MENUE_MINDESTENS:
-        nummer = inhalt = None
-    hass.data.setdefault(VORSCHAU, {})[eintrag.entry_id] = (nummer, inhalt)
+    gezeigt = Vorschau()
+    try:
+        menue = await eintrag.runtime_data.client.async_get_menu()
+    except ETAApiError as err:
+        _LOGGER.debug("ETA: Menü für die Meldung nicht lesbar: %s", err)
+    else:
+        inhalt = meldung_bauen(await async_get_config_entry_diagnostics(hass, eintrag, menue))
+        if len(inhalt["data"]["menuebaum"]) >= MENUE_MINDESTENS:
+            gezeigt = Vorschau(secrets.token_hex(8), inhalt, menue, Lesestand())
+    hass.data.setdefault(VORSCHAU, {})[eintrag.entry_id] = gezeigt
     async with _riegel(hass):
         stand = _stand(await speicher(hass).async_load() or {}, hass, eintrag)
-    return {"nummer": nummer, "inhalt": inhalt, "adresse": ADRESSE, **_fuer_karte(stand)}
+    return {"nummer": gezeigt.nummer, "inhalt": gezeigt.inhalt, "adresse": ADRESSE, **_fuer_karte(stand)}
+
+
+def _gezeigt(hass: HomeAssistant, eintrag, nummer: str) -> Vorschau:
+    """Die Fassung mit dieser Nummer, solange sie noch die zuletzt gezeigte ist."""
+    gezeigt = hass.data.get(VORSCHAU, {}).get(eintrag.entry_id)
+    if gezeigt is None or gezeigt.nummer != nummer:
+        raise MeldungFehler("veraltet", "Die Vorschau ist nicht mehr aktuell")
+    return gezeigt
 
 
 async def async_alles_ergaenzen(
-    hass: HomeAssistant, eintrag, nummer: str, fortschritt: Callable[[int, int, bool], None]
+    hass: HomeAssistant, eintrag, nummer: str, fortschritt: Callable[[int, int, str], None]
 ) -> dict[str, Any]:
     """Liest alle Werte der Heizung und ergänzt damit die gezeigte Vorschau.
 
     Die ergänzte Fassung bekommt eine neue Nummer und ersetzt die alte.
-    Bricht das Lesen vorher ab, enthält sie, was bis dahin gelesen ist.
+    Bleiben Antworten aus, enthält sie, was bis dahin gelesen ist, und
+    warum der Rest fehlt. Ein weiterer Aufruf mit der neuen Nummer liest
+    nur noch diesen Rest. Das gilt auch, wenn die Verbindung zur Karte
+    mitten im Lesen abreißt, etwa weil das Handy schläft.
     """
-    gezeigt = hass.data.get(VORSCHAU, {}).get(eintrag.entry_id)
-    if gezeigt is None or gezeigt[0] != nummer:
-        raise MeldungFehler("veraltet", "Die Vorschau ist nicht mehr aktuell")
+    gezeigt = _gezeigt(hass, eintrag, nummer)
     coordinator = eintrag.runtime_data
-    try:
-        menue = await coordinator.client.async_get_menu()
-    except ETAApiError as err:
-        raise MeldungFehler("heizung", "Die Heizung antwortet nicht") from err
     alles = await async_alles_lesen(
-        coordinator.client, menue, coordinator.api_version not in ("1.0", "1.1"), fortschritt
+        coordinator.client,
+        gezeigt.menue,
+        coordinator.api_version not in ("1.0", "1.1"),
+        fortschritt,
+        gezeigt.stand,
     )
-    inhalt = {**gezeigt[1], "data": {**gezeigt[1]["data"], "alle_werte": alles}}
-    nummer = secrets.token_hex(8)
-    hass.data[VORSCHAU][eintrag.entry_id] = (nummer, inhalt)
-    return {"nummer": nummer, "inhalt": inhalt}
+    _gezeigt(hass, eintrag, nummer)
+    inhalt = {**gezeigt.inhalt, "data": {**gezeigt.inhalt["data"], "alle_werte": alles}}
+    neu = gezeigt._replace(nummer=secrets.token_hex(8), inhalt=inhalt)
+    hass.data[VORSCHAU][eintrag.entry_id] = neu
+    return {"nummer": neu.nummer, "inhalt": inhalt}
 
 
 async def schicken(
@@ -345,26 +387,38 @@ def _ablehnung(status: int) -> MeldungFehler:
 
 
 async def async_senden(
-    hass: HomeAssistant, eintrag, nummer: str, angaben: dict[str, str], rueckfragen: bool | None = None
+    hass: HomeAssistant,
+    eintrag,
+    nummer: str,
+    angaben: dict[str, str],
+    rueckfragen: bool | None = None,
+    unvollstaendig: bool = False,
 ) -> dict[str, Any]:
     """Schickt die gezeigte Fassung mit den Angaben des Nutzers, ein einziges Mal.
 
     rueckfragen sagt, ob er Rückfragen dazu erlaubt. Eine ältere Karte
     fragt nicht danach, dann bleibt es bei dem, was gespeichert ist.
 
+    Ist die Heizung nicht vollständig ausgelesen, geht nur etwas hinaus,
+    wenn unvollstaendig gesetzt ist: Das hat der Nutzer dann in der Karte
+    ausdrücklich so gewählt. Eine ältere Karte sendet ohne diese Angabe und
+    bekommt die Bitte, die Seite neu zu laden.
+
     Die Kennung wird vor dem ersten Senden gespeichert. Bricht danach
     etwas ab, lässt sich die Meldung trotzdem zurückziehen: Ob sie
     angekommen ist, steht dann als ungewiss da.
     """
     async with _riegel(hass):
-        gezeigt = hass.data.get(VORSCHAU, {}).get(eintrag.entry_id)
-        if gezeigt is None or gezeigt[0] != nummer:
-            raise MeldungFehler("veraltet", "Die Vorschau ist nicht mehr aktuell")
+        gezeigt = _gezeigt(hass, eintrag, nummer)
+        alles = gezeigt.inhalt["data"].get("alle_werte") or {}
+        if not alles.get("vollstaendig") and not unvollstaendig:
+            sprache = (hass.config.language or "de").split("-")[0]
+            raise MeldungFehler("nicht_ausgelesen", NICHT_AUSGELESEN.get(sprache, NICHT_AUSGELESEN["en"]))
         alle = await speicher(hass).async_load() or {}
         vorher = _stand(alle, hass, eintrag)
         erlaubt = bool(vorher.get("rueckfragen")) if rueckfragen is None else rueckfragen
         koerper = json.dumps(
-            {"angaben": _angaben(angaben), "rueckfragen": erlaubt, **gezeigt[1]}, ensure_ascii=False
+            {"angaben": _angaben(angaben), "rueckfragen": erlaubt, **gezeigt.inhalt}, ensure_ascii=False
         ).encode()
         if len(koerper) > HOECHSTENS_BYTES:
             raise _ablehnung(413)
@@ -489,10 +543,11 @@ def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     """Liest alle Werte für die gezeigte Vorschau und meldet den Fortschritt. Sendet nichts.
 
     Ereignisse: gelesen und gesamt, mit angaben, sobald es um mögliche
-    Zustände und Grenzen geht, am Ende nummer und inhalt der
-    ergänzten Fassung oder fehler. Schließt jemand das Fenster, endet das
-    Lesen. Je Anlage läuft höchstens eines: Ein neues beendet das alte, und
-    dessen Fenster erfährt, dass seine Vorschau nicht mehr gilt.
+    Zustände und Grenzen geht, und mit wartet, solange die Heizung nicht
+    antwortet, am Ende nummer und inhalt der ergänzten Fassung oder
+    fehler. Schließt jemand das Fenster, endet das Lesen. Je Anlage läuft
+    höchstens eines: Ein neues beendet das alte, und dessen Fenster
+    erfährt, dass seine Vorschau nicht mehr gilt.
     """
     eintrag = _geladen(hass, msg["eintrag"])
     if eintrag is None:
@@ -504,17 +559,20 @@ def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     def ereignis(**inhalt: Any) -> None:
         connection.send_message(websocket_api.event_message(msg["id"], inhalt))
 
-    def fortschritt(gelesen: int, gesamt: int, angaben: bool) -> None:
+    def fortschritt(gelesen: int, gesamt: int, art: str) -> None:
         nonlocal zuletzt
-        if gelesen == gesamt or time.monotonic() - zuletzt >= FORTSCHRITT_ALLE:
+        if art == "wartet" or gelesen == gesamt or time.monotonic() - zuletzt >= FORTSCHRITT_ALLE:
             zuletzt = time.monotonic()
-            ereignis(gelesen=gelesen, gesamt=gesamt, **({"angaben": True} if angaben else {}))
+            ereignis(gelesen=gelesen, gesamt=gesamt, **({art: True} if art else {}))
 
     async def lesen() -> None:
         try:
             ereignis(**await async_alles_ergaenzen(hass, eintrag, msg["nummer"], fortschritt))
         except MeldungFehler as fehler:
             ereignis(fehler=fehler.grund)
+        except Exception:
+            _LOGGER.exception("ETA: Das Auslesen für die Meldung ist gescheitert")
+            ereignis(fehler="unerwartet")
         finally:
             if laufend.get(eintrag.entry_id) == (aufgabe, ereignis):
                 del laufend[eintrag.entry_id]
@@ -538,6 +596,7 @@ def _ws_lesen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
         vol.Required("nummer"): str,
         vol.Required("angaben"): ANGABEN,
         vol.Optional("rueckfragen"): bool,
+        vol.Optional("unvollstaendig"): bool,
     }
 )
 @websocket_api.require_admin
@@ -548,7 +607,14 @@ async def _ws_senden(
     """Sendet die gezeigte Fassung. Die Karte ruft das erst nach ausdrücklicher Zustimmung auf."""
     await _beantworten(
         hass, connection, msg,
-        lambda eintrag: async_senden(hass, eintrag, msg["nummer"], msg["angaben"], msg.get("rueckfragen")),
+        lambda eintrag: async_senden(
+            hass,
+            eintrag,
+            msg["nummer"],
+            msg["angaben"],
+            msg.get("rueckfragen"),
+            msg.get("unvollstaendig", False),
+        ),
     )
 
 

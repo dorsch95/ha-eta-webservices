@@ -21,7 +21,7 @@ from eta_heating_ws.meldung import ADRESSE, MeldungFehler, async_gemerktes_laden
 from eta_heating_ws.nachrichten import async_erlauben, async_erledigen, async_nachsehen, fuer_fenster
 from eta_heating_ws.seitenleiste import ANGEMELDET
 
-from .test_meldung import ANGABE, ruf, stand
+from .test_meldung import ANGABE, ruf, stand, vorschau_ganz
 from .test_uebersicht import als_admin, uebersicht
 
 RUECKFRAGE = {"id": 1798380000000, "text": "Steht am Display\n„Warmwasser“ oder „FWM“?", "frage": True}
@@ -29,7 +29,7 @@ BEHOBEN = {"id": 1798390000000, "text": "Das ist in der nächsten Version behobe
 
 
 async def melden(hass, eintrag, rueckfragen: bool | None = True) -> None:
-    vorschau = await meldung.async_vorschau(hass, eintrag)
+    vorschau = await vorschau_ganz(hass, eintrag)
     await async_senden(hass, eintrag, vorschau["nummer"], ANGABE, rueckfragen)
 
 
