@@ -51,6 +51,7 @@ from .const import (
     EXTERNE_ANFORDERUNGEN,
     EXTERN_UNBENUTZT,
     GEAENDERT,
+    GROSSE_PELLETKESSEL,
     KESSELNUMMERN,
     PC_AB_KG,
     PC_AB_KW,
@@ -77,6 +78,7 @@ from . import weitere_werte as weitere
 from . import zuordnung
 from .entitaets_ids import Ids
 from .geraete import geraet_des_teils, geraetename
+from .pumpen import ein_oder_aus
 from .repairs import async_check_components
 from .uri_discovery import HEIZKURVE_TEILE, async_discover_uris
 
@@ -137,8 +139,8 @@ neuen Versuch bliebe es dabei bis zum nächsten Neustart von Home
 Assistant, mit einer Anfrage je Messwert statt einer für alle.
 """
 
-FRISCHWASSERMODUL = "1053"
-"""Die Nummer im Block eines Frischwassermoduls, ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
+FRISCHWASSERMODUL = ("1023", "1053")
+"""Die Nummern im Block eines Frischwassermoduls, ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
 
 AUS_BEGRIFFE = {"aus", "off", "0", "nein", "no", "ausgeschaltet"}
 """Zustandsnamen, die eine ausgeschaltete Funktion bezeichnen.
@@ -695,7 +697,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def _schnell_uebernehmen(self, gelesen: dict[str, ETAValue]) -> None:
         """Gibt weiter, was sich zwischen zwei vollen Abfragen geändert hat."""
         neu = {
-            key: wert for key, wert in gelesen.items() if not _gleich(self.data.get(key), wert)
+            key: wert
+            for key, wert in self._pumpen_umsetzen(gelesen).items()
+            if not _gleich(self.data.get(key), wert)
         }
         if not neu:
             return
@@ -1055,14 +1059,18 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """
         if self.hackgut:
             return "hackgut"
-        uris = self.discovered_uris
-
-        def block(key: str) -> list[str]:
-            return uris.get(key, "").strip("/").split("/")[:2]
-
-        kessel = block("kessel_zustand") if "kessel_zustand" in uris else block("kessel_temperatur")
-        ohne_verbrauch = len(kessel) == 2 and block("pellet_gesamtverbrauch") != kessel
+        kessel = self._kesselblock
+        ohne_verbrauch = len(kessel) == 2 and self._block("pellet_gesamtverbrauch") != kessel
         return KESSELNUMMERN.get(kessel[-1][:-1]) or ("stueckholz" if ohne_verbrauch else "pellets")
+
+    def _block(self, key: str) -> list[str]:
+        """Die ersten beiden Zahlen in der Adresse eines Messwerts: Modul und Funktionsblock."""
+        return self.discovered_uris.get(key, "").strip("/").split("/")[:2]
+
+    @property
+    def _kesselblock(self) -> list[str]:
+        """Modul und Funktionsblock des Kessels."""
+        return self._block("kessel_zustand" if "kessel_zustand" in self.discovered_uris else "kessel_temperatur")
 
     @property
     def kesselbauart(self) -> str:
@@ -1240,7 +1248,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         if f"{komponente}_ladepumpe" in self.discovered_uris:
             return False
         if any(
-            key.startswith(f"{komponente}_") and uri.split("/")[2:3] and uri.split("/")[2][:-1] == FRISCHWASSERMODUL
+            key.startswith(f"{komponente}_") and uri.split("/")[2:3] and uri.split("/")[2][:-1] in FRISCHWASSERMODUL
             for key, uri in self.discovered_uris.items()
         ):
             return True
@@ -2061,7 +2069,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             {merkmal: self.merkmale[merkmal][0] for merkmal in ("leistung", "design") if merkmal in self.merkmale}
         )
         leistung, design = gelesen.get("leistung"), gelesen.get("design")
-        if leistung is not None and leistung.unit == "kW" and leistung.value:
+        if self._kesselblock[-1][:-1] in GROSSE_PELLETKESSEL:
+            self.kessel_ist_pc = True
+        elif leistung is not None and leistung.unit == "kW" and leistung.value:
             self.kessel_ist_pc = leistung.value >= PC_AB_KW
         elif self.config_entry.options.get(CONF_PC_ERKANNT):
             self.kessel_ist_pc = True
@@ -2085,6 +2095,10 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             self.config_entry, options={**self.config_entry.options, CONF_PC_ERKANNT: True}
         )
         async_dispatcher_send(self.hass, GEAENDERT)
+
+    def _pumpen_umsetzen(self, werte: dict[str, ETAValue]) -> dict[str, ETAValue]:
+        """Nennt jede Pumpe "Ein" oder "Aus", auch wenn die Heizung es nur über einen Ersatz sagt, siehe pumpen.py."""
+        return {key: ein_oder_aus(self.discovered_uris.get(key, ""), wert) for key, wert in werte.items()}
 
     @staticmethod
     def _ohne_waermemessung(werte: dict[str, ETAValue]) -> None:
@@ -2260,7 +2274,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             raise UpdateFailed("Keine abfragbaren Messwerte bekannt")
 
         async with self._lese_sperre:
-            values = await self._werte_lesen(uris)
+            values = self._pumpen_umsetzen(await self._werte_lesen(uris))
 
         if not values:
             raise UpdateFailed(

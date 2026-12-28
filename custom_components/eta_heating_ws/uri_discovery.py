@@ -242,7 +242,8 @@ das erste, das etwas findet.
 Das Frischwassermodul der ersten Generation mischt über ein Thermostat und
 hat nur eine Pumpe, die "Primärpumpe Frischwasser". Sie holt wie die
 "Pufferpumpe" das heiße Wasser aus dem Puffer. Ein Menübaum eines solchen
-Moduls liegt noch nicht vor.
+Moduls liegt noch nicht vor. Eine alte Regelung führt sie nicht hier,
+sondern nennt nur ihre Drehzahl, siehe WEITERE_ANZEIGEWERTE.
 
 Das "Pufferladeventil/-pumpe" hat ein Puffer nur, wenn er im
 ETA-Assistenten als dezentral geladen eingerichtet ist - sonst sind
@@ -293,11 +294,14 @@ Ihre Nennleistung zeigen sie nur am Display. An zwei gemeldeten Anlagen
 stehen hier 25 und 32 kW, der Punkt davor nennt 30 Prozent davon.
 """
 AUSGAENGE = "0/0/10991"
-"""Der Menüpunkt "Ausgänge", unter dem die Reinigung stehen müsste.
+"""Der Menüpunkt "Ausgänge" eines Funktionsblocks, in jeder Sprache.
 
-Ältere Regelungen führen ihn am Kessel nicht. Fehlt dort die Reinigung,
-sagt das also noch nichts, siehe ETADataUpdateCoordinator.reinigungshebel.
+Ältere Regelungen führen ihn nicht, siehe OHNE_AUSGAENGE. Fehlt am Kessel
+die automatische Reinigung, sagt das dort also noch nichts, siehe
+ETADataUpdateCoordinator.reinigungshebel.
 """
+EINGAENGE = "0/0/10990"
+"""Der Menüpunkt "Eingänge" eines Funktionsblocks, in jeder Sprache, siehe OHNE_EINGAENGE."""
 
 TWIN_SCHLUESSEL = {
     "pellet_tagesbehälter",
@@ -468,7 +472,8 @@ Den Zustand der Solaranlage führt eine neuere Anlage als "Solar-Zustand
 detailliert" unter "Solaranlage", eine Regelung von 2017 als "Zustand"
 gleich im Block Solar - beide mit der Kennung 12183. Die Kollektorpumpe
 steht an der neueren Anlage unter "Ausgänge" und meldet mit ihrer
-"Anforderung" Aus oder Ein. Die ältere führt keine Ausgänge.
+"Anforderung" Aus oder Ein. Die ältere führt keine Ausgänge, siehe
+OHNE_AUSGAENGE.
 """
 
 ANZEIGEWERTE = {
@@ -482,7 +487,7 @@ ANZEIGEWERTE = {
     "aussentemperatur": "0/0/12197",
     **{f"{d['praefix']}_vorlauf": "0/0/12241" for d in THERMOSTATE.values()},
     **{f"{d['praefix']}_raum": "0/0/12634" for d in THERMOSTATE.values()},
-    **{f"{d['praefix']}_anforderung": "0/0/12092" for d in THERMOSTATE.values()},
+    **{f"{d['praefix']}_anforderung": "0/0/12090" for d in THERMOSTATE.values()},
     **{f"{k}_warmwasser": "0/0/12271" for k in WARMWASSER_SPEICHER},
     **{f"{k}_zustand": "0/0/12129" for k in WARMWASSER_SPEICHER},
     **{f"{k}_zustand": "0/0/12207" for k in PUFFER_SPEICHER},
@@ -508,10 +513,10 @@ Den Zustand von Puffer, Warmwasserspeicher und Austragung meldet an der
 älteren Anlage der Knoten der Funktion selbst.
 
 Ob ein Heizkreis gerade läuft, sagt sonst die "Anforderung" seiner
-Heizkreispumpe. Eine Regelung mit Software 3.35 führt die Pumpe nicht im
-Menü, wohl aber Heizkreis > Betrieb mit der Kennung 12092. Anlagen, die
-beides melden, nennen dort "Heizen", solange die Pumpe läuft, und sonst
-"Aus". Was dort beim Absenken steht, ist nicht belegt.
+Heizkreispumpe. Führt das Menü keine, sagt es sein Zustand mit der Kennung
+12090. An der älteren Anlage ist das der Menüpunkt "Heizkreis" selbst, an
+neueren "Heizkreis-Zustand detailliert". Wie daraus "Ein" oder "Aus" wird,
+steht in pumpen.py.
 
 Die Fremdwärme führt ihre beiden Temperaturen an jener Anlage nur unter
 "Ladepumpe": "Fremdwärme" 12383 und "Speichertemperatur" 12491. Dieselben
@@ -529,6 +534,8 @@ WEITERE_ANZEIGEWERTE = {
     **{f"{k}_warmwasser": ("0/0/12291",) for k in WARMWASSER_SPEICHER},
     **{f"{k}_zustand": ("0/0/12195",) for k in WARMWASSER_SPEICHER},
     **{f"{k}_durchfluss": ("12785/0/0",) for k in WARMWASSER_SPEICHER},
+    **{f"{k}_pufferpumpe_drehzahl": ("0/0/12295",) for k in WARMWASSER_SPEICHER},
+    "partikelabscheider_zustand": ("0/0/13120",),
 }
 """Anzeigewerte, die ein Messwert neben dem aus ANZEIGEWERTE haben kann.
 
@@ -548,8 +555,58 @@ die Temperatur 12291, der Zustand 12195 und der Durchfluss 12785, alle
 unter "Warmwasser". Eine neuere Anlage führt sie neben den Fühlern unter
 "Eingänge". Eine Regelung mit Software 3.35 hat nur sie: Dort ist
 "Warmwasser" selbst der Zustand, und der Durchfluss heißt "Sek.
-Durchfluss [l/min]".
+Durchfluss [l/min]". Das Modul der ersten Generation nennt die Drehzahl
+seiner einzigen Pumpe unter 12295.
+
+Unbelegt, weil noch kein Menübaum davon vorliegt: 12295 und der Zustand
+eines älteren Partikelabscheiders 13120.
 """
+
+OHNE_AUSGAENGE = {
+    **{f"{k}_ladepumpe": "0/0/12274" for k in WARMWASSER_SPEICHER},
+    **{f"{k}_zirkulationspumpe": "0/0/12273" for k in WARMWASSER_SPEICHER},
+    **{f"{k}_ladepumpe": "0/11157/2001" for k in PUFFER_SPEICHER},
+    **{f"{k}_pumpe": "0/11106/2001" for k in FERNLEITUNGEN},
+    "solar_pumpe": "0/0/12278",
+}
+"""Woran eine Regelung ohne den Zweig "Ausgänge" zeigt, ob eine Pumpe läuft.
+
+Alte Regelungen führen diesen Zweig nicht, so die Anlage mit Software von
+2017. Ihre Pumpen stehen bei der Funktion, zu der sie gehören: "Warmwasser
+Ladepumpe" 12274 unter "Warmwasserspeicher", "Kollektorpumpe" 12278 unter
+"Solar", die Pufferladepumpe unter "Puffer oben" und die Fernpumpe unter
+"Fernleitung", diese beiden mit derselben Kennung wie an neueren Anlagen.
+"Zirkulation" 12273 meldet "Ein" oder "Aus".
+
+Gilt nur für Blöcke ohne "Ausgänge": Eine neuere Anlage führt dieselben
+Menüpunkte auch dann, wenn es die Pumpe gar nicht gibt.
+"""
+
+OHNE_EINGAENGE = {
+    **{f"{k}_warmwasser_unten": "0/0/12272" for k in WARMWASSER_SPEICHER},
+    **{f"{k}_warmwasser": "0/0/12271" for k in PUFFER_SPEICHER},
+    **{f"{k}_warmwasser_zustand": "0/0/12129" for k in PUFFER_SPEICHER},
+    **{
+        f"{k}_{art}": kennung
+        for k in EXTERNE_ANFORDERUNGEN
+        for art, kennung in {
+            "angefordert": "0/0/12151",
+            "temperatur": "0/0/12006",
+            "leistung": "0/0/12077",
+        }.items()
+    },
+}
+"""Was eine Regelung ohne den Zweig "Eingänge" bei der Funktion führt, zu der es gehört.
+
+Der untere Fühler eines Warmwasserspeichers, das Warmwasser im älteren
+Puffer und was ein fremdes Gerät anfordert. Gilt nur für Blöcke ohne
+"Eingänge": An einer neueren Anlage stehen dieselben Menüpunkte auch ohne
+den Fühler da, und bei einer externen Anforderung haben sie dort nie
+einen Wert.
+"""
+
+PUFFERFLEX_ANZEIGE = {1: "0/0/13191", 2: "0/0/13192"}
+"""Oben und unten im PufferFlex, wenn die Regelung seine einzelnen Fühler nicht zeigt."""
 
 FLEXIBLE_PFAD_MUSTER: dict[str, dict[str, tuple]] = {
     "kessel_temperatur": {
@@ -1527,13 +1584,18 @@ def _discover_puffer_fuehler(fub):
 
     Der ältere Funktionsblock "Puffer" nennt seine Fühler anders, siehe
     ALTE_PUFFER_FUEHLER. Fehlt ihm der Zweig "Eingänge", stehen sie unter
-    ALTE_PUFFER_FUNKTION.
+    ALTE_PUFFER_FUNKTION. Ein PufferFlex ohne diesen Zweig zeigt nur oben
+    und unten, siehe PUFFERFLEX_ANZEIGE.
     """
     if fub is None:
         return {}
     eingaenge = _find_path(fub, ["Eingänge"])
     if eingaenge is None:
-        return _alte_puffer_fuehler(_find_path(fub, ALTE_PUFFER_FUNKTION))
+        return _alte_puffer_fuehler(_find_path(fub, ALTE_PUFFER_FUNKTION)) or {
+            nummer: uri
+            for nummer, kennung in PUFFERFLEX_ANZEIGE.items()
+            if not _finde_nach_kennung(fub, EINGAENGE) and (uri := _finde_nach_kennung(fub, kennung))
+        }
 
     found = _nummerierte_fuehler(eingaenge)
     if found:
@@ -1696,6 +1758,17 @@ async def async_discover_uris(
         uri = uri or _finde_pumpe(fub, stichwort)
         if uri:
             discovered[key] = uri
+
+    for zweig, ersatz in ((AUSGAENGE, OHNE_AUSGAENGE), (EINGAENGE, OHNE_EINGAENGE)):
+        for key, kennung in ersatz.items():
+            fub = fubs_by_role.get((DISCOVERY_PATHS.get(key) or PUMPEN[key])[0])
+            if key in discovered or fub is None or _finde_nach_kennung(fub, zweig):
+                continue
+            uri = _finde_nach_kennung(fub, kennung)
+            if uri:
+                discovered[key] = uri
+                if ueber_kennung is not None:
+                    ueber_kennung.add(key)
 
     for definition in THERMOSTATE.values():
         fub = fubs_by_role.get(definition["role"])

@@ -515,11 +515,27 @@ nicht; am Display hat der Block deshalb meist einen eigenen Namen.
 EXTERN_UNBENUTZT = ("xxx", "Keine Klemme zugewiesen")
 """So zeigt die Heizung einen Menüpunkt, den eine externe Anforderung dieser Art nicht nutzt."""
 
-KESSELNUMMERN = {"1002": "pellets", "1089": "epe", "1056": "hackgut", "1039": "stueckholz"}
+KESSELNUMMERN = {
+    "1002": "pellets",
+    "1026": "pellets",
+    "1051": "pellets",
+    "1089": "epe",
+    "1030": "hackgut",
+    "1034": "hackgut",
+    "1056": "hackgut",
+    "1039": "stueckholz",
+}
 """Was für ein Kessel hinter der Nummer seines Funktionsblocks steht, ohne ihre letzte Ziffer.
 
 So an den gemeldeten Anlagen, siehe bloecke.NUMMERN und
 ETADataUpdateCoordinator.kesselart. Hinter "pellets" stehen PU und PC.
+"""
+
+GROSSE_PELLETKESSEL = ("1026", "1051")
+"""Diese Blöcke gehören zum PE-K und zum großen PC, siehe bloecke.NUMMERN.
+
+Beide leisten mehr als jeder PU. Gezeichnet wird deshalb der PC, auch wenn
+die Heizung ihre Leistung nicht nennt.
 """
 
 PC_AB_KW = 17

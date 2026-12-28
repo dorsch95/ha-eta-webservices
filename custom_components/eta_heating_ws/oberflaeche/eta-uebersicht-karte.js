@@ -758,7 +758,8 @@ function kesselArt(text) {
  */
 const PELLET_BETRIEB = "Pellet Betrieb";
 const PUFFER_LAEDT = ["Anfordern", "Laden", "Restwärme", "Abschöpfen"];
-const WARMWASSER_LAEDT = [...PUFFER_LAEDT, "Extra Laden"];
+/** Neuere Software sagt dazu, woher die Wärme kommt: vom Kessel oder solange ein anderer Verbraucher ohnehin läuft. */
+const WARMWASSER_LAEDT = [...PUFFER_LAEDT, "Extra Laden", "Laden mit Erzeuger", "Laden mit Verbraucher"];
 const OHNE_FLUSS = ["Aus", "-", "", "unavailable", "unknown"];
 /**
  * So meldet die Fremdwärme, dass sie Wärme abgibt - auch zu heiß gibt sie noch ab.
@@ -776,8 +777,8 @@ const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
 const SOLAR_STOERUNG = "Störung";
 /** So nennen Fernleitung und externe Anforderung ihre Störung. */
 const ZUSTAND_STOERUNG = "Störung";
-/** Der Kontakt einer externen Anforderung ist geschlossen. */
-const JA = ["Ja", "Yes"];
+/** Der Kontakt einer externen Anforderung ist geschlossen, oder sie verlangt gerade Wärme. */
+const JA = ["Ja", "Yes", "Ein", "On"];
 const LAGER_FOERDERT = "Fördern";
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];

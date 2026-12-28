@@ -11,6 +11,8 @@ Anlage nach ihren Bewohnern; hier stehen dafür neutrale Namen.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from eta_heating_ws.api import ETAApiClient
@@ -19,6 +21,9 @@ from eta_heating_ws.uri_discovery import (
     ANZEIGEWERTE,
     DISCOVERY_PATHS,
     KENNUNGEN,
+    OHNE_AUSGAENGE,
+    OHNE_EINGAENGE,
+    PUMPEN,
     SWITCH_ROLES,
     WEITERE_ANZEIGEWERTE,
     async_discover_uris,
@@ -69,6 +74,9 @@ ERWARTET = {
     "lager_zustand": f"{LAGER}/0/0/12058",
     "solar_kollektor": "/121/10221/0/0/12275",
     "solar_zustand": "/121/10221/0/0/12183",
+    "solar_pumpe": "/121/10221/0/0/12278",
+    "fwm_ladepumpe": f"{BOILER_1}/0/0/12274",
+    "fwm2_ladepumpe": f"{BOILER_2}/0/0/12274",
 }
 """Wo die Messwerte an dieser Anlage stehen - so hat ihr Betreiber sie abgefragt."""
 
@@ -304,18 +312,99 @@ async def test_frischwassermodul_einer_neueren_anlage_behaelt_seinen_fuehler(has
     assert "fwm_warmwasser" in ueber_kennung
 
 
-async def test_betrieb_vertritt_die_fehlende_heizkreispumpe(hass):
-    """Ohne die Pumpe im Menü sagt "Betrieb", ob der Heizkreis läuft. Mit ihr zählt weiter die Pumpe."""
+async def test_der_zustand_vertritt_die_fehlende_heizkreispumpe(hass):
+    """Hat der Heizkreis keine Pumpe im Menü, sagt sein Zustand, ob er läuft. Mit ihr zählt weiter die Pumpe."""
     uris, ueber_kennung = await erkennen(hass, REGELUNG_3_35)
-    assert uris["heizkreis_anforderung"] == "/120/10101/0/0/12092"
+    assert uris["heizkreis_anforderung"] == "/120/10101/0/0/12090"
     assert "heizkreis_anforderung" in ueber_kennung
 
     uris, _ = await erkennen(hass, MENU, NAMEN)
     assert uris["heizkreis_anforderung"] == f"{HK_1}/0/11124/2001"
 
     uris, _ = await erkennen(hass, ohne_objekt(MENU, f"{HK_1}/0/11124/0"), NAMEN)
-    assert uris["heizkreis_anforderung"] == f"{HK_1}/0/0/12092"
+    assert uris["heizkreis_anforderung"] == f"{HK_1}/0/0/12090"
     assert uris["heizkreis2_anforderung"] == f"{HK_2}/0/11124/2001"
+
+
+OHNE_ZWEIGE = """<eta version="1.0" xmlns="http://www.eta.co.at/rest/v1"><menu uri="/user/menu">
+<fub uri="/40/10111" name="WW">
+  <object uri="/40/10111/0/0/12129" name="Warmwasserspeicher">
+    <object uri="/40/10111/0/0/12271" name="Warmwasserspeicher"/>
+    <object uri="/40/10111/0/0/12272" name="Warmwasserspeicher unten"/>
+    <object uri="/40/10111/0/0/12274" name="Warmwasser Ladepumpe"/>
+  </object>
+  <object uri="/40/10111/0/0/12273" name="Zirkulation"/>
+</fub>
+<fub uri="/40/10251" name="Puffer">
+  <object uri="/40/10251/0/0/12207" name="Puffer">
+    <object uri="/40/10251/0/0/12242" name="Puffer oben">
+      <object uri="/40/10251/0/11157/0" name="Pufferladeventil/-pumpe"><object uri="/40/10251/0/11157/2001" name="Anforderung"/></object>
+    </object>
+    <object uri="/40/10251/0/0/12244" name="Puffer unten"/>
+  </object>
+  <object uri="/40/10251/0/0/12129" name="Warmwasserspeicher"><object uri="/40/10251/0/0/12271" name="Warmwasserspeicher"/></object>
+</fub>
+<fub uri="/40/10601" name="PufferFlex">
+  <object uri="/40/10601/0/0/12208" name="Puffer">
+    <object uri="/40/10601/0/0/12942" name="Erzeuger Kessel/Puffer">
+      <object uri="/40/10601/0/0/13191" name="Puffer oben"/><object uri="/40/10601/0/0/13192" name="Puffer unten"/>
+    </object>
+  </object>
+</fub>
+<fub uri="/40/10331" name="Fernl">
+  <object uri="/40/10331/0/0/12424" name="Fernleitung">
+    <object uri="/40/10331/0/11106/0" name="Fernpumpe"><object uri="/40/10331/0/11106/2001" name="Anforderung"/></object>
+  </object>
+</fub>
+<fub uri="/40/10311" name="Lüftung">
+  <object uri="/40/10311/0/0/12416" name="Externe Anforderung">
+    <object uri="/40/10311/0/0/12151" name="Wärmeanforderung"/><object uri="/40/10311/0/11071/0" name="Externe Pumpe"/>
+  </object>
+  <object uri="/40/10311/0/0/12077" name="Angeforderte Leistung"/><object uri="/40/10311/0/0/12006" name="Angeforderte Temperatur"/>
+</fub>
+</menu></eta>"""
+"""Speicher, Fernleitung und externe Anforderung einer Regelung, die weder Ein- noch Ausgänge führt. Gekürzt."""
+
+OHNE_ZWEIGE_NAMEN = {
+    "fwm": "WW", "pufferflex": "Puffer", "pufferflex2": "PufferFlex", "fernleitung": "Fernl", "externe_anforderung": "Lüftung",
+}
+
+
+async def test_was_ohne_ein_und_ausgaenge_bei_der_funktion_steht_wird_gefunden(hass):
+    uris, ueber_kennung = await erkennen(hass, OHNE_ZWEIGE, OHNE_ZWEIGE_NAMEN)
+    erwartet = {
+        "fwm_warmwasser_unten": "/40/10111/0/0/12272",
+        "fwm_ladepumpe": "/40/10111/0/0/12274",
+        "fwm_zirkulationspumpe": "/40/10111/0/0/12273",
+        "puffer_ladepumpe": "/40/10251/0/11157/2001",
+        "puffer_warmwasser": "/40/10251/0/0/12271",
+        "puffer_warmwasser_zustand": "/40/10251/0/0/12129",
+        "puffer2_fuehler_1": "/40/10601/0/0/13191",
+        "puffer2_fuehler_2": "/40/10601/0/0/13192",
+        "fernleitung_pumpe": "/40/10331/0/11106/2001",
+        "externe_anforderung_angefordert": "/40/10311/0/0/12151",
+        "externe_anforderung_temperatur": "/40/10311/0/0/12006",
+        "externe_anforderung_leistung": "/40/10311/0/0/12077",
+    }
+    assert {key: uris.get(key) for key in erwartet} == erwartet
+    assert {"fwm_ladepumpe", "fwm_warmwasser_unten", "fernleitung_pumpe"} <= ueber_kennung
+
+
+async def test_eine_neuere_anlage_nimmt_die_ersatzwerte_nicht(hass):
+    """Sie führt dieselben Menüpunkte auch ohne Pumpe und ohne Fühler. Ihre Ein- und Ausgänge sagen, was es gibt."""
+    zweige = '<object uri="{0}/0/0/10990" name="Inputs"/><object uri="{0}/0/0/10991" name="Outputs"/>'
+    menu = OHNE_ZWEIGE
+    for block in ("/40/10111", "/40/10251", "/40/10601", "/40/10331", "/40/10311"):
+        menu = re.sub(rf'(<fub uri="{block}"[^>]*>)', lambda m: m.group(1) + zweige.format(block), menu)
+    uris, _ = await erkennen(hass, menu, OHNE_ZWEIGE_NAMEN)
+    for key in ("fwm_warmwasser_unten", "fwm_ladepumpe", "fwm_zirkulationspumpe", "puffer_ladepumpe", "puffer_warmwasser",
+                "puffer2_fuehler_1", "fernleitung_pumpe", "externe_anforderung_angefordert", "externe_anforderung_temperatur"):
+        assert key not in uris, key
+
+
+def test_ersatz_gibt_es_nur_fuer_gesuchte_messwerte():
+    for ersatz in (OHNE_AUSGAENGE, OHNE_EINGAENGE):
+        assert set(ersatz) <= set(DISCOVERY_PATHS) | set(PUMPEN)
 
 
 async def test_ein_umbenanntes_frischwassermodul_bleibt_eines(hass, entry):

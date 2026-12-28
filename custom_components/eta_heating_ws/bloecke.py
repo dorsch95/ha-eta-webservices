@@ -72,10 +72,15 @@ ALLE_TEILE = tuple(teil for teile in TEILE_JE_ART.values() for teil in teile)
 
 NUMMERN: dict[int, tuple[str, int]] = {
     1002: ("kessel", 0),
+    1026: ("kessel", 0),
+    1030: ("kessel", 0),
+    1034: ("kessel", 0),
     1039: ("kessel", 0),
+    1051: ("kessel", 0),
     1056: ("kessel", 0),
     1089: ("kessel", 0),
     1010: ("heizkreis", 0),
+    1023: ("warmwasser", 0),
     1053: ("warmwasser", 0),
     1011: ("warmwasser", 1),
     1060: ("puffer", 0),
@@ -101,6 +106,11 @@ Bauarten derselben Art: PufferFlex (1060) vor dem älteren Puffer (1025),
 Frischwassermodul (1053) vor dem Warmwasserspeicher (1011). Auch das
 Pelletlager hat zwei Nummern: 1020, und an einem SH TWIN und einem
 Pelletkessel 1021. 1040 ist der Pelletteil des SH TWIN.
+
+Von vier Kesseln liegt noch kein Menübaum vor, ihre Nummern sind unbelegt:
+1026 PE-K, 1030 ein Hackgutkessel vor dem eHACK, 1034 ein Hackgutkessel mit
+Vorschubrost und 1051 ein großer PC. Ebenso 1023, das Frischwassermodul
+der ersten Generation mit nur einer Pumpe.
 
 Eine Nummer, die hier fehlt, kennt die Integration noch nicht. Dann
 entscheidet der Name, siehe _art_nach_namen, und sonst der Nutzer.

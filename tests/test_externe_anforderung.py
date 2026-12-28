@@ -137,7 +137,7 @@ async def test_was_nicht_im_block_steht_gibt_es_nicht(hass):
     """Hier führt er nur seinen Zustand und die Ein/Aus-Taste."""
     anfang, ende = BLOCK.index('  <object uri="/120/10311/0/0/10990"'), BLOCK.index('  <object uri="/120/10311/0/0/19417"')
     menue = load_menu().replace("</menu>", f"{BLOCK[:anfang]}{BLOCK[ende:]}</menu>")
-    for kennung in ("14559", "14556", "14557"):
+    for kennung in ("14559", "14556", "14557", "12151", "12006", "12077"):
         menue = menue.replace(f"/120/10311/0/0/{kennung}", "/120/10311/0/0/19999")
     hass.session.menu = menue
     eingerichtet = eintrag(menue)

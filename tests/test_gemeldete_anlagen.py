@@ -171,6 +171,7 @@ ANLAGEN = {
             "restsauerstoff",
             "ruecklauf_temperatur",
             "solar_kollektor",
+            "solar_pumpe",
             "solar_zustand",
         },
     ),

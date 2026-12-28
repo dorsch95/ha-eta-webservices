@@ -368,7 +368,8 @@ async def test_solar_zustand_einer_aelteren_regelung(hass, menu_xml):
 
     Dieselbe Kennung 12183, aber ein anderer Name und kein Zweig
     "Solaranlage" - gefunden wird er über die Kennung. Ausgänge hat der
-    Block dort nicht, die Kollektorpumpe bleibt also weg.
+    Block dort nicht, statt der Anforderung der Kollektorpumpe zählt ihre
+    Drehzahl.
     """
     assert SOLAR_AUSGAENGE in menu_xml
     hass.session.menu = (
@@ -384,16 +385,15 @@ async def test_solar_zustand_einer_aelteren_regelung(hass, menu_xml):
     uris, _ = await async_discover_uris(client, {}, ueber_kennung)
     assert uris["solar_zustand"] == "/120/10221/0/0/12183"
     assert "solar_zustand" in ueber_kennung
-    assert "solar_pumpe" not in uris
+    assert uris["solar_pumpe"] == "/120/10221/0/0/12278"
+    assert "solar_pumpe" in ueber_kennung
 
 
-async def test_kollektorpumpe_nur_ueber_ihre_anforderung(hass, menu_xml):
-    """Unter dem gleichnamigen Eintrag in "Solaranlage" stehen Einstellungen.
-
-    Was er selbst meldet, ist an keinem Menübaum belegt - die Integration
-    nimmt nur die Anforderung der Pumpe unter "Ausgänge".
-    """
-    hass.session.menu = menu_xml.replace(SOLAR_AUSGAENGE, "")
+async def test_kollektorpumpe_mit_ausgaengen_nur_ueber_ihre_anforderung(hass, menu_xml):
+    """Den gleichnamigen Eintrag in "Solaranlage" führt eine neuere Anlage auch ohne Pumpe unter "Ausgänge"."""
+    ohne_pumpe = SOLAR_AUSGAENGE.replace("/0/11142/", "/0/19999/").replace('name="Kollektorpumpe"', 'name="Andere"')
+    assert ohne_pumpe != SOLAR_AUSGAENGE
+    hass.session.menu = menu_xml.replace(SOLAR_AUSGAENGE, ohne_pumpe)
     uris, _ = await discover(hass)
     assert "solar_pumpe" not in uris
     assert uris["solar_zustand"] == "/120/10221/0/0/12183"

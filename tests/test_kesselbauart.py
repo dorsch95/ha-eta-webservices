@@ -15,8 +15,10 @@ import json
 import re
 
 import pytest
+import xmltodict
 
 from eta_heating_ws import coordinator as coordinator_modul
+from eta_heating_ws.bloecke import bloecke_im_menue
 from eta_heating_ws.const import GEAENDERT, KESSEL_BILDER
 from eta_heating_ws.uebersicht import anlage
 from eta_heating_ws.uri_discovery import WT_REINIGUNG
@@ -80,6 +82,19 @@ async def bauart(hass, menue: str, komponenten=("kessel",), **angaben) -> str:
     ids=["ePE", "ePE mit Diagnose", "ePE groß", "Regelung von 2017", "HACK", "HACK mit Diagnose", "SH", "eSH"],
 )
 async def test_die_bauart_folgt_aus_nummer_und_diagnose(hass, menue, erwartet):
+    assert await bauart(hass, menue) == erwartet
+
+
+@pytest.mark.parametrize(
+    ("nummer", "erwartet"),
+    [("10261", "pc"), ("10511", "pc"), ("10301", "hack"), ("10341", "hack")],
+    ids=["PE-K", "großer PC", "Hackgut vor dem eHACK", "Hackgut mit Vorschubrost"],
+)
+async def test_kessel_ohne_bekannten_menuebaum_folgen_ihrer_nummer(hass, nummer, erwartet):
+    """Von ihnen liegt noch kein Menübaum vor. Welches Teil sie sind, sagt ihre Nummer auch dann, wenn sie umbenannt sind."""
+    menue = andere_nummer(load_menu(), "10891", nummer)
+    [kessel] = [b for b in bloecke_im_menue(xmltodict.parse(menue)) if b.uri.endswith(nummer)]
+    assert kessel.art == "kessel"
     assert await bauart(hass, menue) == erwartet
 
 
