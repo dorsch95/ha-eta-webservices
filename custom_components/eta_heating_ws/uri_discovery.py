@@ -535,7 +535,6 @@ WEITERE_ANZEIGEWERTE = {
     **{f"{k}_zustand": ("0/0/12195",) for k in WARMWASSER_SPEICHER},
     **{f"{k}_durchfluss": ("12785/0/0",) for k in WARMWASSER_SPEICHER},
     **{f"{k}_pufferpumpe_drehzahl": ("0/0/12295",) for k in WARMWASSER_SPEICHER},
-    "partikelabscheider_zustand": ("0/0/13120",),
 }
 """Anzeigewerte, die ein Messwert neben dem aus ANZEIGEWERTE haben kann.
 
@@ -556,10 +555,8 @@ unter "Warmwasser". Eine neuere Anlage führt sie neben den Fühlern unter
 "Eingänge". Eine Regelung mit Software 3.35 hat nur sie: Dort ist
 "Warmwasser" selbst der Zustand, und der Durchfluss heißt "Sek.
 Durchfluss [l/min]". Das Modul der ersten Generation nennt die Drehzahl
-seiner einzigen Pumpe unter 12295.
-
-Unbelegt, weil noch kein Menübaum davon vorliegt: 12295 und der Zustand
-eines älteren Partikelabscheiders 13120.
+seiner einzigen Pumpe unter 12295. Das ist unbelegt, ein Menübaum davon
+liegt noch nicht vor.
 """
 
 OHNE_AUSGAENGE = {

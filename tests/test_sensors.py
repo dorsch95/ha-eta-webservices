@@ -1224,3 +1224,14 @@ async def test_fuehler_mit_unterbrechung_zeigt_keinen_wert(hass, entry):
     coordinator.data["puffer_fuehler_1"] = ETAValue(None, "---", "°C", False, 1)
     assert fuehler.native_value is None
     assert fuehler.extra_state_attributes["status"] == "kein_messwert"
+
+
+async def test_ein_wort_an_der_stelle_einer_zahl_ist_unbekannt(hass, entry):
+    """Home Assistant legte die Entität sonst gar nicht erst an."""
+    uri = "/264/10891/0/11109/0"
+    hass.session.werte[uri] = {"value": "951", "str_value": "Ein", "text_offset": "950"}
+    coordinator, by_name = await setup_integration(hass, entry)
+    assert coordinator.data["kessel_temperatur"].text == "Ein"
+    assert by_name["Kesseltemperatur"].native_value is None
+    assert by_name["Kessel Zustand"].native_value == "Heizen", "ein Text bleibt ein Text"
+

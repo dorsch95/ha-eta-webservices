@@ -31,6 +31,8 @@ from .const import (
     FERNLEITUNGEN,
     FUB_ROLE_DEFAULT_NAMES,
     HEIZKREISE,
+    PARTIKEL_NETZTEILE,
+    PARTIKEL_WERTE,
     PUFFER_SPEICHER,
     SENSORS,
     WARMWASSER_SPEICHER,
@@ -39,6 +41,7 @@ from .const import (
 )
 from .uri_discovery import (
     _as_list,
+    _finde_nach_kennung,
     _resolve_fubs_by_role,
     _vergleichsname,
     async_discover_uris,
@@ -198,8 +201,24 @@ def bloecke_im_menue(menue: Any) -> list[Block]:
         if not uri or not name or verborgen(fub):
             continue
         art, rang, nummer = _art_nach_nummer(uri) or _art_nach_namen(name) or (None, 0, 1)
+        if art == "partikelabscheider" and not _zeigt_netzteil(fub):
+            continue
         bloecke.append(Block(uri, name, art, rang, nummer))
     return bloecke
+
+
+def _zeigt_netzteil(fub: dict[str, Any]) -> bool:
+    """Nennt ein Partikelabscheider Hochspannung, Strom oder Leistung?
+
+    Nur das zeigt die Integration aus diesem Block. Eine alte Regelung führt
+    nichts davon, sondern bloß einen Zustand und Betriebsstunden. Dann
+    bliebe das Teil in der Karte leer, deshalb steht es nicht zur Wahl.
+    """
+    return any(
+        _finde_nach_kennung(fub, f"{nummer}/0/{kennung}")
+        for _zusatz, nummer in PARTIKEL_NETZTEILE.values()
+        for _art, _bezeichnung, _name, kennung, _symbol in PARTIKEL_WERTE
+    )
 
 
 def vorschlagen(bloecke: list[Block]) -> dict[str, str]:

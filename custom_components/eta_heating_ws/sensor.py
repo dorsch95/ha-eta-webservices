@@ -282,11 +282,18 @@ class ETAMeasurementSensor(ETABaseSensor):
 
     @property
     def native_value(self):
+        """Der Wert der Anlage. Schickt sie an der Stelle einer Zahl ein Wort, ist er unbekannt.
+
+        Home Assistant nimmt einen Text bei einem Wert mit Einheit nicht an
+        und legte die Entität sonst gar nicht erst an.
+        """
         reading = self.coordinator.data.get(self._key)
         if reading is None:
             return self._missing_value
         if self._zustaende:
             return self.coordinator.zustand(self._key)
+        if reading.is_text and (self.native_unit_of_measurement or self.state_class):
+            return None
         return reading.display
 
 

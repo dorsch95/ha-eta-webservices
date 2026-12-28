@@ -398,3 +398,17 @@ async def test_ist_alles_eingerichtet_wird_nichts_zusaetzlich_gelesen(hass):
     assert await async_nicht_verwendete(
         client, xmltodict.parse(MEHRFACH), komponenten, namen, adressen
     ) == []
+
+
+@pytest.mark.parametrize("mit_netzteil", [True, False])
+def test_ein_partikelabscheider_ohne_messwerte_steht_nicht_zur_wahl(mit_netzteil):
+    """Eine alte Regelung nennt nur Zustand und Betriebsstunden. In der Karte bliebe das Teil leer."""
+    netzteil = '<object uri="/40/10571/14912/0/0" name="Netzteil"><object uri="/40/10571/14912/0/13125" name="Hochspannung"/></object>'
+    menue = xmltodict.parse(
+        '<eta version="1.0"><menu uri="/user/menu"><fub uri="/40/10021" name="Kessel"><object uri="/40/10021/0/0/12000" name="Kessel"/></fub>'
+        '<fub uri="/40/10571" name="E.Filter"><object uri="/40/10571/0/0/13120" name="Aggregat"/>'
+        f"{netzteil if mit_netzteil else ''}</fub></menu></eta>"
+    )
+    arten = [block.art for block in bloecke_im_menue(menue)]
+    assert arten == (["kessel", "partikelabscheider"] if mit_netzteil else ["kessel"])
+
