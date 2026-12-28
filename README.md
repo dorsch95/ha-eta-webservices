@@ -728,6 +728,8 @@ Die Heizung erlaubt höchstens 3 Zeitfenster je Tag, Zeiten in Viertelstunden un
 
 Manche Heizungen regeln jeden Raum einzeln, mit eigenem Fühler, eigenem Sollwert und eigenem Ventil. Die Räume erkennt die Integration von selbst, bis zu 16. Jeder ist in Home Assistant ein eigenes Gerät und heißt wie am Display.
 
+<img src="https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/raeume.webp" alt="Die Karte ETA Räume mit elf Räumen, ihrer Temperatur, ihrem Sollwert und ihrem Ventil" width="393">
+
 Die Karte **ETA Räume** zeigt alle in einer Tabelle: Temperatur, Sollwert und ob das Ventil offen ist. Darüber steht, wie viele Räume gerade heizen, dazu Vorlauf und Pumpe des gemeinsamen Heizkreises. Liegt ein Raum mindestens 1 °C unter seinem Sollwert, ist seine Temperatur blau. Ein Tipp auf den Namen öffnet den Verlauf.
 
 Den Sollwert stellst du mit **−** und **+** in halben Grad, zwischen 10 und 30 °C, oder mit `climate.eta_heizung_raum_1`. Ob die Heizung das zulässt, ist unterschiedlich:
