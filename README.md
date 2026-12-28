@@ -1,6 +1,6 @@
 # ETA Web-Services für Home Assistant
 
-<a href="https://buymeacoffee.com/dorsch95"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a> <a href="https://github.com/dorsch95/ha-eta-webservices" title="Stern auf GitHub geben"><img src="https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/stern.png" alt="Stern auf GitHub geben" height="60"></a>
+<a href="https://buymeacoffee.com/dorsch95"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a> <a href="https://github.com/dorsch95/ha-eta-webservices" title="Stern auf GitHub geben"><img src="https://raw.githubusercontent.com/dorsch95/ha-eta-webservices/main/bilder/stern.png" alt="Star on GitHub" height="60"></a>
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 [![Downloads](https://img.shields.io/github/downloads/dorsch95/ha-eta-webservices/total?label=Downloads)](https://github.com/dorsch95/ha-eta-webservices/releases)
