@@ -1314,11 +1314,6 @@ const STIL = `
   .eta-bild[data-schmal] .eta-station .eta-figur:has([data-bauart^="epe"]) { --b: 80px !important; margin: 0 4px; }
   .eta-bild[data-schmal] [data-art="puffer"] .eta-figur { --tankhoehe: 176px !important; }
   .eta-bild[data-schmal] [data-art="puffer"][data-kombi] .eta-figur { --tankhoehe: 232px !important; }
-  .eta-bild[data-schmal] .eta-station::before { content: ""; position: absolute; left: 3px; top: -9px; bottom: -9px; width: 6px; border-radius: 3px; background-color: var(--metall); }
-  .eta-bild[data-schmal] .eta-station[data-erste]::before { top: 50%; }
-  .eta-bild[data-schmal] .eta-station[data-letzte]::before { bottom: var(--rest, 50%); }
-  .eta-bild[data-schmal] .eta-station[data-fluss]::before { background-color: var(--vorlauf); background-image: radial-gradient(circle, rgba(255, 255, 255, .95) 1.2px, transparent 1.7px); background-size: 6px 13px; animation: eta-schiene .85s linear infinite; }
-  .eta-bild[data-schmal] .eta-station[data-fluss="pellets"]::before { background-color: var(--pellet); }
 
   .eta-kompakt { max-width: 480px; margin: 0 auto; }
   .eta-kompakt-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1369,7 +1364,6 @@ const STIL = `
   @keyframes eta-aufsteigen { 0% { transform: translateY(5px); opacity: 0; } 30% { opacity: .85; } 100% { transform: translateY(-7px); opacity: 0; } }
   @keyframes eta-fluss-kurz { to { stroke-dashoffset: -10.1; } }
   @keyframes eta-fluss { to { stroke-dashoffset: -13.1; } }
-  @keyframes eta-schiene { to { background-position: 0 13px; } }
   @keyframes eta-stroemen { to { transform: translateY(18px); } }
   @keyframes eta-tropfen { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
   @keyframes eta-schnecke { to { transform: translateX(12px); } }
@@ -2815,7 +2809,7 @@ const speicherBild = (grad, laedt) => {
  * Ebenso die Merkmale in GEMESSEN, die erst das Ausmessen setzt - solange
  * der Knoten seine Klasse behält, also dasselbe Stück der Karte bleibt.
  */
-const GEMESSEN = ["data-schmal", "data-dicht", "data-erste", "data-letzte"];
+const GEMESSEN = ["data-schmal", "data-dicht"];
 
 function angleichen(alt, neu) {
   if (alt.nodeType !== neu.nodeType || alt.nodeName !== neu.nodeName) {
@@ -2855,8 +2849,11 @@ function pfad(punkte, r = 12) {
   return `${d} L${f(p[p.length - 1])}`;
 }
 
-/** Wo in der Liste die Schiene am linken Rand läuft: die Mitte von .eta-station::before. */
+/** Wo in der Liste die gemeinsame Leitung am linken Rand läuft. */
 const SCHIENE = 6;
+
+/** Der Abstand der wandernden Punkte in einer Leitung, siehe .eta-rohr-fluss. */
+const TAKT = 13.1;
 
 /** So weit laufen zwei Leitungen im Anlagenbild nebeneinander, wenn der Platz reicht. */
 const SPURABSTAND = 14;
@@ -4566,32 +4563,32 @@ class EtaUebersichtKarte extends HTMLElement {
     const rang = { solar: 1, kessel: 0, partikelabscheider: 0.5, brenner: 2, fremdwaerme: 2, fremderzeuger: 2, pvm: 3, lager: 0, hackgutlager: 0, fernleitung: 0, puffer: 1, heizkreis: 2, externe_anforderung: 2.5, warmwasser: 3 };
 
     const zeichnen = {
-      lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(l, lagerBild(l.fuellung), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
-      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.aus, !l.heute)),
+      lager: (l) => station(l, "", l.foerdert ? "data-foerdert" : "", this._info(l.vorrat), this._figur(l, lagerBild(l.fuellung), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
+      hackgutlager: (l) => station(l, "", l.foerdert ? "data-foerdert" : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.aus, !l.heute)),
       kessel: (k) => {
         const brenner = k.brenner.map(([name, w]) => `<span class="eta-neben" ${this._info(w)}>${e(name)}: ${e(w.text)}</span>`).join("");
         const neben = [k.gesperrt ? t.gesperrt : "", brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
-        return station(k, "", `${this._kesselMerkmale(k)} ${k.brennt ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, neben, null, false, brenner));
+        return station(k, "", this._kesselMerkmale(k), this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, neben, null, false, brenner));
       },
-      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, `${s.aktiv ? "data-aktiv data-fluss" : ""} ${s.felder}`, this._info(s.haupt), this._figur(s, solarBild(), 92), schild(s, s.haupt, s.neben)),
-      pvm: (p) => station(p, "quer links", p.aktiv ? "data-aktiv data-fluss" : "", this._info(p.leistung), this._figur(p, pvmBild(), 72), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
+      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, `${s.aktiv ? "data-aktiv" : ""} ${s.felder}`, this._info(s.haupt), this._figur(s, solarBild(), 92), schild(s, s.haupt, s.neben)),
+      pvm: (p) => station(p, "quer links", p.aktiv ? "data-aktiv" : "", this._info(p.leistung), this._figur(p, pvmBild(), 72), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
       partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(a, abscheiderBild(a.netzteile, a.bauform), 70), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
-      brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.ungemessen ? b.zustand : b.temperatur || b.anforderung), this._figur(b, b.erzeuger.bild(), 72), b.ungemessen ? schild(b, null, b.neben, b.status, true) : schild(b, b.temperatur, b.neben)),
-      fremdwaerme: (w) => station(w, "quer links", `${w.heizt ? "data-aktiv" : ""} ${w.aktiv ? "data-fluss" : ""}`, this._info(w.temperatur || w.zustand), this._figur(w, w.erzeuger.bild(), 72), schild(w, w.temperatur, w.zustand ? w.zustand.text : "")),
+      brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv" : "", this._info(b.ungemessen ? b.zustand : b.temperatur || b.anforderung), this._figur(b, b.erzeuger.bild(), 72), b.ungemessen ? schild(b, null, b.neben, b.status, true) : schild(b, b.temperatur, b.neben)),
+      fremdwaerme: (w) => station(w, "quer links", w.heizt ? "data-aktiv" : "", this._info(w.temperatur || w.zustand), this._figur(w, w.erzeuger.bild(), 72), schild(w, w.temperatur, w.zustand ? w.zustand.text : "")),
       fremderzeuger: (w) => {
         const stellen = klappe(w), offen = this._offen === w.id;
         const tipp = stellen ? `data-aktion="aufklappen" data-teil="${w.id}" tabindex="0" role="button" aria-expanded="${offen}"` : this._info(w.temperatur || w.melder);
         const text = schild(w, w.temperatur, [w.temperatur ? w.zustand.text : "", w.sperre?.an ? `${t.kessel} ${t.gesperrt.toLowerCase()}` : ""].filter(Boolean).join(" · "), w.temperatur ? null : w.zustand.text);
-        return `${station(w, "quer links", `${w.brennt ? "data-aktiv" : ""} ${w.heizt ? "data-fluss" : ""}`, tipp, this._figur(w, w.erzeuger.bild(), 72), text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
+        return `${station(w, "quer links", w.brennt ? "data-aktiv" : "", tipp, this._figur(w, w.erzeuger.bild(), 72), text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
       },
-      puffer: (p) => station(p, "", `${p.laedt ? "data-fluss" : ""} ${p.kombi ? "data-kombi" : ""}`, this._info(p.ladung || p.fuehler[0]), this._pufferBild(p, 118, 236), schild(p, p.ladung || p.fuehler[0], [p.zustand?.text, p.kombi ? `${t.warmwasser} ${p.kombi.temperatur.text}` : ""].filter(Boolean).join(" · "))),
+      puffer: (p) => station(p, "", p.kombi ? "data-kombi" : "", this._info(p.ladung || p.fuehler[0]), this._pufferBild(p, 118, 236), schild(p, p.ladung || p.fuehler[0], [p.zustand?.text, p.kombi ? `${t.warmwasser} ${p.kombi.temperatur.text}` : ""].filter(Boolean).join(" · "))),
       fernleitung: (f) => {
         const text = schild(f, null, f.pumpe ? `${t.fernpumpe} ${f.pumpe.text}` : "", f.status, true);
         return endet(f)
-          ? station(f, "quer", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 96), text)
-          : station(f, "", f.pumpt ? "data-pumpt data-fluss" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 156), text);
+          ? station(f, "quer", f.pumpt ? "data-pumpt" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 96), text)
+          : station(f, "", f.pumpt ? "data-pumpt" : "", this._info(f.zustand || f.pumpe), this._figur(f, fernBild(), 156), text);
       },
-      externe_anforderung: (x) => station(x, "quer", `${this._externMerkmale(x)} ${x.pumpt ? "data-fluss" : ""}`, this._info(x.zustand || x.anforderung), this._figur(x, externBild(), 96), schild(x, null, [x.angefordert ? `${t.angefordert} ${x.angefordert.text}` : "", x.pumpe ? `${t.pumpe} ${x.pumpe.text}` : ""].filter(Boolean).join(" · "), x.status, true)),
+      externe_anforderung: (x) => station(x, "quer", this._externMerkmale(x), this._info(x.zustand || x.anforderung), this._figur(x, externBild(), 96), schild(x, null, [x.angefordert ? `${t.angefordert} ${x.angefordert.text}` : "", x.pumpe ? `${t.pumpe} ${x.pumpe.text}` : ""].filter(Boolean).join(" · "), x.status, true)),
       heizkreis: (h) => {
         const stellen = klappe(h), offen = this._offen === h.id;
         const tipp = stellen
@@ -4599,9 +4596,9 @@ class EtaUebersichtKarte extends HTMLElement {
           : h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf);
         const bild = this._figur(h, h.boden ? fussbodenBild() : heizkreisBild(), 96);
         const text = schild(h, h.vorlauf, [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h)].filter(Boolean).join(" · "));
-        return `${station(h, "quer", h.heizt ? "data-aktiv data-fluss" : "", tipp, bild, text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
+        return `${station(h, "quer", h.heizt ? "data-aktiv" : "", tipp, bild, text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
       },
-      warmwasser: (w) => station(w, "quer", `${this._warmwasserMerkmale(w)} ${w.laedt || w.fliesst ? "data-fluss" : ""}`, this._info(w.temperatur), this._warmwasserBild(w, 96), schild(w, w.temperatur, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "))),
+      warmwasser: (w) => station(w, "quer", this._warmwasserMerkmale(w), this._info(w.temperatur), this._warmwasserBild(w, 96), schild(w, w.temperatur, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "))),
     };
 
     /**
@@ -4682,8 +4679,9 @@ class EtaUebersichtKarte extends HTMLElement {
    *
    * Zu jedem Gerät, das versorgt wird, gehört sein Rücklauf: aus denselben
    * Rohren, blau, und nach links wird er durchsichtig. Er reicht höchstens
-   * bis vor die nächste senkrechte Leitung. In der Liste zweigen die
-   * Leitungen von der Schiene am Rand ab, sie endet am letzten Abzweig.
+   * bis vor die nächste senkrechte Leitung. In der Liste laufen alle
+   * Leitungen über eine Schiene am Rand: von der Höhe der Quelle bis zum
+   * Ziel, zu einem Gerät noch das Stück hinüber, siehe anDerSchiene.
    *
    * Eine Leitung mit fall kommt von oben an: Sie läuft so viele Pixel über
    * ihrem Ziel und fällt dann hinein. So erreicht das Hackgut das
@@ -4713,14 +4711,6 @@ class EtaUebersichtKarte extends HTMLElement {
         }
       }
     }
-    bild.querySelectorAll("[data-erste]:not(.eta-station), [data-letzte]:not(.eta-station)").forEach((el) => {
-      el.removeAttribute("data-erste");
-      el.removeAttribute("data-letzte");
-    });
-    stationen.forEach((el, i) => {
-      el.toggleAttribute("data-erste", i === 0);
-      el.toggleAttribute("data-letzte", i === stationen.length - 1);
-    });
     const rahmen = bild.getBoundingClientRect();
     const anker = (id, [fx, fy]) => {
       const figur = bild.querySelector(`[data-id="${id}"] .eta-figur`);
@@ -4741,24 +4731,44 @@ class EtaUebersichtKarte extends HTMLElement {
         ? { gasse: spalte(kante.weg.bis) - 1, links, rechts: ziel[0], zurueck: q[0] <= links, mitte: links + (ziel[0] - links) * 0.2 }
         : { gasse: spalte(kante.von), links: p[0], rechts: q[0], zurueck: false, mitte: (p[0] + q[0]) / 2 };
     };
-    const schmal = bild.hasAttribute("data-schmal"), wege = [];
+    const schmal = bild.hasAttribute("data-schmal");
+    let wege = [];
+    /** In der Liste führen alle Leitungen über die Schiene, zu einem Gerät noch das Stück hinüber. */
+    const anDerSchiene = (kante) => {
+      const hinueber = kante.geraet || kante.ein === EIN.solarspeicher, rot = vorlauffarbe(null);
+      const p = anker(kante.von, [0, 0.5]), q = anker(kante.nach, hinueber ? kante.ein : [0, 0.5]);
+      if (p && q) wege.push({ ...kante, farben: [rot, hinueber ? kante.farben[1] : rot], ab: SCHIENE, q, hinueber, oben: Math.min(p[1], q[1]), unten: Math.max(p[1], q[1]) });
+    };
+    /**
+     * Wo ein Weg auf der Schiene beginnt: ganz oben an dem zusammenhängenden
+     * Stück, auf dem er liegt. So deckt er die anderen dort genau ab, und es
+     * bleibt keine Naht. Auch die Punkte aller Wege laufen dann im selben Takt.
+     * Ein Weg ohne Abzweig, den ein längerer ganz verdeckt, wird nicht gezeichnet.
+     */
+    const schieneLegen = () => {
+      const vonUnten = [...wege].sort((a, b) => b.oben - a.oben);
+      for (const w of wege) {
+        const anfang = vonUnten.filter((a) => !w.aktiv || (a.aktiv && a.art === w.art)).reduce((y, a) => (a.oben < y && a.unten >= y - 1 ? a.oben : y), w.oben);
+        const weg = (y) => pfad([[SCHIENE, y], [SCHIENE, w.hinueber ? w.q[1] : w.unten], ...(w.hinueber ? [w.q] : [])]);
+        Object.assign(w, { anfang, ende: w.hinueber ? w.q[1] - 12 : w.unten, d: weg(anfang), punkte: weg(Math.ceil(anfang / TAKT) * TAKT) });
+      }
+      const verdeckt = (w) => !w.hinueber && wege.some((a) => a.aktiv === w.aktiv && (!w.aktiv || a.art === w.art) && a.anfang === w.anfang && a.ende > w.ende);
+      return wege.filter((w) => !verdeckt(w));
+    };
     for (const kante of this._kanten) {
-      const q = kante.ein && anker(kante.nach, kante.ein);
-      if (!q || (schmal && !kante.geraet)) continue;
       if (schmal) {
-        wege.push({ ...kante, farben: [vorlauffarbe(null), kante.farben[1]], ab: SCHIENE, q, d: pfad([[SCHIENE, q[1]], q]) });
+        anDerSchiene(kante);
         continue;
       }
+      const q = kante.ein && anker(kante.nach, kante.ein);
+      if (!q) continue;
       const [x, y, hoch = y] = kante.aus || [], fuss = kante.aus && anker(kante.von, [x, y]), p = kante.aus && anker(kante.von, [x, hoch]);
       if (p) wege.push({ ...kante, fuss, p, q, hoehe: q[1] - (kante.weg?.fall || 0), ...verlauf(kante, p, q) });
     }
-    if (schmal) {
-      const letzte = stationen.at(-1), r = letzte.getBoundingClientRect(), abzweig = wege.find((w) => w.nach === letzte.dataset.id);
-      letzte.style.setProperty("--rest", abzweig ? `${(r.bottom - rahmen.top - abzweig.q[1] - 3).toFixed(1)}px` : "50%");
-    }
-    if (!schmal) spurenLegen(wege);
+    if (schmal) wege = schieneLegen();
+    else spurenLegen(wege);
     if (!schmal) for (const w of wege) [w.ab, w.d] = [w.mitte, pfad([w.fuss, w.p, [w.mitte, w.p[1]], [w.mitte, w.hoehe], [w.q[0], w.hoehe], w.q])];
-    wege.sort((a, b) => a.aktiv - b.aktiv);
+    wege.sort((a, b) => a.aktiv - b.aktiv || Boolean(a.hinueber) - Boolean(b.hinueber));
     const defs = [], gerundet = (n) => +n.toFixed(1);
     const rohr = (d, art, an, farbton = "") => `<path class="eta-rohr" data-art="${art}" ${an ? "data-aktiv" : ""} ${an && farbton ? `style="stroke:${farbton}"` : ""} d="${d}"/><path class="eta-rohr-schatten" data-art="${art}" d="${d}"/><path class="eta-rohr-licht" data-art="${art}" d="${d}"/>`;
     const fluss = (d) => `<path class="eta-rohr-fluss" d="${d}"/>`;
@@ -4769,14 +4779,14 @@ class EtaUebersichtKarte extends HTMLElement {
       return `url(#${id})`;
     };
     const ruecklauf = (w) => {
-      if (!w.ruecklauf || (w.belegt && !schmal)) return "";
+      if (!w.ruecklauf || w.belegt) return "";
       const [x, y] = anker(w.nach, w.ruecklauf).map(gerundet), davor = (a) => a === w || (a.mitte < x - 4 && y > Math.min(a.p[1], a.hoehe) - 10 && y < Math.max(a.p[1], a.hoehe) + 10);
       const wand = schmal ? SCHIENE : Math.max(...wege.filter(davor).map((a) => a.mitte)), ende = gerundet(x - Math.max(16, Math.min(60, x - wand - 10)));
       const id = `eta-ruecklauf-${defs.length}`, d = pfad([[x, y], [ende, y]]);
       defs.push(ausblenden(id, [ende, 0], [gerundet(x - (x - ende) * 0.2), 0], [ende - 3, y - 8, x - ende + 8, 16].map(gerundet)));
       return `<g class="eta-ruecklauf" mask="url(#${id})">${rohr(d, "kalt", w.aktiv)}${w.aktiv ? fluss(d) : ""}</g>`;
     };
-    const inhalt = wege.map((w) => rohr(w.d, w.art, w.aktiv, farbton(w))).join("") + wege.filter((w) => w.aktiv).map((w) => fluss(w.d)).join("") + wege.map(ruecklauf).join("");
+    const inhalt = wege.map((w) => rohr(w.d, w.art, w.aktiv, farbton(w))).join("") + wege.filter((w) => w.aktiv).map((w) => fluss(w.punkte || w.d)).join("") + wege.map(ruecklauf).join("");
     const rohre = `<defs>${defs.join("")}</defs>${inhalt}`;
     const groesse = `0 0 ${rahmen.width.toFixed(1)} ${rahmen.height.toFixed(1)}`;
     if (svg.getAttribute("viewBox") !== groesse) svg.setAttribute("viewBox", groesse);
