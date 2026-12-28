@@ -1,0 +1,483 @@
+"""Der Aschebox-Plan am SH TWIN.
+
+Zum Leeren müssen beide Brenner aus sein. Ausschalten lässt sich nur der
+Pelletteil, auf den Stückholzkessel muss der Plan warten. Er schreibt
+deshalb nie eine Taste des Stückholzkessels.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import pytest
+
+from eta_heating_ws import aschebox
+from eta_heating_ws.api import ETAApiClient
+from eta_heating_ws.const import SWITCHES
+
+from .conftest import FakeConfigEntry
+from .test_aschebox import abfrage, ausfuehren
+from .test_aschebox import aufbauen as einrichten
+from .test_fehlende_werte import _eintraege
+from .test_sensors import setup_integration
+from .test_twin import BLOCK, STUECKHOLZTEIL, twin
+
+__all__ = ["twin"]
+
+SCHALTER, ENTASCHEN = f"{BLOCK}/0/0/12080", f"{BLOCK}/0/0/12112"
+GEBLAESE, EINSCHUB = f"{BLOCK}/0/0/12165", f"{BLOCK}/0/0/12007"
+ANTRIEB, BOX = f"{BLOCK}/0/11048/0", f"{BLOCK}/0/11034/0"
+SEIT_ENTASCHUNG, SEIT_LEEREN = f"{BLOCK}/0/0/12012", f"{BLOCK}/0/0/12013"
+AUS, EIN = "949", "950"
+
+
+def zahl(hass, uri: str, wert: int, einheit: str = "") -> None:
+    hass.session.werte[uri] = {"value": str(wert), "str_value": str(wert), "unit": einheit}
+
+
+def text(hass, uri: str, wort: str) -> None:
+    hass.session.werte.pop(uri, None)
+    hass.session.texte[uri] = wort
+
+
+async def aufbauen(hass, twin, uhr):
+    """Beide Brenner sind aus, der Pelletteil ist aber eingeschaltet."""
+    for uri in (GEBLAESE, EINSCHUB):
+        zahl(hass, uri, 0)
+    zahl(hass, SEIT_ENTASCHUNG, 80, "kg")
+    zahl(hass, SEIT_LEEREN, 900, "kg")
+    text(hass, ANTRIEB, "Halt")
+    text(hass, BOX, "Ein")
+    hass.session.kessel_zustand = "Bereit"
+    coordinator, plan = await einrichten(hass, twin)
+    hass.session.gesetzte_werte.clear()
+    return coordinator, plan
+
+
+async def abschalten(hass, plan, uhr, stand, stunden: int = 3) -> None:
+    await plan.planen(uhr.jetzt + timedelta(hours=stunden))
+    uhr.jetzt = plan.abschalten_um
+    await ausfuehren(hass, stand)
+
+
+async def warten(coordinator, plan, uhr, minuten: int, zustand=None, schritt: int = 5) -> None:
+    """Lässt die Zeit in kleinen Schritten vergehen, wie es die Abfragen tun."""
+    for _ in range(0, minuten, schritt):
+        uhr.weiter(minutes=schritt)
+        await abfrage(coordinator, plan, zustand)
+
+
+async def bis_zum_leeren(hass, coordinator, plan, uhr, stand) -> None:
+    await abschalten(hass, plan, uhr, stand)
+    await warten(coordinator, plan, uhr, 25, "Bereit")
+    assert plan.phase == "entaschen"
+    text(hass, ANTRIEB, "Vor")
+    await warten(coordinator, plan, uhr, 10)
+    text(hass, ANTRIEB, "Halt")
+    await warten(coordinator, plan, uhr, 25)
+    assert plan.phase == "leeren"
+
+
+async def test_ganzer_ablauf(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    assert isinstance(plan, aschebox.TwinPlan)
+    ziel = uhr.jetzt + timedelta(hours=3)
+    await plan.planen(ziel)
+    assert plan.abschalten_um == ziel - timedelta(hours=1), "beim ersten Mal eine Stunde"
+    assert "Der Pelletbrenner geht um" in aschebox_ohne_hass.meldungen[-1]
+    assert "kein Holz mehr nachlegen" in aschebox_ohne_hass.meldungen[-1]
+    assert hass.session.gesetzte_werte == [], "geplant ist noch nichts geschaltet"
+
+    uhr.jetzt = plan.abschalten_um
+    zahl(hass, GEBLAESE, 900)
+    hass.session.kessel_zustand = "Pellet Betrieb"
+    await ausfuehren(hass, aschebox_ohne_hass)
+    assert hass.session.gesetzte_werte == [(SCHALTER, AUS)]
+    assert plan.phase == "glutabbrand"
+
+    await warten(coordinator, plan, uhr, 10, "Glutabbrand da ausgeschaltet")
+    zahl(hass, GEBLAESE, 0)
+    await warten(coordinator, plan, uhr, 15, "Ausgeschaltet")
+    assert plan.phase == "glutabbrand", "erst nach einer Viertelstunde Ruhe"
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "entaschen"
+    assert hass.session.gesetzte_werte[1:] == [(ENTASCHEN, "1803")], "die Taste des Pelletteils"
+
+    text(hass, ANTRIEB, "Vor")
+    await warten(coordinator, plan, uhr, 10)
+    text(hass, ANTRIEB, "Halt")
+    await warten(coordinator, plan, uhr, 15)
+    assert plan.phase == "entaschen", "auch danach eine Viertelstunde"
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "leeren"
+    meldung = aschebox_ohne_hass.meldungen[-1]
+    assert "kann jetzt geleert werden" in meldung and "am Display prüfen, dass beide Brenner aus sind" in meldung
+    assert "nicht zu sehen" not in meldung
+    assert plan.gelernt == timedelta(minutes=60)
+
+    text(hass, BOX, "Aus")
+    await warten(coordinator, plan, uhr, 10)
+    assert plan.phase == "leeren", "solange sie draußen ist, bleibt er aus"
+    text(hass, BOX, "Ein")
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte[-1] == (SCHALTER, EIN)
+    assert "Aschebox geleert, der Pelletbrenner ist wieder eingeschaltet" in aschebox_ohne_hass.meldungen[-1]
+    assert not [uri for uri, _ in hass.session.gesetzte_werte if uri.startswith(STUECKHOLZTEIL)]
+
+
+async def test_solange_holz_brennt_wartet_er_und_sagt_es_zur_gewuenschten_zeit(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    meldungen = len(aschebox_ohne_hass.meldungen)
+    await warten(coordinator, plan, uhr, 50, "Heizen")
+    assert len(aschebox_ohne_hass.meldungen) == meldungen
+    await warten(coordinator, plan, uhr, 8 * 60, "Heizen", schritt=20)
+    assert "noch nicht beide Brenner aus" in aschebox_ohne_hass.meldungen[-1]
+    assert len(aschebox_ohne_hass.meldungen) == meldungen + 1, "nur einmal"
+    await warten(coordinator, plan, uhr, 60, "Ausbrand")
+    assert plan.phase == "glutabbrand"
+    assert hass.session.gesetzte_werte == [(SCHALTER, AUS)], "der Stückholzkessel wird nie bedient"
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    assert plan.phase == "entaschen"
+
+
+@pytest.mark.parametrize("signal", [GEBLAESE, EINSCHUB])
+async def test_bereit_allein_genuegt_nicht_solange_der_pelletteil_arbeitet(hass, twin, uhr, aschebox_ohne_hass, signal):
+    """Der Zustand könnte nur den Stückholzkessel meinen."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    zahl(hass, signal, 40)
+    await warten(coordinator, plan, uhr, 55, "Bereit")
+    assert plan.phase == "glutabbrand"
+    zahl(hass, signal, 0)
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "glutabbrand"
+    await warten(coordinator, plan, uhr, 15)
+    assert plan.phase == "entaschen"
+
+
+async def test_nach_einer_stunde_bereit_zaehlt_ein_signal_nicht_mehr_das_nie_null_wird(hass, twin, uhr, aschebox_ohne_hass):
+    """Sonst bliebe der Pelletbrenner aus, und das Haus würde kalt."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    zahl(hass, GEBLAESE, 7)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 60, "Bereit")
+    assert plan.phase == "glutabbrand"
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "entaschen"
+
+
+async def test_ein_kurzes_bereit_zaehlt_nicht(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    for _ in range(4):
+        await warten(coordinator, plan, uhr, 10, "Bereit")
+        await warten(coordinator, plan, uhr, 5, "Glutabbrand")
+    assert plan.phase == "glutabbrand"
+
+
+async def test_war_der_pelletbrenner_schon_aus_bleibt_er_es(hass, twin, uhr, aschebox_ohne_hass):
+    hass.session.geschrieben[SCHALTER] = AUS
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
+    assert "bleibt der Pelletbrenner aus, so wie vor dem Plan" in aschebox_ohne_hass.meldungen[-1]
+    zahl(hass, SEIT_LEEREN, 0, "kg")
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "aus"
+    assert "bleibt aus, so wie vor dem Plan" in aschebox_ohne_hass.meldungen[-1]
+    assert SCHALTER not in [uri for uri, _ in hass.session.gesetzte_werte]
+
+
+async def test_ohne_antwort_auf_die_frage_nach_der_taste_wird_nicht_geschaltet(hass, twin, uhr, aschebox_ohne_hass):
+    _, plan = await aufbauen(hass, twin, uhr)
+    hass.session.fail_uris.add(SCHALTER)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    assert plan.phase == "aus"
+    assert "Pelletbrenner ließ sich nicht ausschalten" in aschebox_ohne_hass.meldungen[-1]
+    assert hass.session.gesetzte_werte == []
+
+
+@pytest.mark.parametrize("beleg", ["zustand", "antrieb", "zaehler"])
+async def test_ein_beleg_fuer_die_entaschung_genuegt(hass, twin, uhr, aschebox_ohne_hass, beleg):
+    """Welchen davon ein TWIN liefert, ist nicht bekannt."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    assert plan.phase == "entaschen"
+    if beleg == "antrieb":
+        text(hass, ANTRIEB, "Vor")
+    if beleg == "zaehler":
+        zahl(hass, SEIT_ENTASCHUNG, 0, "kg")
+    await warten(coordinator, plan, uhr, 5, "Entaschen" if beleg == "zustand" else "Bereit")
+    text(hass, ANTRIEB, "Halt")
+    await warten(coordinator, plan, uhr, 10, "Bereit")
+    assert plan.phase == "entaschen", "noch keine Viertelstunde Ruhe"
+    await warten(coordinator, plan, uhr, 10)
+    assert plan.phase == "leeren"
+    assert "nicht zu sehen" not in aschebox_ohne_hass.meldungen[-1]
+
+
+async def test_laeuft_der_antrieb_sofort_an_gilt_das_nicht_als_ruhe(hass, twin, uhr, aschebox_ohne_hass, monkeypatch):
+    """Nach dem Drücken wird neu abgefragt. Der Ruhewert muss von davor stammen."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    schreiben = coordinator.client.async_set_value
+
+    async def mit_wirkung(uri, roh):
+        await schreiben(uri, roh)
+        if (uri, roh) == (ENTASCHEN, "1803"):
+            text(hass, ANTRIEB, "Vor")
+            zahl(hass, SEIT_ENTASCHUNG, 0, "kg")
+
+    monkeypatch.setattr(coordinator.client, "async_set_value", mit_wirkung)
+    monkeypatch.setattr(coordinator, "async_request_refresh", coordinator.async_refresh)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    assert plan.phase == "entaschen"
+    await warten(coordinator, plan, uhr, 10)
+    text(hass, ANTRIEB, "Halt")
+    await warten(coordinator, plan, uhr, 20)
+    assert plan.phase == "leeren"
+    assert "nicht zu sehen" not in aschebox_ohne_hass.meldungen[-1]
+
+
+async def test_ohne_beleg_erst_nach_einer_stunde_und_mit_hinweis(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    await warten(coordinator, plan, uhr, 55)
+    assert plan.phase == "entaschen"
+    await warten(coordinator, plan, uhr, 10)
+    assert plan.phase == "leeren"
+    assert "Die Entaschung war nicht zu sehen" in aschebox_ohne_hass.meldungen[-1]
+    assert plan.gelernt is None
+
+
+async def test_ein_antrieb_der_nie_mehr_ruht_haelt_den_plan_nicht_auf(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    text(hass, ANTRIEB, "Verriegelt")
+    await warten(coordinator, plan, uhr, 60)
+    assert plan.phase == "entaschen"
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "leeren"
+
+
+async def test_eine_stoerung_beendet_den_plan_und_schaltet_wieder_ein(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 5, "Störung")
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte == [(SCHALTER, AUS), (SCHALTER, EIN)]
+    assert "meldet eine Störung. Der Pelletbrenner ist wieder eingeschaltet" in aschebox_ohne_hass.meldungen[-1]
+
+
+async def test_ein_zustand_der_nichts_sagt_beendet_ihn_nach_zwei_stunden(hass, twin, uhr, aschebox_ohne_hass):
+    """Brennt dann gar nichts, kühlt das Haus aus."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 120, "Verriegelt")
+    assert plan.phase == "glutabbrand"
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte[-1] == (SCHALTER, EIN)
+
+
+async def test_wer_immer_weiter_nachlegt_bekommt_nach_einem_tag_den_pelletbrenner_zurueck(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 23 * 60, "Heizen", schritt=30)
+    assert plan.phase == "glutabbrand"
+    await warten(coordinator, plan, uhr, 60, schritt=30)
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte[-1] == (SCHALTER, EIN)
+    assert "Nach 24 Stunden waren noch nicht beide Brenner aus" in aschebox_ohne_hass.meldungen[-1]
+
+
+async def test_wird_vor_dem_leeren_wieder_angeheizt_gilt_die_meldung_nicht_mehr(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 5, "Anheizen")
+    assert plan.phase == "glutabbrand"
+    assert "Bitte die Aschebox noch nicht leeren" in aschebox_ohne_hass.meldungen[-1]
+    await warten(coordinator, plan, uhr, 3 * 60, "Heizen", schritt=20)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    assert plan.phase == "entaschen"
+    assert [wert for uri, wert in hass.session.gesetzte_werte if uri == ENTASCHEN].count("1803") == 2
+
+
+async def test_nach_dem_leeren_darf_angeheizt_werden(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
+    zahl(hass, SEIT_LEEREN, 0, "kg")
+    await warten(coordinator, plan, uhr, 5, "Anheizen")
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte[-1] == (SCHALTER, EIN)
+
+
+async def test_niemand_leert_nach_zwei_stunden_geht_er_wieder_an(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 120)
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte[-1] == (SCHALTER, EIN)
+    assert "nicht geleert - der Pelletbrenner ist nach 2 Stunden wieder eingeschaltet" in aschebox_ohne_hass.meldungen[-1]
+
+
+async def test_eine_box_die_zwei_stunden_fehlt_beendet_den_plan(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
+    text(hass, BOX, "Aus")
+    await warten(coordinator, plan, uhr, 120)
+    assert plan.phase == "leeren"
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "aus"
+    assert "seit 2 Stunden nicht eingesetzt" in aschebox_ohne_hass.meldungen[-1]
+    assert hass.session.gesetzte_werte[-1] == (SCHALTER, EIN)
+
+
+@pytest.mark.parametrize("schritt", ["glutabbrand", "entaschen", "leeren"])
+async def test_von_hand_eingeschaltet_endet_der_plan(hass, twin, uhr, aschebox_ohne_hass, schritt):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    if schritt == "leeren":
+        await bis_zum_leeren(hass, coordinator, plan, uhr, aschebox_ohne_hass)
+    else:
+        await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+        await warten(coordinator, plan, uhr, 20 if schritt == "entaschen" else 5, "Bereit")
+    assert plan.phase == schritt
+    geschrieben = len([uri for uri, _ in hass.session.gesetzte_werte if uri == SCHALTER])
+    hass.session.geschrieben[SCHALTER] = EIN
+    await warten(coordinator, plan, uhr, 5)
+    assert plan.phase == "aus"
+    assert "Der Pelletbrenner wurde wieder eingeschaltet" in aschebox_ohne_hass.meldungen[-1]
+    assert len([uri for uri, _ in hass.session.gesetzte_werte if uri == SCHALTER]) == geschrieben
+
+
+@pytest.mark.parametrize(("vorher", "danach"), [(EIN, EIN), (AUS, None)])
+async def test_abbrechen_stellt_her_was_vorher_war(hass, twin, uhr, aschebox_ohne_hass, vorher, danach):
+    hass.session.geschrieben[SCHALTER] = vorher
+    _, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    hass.session.gesetzte_werte.clear()
+    await plan.abbrechen()
+    assert plan.phase == "aus"
+    assert hass.session.gesetzte_werte == ([(SCHALTER, danach)] if danach else [])
+
+
+async def test_nach_einem_neustart_zaehlt_die_ruhe_neu(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 10, "Bereit")
+    neu = aschebox.TwinPlan(hass, coordinator)
+    await neu.laden()
+    assert neu.phase == "glutabbrand"
+    uhr.weiter(hours=5)
+    await abfrage(coordinator, neu, "Bereit")
+    assert neu.phase == "glutabbrand", "was in der Zwischenzeit war, weiß niemand"
+    await warten(coordinator, neu, uhr, 15)
+    assert neu.phase == "entaschen"
+
+
+async def test_ein_plan_aus_der_zeit_davor_endet_mit_einer_meldung(hass, twin, uhr, aschebox_ohne_hass):
+    """Bis 0.34.1 schaltete er den Stückholzkessel aus. Den schaltet dieser Plan nicht."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await plan._speicher.async_save({"gelernt": 1500, "plan": {"phase": "glutabbrand", "abgeschaltet_um": uhr.jetzt.isoformat()}})
+    neu = aschebox.TwinPlan(hass, coordinator)
+    await neu.laden()
+    assert neu.phase == "aus"
+    assert "Bitte den Kessel selbst wieder einschalten" in aschebox_ohne_hass.meldungen[-1]
+    assert hass.session.gesetzte_werte == []
+
+
+@pytest.mark.parametrize(("war_aus", "meldet"), [(False, True), (True, False)])
+async def test_ein_verwaister_plan_nennt_den_pelletbrenner(hass, twin, uhr, aschebox_ohne_hass, monkeypatch, war_aus, meldet):
+    if war_aus:
+        hass.session.geschrieben[SCHALTER] = AUS
+    _, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    meldungen = len(aschebox_ohne_hass.meldungen)
+
+    async def keine_antwort(self, uri):
+        return None
+
+    monkeypatch.setattr(ETAApiClient, "async_get_varinfo", keine_antwort)
+    _eintraege(hass, twin, "aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen")
+    coordinator, _ = await setup_integration(hass, FakeConfigEntry(dict(twin.data), dict(twin.options)))
+    assert coordinator.aschebox is None
+    assert (len(aschebox_ohne_hass.meldungen) > meldungen) is meldet
+    if meldet:
+        assert "Bitte den Pelletbrenner selbst wieder einschalten" in aschebox_ohne_hass.meldungen[-1]
+    assert len(hass.entity_registry.eintraege) == 3, "ein Aussetzer nimmt nichts aus dem Register"
+
+
+async def test_mit_viel_holz_wird_keine_dauer_gelernt(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 4 * 60, "Heizen", schritt=20)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    zahl(hass, SEIT_ENTASCHUNG, 0, "kg")
+    await warten(coordinator, plan, uhr, 25)
+    assert plan.phase == "leeren"
+    assert plan.gelernt is None
+
+
+async def test_ohne_eigene_ein_aus_taste_gibt_es_keinen_plan(hass, twin):
+    from .conftest import ohne_objekt
+
+    hass.session.menu = ohne_objekt(hass.session.menu, SCHALTER)
+    coordinator, _ = await setup_integration(hass, twin)
+    assert coordinator.aschebox is None
+
+
+async def test_nur_lesbar_gibt_es_keinen_plan(hass, twin):
+    hass.session.nur_lesen = True
+    coordinator, _ = await setup_integration(hass, twin)
+    assert coordinator.pelletteil_def is None
+    assert coordinator.aschebox is None
+
+
+@pytest.mark.parametrize("key", ["kessel_zustand", "aschebox_verbrauch", "entaschung_verbrauch", "twin_einschub"])
+async def test_nach_von_hand_zugeordneten_werten_schaltet_er_nicht(hass, twin, key):
+    import eta_heating_ws
+
+    coordinator, _ = await setup_integration(hass, twin)
+    assert eta_heating_ws._aschebox_moeglich(coordinator) is True
+    coordinator.von_hand.add(key)
+    assert eta_heating_ws._aschebox_moeglich(coordinator) is False
+
+
+async def test_die_kesselsperre_verlaesst_sich_nicht_auf_ihn(hass, twin, uhr, aschebox_ohne_hass):
+    """Sie bedient die Taste des Stückholzkessels, und die schaltet am Ende niemand sonst ein."""
+    _, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    assert plan.phase == "glutabbrand"
+    assert plan.haelt_kessel_aus is False
+
+
+async def test_was_er_schaltet_steht_im_logbuch(hass, twin, uhr, aschebox_ohne_hass):
+    from .test_logbuch import eintraege
+
+    _, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await plan.abbrechen()
+    zeilen = [f"{eintrag['name']} {eintrag['message']}" for eintrag in eintraege(hass)]
+    assert zeilen[-2:] == [
+        "Pelletbrenner von Ein auf Aus gestellt – Aschebox-Plan",
+        "Pelletbrenner von Aus auf Ein gestellt – Aschebox-Plan",
+    ]
+
+
+async def test_einen_schalter_fuer_den_pelletbrenner_gibt_es_nicht(hass, twin):
+    """Freigegeben ist das Schalten nur für diesen Plan."""
+    from eta_heating_ws import switch as switch_platform
+
+    coordinator, nach_name = await setup_integration(hass, twin)
+    assert "twin_schalter" not in coordinator.switch_defs
+    assert not [key for key, angaben in SWITCHES.items() if angaben.get("component") == "twin"]
+    schalter: list = []
+    await switch_platform.async_setup_entry(hass, twin, schalter.extend)
+    assert not [s for s in schalter if "twin" in (s.unique_id or "")]
+    for key in ("twin_schalter", "twin_geblaese", "twin_entaschung", "twin_aschebox"):
+        assert coordinator.sensor_defs[key]["platform"] == "plan"
+        assert not [s for s in nach_name.values() if (s.unique_id or "").endswith(key)]

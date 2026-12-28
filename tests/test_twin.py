@@ -56,12 +56,14 @@ async def test_der_pelletbrenner_hat_eigene_werte_neben_denen_des_stueckholzteil
     assert coordinator.discovered_uris["pellet_gesamtverbrauch"] == f"{BLOCK}/0/0/12016"
 
 
-async def test_am_twin_gibt_es_keinen_aschebox_plan(hass, twin):
-    """Er schaltet nur den Stückholzteil aus, die Aschebox gehört zum Pelletteil mit eigenen Tasten.
+async def test_ohne_eigene_taste_am_pelletteil_gibt_es_keinen_aschebox_plan(hass, twin):
+    """Der Plan könnte dann nur den Stückholzteil ausschalten, die Aschebox gehört aber zum Pelletteil.
 
     Die Entitäten eines Plans aus einer älteren Version verschwinden. Der
-    Verbrauch seit dem Leeren und der Knopf zum Entaschen bleiben.
+    Verbrauch seit dem Leeren und der Knopf zum Entaschen bleiben. Mit
+    eigener Taste gibt es den Plan, siehe test_twin_aschebox.py.
     """
+    hass.session.menu = ohne_objekt(hass.session.menu, f"{BLOCK}/0/0/12080")
     _eintraege(hass, twin, "aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen", "aschebox_verbrauch")
 
     coordinator, nach_schluessel = await einrichten(hass, twin)
@@ -133,8 +135,8 @@ async def test_ein_gewaehlter_twin_ohne_block_ist_kein_zweiter_brenner(hass, twi
     assert coordinator.aschebox is not None
 
 
-def test_vom_pelletbrenner_wird_nur_gelesen():
-    """Seine Ein/Aus-Taste und seine Entaschentaste bietet die Integration nicht an."""
+def test_vom_pelletbrenner_gibt_es_nur_messwerte():
+    """Einen Schalter bietet die Integration nicht an. Seine Ein/Aus-Taste bedient nur der Aschebox-Plan."""
     assert {key for key, info in SENSORS.items() if info["component"] == "twin"} == set(WERTE)
     for tabelle in ("SWITCHES", "SELECTS", "ZAHLEN"):
         definitionen = getattr(eta_heating_ws.const, tabelle)

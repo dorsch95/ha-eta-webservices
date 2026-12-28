@@ -333,6 +333,19 @@ erkennbar daran, dass ihr Funktionsblock-Name im Formular gespeichert
 wurde.
 """
 
+TWIN_PLAN = {
+    "twin_schalter": "0/0/12080",
+    "twin_geblaese": "0/0/12165",
+    "twin_entaschung": "0/11048/0",
+    "twin_aschebox": "0/11034/0",
+}
+"""Was der Aschebox-Plan am Pelletteil eines SH TWIN bedient und beobachtet, siehe aschebox.TwinPlan.
+
+Die Ein/Aus-Taste, das Abgasgebläse, der Antrieb der Entaschung und der
+Schalter, der die eingesetzte Aschebox meldet. So steht es im Menübaum
+einer gemeldeten Anlage. Entitäten entstehen daraus nicht.
+"""
+
 AUSWEICHPFADE = {
     "abgas_temperatur": [["Eingänge", "Abgas Wendekammer"]],
     "ruecklauf_temperatur": [["Kessel", "Rücklauf"]],
@@ -1842,6 +1855,12 @@ async def async_discover_uris(
     )
     if entaschen:
         discovered["kessel_entaschen"] = entaschen
+
+    if twin is not None:
+        for key, kennung in TWIN_PLAN.items():
+            uri = _finde_nach_kennung(twin, kennung)
+            if uri:
+                discovered[key] = uri
 
     korrektur = _finde_nach_namen(fubs_by_role.get("kessel"), VERBRAUCHSKORREKTUR)
     if korrektur and "kessel_austragung" not in discovered:

@@ -67,6 +67,9 @@ Sie lassen sich zuordnen, damit ihr Sensor einen Wert hat. Den
 Aschebox-Plan gibt es dann aber nicht.
 """
 
+STEUERND_TWIN = STEUERND | {"entaschung_verbrauch", "twin_einschub"}
+"""Dasselbe am SH TWIN, siehe aschebox.TwinPlan."""
+
 
 def zuordenbar(key: str) -> bool:
     """Ob sich ein Messwert von Hand zuordnen lässt, siehe oben."""

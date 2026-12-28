@@ -50,6 +50,7 @@ TEXTE = {
         "sperre": "Kessel sperren",
         "plan": "Aschebox-Plan",
         "kessel": "Kessel",
+        "pelletbrenner": "Pelletbrenner",
         "entaschen": "Entaschen",
         "zeitprogramm": "Zeitprogramm",
         "tage_geaendert": "{tage} geändert",
@@ -72,6 +73,7 @@ TEXTE = {
         "sperre": "Boiler lock",
         "plan": "Ash box plan",
         "kessel": "Boiler",
+        "pelletbrenner": "Pellet burner",
         "entaschen": "De-ashing",
         "zeitprogramm": "Time program",
         "tage_geaendert": "{tage} changed",
@@ -241,6 +243,19 @@ def kessel_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool, durch: str)
     entity_id, name = _bei(hass, "switch", f"eta_switch_{entry_id}_kessel_schalter", t["kessel"])
     nachricht = t["gestellt"].format(alt=ein_aus(hass, not ein), neu=ein_aus(hass, ein))
     eintragen(hass, name, nachricht + t["von"].format(wer=t[durch]), entity_id)
+
+
+@_nie_stoerend
+def pelletbrenner_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool) -> None:
+    """Trägt ein, dass der Aschebox-Plan am SH TWIN den Pelletbrenner geschaltet hat.
+
+    Eine eigene Entität hat dessen Taste nicht. Der Eintrag steht deshalb
+    beim Aschebox-Plan.
+    """
+    t = texte(hass)
+    entity_id, _name = _bei(hass, "sensor", f"eta_static_{entry_id}_aschebox_plan", t["pelletbrenner"])
+    nachricht = t["gestellt"].format(alt=ein_aus(hass, not ein), neu=ein_aus(hass, ein))
+    eintragen(hass, t["pelletbrenner"], nachricht + t["von"].format(wer=t["plan"]), entity_id)
 
 
 @_nie_stoerend

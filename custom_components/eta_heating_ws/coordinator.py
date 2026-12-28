@@ -81,7 +81,7 @@ from .entitaets_ids import Ids
 from .geraete import geraet_des_teils, geraetename
 from .pumpen import ein_oder_aus
 from .repairs import async_check_components
-from .uri_discovery import HEIZKURVE_TEILE, async_discover_uris
+from .uri_discovery import HEIZKURVE_TEILE, TWIN_PLAN, async_discover_uris
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -431,6 +431,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.zahl_defs: dict[str, dict] = {}
         """Je einstellbarer Zahl ihr Objekt, ihre Skalierung und ihre Grenzen, siehe ZAHLEN."""
         self.entaschen_def: dict | None = None
+        self.pelletteil_def: dict | None = None
         self.aschebox = None
         self.fehlzyklen: dict[str, int] = {}
         self.feste_ids: Ids = {}
@@ -869,6 +870,34 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             "platform": "button",
         }
         _LOGGER.info("ETA: Entaschentaste erkannt (%s)", uri)
+
+    async def _pelletteil_pruefen(self) -> None:
+        """Prüft am SH TWIN die Ein/Aus-Taste des Pelletteils - wie einen Schalter.
+
+        Einen Schalter gibt es dafür nicht. Bedient wird sie nur vom
+        Aschebox-Plan, denn zum Leeren der Aschebox müssen beide Brenner
+        aus sein, siehe aschebox.TwinPlan. Ihr Zustand und was der Plan
+        sonst am Pelletteil beobachtet, wird mitgelesen, Vermerk
+        "platform": "plan".
+        """
+        self.pelletteil_def = None
+        uri = self.discovered_uris.get("twin_schalter")
+        if "twin" not in self.components or not uri:
+            return
+        geprueft = await self._zweizustand_pruefen("twin_schalter", uri)
+        if geprueft is None:
+            return
+        self.pelletteil_def = {"uri": uri, **geprueft}
+        for key in TWIN_PLAN:
+            if key in self.discovered_uris:
+                self.sensor_defs[key] = {
+                    "component": "twin",
+                    "translation_key": key,
+                    "icon": "mdi:fire",
+                    "uri": self.discovered_uris[key],
+                    "platform": "plan",
+                }
+        _LOGGER.info("ETA: Ein/Aus-Taste des Pelletteils erkannt (%s)", uri)
 
     async def _zweizustand_pruefen(self, key: str, uri: str) -> dict | None:
         """Prüft an der Anlage nach, ob sich eine Taste schalten lässt.
@@ -1962,6 +1991,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.api_version = await self.client.async_get_api_version()
         await self._schalter_pruefen()
         await self._entaschen_pruefen()
+        await self._pelletteil_pruefen()
         await self._betriebsarten_pruefen()
         await self._thermostate_pruefen()
         await self._zahlen_pruefen()

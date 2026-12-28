@@ -24,6 +24,9 @@ Endet er im Schritt "entaschen" vorzeitig, durch Abbrechen oder weil der
 Kessel eingeschaltet wurde, steht die Entaschentaste noch auf "Ein". Sie
 wird dann wie sonst erst zurückgestellt, wenn die Entaschung durch ist,
 siehe AscheboxPlan._taste_nachholen.
+
+Am SH TWIN gehört die Aschebox zum Pelletteil, zum Leeren müssen aber
+beide Brenner aus sein. Dort läuft der Plan etwas anders, siehe TwinPlan.
 """
 
 from __future__ import annotations
@@ -97,6 +100,39 @@ BLEIBT_GESPERRT = (
 TASTE_AUFGEBEN_NACH = timedelta(hours=2)
 """So lange nach dem Drücken wird versucht, die Entaschentaste nachträglich zurückzustellen."""
 
+TWIN_RUHE = timedelta(minutes=15)
+"""Am SH TWIN: So lange müssen beide Brenner am Stück aus sein, vor dem Entaschen und danach noch einmal.
+
+Der Pelletteil meldet keinen eigenen Zustand. Ein kurzer Blick auf den
+des Kessels genügt deshalb nicht.
+"""
+
+TWIN_BEREIT = timedelta(hours=1)
+"""Am SH TWIN: Meldet der Kessel so lange am Stück "Bereit" oder "Ausgeschaltet", genügt das allein.
+
+So lange nach dem Abschalten glüht nichts mehr. Sonst bliebe der
+Pelletbrenner aus, wenn an einer Anlage etwa das Abgasgebläse nie 0
+meldet.
+"""
+
+TWIN_ENTASCHEN_HOECHSTENS = timedelta(hours=1)
+"""Am SH TWIN: Zeigt sich die Entaschung so lange nicht, gilt sie trotzdem als durch."""
+
+TWIN_UNGEWISS_HOECHSTENS = timedelta(hours=2)
+"""Am SH TWIN: Sagt der Zustand so lange weder, dass es brennt, noch, dass es aus ist, endet der Plan.
+
+Dann ist womöglich gar kein Brenner in Betrieb, und das Haus kühlt aus.
+"""
+
+TWIN_WARTEN_HOECHSTENS = timedelta(hours=24)
+"""Am SH TWIN: So lange wartet der Plan höchstens darauf, dass das Holz verbraucht ist."""
+
+TWIN_LERNEN_BIS = timedelta(minutes=90)
+"""Am SH TWIN: Dauerte es länger, hat Holz gebrannt. Das sagt nichts über das nächste Mal."""
+
+BRENNT = ("heiz", "zünd", "glut", "ausbrand", "pellet betrieb")
+"""Woran man einem Zustand des Kessels ansieht, dass Feuer brennt oder glüht."""
+
 VERWAIST_HOECHSTENS = timedelta(days=1)
 """So lange wartet ein Plan, der nicht weiterlaufen kann, auf einen Start, bei dem es wieder geht."""
 
@@ -131,17 +167,21 @@ async def verwaisten_plan_melden(hass: HomeAssistant, entry_id: str) -> None:
     plan = gespeichert.get("plan") or {}
     if plan.get("phase") not in LAEUFT:
         return
+    if plan.get("war_aus"):
+        await lager.async_save({**gespeichert, "plan": {"phase": "aus"}})
+        return
+    geraet, schalter = ("Pelletbrenner", "Ein/Aus-Taste") if plan.get("twin") else ("Kessel", "Kessel-Schalter")
     abgeschaltet = _zeit(plan.get("abgeschaltet_um"))
     endgueltig = abgeschaltet is None or dt_util.utcnow() - abgeschaltet > VERWAIST_HOECHSTENS
     nachricht = (
-        "Der Aschebox-Plan hat den Kessel ausgeschaltet, kann aber nicht weiterlaufen: "
+        f"Der Aschebox-Plan hat den {geraet} ausgeschaltet, kann aber nicht weiterlaufen: "
         + (
-            "Kessel-Schalter oder Entaschentaste stehen nicht mehr zur Verfügung. "
+            f"{schalter} oder Entaschentaste stehen nicht mehr zur Verfügung. "
             "Der Plan ist beendet."
             if endgueltig
-            else "Die Anlage hat Kessel-Schalter oder Entaschentaste beim Start nicht bestätigt."
+            else f"Die Anlage hat {schalter} oder Entaschentaste beim Start nicht bestätigt."
         )
-        + " Bitte den Kessel selbst wieder einschalten."
+        + f" Bitte den {geraet} selbst wieder einschalten."
     )
     _LOGGER.warning("ETA: %s", nachricht)
     persistent_notification.async_create(
@@ -153,6 +193,22 @@ async def verwaisten_plan_melden(hass: HomeAssistant, entry_id: str) -> None:
 
 class AscheboxPlan:
     """Führt den Plan Schritt für Schritt, angestoßen von jeder Abfrage."""
+
+    geraet = "Kessel"
+    """Was der Plan aus- und wieder einschaltet, so steht es in seinen Meldungen."""
+
+    bleibt_aus = BLEIBT_GESPERRT
+    """So endet eine Meldung, wenn es am Ende ausgeschaltet bleibt."""
+
+    hinweis_geplant = ""
+    """Was die Meldung nach dem Planen zusätzlich sagt."""
+
+    anfangsdauer = timedelta(seconds=ASCHEBOX_DAUER_ANFANG)
+    """So lange vor der gewünschten Zeit schaltet der erste Plan ab."""
+
+    entaschen_hoechstens = ENTASCHEN_HOECHSTENS
+    lernen_bis: timedelta | None = None
+    """Eine längere Dauer wird nicht gelernt."""
 
     def __init__(self, hass: HomeAssistant, coordinator) -> None:
         self.hass = hass
@@ -189,7 +245,7 @@ class AscheboxPlan:
     def dauer(self) -> timedelta:
         """Wie lange vor der gewünschten Zeit der Kessel ausgeht."""
         if self._gelernt is None:
-            return timedelta(seconds=ASCHEBOX_DAUER_ANFANG)
+            return self.anfangsdauer
         return timedelta(seconds=self._gelernt + ASCHEBOX_AUFSCHLAG)
 
     @property
@@ -242,13 +298,21 @@ class AscheboxPlan:
             raise HomeAssistantError("Die Zeit zum Leeren muss in der Zukunft liegen")
         self._daten = {
             **self._aus(),
+            **self._kennzeichen(),
             "phase": "geplant",
             "ziel": _text(ziel),
             "abschalten_um": _text(ziel - self.dauer),
         }
         await self._sichern()
         self._zeitgeber_stellen()
-        self._melden(f"Aschebox leeren geplant: Der Kessel geht um {self._uhrzeit(self.abschalten_um)} aus.")
+        self._melden(
+            f"Aschebox leeren geplant: Der {self.geraet} geht um "
+            f"{self._uhrzeit(self.abschalten_um)} aus.{self.hinweis_geplant}"
+        )
+
+    def _kennzeichen(self) -> dict:
+        """Was der gespeicherte Plan zusätzlich über sich weiß."""
+        return {}
 
     async def abbrechen(self) -> None:
         """Beendet den Plan. Hat er den Kessel ausgeschaltet, geht er vorher wieder an.
@@ -265,9 +329,9 @@ class AscheboxPlan:
             self._daten = self._aus()
             await self._sichern()
             if eingeschaltet:
-                self._melden("Aschebox-Plan abgebrochen, der Kessel ist wieder eingeschaltet.")
+                self._melden(f"Aschebox-Plan abgebrochen, der {self.geraet} ist wieder eingeschaltet.")
             elif phase in LAEUFT:
-                self._melden(f"Aschebox-Plan abgebrochen. {BLEIBT_GESPERRT}")
+                self._melden(f"Aschebox-Plan abgebrochen. {self.bleibt_aus}")
             else:
                 self._melden("Aschebox-Plan abgebrochen.")
 
@@ -302,13 +366,16 @@ class AscheboxPlan:
             except HomeAssistantError as err:
                 self._daten = self._aus()
                 await self._sichern()
-                self._melden(f"Aschebox-Plan abgebrochen: Kessel ließ sich nicht ausschalten ({err}).")
+                self._melden(f"Aschebox-Plan abgebrochen: {self.geraet} ließ sich nicht ausschalten ({err}).")
                 return
             self._daten.update(
                 phase="glutabbrand", abgeschaltet_um=_text(dt_util.utcnow())
             )
             await self._sichern()
-            self._melden("Kessel ausgeschaltet, die Glut brennt ab. Danach wird entascht.")
+            self._melden(self._text_ausgeschaltet())
+
+    def _text_ausgeschaltet(self) -> str:
+        return "Kessel ausgeschaltet, die Glut brennt ab. Danach wird entascht."
 
     @callback
     def _abgefragt(self) -> None:
@@ -337,7 +404,7 @@ class AscheboxPlan:
         if jetzt - abgeschaltet < ANLAUFZEIT:
             return
         if self._von_hand_eingeschaltet():
-            await self._beenden("Aschebox-Plan beendet: Der Kessel wurde wieder eingeschaltet.")
+            await self._beenden(f"Aschebox-Plan beendet: Der {self.geraet} wurde wieder eingeschaltet.")
             return
         if zustand not in KEIN_FEUER:
             return
@@ -353,7 +420,7 @@ class AscheboxPlan:
 
     async def _nach_entaschen(self, zustand: str | None, jetzt: datetime) -> None:
         if self._von_hand_eingeschaltet():
-            await self._beenden("Aschebox-Plan beendet: Der Kessel wurde wieder eingeschaltet.")
+            await self._beenden(f"Aschebox-Plan beendet: Der {self.geraet} wurde wieder eingeschaltet.")
             return
         if zustand in ENTASCHT_GERADE:
             if not self._daten.get("entascht"):
@@ -365,10 +432,18 @@ class AscheboxPlan:
             return
         if not self._daten.get("entascht") and jetzt - gedrueckt < ENTASCHEN_HOECHSTENS:
             return
+        await self._zum_leeren(jetzt)
+
+    async def _zum_leeren(self, jetzt: datetime) -> None:
+        """Die Entaschung ist durch: Taste zurückstellen, Dauer lernen, Bescheid geben."""
         if not await self._taste_zuruecksetzen():
             self._daten["taste"] = {"gedrueckt_um": self._daten.get("gedrueckt_um"), "entascht": True}
         abgeschaltet = _zeit(self._daten.get("abgeschaltet_um"))
-        if abgeschaltet is not None and self._daten.get("entascht"):
+        if (
+            abgeschaltet is not None
+            and self._daten.get("entascht")
+            and (self.lernen_bis is None or jetzt - abgeschaltet <= self.lernen_bis)
+        ):
             self._gelernt = (jetzt - abgeschaltet).total_seconds()
         zaehler = self.coordinator.zahl("aschebox_verbrauch")
         self._daten.update(
@@ -376,28 +451,32 @@ class AscheboxPlan:
         )
         await self._sichern()
         hinweis = "" if self._daten.get("entascht") else " (Die Entaschung war nicht zu sehen.)"
+        self._melden(f"{self._text_leeren()}{hinweis}")
+
+    def _text_leeren(self) -> str:
         sperre = self.coordinator.kesselsperre
         danach = (
             "bleibt der Kessel aus, bis seine Sperre endet."
             if sperre is not None and sperre.gesperrt
             else "geht der Kessel wieder an."
         )
-        self._melden(
-            f"Die Aschebox kann jetzt geleert werden. Ist sie wieder eingesetzt, {danach}{hinweis}"
-        )
+        return f"Die Aschebox kann jetzt geleert werden. Ist sie wieder eingesetzt, {danach}"
+
+    def _zaehler_zurueck(self, key: str, vorher: float | None) -> bool:
+        """Ist dieser Zähler seither deutlich gefallen, also auf 0 gegangen?"""
+        jetzt = self.coordinator.zahl(key)
+        return bool(vorher) and jetzt is not None and jetzt < vorher / 2
 
     async def _nach_leeren(self, zustand: str | None, jetzt: datetime) -> None:
         if self._von_hand_eingeschaltet():
-            await self._beenden("Aschebox-Plan beendet: Der Kessel wurde wieder eingeschaltet.")
+            await self._beenden(f"Aschebox-Plan beendet: Der {self.geraet} wurde wieder eingeschaltet.")
             return
         if zustand in BOX_FEHLT:
             if not self._daten.get("box_raus"):
                 self._daten["box_raus"] = True
                 await self._sichern()
             return
-        vorher = self._daten.get("zaehler")
-        jetzt_zaehler = self.coordinator.zahl("aschebox_verbrauch")
-        zurueckgesetzt = bool(vorher) and jetzt_zaehler is not None and jetzt_zaehler < vorher / 2
+        zurueckgesetzt = self._zaehler_zurueck("aschebox_verbrauch", self._daten.get("zaehler"))
         seit = _zeit(self._daten.get("leeren_seit")) or jetzt
         zu_lange = jetzt - seit >= LEEREN_HOECHSTENS
         if not (self._daten.get("box_raus") or zurueckgesetzt or zu_lange):
@@ -405,24 +484,24 @@ class AscheboxPlan:
         try:
             eingeschaltet = await self._wieder_einschalten()
         except HomeAssistantError as err:
-            _LOGGER.warning("ETA: Kessel nicht eingeschaltet, neuer Versuch: %s", err)
+            _LOGGER.warning("ETA: %s nicht eingeschaltet, neuer Versuch: %s", self.geraet, err)
             return
         stunden = int(LEEREN_HOECHSTENS.total_seconds() // 3600)
         if zu_lange and not (self._daten.get("box_raus") or zurueckgesetzt):
             if eingeschaltet:
                 await self._beenden(
-                    "Die Aschebox wurde nicht geleert - der Kessel ist nach "
+                    f"Die Aschebox wurde nicht geleert - der {self.geraet} ist nach "
                     f"{stunden} Stunden wieder eingeschaltet."
                 )
             else:
                 await self._beenden(
                     f"Die Aschebox wurde in {stunden} Stunden nicht geleert, der Plan ist "
-                    f"beendet. {BLEIBT_GESPERRT}"
+                    f"beendet. {self.bleibt_aus}"
                 )
         elif eingeschaltet:
-            await self._beenden("Aschebox geleert, der Kessel ist wieder eingeschaltet.")
+            await self._beenden(f"Aschebox geleert, der {self.geraet} ist wieder eingeschaltet.")
         else:
-            await self._beenden(f"Aschebox geleert. {BLEIBT_GESPERRT}")
+            await self._beenden(f"Aschebox geleert. {self.bleibt_aus}")
 
     async def _beenden(self, nachricht: str) -> None:
         self._daten = self._aus()
@@ -451,8 +530,8 @@ class AscheboxPlan:
         """Stellt die Entaschentaste zurück, nachdem der Plan im Schritt "entaschen" geendet hat.
 
         Wie im Plan selbst erst, wenn die Entaschung durch ist: Der Kessel
-        hat sie gezeigt und zeigt sie nicht mehr, oder es sind
-        ENTASCHEN_HOECHSTENS vergangen. Mitten in der Entaschung wird die
+        hat sie gezeigt und zeigt sie nicht mehr, oder es ist
+        entaschen_hoechstens vergangen. Mitten in der Entaschung wird die
         Taste nie zurückgestellt - als Entaschung zählt jeder Zustand, der
         davon spricht, und solange der Kessel keinen Zustand meldet, wird
         gewartet. Danach muss er ANLAUFZEIT lang ohne Entaschung bleiben.
@@ -477,7 +556,7 @@ class AscheboxPlan:
             return
         if jetzt - gedrueckt < ANLAUFZEIT:
             return
-        if not offen.get("entascht") and jetzt - gedrueckt < ENTASCHEN_HOECHSTENS:
+        if not offen.get("entascht") and jetzt - gedrueckt < self.entaschen_hoechstens:
             return
         ruhig_seit = _zeit(offen.get("ruhig_seit"))
         if ruhig_seit is None:
@@ -600,3 +679,276 @@ class AscheboxPlan:
         }
         for ereignis in (EREIGNIS, ALTES_EREIGNIS):
             self.hass.bus.async_fire(ereignis, daten)
+
+
+class TwinPlan(AscheboxPlan):
+    """Der Plan am SH TWIN.
+
+    Die Aschebox gehört dort zum Pelletteil, zum Leeren müssen aber beide
+    Brenner aus sein. Ausgeschaltet wird nur der Pelletteil. Der
+    Stückholzkessel lässt sich nicht ausschalten, er brennt, bis sein Holz
+    verbraucht ist. Der Plan wartet darauf und bedient ihn nie.
+
+    Der Pelletteil meldet keinen eigenen Zustand. Als aus gelten beide
+    erst, wenn der Kessel "Bereit" oder "Ausgeschaltet" meldet, der Einschub
+    auf 0 % steht und das Abgasgebläse steht, TWIN_RUHE lang am Stück. Den
+    Zustand allein muss er TWIN_BEREIT lang melden. Die Entaschung zeigt sich am Zustand des Kessels, am Antrieb, solange er
+    etwas anderes meldet als in Ruhe, oder am Verbrauch seit der letzten
+    Entaschung, der dabei auf 0 geht. Welche dieser Werte eine Anlage
+    liefert, ist nicht belegt, deshalb genügt einer. Dass die Aschebox
+    herausgenommen ist, sagt der Schalter an ihr: Er meldet dann etwas
+    anderes als beim Abschalten.
+
+    War der Pelletteil schon vor dem Plan aus, bleibt er es auch danach.
+    """
+
+    geraet = "Pelletbrenner"
+    bleibt_aus = "Der Pelletbrenner bleibt aus, so wie vor dem Plan."
+    hinweis_geplant = (
+        " Zum Leeren muss auch der Stückholzkessel ausgebrannt sein. "
+        "Bitte rechtzeitig kein Holz mehr nachlegen."
+    )
+    anfangsdauer = timedelta(hours=1)
+    entaschen_hoechstens = TWIN_ENTASCHEN_HOECHSTENS
+    lernen_bis = TWIN_LERNEN_BIS
+
+    @property
+    def haelt_kessel_aus(self) -> bool:
+        """Nie: Dieser Plan bedient nicht die Taste, um die es der Kesselsperre geht."""
+        return False
+
+    async def laden(self) -> None:
+        """Holt den Plan aus dem Speicher.
+
+        Bis 0.34.1 schaltete der Plan auch am SH TWIN den Stückholzkessel
+        aus. Lief so einer gerade, endet er hier mit einer Meldung.
+        """
+        await super().laden()
+        self._neu_beobachten()
+        if self.phase in LAEUFT and not self._daten.get("twin"):
+            self._daten = {"phase": "aus"}
+            await self._sichern()
+            self._melden(
+                "Der Aschebox-Plan einer früheren Version ist beendet. Er hatte den Kessel "
+                "ausgeschaltet. Bitte den Kessel selbst wieder einschalten."
+            )
+
+    def _kennzeichen(self) -> dict:
+        return {"twin": True}
+
+    def _text_ausgeschaltet(self) -> str:
+        anfang = "Der Pelletbrenner war schon aus." if self._daten.get("war_aus") else "Pelletbrenner ausgeschaltet."
+        return f"{anfang} Sobald beide Brenner aus sind, wird entascht. Bitte kein Holz nachlegen."
+
+    def _text_leeren(self) -> str:
+        danach = (
+            "bleibt der Pelletbrenner aus, so wie vor dem Plan."
+            if self._daten.get("war_aus")
+            else "geht der Pelletbrenner wieder an."
+        )
+        return (
+            "Die Aschebox kann jetzt geleert werden. Bitte vorher am Display prüfen, dass "
+            f"beide Brenner aus sind. Ist sie wieder eingesetzt, {danach}"
+        )
+
+    def _anzeige(self, key: str) -> float | str | None:
+        """Was die Anlage hier gerade meldet, ob Zahl oder Text."""
+        wert = (self.coordinator.data or {}).get(key)
+        return None if wert is None else wert.display
+
+    def _anders(self, key: str, gemerkt: str) -> bool:
+        """Meldet die Anlage hier etwas anderes als das, was sich der Plan gemerkt hat?"""
+        vorher, jetzt = self._daten.get(gemerkt), self._anzeige(key)
+        return vorher is not None and jetzt is not None and jetzt != vorher
+
+    def _kessel_zustand(self) -> str | None:
+        """Der Zustand des Kessels, aber nur, solange die Anlage ihn auch meldet."""
+        if (
+            not self.coordinator.last_update_success
+            or self.coordinator.sensor_status("kessel_zustand") == "nicht_erreichbar"
+        ):
+            return None
+        return super()._kessel_zustand()
+
+    def _neu_beobachten(self) -> None:
+        """Vergisst, seit wann Ruhe herrscht: nach einem Neustart und nach dem Drücken der Taste."""
+        for merker in ("bereit_seit", "ruhig_seit", "ungewiss_seit"):
+            self._daten.pop(merker, None)
+
+    async def _seit(self, merker: str, gilt: bool, jetzt: datetime) -> timedelta:
+        """Wie lange etwas schon ohne Unterbrechung gilt. Merkt sich den Beginn."""
+        beginn = _zeit(self._daten.get(merker))
+        if gilt and beginn is not None:
+            return jetzt - beginn
+        if gilt:
+            self._daten[merker] = _text(jetzt)
+        if gilt or self._daten.pop(merker, None):
+            await self._sichern()
+        return timedelta(0)
+
+    async def _lange_genug_aus(self, zustand: str | None, jetzt: datetime, laeuft: bool = False) -> bool:
+        """Sind beide Brenner lange genug aus? laeuft: Der Pelletteil arbeitet noch, etwa beim Entaschen."""
+        bereit = zustand in KEIN_FEUER
+        laeuft = laeuft or any(
+            (self.coordinator.zahl(key) or 0) > 0 for key in ("twin_einschub", "twin_geblaese")
+        )
+        nur_zustand = await self._seit("bereit_seit", bereit, jetzt)
+        alles = await self._seit("ruhig_seit", bereit and not laeuft, jetzt)
+        return alles >= TWIN_RUHE or nur_zustand >= TWIN_BEREIT
+
+    def _von_hand_eingeschaltet(self) -> bool:
+        wert = (self.coordinator.data or {}).get("twin_schalter")
+        return wert is not None and (wert.text or "").strip() == self.coordinator.pelletteil_def["ein_text"]
+
+    async def _kessel(self, ein: bool) -> None:
+        """Schaltet den Pelletteil. Ist er schon aus, wird nichts geschrieben, und der Plan merkt es sich."""
+        definition = self.coordinator.pelletteil_def
+        if not ein:
+            try:
+                wert = await self.coordinator.client.async_get_value(definition["uri"])
+            except ETAApiError as err:
+                raise HomeAssistantError(str(err)) from err
+            self._daten.update(war_aus=False, box_drin=self._anzeige("twin_aschebox"))
+            if (wert.text or "").strip() == definition["aus_text"]:
+                self._daten["war_aus"] = True
+                return
+        await self._senden(definition["uri"], definition["ein_roh" if ein else "aus_roh"])
+        logbuch.pelletbrenner_geschaltet(
+            self.coordinator.hass, self.coordinator.config_entry.entry_id, ein
+        )
+        await self.coordinator.async_request_refresh()
+
+    async def _wieder_einschalten(self) -> bool:
+        """Schaltet den Pelletteil am Ende wieder ein, außer er war schon vor dem Plan aus."""
+        if self._daten.get("war_aus"):
+            return False
+        await self._kessel(ein=True)
+        return True
+
+    @staticmethod
+    def _brennt(zustand: str | None) -> bool:
+        return zustand is not None and zustand not in BOX_FEHLT and any(wort in zustand for wort in BRENNT)
+
+    async def _vorzeitig_zu_ende(self, zustand: str | None, jetzt: datetime) -> bool:
+        """Endet der Plan hier? Von Hand eingeschaltet, bei einer Störung und wenn es zu lange dauert."""
+        if self._von_hand_eingeschaltet():
+            await self._beenden(f"Aschebox-Plan beendet: Der {self.geraet} wurde wieder eingeschaltet.")
+            return True
+        seit = _zeit(self._daten.get("abgeschaltet_um")) or jetzt
+        text = zustand or ""
+        ungewiss = zustand not in KEIN_FEUER and "entasch" not in text and not self._brennt(zustand)
+        if text.startswith("störung"):
+            grund = "Der Kessel meldet eine Störung."
+        elif await self._seit("ungewiss_seit", ungewiss, jetzt) >= TWIN_UNGEWISS_HOECHSTENS:
+            grund = "Am Zustand des Kessels ist nicht zu erkennen, ob beide Brenner aus sind."
+        elif jetzt - seit >= TWIN_WARTEN_HOECHSTENS:
+            stunden = int(TWIN_WARTEN_HOECHSTENS.total_seconds() // 3600)
+            grund = f"Nach {stunden} Stunden waren noch nicht beide Brenner aus."
+        else:
+            return False
+        try:
+            eingeschaltet = await self._wieder_einschalten()
+        except HomeAssistantError as err:
+            _LOGGER.warning("ETA: %s nicht eingeschaltet, neuer Versuch: %s", self.geraet, err)
+            return True
+        danach = "Der Pelletbrenner ist wieder eingeschaltet." if eingeschaltet else self.bleibt_aus
+        await self._beenden(f"Aschebox-Plan beendet: {grund} {danach}")
+        return True
+
+    async def _nach_glutabbrand(self, zustand: str | None, jetzt: datetime) -> None:
+        """Wartet, bis beide Brenner aus sind, und drückt dann die Entaschentaste des Pelletteils.
+
+        Was Antrieb und Zähler in Ruhe melden, merkt er sich vor dem
+        Drücken: Danach läuft die Entaschung womöglich schon.
+        """
+        abgeschaltet = _zeit(self._daten.get("abgeschaltet_um")) or jetzt
+        if jetzt - abgeschaltet < ANLAUFZEIT or await self._vorzeitig_zu_ende(zustand, jetzt):
+            return
+        if not await self._lange_genug_aus(zustand, jetzt):
+            if self.ziel is not None and jetzt >= self.ziel and not self._daten.get("vertroestet"):
+                self._daten["vertroestet"] = True
+                await self._sichern()
+                self._melden(
+                    "Die Aschebox lässt sich noch nicht leeren, es sind noch nicht beide Brenner aus. "
+                    "Der Plan wartet. Bitte kein Holz nachlegen."
+                )
+            return
+        in_ruhe = {
+            "zaehler_entaschung": self.coordinator.zahl("entaschung_verbrauch"),
+            "antrieb_ruhe": self._anzeige("twin_entaschung"),
+        }
+        try:
+            await self._taste(self.coordinator.entaschen_def["ein_roh"])
+        except HomeAssistantError as err:
+            _LOGGER.warning("ETA: Entaschentaste nicht gedrückt, neuer Versuch: %s", err)
+            return
+        self._daten.pop("taste", None)
+        self._neu_beobachten()
+        self._daten.update(
+            phase="entaschen", gedrueckt_um=_text(jetzt), entascht=False, **in_ruhe
+        )
+        await self._sichern()
+        self._melden("Beide Brenner sind aus, jetzt wird entascht.")
+
+    async def _nach_entaschen(self, zustand: str | None, jetzt: datetime) -> None:
+        """Wartet, bis die Entaschung zu sehen war und danach wieder Ruhe ist."""
+        if await self._vorzeitig_zu_ende(zustand, jetzt):
+            return
+        gedrueckt = _zeit(self._daten.get("gedrueckt_um")) or jetzt
+        laeuft = "entasch" in (zustand or "") or self._anders("twin_entaschung", "antrieb_ruhe")
+        fertig = self._zaehler_zurueck("entaschung_verbrauch", self._daten.get("zaehler_entaschung"))
+        if (laeuft or fertig) and not self._daten.get("entascht"):
+            self._daten["entascht"] = True
+            self._daten.pop("ruhig_seit", None)
+            await self._sichern()
+        if jetzt - gedrueckt < ANLAUFZEIT:
+            return
+        if not await self._lange_genug_aus(zustand, jetzt, laeuft):
+            return
+        if not self._daten.get("entascht") and jetzt - gedrueckt < self.entaschen_hoechstens:
+            return
+        await self._zum_leeren(jetzt)
+
+    async def _nach_leeren(self, zustand: str | None, jetzt: datetime) -> None:
+        """Wie sonst, dazu mit dem Schalter an der Aschebox und mit Blick auf den Stückholzkessel.
+
+        Heizt ihn jemand an, bevor die Aschebox geleert ist, gilt die
+        Meldung nicht mehr: Der Plan wartet dann erneut, bis er aus ist.
+        """
+        if self._anders("twin_aschebox", "box_drin") and not self._von_hand_eingeschaltet():
+            if not self._daten.get("box_raus"):
+                self._daten.update(box_raus=True, box_raus_seit=_text(jetzt))
+                await self._sichern()
+            if jetzt - (_zeit(self._daten.get("box_raus_seit")) or jetzt) >= LEEREN_HOECHSTENS:
+                await self._ohne_box_beenden()
+            return
+        geleert = self._daten.get("box_raus") or self._zaehler_zurueck(
+            "aschebox_verbrauch", self._daten.get("zaehler")
+        )
+        if self._brennt(zustand) and not geleert and not self._von_hand_eingeschaltet():
+            self._neu_beobachten()
+            self._daten.update(phase="glutabbrand", vertroestet=True)
+            await self._sichern()
+            self._melden(
+                "Der Stückholzkessel brennt wieder. Bitte die Aschebox noch nicht leeren. "
+                "Sobald beide Brenner aus sind, wird noch einmal entascht."
+            )
+            return
+        await super()._nach_leeren(zustand, jetzt)
+
+    async def _ohne_box_beenden(self) -> None:
+        """Die Aschebox gilt seit LEEREN_HOECHSTENS als herausgenommen. Der Plan stellt her, was vorher war.
+
+        Ob sie eingesetzt ist, überwacht die Heizung selbst.
+        """
+        try:
+            eingeschaltet = await self._wieder_einschalten()
+        except HomeAssistantError as err:
+            _LOGGER.warning("ETA: %s nicht eingeschaltet, neuer Versuch: %s", self.geraet, err)
+            return
+        stunden = int(LEEREN_HOECHSTENS.total_seconds() // 3600)
+        danach = "Der Pelletbrenner ist wieder eingeschaltet." if eingeschaltet else self.bleibt_aus
+        await self._beenden(
+            f"Die Aschebox ist laut Heizung seit {stunden} Stunden nicht eingesetzt. "
+            f"Der Plan ist beendet. {danach} Bitte die Aschebox prüfen."
+        )

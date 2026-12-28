@@ -83,7 +83,7 @@ from .const import (
 )
 from . import weitere_werte
 from . import zuordnung
-from .aschebox import AscheboxPlan, verwaisten_plan_melden
+from .aschebox import AscheboxPlan, TwinPlan, verwaisten_plan_melden
 from .fremderzeuger import Fremderzeuger
 from .switch import kesselsperre_anlegen, verwaiste_sperre_aufloesen
 from .aschebox import speicher as aschebox_speicher
@@ -206,11 +206,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
         )
 
     if _aschebox_moeglich(coordinator):
-        coordinator.aschebox = AscheboxPlan(hass, coordinator)
+        coordinator.aschebox = (TwinPlan if _aschebox_am_pelletteil(coordinator) else AscheboxPlan)(hass, coordinator)
         await coordinator.aschebox.laden()
     else:
         await verwaisten_plan_melden(hass, entry.entry_id)
-        if _plan_bestaetigt(coordinator):
+        if _plan_bestaetigt(coordinator) and not _aschebox_am_pelletteil(coordinator):
             entitaeten_abmelden(hass, entry, ASCHEBOX_PLAN_ENTITAETEN)
     if coordinator.reinigungshebel:
         entitaeten_abmelden(hass, entry, {"kessel_entaschen"})
@@ -367,24 +367,41 @@ def _fuehrt_aschebox(coordinator: ETADataUpdateCoordinator) -> bool:
     )
 
 
-def _aschebox_am_kessel(coordinator: ETADataUpdateCoordinator) -> bool:
-    """Ob die Aschebox im selben Funktionsblock steht wie die Tasten, die der Aschebox-Plan drückt.
-
-    Am SH TWIN ist das nicht so: Die Aschebox gehört zum Pelletteil, und
-    der hat an einer gemeldeten Anlage eine eigene Ein/Aus-Taste und eine
-    eigene Entaschentaste. Der Plan schaltet nur den Stückholzteil ab.
-    Brennt der Pelletteil weiter, wäre seine Meldung, die Aschebox könne
-    geleert werden, falsch und gefährlich.
-    """
+def _aschebox_bei(coordinator: ETADataUpdateCoordinator, schalter: str) -> bool:
+    """Ob die Aschebox im selben Funktionsblock steht wie diese Ein/Aus-Taste."""
 
     def block(uri: str | None) -> list[str]:
         return (uri or "").strip("/").split("/")[:2]
 
-    tasten = block(coordinator.discovered_uris.get("kessel_schalter"))
+    taste = block(coordinator.discovered_uris.get(schalter))
     return all(
-        block(uri) == tasten
+        block(uri) == taste
         for key in ASCHEBOX_WERTE
         if (uri := coordinator.sensor_defs.get(key, {}).get("uri"))
+    )
+
+
+def _aschebox_am_kessel(coordinator: ETADataUpdateCoordinator) -> bool:
+    """Ob die Aschebox zu dem Brenner gehört, den die Ein/Aus-Taste des Kessels abschaltet.
+
+    Am SH TWIN ist das nicht so, siehe _aschebox_am_pelletteil. Brennt der
+    Pelletteil weiter, wäre die Meldung, die Aschebox könne geleert
+    werden, falsch und gefährlich.
+    """
+    return _aschebox_bei(coordinator, "kessel_schalter")
+
+
+def _aschebox_am_pelletteil(coordinator: ETADataUpdateCoordinator) -> bool:
+    """Ob die Aschebox zum Pelletteil eines SH TWIN gehört, mit eigener Ein/Aus-Taste und Entaschentaste.
+
+    Dort läuft der Plan als aschebox.TwinPlan. Fehlt dem Pelletteil im
+    Menü eine der beiden Tasten, gibt es keinen.
+    """
+    tasten = [coordinator.discovered_uris.get(key) for key in ("twin_schalter", "kessel_entaschen")]
+    return (
+        all(tasten)
+        and _aschebox_bei(coordinator, "twin_schalter")
+        and tasten[0].rsplit("/", 3)[0] == tasten[1].rsplit("/", 3)[0]
     )
 
 
@@ -413,15 +430,24 @@ def _plan_bestaetigt(coordinator: ETADataUpdateCoordinator) -> bool:
 def _aschebox_moeglich(coordinator: ETADataUpdateCoordinator) -> bool:
     """Den Aschebox-Plan gibt es nur, wenn alles dafür bestätigt ist und die Anlage eine Aschebox hat.
 
-    Siehe _plan_bestaetigt, _fuehrt_aschebox und _aschebox_am_kessel. Den
-    Knopf zum Entaschen gibt es weiter überall, wo die Anlage die Taste hat.
+    Siehe _plan_bestaetigt, _fuehrt_aschebox und _aschebox_am_kessel. Am SH
+    TWIN zählen stattdessen die Tasten des Pelletteils und was TwinPlan
+    beobachtet. Den Knopf zum Entaschen gibt es weiter überall, wo die
+    Anlage die Taste hat.
 
     Ist alles bestätigt und fehlt nur die Aschebox am Kessel, nimmt das
     Einrichten die Entitäten des Plans aus dem Register: Bis 0.31.0b2 bekam
-    sie auch ein Stückholzkessel, bis 0.34.1 auch der SH TWIN. Ein
-    Aussetzer der Anlage löst das nicht aus - ohne ihre Antwort wären auch
-    Schalter und Taste nicht bestätigt.
+    sie auch ein Stückholzkessel. Ein Aussetzer der Anlage löst das nicht
+    aus - ohne ihre Antwort wären auch Schalter und Taste nicht bestätigt.
     """
+    if _aschebox_am_pelletteil(coordinator):
+        return (
+            coordinator.entaschen_def is not None
+            and coordinator.pelletteil_def is not None
+            and bool(coordinator.sensor_defs.get("kessel_zustand", {}).get("uri"))
+            and not zuordnung.STEUERND_TWIN & coordinator.von_hand
+            and _fuehrt_aschebox(coordinator)
+        )
     return (
         _plan_bestaetigt(coordinator)
         and _fuehrt_aschebox(coordinator)
