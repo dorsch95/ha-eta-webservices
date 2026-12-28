@@ -44,4 +44,4 @@ def ein_oder_aus(uri: str, wert: ETAValue) -> ETAValue:
         laeuft = wert.value > 0
     else:
         return wert
-    return ETAValue(None, "Ein" if laeuft else "Aus", "", True)
+    return ETAValue(None, "Ein" if laeuft else "Aus", "", True, quelle=wert)

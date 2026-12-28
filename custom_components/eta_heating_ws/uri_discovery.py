@@ -599,7 +599,10 @@ Der untere Fühler eines Warmwasserspeichers, das Warmwasser im älteren
 Puffer und was ein fremdes Gerät anfordert. Gilt nur für Blöcke ohne
 "Eingänge": An einer neueren Anlage stehen dieselben Menüpunkte auch ohne
 den Fühler da, und bei einer externen Anforderung haben sie dort nie
-einen Wert.
+einen Wert. Eine alte Regelung lässt meist weg, was es nicht gibt: Die
+Anlage mit Software von 2017 führt weder einen unteren Fühler noch eine
+Zirkulation. Was trotzdem unbenutzt dasteht, nimmt der Koordinator wieder
+heraus, siehe ETADataUpdateCoordinator._unbenutztes_entfernen.
 """
 
 PUFFERFLEX_ANZEIGE = {1: "0/0/13191", 2: "0/0/13192"}
@@ -1669,6 +1672,7 @@ async def async_discover_uris(
     menue=None,
     fub_adressen=None,
     merkmale=None,
+    ersatzwerte=None,
 ):
     """Ruft /user/menu ab und ermittelt die URIs anhand der Namenspfade.
 
@@ -1695,7 +1699,8 @@ async def async_discover_uris(
     fub_adressen sind die gespeicherten Adressen der Funktionsblöcke je
     Rolle; sie gehen den Namen vor, siehe _resolve_fubs_by_role. In
     merkmale, falls übergeben, landet, woran sich die Bauart des Kessels
-    zeigt, siehe _merkmale_des_kessels.
+    zeigt, siehe _merkmale_des_kessels. In ersatzwerte, falls übergeben,
+    landen die Schlüssel aus OHNE_AUSGAENGE und OHNE_EINGAENGE.
     """
     discovered = {}
 
@@ -1766,6 +1771,8 @@ async def async_discover_uris(
                 discovered[key] = uri
                 if ueber_kennung is not None:
                     ueber_kennung.add(key)
+                if ersatzwerte is not None:
+                    ersatzwerte.add(key)
 
     for definition in THERMOSTATE.values():
         fub = fubs_by_role.get(definition["role"])

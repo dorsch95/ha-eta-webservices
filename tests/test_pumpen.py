@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from eta_heating_ws.api import ETAValue
+from eta_heating_ws.diagnostics import async_get_config_entry_diagnostics
 from eta_heating_ws.pumpen import HEIZKREIS_LAEUFT, ein_oder_aus
 
 from .conftest import ohne_objekt
@@ -69,6 +70,12 @@ async def test_ein_heizkreis_ohne_eigene_pumpe_zeigt_ob_er_laeuft(hass, entry):
 
     assert coordinator.discovered_uris["heizkreis2_anforderung"] == f"{HK_2}/0/11124/2001"
     assert by_name["Heizkreis Anforderung"].native_value == "Aus"
+
+    entry.runtime_data = coordinator
+    messwerte = (await async_get_config_entry_diagnostics(hass, entry))["messwerte"]
+    assert messwerte["heizkreis_anforderung"]["letzter_wert"] == "Aus Heizgrenze Tag", "die Diagnose nennt die Worte der Heizung"
+    assert messwerte["heizkreis_anforderung"]["umgerechnet"] == "Aus"
+    assert "umgerechnet" not in messwerte["heizkreis2_anforderung"]
 
     hass.session.werte[f"{HK_1}/0/0/12090"] = {"value": "2202", "str_value": "Ein Nacht", "text_offset": "2200"}
     coordinator.data = await coordinator._async_update_data()

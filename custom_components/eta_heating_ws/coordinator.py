@@ -49,7 +49,6 @@ from .const import (
     HEIZKREISE,
     CONF_PC_ERKANNT,
     EXTERNE_ANFORDERUNGEN,
-    EXTERN_UNBENUTZT,
     GEAENDERT,
     GROSSE_PELLETKESSEL,
     KESSELNUMMERN,
@@ -61,6 +60,7 @@ from .const import (
     PUFFER_SPEICHER,
     SENSORS,
     THERMOSTATE,
+    UNBENUTZT,
     WARMWASSER_SPEICHER,
     KOMBI_GRENZEN,
     WARMWASSER_GRENZEN,
@@ -387,6 +387,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.discovered_uris: dict[str, str] = {}
         self.ueber_kennung: set[str] = set()
         self.von_hand: set[str] = set()
+        self.ersatzwerte: set[str] = set()
         """Die Messwerte, deren Adresse aus einer Zuordnung von Hand stammt."""
         self.zuordnungen_verworfen: dict[str, str] = {}
         """Zuordnungen von Hand, deren Eintrag beim Laden nicht mehr zum Messwert passte."""
@@ -1923,6 +1924,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """
         self.von_hand.clear()
         self.merkmale.clear()
+        self.ersatzwerte.clear()
         try:
             self.discovered_uris, indices = await async_discover_uris(
                 self.client,
@@ -1934,6 +1936,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 von_hand=self.von_hand,
                 fub_adressen=fub_adressen,
                 merkmale=self.merkmale,
+                ersatzwerte=self.ersatzwerte,
             )
         except ETAApiError as err:
             raise ConfigEntryNotReady(
@@ -1941,7 +1944,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             ) from err
 
         await self._kombi_pruefen()
-        await self._externe_pruefen()
+        await self._unbenutztes_entfernen()
         await self._pelletkessel_pruefen()
         self.sensor_defs = build_sensor_defs(
             self.discovered_uris,
@@ -1998,16 +2001,25 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Den Warmwasserbereich führt ein Puffer im Menübaum auch ohne
         Kombispeicher. Eingerichtet ist er, wenn seine Solltemperatur eine
         Einheit meldet - dasselbe Merkmal wie bei den Ladezeiten, siehe
-        _programm_eingerichtet. Ohne Solltemperatur im Menübaum oder ohne
-        Antwort der Anlage bleiben die Werte stehen. Ebenso, was der Nutzer
-        von Hand zugeordnet hat.
+        _programm_eingerichtet. Eine alte Regelung beantwortet diese Frage
+        nicht. Dort zählt, ob ein Frischwassermodul das Warmwasser macht,
+        denn dann braucht der Puffer kein eigenes. Ohne Solltemperatur im
+        Menübaum oder ohne Antwort der Anlage bleiben die Werte stehen.
+        Ebenso, was der Nutzer von Hand zugeordnet hat.
         """
+        frischwasser = any(
+            komponente in self.components and self.frischwassermodul(komponente) for komponente in WARMWASSER_SPEICHER
+        )
         for komponente in PUFFER_SPEICHER:
             schluessel = [
                 key
                 for key in (f"{komponente}_warmwasser", f"{komponente}_warmwasser_zustand")
                 if key in self.discovered_uris and key not in self.von_hand
             ]
+            if frischwasser:
+                for key in self.ersatzwerte.intersection(schluessel):
+                    del self.discovered_uris[key]
+                    schluessel.remove(key)
             soll = next(
                 (
                     info["soll_uri"]
@@ -2028,25 +2040,27 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     komponente,
                 )
 
-    async def _externe_pruefen(self) -> None:
-        """Nimmt von einer externen Anforderung nur, was ihre Art auch nutzt.
+    async def _unbenutztes_entfernen(self) -> None:
+        """Nimmt heraus, was die Heizung im Menü führt, aber nicht nutzt, siehe UNBENUTZT.
 
-        Es gibt mehrere Arten: Eine fordert über einen Kontakt an, eine
-        andere mit einer Temperatur oder einer Leistung, und nicht jede hat
-        eine eigene Pumpe. Was fehlt, steht oft trotzdem im Menü, siehe
-        EXTERN_UNBENUTZT. Antwortet die Anlage zu einem Menüpunkt gerade
-        nicht, bleibt er, ebenso, was der Nutzer von Hand zugeordnet hat.
+        Das betrifft externe Anforderungen, denn es gibt mehrere Arten: Eine
+        fordert über einen Kontakt an, eine andere mit einer Temperatur oder
+        einer Leistung, und nicht jede hat eine eigene Pumpe. Ebenso die
+        Ersatzwerte einer alten Regelung, etwa eine Zirkulation, die nicht
+        aktiviert ist. Antwortet die Anlage zu einem Menüpunkt gerade nicht,
+        bleibt er, ebenso, was der Nutzer von Hand zugeordnet hat.
         """
         vorhanden = EXTERNE_ANFORDERUNGEN.keys() & set(self.components)
         gelesen = await self.client.async_get_values(
             {
                 key: uri
                 for key, uri in self.discovered_uris.items()
-                if key not in self.von_hand and SENSORS.get(key, {}).get("component") in vorhanden
+                if key not in self.von_hand
+                and (key in self.ersatzwerte or SENSORS.get(key, {}).get("component") in vorhanden)
             }
         )
         for key, wert in gelesen.items():
-            if wert.text.strip() in EXTERN_UNBENUTZT:
+            if wert.text.strip() in UNBENUTZT:
                 del self.discovered_uris[key]
 
     async def _pelletkessel_pruefen(self) -> None:

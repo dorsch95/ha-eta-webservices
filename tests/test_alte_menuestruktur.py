@@ -402,6 +402,44 @@ async def test_eine_neuere_anlage_nimmt_die_ersatzwerte_nicht(hass):
         assert key not in uris, key
 
 
+def kombi_menue(mit_frischwassermodul: bool) -> str:
+    """Die Regelung mit Software 3.35, dazu ein Puffer mit dem Menüpunkt Warmwasserspeicher."""
+    puffer = OHNE_ZWEIGE[OHNE_ZWEIGE.index('<fub uri="/40/10251"') : OHNE_ZWEIGE.index('<fub uri="/40/10601"')]
+    menu = REGELUNG_3_35.replace("</menu>", f"{puffer}</menu>")
+    if mit_frischwassermodul:
+        return menu
+    return re.sub(r'<fub uri="/79/10531".*?</fub>', "", menu, flags=re.S)
+
+
+@pytest.mark.parametrize("mit_frischwassermodul", [True, False])
+async def test_mit_frischwassermodul_hat_der_puffer_kein_eigenes_warmwasser(hass, entry, mit_frischwassermodul):
+    """Der Menüpunkt steht trotzdem da, und ob er eingerichtet ist, verrät eine alte Regelung nicht."""
+    hass.session.menu = kombi_menue(mit_frischwassermodul)
+    hass.session.varinfo_unterstuetzt = False
+    entry.data["components"] = ["kessel", "puffer", "hk1", *(["fwm"] if mit_frischwassermodul else [])]
+    entry.data["fub_names"] = {"puffer": "Puffer"}
+    coordinator, by_name = await setup_integration(hass, entry)
+    assert ("puffer_warmwasser" in coordinator.discovered_uris) is not mit_frischwassermodul
+    assert ("puffer_warmwasser_zustand" in coordinator.discovered_uris) is not mit_frischwassermodul
+    assert ("Puffer Warmwasser" in by_name) is not mit_frischwassermodul
+    assert coordinator.discovered_uris["puffer_ladepumpe"] == "/40/10251/0/11157/2001", "die übrigen Werte bleiben"
+
+
+@pytest.mark.parametrize("zustand, da", [("Aus", True), ("Ein", True), ("xxx", False)])
+async def test_eine_nicht_aktivierte_zirkulation_bleibt_weg(hass, entry, zustand, da):
+    """Eine Regelung mit Warmwasserspeicher zeigt dort "xxx", solange niemand die Zirkulation aktiviert hat."""
+    hass.session.menu = REGELUNG_3_35.replace(
+        '<fub uri="/79/10531" name="FWM">', '<fub uri="/79/10531" name="FWM"><object uri="/79/10531/0/0/12273" name="Zirkulation"/>'
+    )
+    hass.session.varinfo_unterstuetzt = False
+    hass.session.texte["/79/10531/0/0/12273"] = zustand
+    entry.data["components"] = ["kessel", "fwm", "hk1"]
+    entry.data["fub_names"] = {}
+    coordinator, by_name = await setup_integration(hass, entry)
+    assert ("fwm_zirkulationspumpe" in coordinator.discovered_uris) is da
+    assert by_name["FWM Zirkulationspumpe"].native_value == (zustand if da else "-")
+
+
 def test_ersatz_gibt_es_nur_fuer_gesuchte_messwerte():
     for ersatz in (OHNE_AUSGAENGE, OHNE_EINGAENGE):
         assert set(ersatz) <= set(DISCOVERY_PATHS) | set(PUMPEN)

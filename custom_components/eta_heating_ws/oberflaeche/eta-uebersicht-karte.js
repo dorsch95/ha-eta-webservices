@@ -219,7 +219,6 @@ const TEXTE = {
     zirkulation_laeuft: "Zirkulation läuft",
     zapfung: "Zapfung läuft",
     warmwasser_im_puffer: "Warmwasser im Puffer",
-    ruht: "Ruht",
     aus: "Aus",
     ein: "Ein",
     heizkreis: "Heizkreis",
@@ -559,7 +558,6 @@ const TEXTE = {
     zirkulation_laeuft: "Circulation running",
     zapfung: "Hot water running",
     warmwasser_im_puffer: "Hot water in buffer",
-    ruht: "Idle",
     aus: "Off",
     ein: "On",
     heizkreis: "Heating circuit",
@@ -3080,8 +3078,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
         pelletteil: Boolean(teil.pelletbrenner),
         hebel: teil.hebel,
         brenner: teil.pelletbrenner ? [
-          [t.stueckholzbrenner, zustand ? { id: zustand.id, text: mitPellets ? t.ruht : zustand.text } : null, feuer === "flamme"],
-          [t.pelletbrenner, { id: (einschub || zustand)?.id, text: pellets ? t.in_betrieb : t.ruht }, pellets],
+          [t.stueckholzbrenner, zustand ? { id: zustand.id, text: mitPellets ? t.aus : zustand.text } : null, feuer === "flamme"],
+          [t.pelletbrenner, { id: (einschub || zustand)?.id, text: pellets ? t.in_betrieb : t.aus }, pellets],
         ].filter(([, w]) => w) : [],
         temperatur: wert("kessel_temperatur"),
         soll: wert("kessel_soll"),
@@ -3249,7 +3247,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
      * am Sensor der Leistung - die Karte zeigt ihn als Schildchen. Rot
      * wird es nur, wenn die Anlage selbst "Störung" meldet: Verriegelt
      * ist ein Abscheider oft, dann leuchtet nur nichts. Nennt die Anlage
-     * keinen Zustand, steht "In Betrieb" oder "Ruht".
+     * keinen Zustand, steht "In Betrieb" oder "Aus".
      * Bricht bei einem Überschlag die Leistung kurz ein, wird der Schein
      * eben kurz schwächer.
      */
@@ -3326,7 +3324,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
     },
     fernleitung(teil) {
       const pumpe = wert(`${teil.id}_pumpe`), zustand = wert(`${teil.id}_zustand`), pumpt = an(pumpe);
-      return { pumpe, pumpt, zustand, stoerung: zustand?.roh === ZUSTAND_STOERUNG, status: zustand?.text || (pumpt ? t.in_betrieb : t.ruht) };
+      return { pumpe, pumpt, zustand, stoerung: zustand?.roh === ZUSTAND_STOERUNG, status: zustand?.text || (pumpt ? t.in_betrieb : t.aus) };
     },
     /**
      * Eine externe Anforderung. Es gibt sie in mehreren Arten, deshalb kann
@@ -3341,7 +3339,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const angefordert = [lies("temperatur"), lies("leistung")].find((w) => (w?.n ?? 0) > 0) || null;
       const fordert = Boolean(angefordert) || JA.includes(anforderung?.roh);
       const schalter = stand(`${teil.id}_schalter`);
-      return { schalter: schalter ? { id: schalter.entity_id, an: schalter.state === "on" } : null, pumpe, zustand, anforderung, fordert, pumpt: pumpe ? an(pumpe) : fordert, angefordert, stoerung: zustand?.roh === ZUSTAND_STOERUNG, status: zustand?.text || (fordert ? t.in_betrieb : t.ruht) };
+      return { schalter: schalter ? { id: schalter.entity_id, an: schalter.state === "on" } : null, pumpe, zustand, anforderung, fordert, pumpt: pumpe ? an(pumpe) : fordert, angefordert, stoerung: zustand?.roh === ZUSTAND_STOERUNG, status: zustand?.text || (fordert ? t.in_betrieb : t.aus) };
     },
   };
 
@@ -4349,22 +4347,22 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(l, lagerBild(l.fuellung), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
         ${this._zeilen([[t.reicht_bis, l.reichtBis], [t.bestellen_bis, l.bestellenBis], [t.verbrauch_heute, l.heute], [t.warnung_ab, l.warnung]], l)}`),
-      hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.aktiv ? t.in_betrieb : t.ruht, l.aktiv), `
+      hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.aktiv ? t.in_betrieb : t.aus, l.aktiv), `
         <div class="eta-buehne" ${this._info(l.heute || l.austragung || l.stoker)}>${this._figur(l, hackgutBild(), 118)}${l.heute ? this._haupt(t.richtwert_heute, l.heute) : ""}</div>
         ${this._zeilen([[t.austragung, l.austragung], [t.stoker, l.stoker]], l)}`),
-      solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.ruht), s.aktiv, s.stoerung ? "stoer" : ""), `
+      solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.aus), s.aktiv, s.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(s, solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
         ${this._zeilen([[t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
-      pvm: (p) => kachel(p, p.aktiv ? "data-aktiv" : "", this._chip(p.zustand?.text || (p.aktiv ? t.heizt : t.ruht), p.aktiv), `
+      pvm: (p) => kachel(p, p.aktiv ? "data-aktiv" : "", this._chip(p.zustand?.text || (p.aktiv ? t.heizt : t.aus), p.aktiv), `
         <div class="eta-buehne" ${this._info(p.leistung)}>${this._figur(p, pvmBild(), 98)}${this._haupt(t.heizstab, p.leistung)}</div>
         ${this._zeilen([[t.speicher_oben, p.oben], [t.ertrag_heute, p.heute]], p)}`),
-      partikelabscheider: (a) => kachel(a, a.aktiv ? "data-aktiv" : "", this._chip(a.zustand || (a.aktiv ? t.in_betrieb : t.ruht), a.aktiv, a.stoerung ? "stoer" : ""), `
+      partikelabscheider: (a) => kachel(a, a.aktiv ? "data-aktiv" : "", this._chip(a.zustand || (a.aktiv ? t.in_betrieb : t.aus), a.aktiv, a.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(a.spannung || a.strom)}>${this._figur(a, abscheiderBild(a.netzteile, a.bauform), 104)}${this._haupt(t.hochspannung, a.spannung)}</div>
         ${this._zeilen(a.netzteile.length > 1 ? a.netzteile.map((n) => [n.name, n.spannung || n.strom ? { ...(n.spannung || n.strom), text: [n.spannung?.text, n.strom?.text].filter(Boolean).join(" · ") } : null]) : [[t.strom, a.strom]], a)}`),
-      brenner: (b) => kachel(b, b.aktiv ? "data-aktiv" : "", this._chip(b.aktiv ? t.heizt : t.ruht, b.aktiv), `
+      brenner: (b) => kachel(b, b.aktiv ? "data-aktiv" : "", this._chip(b.aktiv ? t.heizt : t.aus, b.aktiv), `
         <div class="eta-buehne" ${this._info(b.temperatur || b.anforderung)}>${this._figur(b, b.erzeuger.bild(), 96)}${this._haupt(t.temperatur, b.temperatur)}</div>
         ${this._zeilen([[t.anforderung, b.anforderung], [t.leistung_soll, b.leistung]], b)}`),
-      fremdwaerme: (w) => kachel(w, w.heizt ? "data-aktiv" : "", this._chip(w.zustand?.text || (w.heizt ? t.heizt : t.ruht), w.heizt, w.stoerung ? "stoer" : ""), `
+      fremdwaerme: (w) => kachel(w, w.heizt ? "data-aktiv" : "", this._chip(w.zustand?.text || (w.heizt ? t.heizt : t.aus), w.heizt, w.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(w.temperatur || w.zustand)}>${this._figur(w, w.erzeuger.bild(), 96)}${this._haupt(t.temperatur, w.temperatur)}</div>
         ${this._zeilen([[t.ladepumpe, w.ladepumpe], [t.speichertemperatur, w.speicher]], w)}`),
       fremderzeuger: (w) => kachel(w, w.brennt ? "data-aktiv" : "", this._chip(w.zustand.text, w.brennt), `
@@ -4452,7 +4450,7 @@ class EtaUebersichtKarte extends HTMLElement {
 
     const zeichnen = {
       lager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.vorrat), this._figur(l, lagerBild(l.fuellung), 128), schild(l, l.vorrat, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "))),
-      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.ruht, !l.heute)),
+      hackgutlager: (l) => station(l, "", l.foerdert ? 'data-foerdert data-fluss="pellets"' : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.aus, !l.heute)),
       kessel: (k) => {
         const brenner = k.brenner.map(([name, w]) => `<span class="eta-neben" ${this._info(w)}>${e(name)}: ${e(w.text)}</span>`).join("");
         const neben = [k.gesperrt ? t.gesperrt : "", brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
@@ -4684,7 +4682,7 @@ class EtaUebersichtKarte extends HTMLElement {
         return klappzeile(h, "heizung", h.heizt, neben, h.vorlauf ? h.vorlauf.text : "–", stellen);
       },
       lager: (l) => zeile("lager", l.foerdert, l.name, [l.niedrig ? t.vorrat_niedrig : "", l.reichtBis ? `${t.reicht_bis} ${l.reichtBis.text}` : ""].filter(Boolean).join(" · "), l.vorrat, balken(l.anteil, l.niedrig ? "warn" : "pellet"), this._knoepfe(l), l),
-      hackgutlager: (l) => zeile("lager", l.aktiv, l.name, [l.aktiv ? t.in_betrieb : t.ruht, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
+      hackgutlager: (l) => zeile("lager", l.aktiv, l.name, [l.aktiv ? t.in_betrieb : t.aus, l.heute ? t.richtwert_heute : ""].filter(Boolean).join(" · "), l.heute, "", "", l),
       solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
       partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung, "", "", a),
       pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung, "", "", p),

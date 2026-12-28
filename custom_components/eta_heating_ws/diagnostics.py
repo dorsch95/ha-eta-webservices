@@ -187,6 +187,10 @@ async def async_get_config_entry_diagnostics(
 async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry, menue: Any) -> dict[str, Any]:
     """Stellt den Zustand einer eingerichteten Anlage zusammen.
 
+    Unter letzter_wert steht, was die Heizung gemeldet hat. Macht die
+    Integration daraus etwas anderes, etwa "Ein" aus einer Drehzahl, steht
+    das daneben unter umgerechnet.
+
     Läuft kurz nach dem Start noch die Prüfung der Zeitprogramme, wartet
     die Diagnose auf sie - sonst fehlten die Zeitprogramme darin.
     """
@@ -197,13 +201,16 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry, menue: Any) -> d
     messwerte = {}
     for key, info in sorted(coordinator.sensor_defs.items()):
         reading = daten.get(key)
+        gemeldet = reading if reading is None or reading.quelle is None else reading.quelle
         messwerte[key] = {
             "name": info.get("name"),
             "uri": info.get("uri"),
             "rolle": DISCOVERY_PATHS.get(key, (None, None))[0],
-            "letzter_wert": None if reading is None else reading.display,
+            "letzter_wert": None if gemeldet is None else gemeldet.display,
             "einheit": info.get("default_unit"),
         }
+        if gemeldet is not reading:
+            messwerte[key]["umgerechnet"] = reading.display
 
     angaben = {**entry.data, **entry.options}
     nicht_verwendet: list[dict[str, Any]] = []

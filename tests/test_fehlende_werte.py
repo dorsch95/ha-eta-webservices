@@ -405,7 +405,7 @@ async def test_der_block_diagnose_wird_auch_unter_anderem_namen_nicht_genannt(ha
     <fub uri="/48/10391" name="Kessel"/>
     <fub uri="/264/10911" name="Service"/>
     <fub uri="/264/10912" name="Diagnose"/>
-    <fub uri="/264/10571" name="Part.-Absch."/>
+    <fub uri="/264/10571" name="Part.-Absch."><object uri="/264/10571/14912/0/13125" name="Hochspannung Ist"/></fub>
     </menu></eta>"""
 
     assert [b.name for b in bloecke_im_menue(await menuebaum(hass, menu))] == ["Kessel", "Part.-Absch."]

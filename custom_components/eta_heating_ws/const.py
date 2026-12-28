@@ -512,8 +512,8 @@ einen Kontakt oder mit einer Temperatur. Welches es ist, weiß die Heizung
 nicht; am Display hat der Block deshalb meist einen eigenen Namen.
 """
 
-EXTERN_UNBENUTZT = ("xxx", "Keine Klemme zugewiesen")
-"""So zeigt die Heizung einen Menüpunkt, den eine externe Anforderung dieser Art nicht nutzt."""
+UNBENUTZT = ("xxx", "Keine Klemme zugewiesen")
+"""So zeigt die Heizung einen Menüpunkt, den sie zwar führt, aber nicht nutzt."""
 
 KESSELNUMMERN = {
     "1002": "pellets",
@@ -1291,7 +1291,7 @@ def _externe_sensoren():
 
     Zustand, Anforderung und Pumpe stehen in den Worten der Heizung da. Es
     gibt mehrere Arten externer Anforderungen, nicht jede hat alles davon,
-    siehe ETADataUpdateCoordinator._externe_pruefen.
+    siehe ETADataUpdateCoordinator._unbenutztes_entfernen.
     """
     arten = {
         "zustand": ("Zustand", {"icon": "mdi:electric-switch", "is_string": True}),

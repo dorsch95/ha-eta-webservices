@@ -61,9 +61,12 @@ class ETAValue:
     Die Anlage liefert zu jedem Wert sowohl eine Zahl als auch einen
     formatierten Text. Beide werden behalten, weil erst die
     Sensordefinition entscheidet, welcher von beiden angezeigt wird.
+
+    Rechnet die Integration einen Wert um, steht unter quelle, was die
+    Anlage gemeldet hat, siehe pumpen.py. Die Diagnose nennt beides.
     """
 
-    __slots__ = ("value", "text", "unit", "is_text", "dec_places")
+    __slots__ = ("value", "text", "unit", "is_text", "dec_places", "quelle")
 
     def __init__(
         self,
@@ -72,12 +75,14 @@ class ETAValue:
         unit: str,
         is_text: bool,
         dec_places: int | None = None,
+        quelle: ETAValue | None = None,
     ) -> None:
         self.value = value
         self.text = text
         self.unit = unit
         self.is_text = is_text
         self.dec_places = dec_places
+        self.quelle = quelle
 
     @property
     def display(self) -> float | str | None:
