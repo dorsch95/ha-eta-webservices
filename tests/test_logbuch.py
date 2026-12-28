@@ -14,7 +14,7 @@ from homeassistant.core import Context
 
 from eta_heating_ws import logbuch
 
-from .test_api import FEHLER_XML
+from .test_api import BLOCKIERSCHUTZ_XML, FEHLER_XML
 from .test_lieferung import lager_von
 from .test_sensors import setup_integration
 
@@ -88,6 +88,19 @@ async def test_stoerung_beginnt_und_endet(hass, entry):
         "Kessel: Wasserdruck zu niedrig 0,00 bar – vorbei",
         "Kessel: Abgasfühler unterbrochen – vorbei",
     ]
+
+
+async def test_der_blockierschutz_steht_nicht_im_logbuch(hass, entry):
+    coordinator, _ = await setup_integration(hass, entry)
+    await fehler_lesen(coordinator)
+    hass.ereignisse.clear()
+
+    hass.session.errors_xml = BLOCKIERSCHUTZ_XML
+    await fehler_lesen(coordinator)
+    hass.session.errors_xml = hass.session.LEERE_FEHLER
+    await fehler_lesen(coordinator)
+
+    assert eintraege(hass) == []
 
 
 async def test_nach_dem_start_ist_eine_anstehende_stoerung_nicht_neu(hass, entry):

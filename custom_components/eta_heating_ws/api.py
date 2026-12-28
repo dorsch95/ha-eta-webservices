@@ -33,8 +33,16 @@ class ETANotFoundError(ETAAntwortError):
     """
 
 
+KEINE_STOERUNG = frozenset({"blockierschutz der antriebe ist aktiv"})
+"""Meldungen über eine gewöhnliche Funktion der Heizung, klein geschrieben.
+
+Für den Blockierschutz bewegt sie Pumpen und Mischer kurz, damit sie
+nicht festsitzen. Das meldet sie auf demselben Weg wie eine Störung.
+"""
+
+
 class ETAError:
-    """Ein aktiver Fehler der Anlage."""
+    """Eine Meldung, die an der Anlage gerade ansteht."""
 
     __slots__ = ("fub", "msg", "priority", "time", "text")
 
@@ -44,6 +52,11 @@ class ETAError:
         self.priority = priority
         self.time = time
         self.text = text
+
+    @property
+    def ist_stoerung(self) -> bool:
+        """Alles außer dem, was sicher keine ist, siehe KEINE_STOERUNG."""
+        return (self.msg or "").strip().casefold() not in KEINE_STOERUNG
 
     def as_dict(self) -> dict[str, str]:
         return {
@@ -233,7 +246,7 @@ class ETAApiClient:
         return None
 
     async def async_get_errors(self) -> list[ETAError]:
-        """Liest die aktuell anstehenden Fehler der Anlage."""
+        """Liest die Meldungen, die an der Anlage gerade anstehen."""
         xml_text = await self._get_text("/user/errors", REQUEST_TIMEOUT)
         parsed = await self._parse_xml(xml_text)
 

@@ -181,6 +181,17 @@ FEHLER_XML = (
 )
 
 
+BLOCKIERSCHUTZ = "Blockierschutz der Antriebe ist aktiv"
+BLOCKIERSCHUTZ_XML = (
+    '<eta version="1.0"><errors uri="/user/errors">'
+    '<fub uri="/120/10241" name="Sys">'
+    f'<error msg="{BLOCKIERSCHUTZ}" priority="Warning" time="2026-12-28 12:00:00"/>'
+    "</fub>"
+    "</errors></eta>"
+)
+"""So meldet eine echte Anlage, dass sie Pumpen und Mischer kurz bewegt. Die Priorität ist nicht überliefert."""
+
+
 async def test_api_version_wird_gelesen(hass):
     client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
     assert await client.async_get_api_version() == "1.2"
@@ -258,3 +269,16 @@ async def test_verschwundener_variablensatz_meldet_sich_deutlich(hass):
     client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
     with pytest.raises(ETAApiError):
         await client.async_get_varset("gibtesnicht")
+
+
+@pytest.mark.parametrize("prioritaet", ["Error", "Warning", "Message", ""])
+async def test_der_blockierschutz_ist_keine_stoerung(hass, prioritaet):
+    """Dafür zählt der Wortlaut. Alles andere bleibt eine Störung, auch mit geringer Priorität."""
+    hass.session.errors_xml = BLOCKIERSCHUTZ_XML.replace("Warning", prioritaet)
+    client = ETAApiClient(hass, hass.session, "192.0.2.10", 8080)
+    (meldung,) = await client.async_get_errors()
+    assert meldung.msg == BLOCKIERSCHUTZ
+    assert meldung.ist_stoerung is False
+
+    hass.session.errors_xml = FEHLER_XML.replace("Error", prioritaet or "Error")
+    assert all(meldung.ist_stoerung for meldung in await client.async_get_errors())

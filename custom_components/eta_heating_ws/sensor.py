@@ -792,7 +792,8 @@ class ETAErrorSensor(ETABaseSensor):
     """Zeigt, wie viele Fehler an der Anlage anstehen.
 
     Die Meldungen stehen in den Attributen, mit Funktionsblock, Priorität
-    und Zeitpunkt.
+    und Zeitpunkt. Was die Anlage über eine gewöhnliche Funktion meldet,
+    zählt nicht mit und steht dort unter hinweise.
     """
 
     _attr_translation_key = "aktive_fehler"
@@ -811,7 +812,10 @@ class ETAErrorSensor(ETABaseSensor):
 
     @property
     def extra_state_attributes(self) -> dict:
-        return {"fehler": [fehler.as_dict() for fehler in self.coordinator.errors]}
+        return {
+            "fehler": [fehler.as_dict() for fehler in self.coordinator.errors],
+            "hinweise": [hinweis.as_dict() for hinweis in self.coordinator.hinweise],
+        }
 
 
 class ETAPelletEnergySensor(ETABaseSensor):

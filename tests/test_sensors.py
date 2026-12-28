@@ -622,6 +622,33 @@ async def test_fehlersensor_ohne_fehler(hass, entry):
     assert sensor.icon == "mdi:check-circle"
 
 
+async def test_der_blockierschutz_zaehlt_nicht_als_fehler(hass, entry):
+    """Die Heizung bewegt dabei nur Pumpen und Mischer, damit sie nicht festsitzen."""
+    from eta_heating_ws import binary_sensor as bs
+
+    from .test_api import BLOCKIERSCHUTZ, BLOCKIERSCHUTZ_XML, FEHLER_XML
+
+    hass.session.errors_xml = BLOCKIERSCHUTZ_XML
+    coordinator, by_name = await setup_integration(hass, entry)
+    entities: list = []
+    await bs.async_setup_entry(hass, entry, entities.extend)
+    melder = next(e for e in entities if e.translation_key == "stoerung")
+    zaehler = by_name["Aktive Fehler"]
+    await coordinator.async_refresh()
+
+    assert (melder.is_on, zaehler.native_value, zaehler.icon) == (False, 0, "mdi:check-circle")
+    for entitaet in (melder, zaehler):
+        assert entitaet.extra_state_attributes["fehler"] == []
+        assert [h["meldung"] for h in entitaet.extra_state_attributes["hinweise"]] == [BLOCKIERSCHUTZ]
+
+    stoerungen = FEHLER_XML.partition("<fub")[2].partition("</errors>")[0]
+    hass.session.errors_xml = BLOCKIERSCHUTZ_XML.replace("</errors>", f"<fub{stoerungen}</errors>")
+    coordinator._fehler_gelesen = float("-inf")
+    await coordinator.async_refresh()
+    assert (melder.is_on, zaehler.native_value) == (True, 2), "eine Störung daneben zählt weiter"
+    assert len(melder.extra_state_attributes["hinweise"]) == 1
+
+
 async def test_unlesbare_fehlerliste_kippt_den_zyklus_nicht(hass, entry):
     coordinator, _ = await setup_integration(hass, entry)
     hass.session.fail_uris = {"/user/errors"}
@@ -1234,4 +1261,3 @@ async def test_ein_wort_an_der_stelle_einer_zahl_ist_unbekannt(hass, entry):
     assert coordinator.data["kessel_temperatur"].text == "Ein"
     assert by_name["Kesseltemperatur"].native_value is None
     assert by_name["Kessel Zustand"].native_value == "Heizen", "ein Text bleibt ein Text"
-

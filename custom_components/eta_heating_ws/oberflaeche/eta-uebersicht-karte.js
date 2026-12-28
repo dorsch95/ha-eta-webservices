@@ -180,6 +180,7 @@ const TEXTE = {
     aussen: "Außen",
     stoerung: "Störung",
     keine_stoerung: "Keine Störung",
+    hinweis_blockierschutz: "Die Heizung bewegt Pumpen und Mischer kurz, damit sie nicht festsitzen.",
     keine_verbindung: "Keine Verbindung zur Heizung",
     keine_verbindung_neben: "Die Werte kommen wieder, sobald sie antwortet.",
     seit: "seit",
@@ -520,6 +521,7 @@ const TEXTE = {
     aussen: "Outside",
     stoerung: "Fault",
     keine_stoerung: "No fault",
+    hinweis_blockierschutz: "The heater briefly moves pumps and mixers so that they do not get stuck.",
     keine_verbindung: "No connection to the heater",
     keine_verbindung_neben: "The values come back as soon as it answers.",
     seit: "since",
@@ -751,6 +753,8 @@ function kesselArt(text) {
   const klein = text.toLowerCase();
   return KESSEL_STICHWORTE.find(([wort]) => klein.includes(wort))?.[1] || "aus";
 }
+/** Was die Karte zu einer Meldung erklärt, die keine Störung ist. Welche das sind, entscheidet die Integration. */
+const HINWEISE = { "blockierschutz der antriebe ist aktiv": "hinweis_blockierschutz" };
 /**
  * So meldet der Kessel eines SH TWIN, dass nicht das Stückholz brennt,
  * sondern der angebaute Pelletbrenner. Der Text steht in der Liste der
@@ -843,7 +847,7 @@ const STIL = `
   .eta-banner b { font-weight: 500; }
   .eta-banner:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .eta-kompakt .eta-banner { margin: 0; }
-  .eta-banner:is([data-art="getrennt"], [data-art="nachricht"]) { background: var(--flaeche); color: var(--text); }
+  .eta-banner:is([data-art="getrennt"], [data-art="nachricht"], [data-art="hinweis"]) { background: var(--flaeche); color: var(--text); }
   .eta-banner[data-art="nachricht"] { cursor: pointer; }
   .eta[data-getrennt] .eta-kachel :is(svg, .eta-tank) { filter: grayscale(1); opacity: .55; }
   .eta[data-getrennt] .eta-kachel .eta-tank svg { filter: none; opacity: 1; }
@@ -1452,6 +1456,7 @@ const ICON = {
   pfeil: sym('<path d="M6 9l6 6 6-6"/>', "eta-pfeil"),
   haken: sym('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   warn: sym('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
+  info: sym('<circle cx="12" cy="12" r="8.5"/><path d="M12 11.3v5M12 7.8v.01"/>'),
   getrennt: sym('<path d="M9 17H7a5 5 0 0 1-1.6-9.7"/><path d="M15 7h2a5 5 0 0 1 3.2 8.8"/><path d="M8 12h2.5M13.5 12H16"/><path d="M4 4l16 16"/>'),
   umlauf: sym(UMLAUF),
   umlaufAn: sym(UMLAUF, "eta-dreht"),
@@ -3445,7 +3450,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
   };
 
   const stoerung = stand("stoerung");
-  const meldungen = (Array.isArray(stoerung?.attributes?.fehler) ? stoerung.attributes.fehler : []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" }));
+  const gemeldet = (liste) => (Array.isArray(liste) ? liste : []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" }));
+  const meldungen = gemeldet(stoerung?.attributes?.fehler);
   const gleich = (name) => String(name || "").trim().toLowerCase();
   const meldungenVon = (teil) => {
     const bloecke = (teil.bloecke || [teil.block]).map(gleich).filter(Boolean);
@@ -3461,6 +3467,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
     aussen: wert("aussentemperatur"),
     stoerung: stoerung?.state === "on",
     meldungen,
+    hinweise: [...new Set(gemeldet(stoerung?.attributes?.hinweise).map((h) => h.text).filter(Boolean))],
     fehler: struktur.entitaeten.aktive_fehler || struktur.entitaeten.stoerung || null,
     ruhe: animationen?.state === "off",
     getrennt: verbindung?.state === "off" ? { id: verbindung.entity_id, seit: verbindung.last_changed } : null,
@@ -4249,14 +4256,17 @@ class EtaUebersichtKarte extends HTMLElement {
    * Steht eine Störung an, nennt die Karte die Meldungen der Anlage -
    * höchstens drei, dann die Zahl der übrigen. Antwortet die Heizung
    * nicht, steht davor, seit wann; die Zeichnungen sind dann grau und
-   * stehen still, siehe data-getrennt.
+   * stehen still, siehe data-getrennt. Was sie über eine gewöhnliche
+   * Funktion meldet, steht darunter ohne Rot, siehe HINWEISE.
    */
   _banner(anlage) {
     const getrennt = anlage.getrennt ? `<button type="button" class="eta-banner" data-art="getrennt" data-info="${e(anlage.getrennt.id)}">${ICON.getrennt}<ul><li><b>${e(this._t.keine_verbindung)}</b> ${e(this._seit(anlage.getrennt.seit))}</li><li>${e(this._t.keine_verbindung_neben)}</li></ul></button>` : "";
-    if (!anlage.stoerung || !anlage.meldungen.length) return getrennt;
+    const mehr = anlage.fehler ? `data-info="${e(anlage.fehler)}"` : "";
+    const hinweise = anlage.getrennt ? "" : anlage.hinweise.map((text) => `<button type="button" class="eta-banner" data-art="hinweis" ${mehr}>${ICON.info}<ul><li><b>${e(text)}</b></li>${HINWEISE[text.trim().toLowerCase()] ? `<li>${e(this._t[HINWEISE[text.trim().toLowerCase()]])}</li>` : ""}</ul></button>`).join("");
+    if (!anlage.stoerung || !anlage.meldungen.length) return `${getrennt}${hinweise}`;
     const zeilen = anlage.meldungen.slice(0, 3).map((m) => `<li><b>${e(m.block)}</b>${m.block && m.text ? ": " : ""}${e(m.text)}</li>`);
     if (anlage.meldungen.length > 3) zeilen.push(`<li>+${anlage.meldungen.length - 3} ${e(this._t.weitere)}</li>`);
-    return `${getrennt}<button type="button" class="eta-banner" ${anlage.fehler ? `data-info="${e(anlage.fehler)}"` : ""}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>`;
+    return `${getrennt}<button type="button" class="eta-banner" ${mehr}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>${hinweise}`;
   }
 
   /**

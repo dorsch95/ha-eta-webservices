@@ -548,6 +548,18 @@ def test_fenster_der_karte_lassen_die_statusleiste_frei():
     assert "100vh" not in karte, "am Handy ist das mehr als der sichtbare Bereich"
 
 
+def test_jede_meldung_ohne_stoerung_hat_in_der_karte_eine_erklaerung():
+    from eta_heating_ws.api import KEINE_STOERUNG
+    from eta_heating_ws.zeitprogramm import OBERFLAECHE
+
+    karte = (OBERFLAECHE / "eta-uebersicht-karte.js").read_text(encoding="utf-8")
+    liste = re.search(r"const HINWEISE = \{(.*?)\};", karte).group(1)
+    erklaert = dict(re.findall(r'"([^"]+)": "(\w+)"', liste))
+    assert set(erklaert) == set(KEINE_STOERUNG)
+    for schluessel in erklaert.values():
+        assert karte.count(f"{schluessel}: ") == 2, "auf Deutsch und auf Englisch"
+
+
 VOLLLAST = "sensor.eta_heizung_kessel_volllaststunden"
 UNTEN = "sensor.eta_heizung_warmwassertemperatur_unten"
 

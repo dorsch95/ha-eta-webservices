@@ -426,6 +426,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.components_without_data: list[str] = []
         self.api_version: str | None = None
         self.errors: list[ETAError] = []
+        self.hinweise: list[ETAError] = []
+        """Meldungen, die keine Störung sind, siehe api.KEINE_STOERUNG."""
         self.switch_defs: dict[str, dict] = {}
         self.select_defs: dict[str, dict] = {}
         self.zahl_defs: dict[str, dict] = {}
@@ -2545,7 +2547,11 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         except ETAApiError as err:
             _LOGGER.debug("ETA: Fehlerliste nicht lesbar: %s", err)
             return
+        stoerungen = [meldung for meldung in neu if meldung.ist_stoerung]
         if self._fehler_bekannt:
-            logbuch.stoerungen_vergleichen(self.hass, self.config_entry.entry_id, self.errors, neu)
+            logbuch.stoerungen_vergleichen(
+                self.hass, self.config_entry.entry_id, self.errors, stoerungen
+            )
         self._fehler_bekannt = True
-        self.errors = neu
+        self.errors = stoerungen
+        self.hinweise = [meldung for meldung in neu if not meldung.ist_stoerung]
