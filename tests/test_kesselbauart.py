@@ -178,6 +178,28 @@ async def test_antwortet_die_heizung_nicht_bleibt_es_beim_pu(hass):
     assert await bauart(hass, menu_pellets()) == "pu"
 
 
+ANGEFORDERT = f'<object name="Angeforderte Leistung" uri="{PELLETS}/0/0/12077" />'
+
+
+async def test_eine_nicht_mehr_aktualisierbare_regelung_gehoert_zu_einem_grauen_kessel(hass):
+    """Ihr fehlen am Kessel die Ausgänge und die angeforderte Leistung. Die Anlage von 2017 führt diese, sie bleibt gelb."""
+    menue = datei("menu_alt.xml")
+    assert menue.count(ANGEFORDERT) == 1
+    assert await bauart(hass, menue) == "pu"
+    assert await bauart(hass, menue.replace(ANGEFORDERT, "")) == "pugrau"
+
+
+@pytest.mark.parametrize(("text", "erwartet"), [("ab 2016", "pu"), ("seit Anfang", "pugrau"), ("---", "pugrau")])
+async def test_die_designvariante_geht_dem_alter_der_regelung_vor(hass, text, erwartet):
+    hass.session.texte[DESIGN] = text
+    assert await bauart(hass, menu_pellets(leistung=False).replace(ANGEFORDERT, "")) == erwartet
+
+
+async def test_mit_ausgaengen_ist_die_regelung_nicht_alt(hass):
+    menue = datei("menu_alt.xml").replace(ANGEFORDERT, f'<object name="Outputs" uri="{PELLETS}/0/0/10991" />')
+    assert await bauart(hass, menue) == "pu"
+
+
 async def test_fehlt_einer_der_menuepunkte_zaehlt_der_andere(hass):
     hass.session.werte[LEISTUNG] = {"value": "250", "str_value": "25,0", "unit": "kW", "scale": "10"}
     hass.session.texte[DESIGN] = "seit Anfang"

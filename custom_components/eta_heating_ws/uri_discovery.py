@@ -151,6 +151,9 @@ DISCOVERY_PATHS = {
     "solar_ertrag_gestern": ("solar", ["Leistung", "Ertrag gestern"]),
     "solar_zustand": ("solar", ["Solaranlage", "Solar-Zustand detailliert"]),
     "solar_pumpe": ("solar", ["Ausgänge", "Kollektorpumpe", "Anforderung"]),
+    "solar_kollektor_2": ("solar", ["Eingänge", "Kollektor 2"]),
+    "solar_ventil_1": ("solar", ["Ausgänge", "Ventil Kollektor 1"]),
+    "solar_ventil_2": ("solar", ["Ausgänge", "Ventil Kollektor 2"]),
     "pvm_heizstab": ("pvm", ["Ausgänge", "Heizstab"]),
     "pvm_temperatur_oben": ("pvm", ["Eingänge", "Temperatur oben"]),
     "pvm_temperatur_mitte": ("pvm", ["Eingänge", "Temperatur mitte"]),
@@ -187,6 +190,7 @@ DISCOVERY_PATHS = {
     "brenner_temperatur": ("brenner", ["Brenner", "Brennertemperatur"]),
     "brenner_leistung_soll": ("brenner", ["Ausgänge", "Leistung Soll"]),
     "brenner_volllaststunden": ("brenner", ["Zählerstände", "Volllaststunden"]),
+    "brenner_zustand": ("brenner", ["Brenner", "Brenner-Zustand detailliert"]),
     "fremdwaerme_temperatur": ("fremdwaerme", ["Eingänge", "Fremdwärme"]),
     "fremdwaerme_speicher": ("fremdwaerme", ["Eingänge", "Speichertemperatur"]),
     "fremdwaerme_zustand": ("fremdwaerme", ["Fremdwärme", "Fremdwärme-Zustand detailliert"]),
@@ -287,6 +291,14 @@ Schalteingang gleichen Namens (0/11036/0) führen auch andere Kessel.
 """
 DESIGNVARIANTE = "0/0/13603"
 """Ob ein Kessel so aussieht wie "seit Anfang" oder wie "ab 2016", unter "Sonstiges"."""
+ANGEFORDERTE_LEISTUNG = "0/0/12077"
+"""Die angeforderte Leistung am Kessel. Daran zeigt sich, wie alt eine Regelung ohne "Ausgänge" ist.
+
+Zwei solche PU und PC sind gemeldet, beide ohne Designvariante. Der mit
+Software 3.42 von 2017 führt diesen Menüpunkt. Dem anderen fehlt er, er
+hat Software 3.35, und weiter lässt sich seine Regelung nicht
+aktualisieren.
+"""
 KESSELLEISTUNG = "12488/0/1053"
 """Die größte Leistung von PU und PC in kW: "Rücklauf > Spreizung > Lin x2".
 
@@ -330,9 +342,10 @@ AUSWEICHPFADE = {
         for k in WARMWASSER_SPEICHER
     },
     **{
-        f"{k}_warmwasser": [["Warmwasser-Zustand detailliert", "Warmwasserspeicher"]]
+        f"{k}_warmwasser": [["Warmwasser-Zustand detailliert", "Warmwasserspeicher"], ["Eingänge", "Warmwasserspeicher"]]
         for k in PUFFER_SPEICHER
     },
+    "solar_kollektor": [["Zustand", "Kollektor", "Kollektor 1"]],
 }
 """Weitere Namenspfade, falls der Hauptpfad im Funktionsblock fehlt.
 
@@ -412,6 +425,8 @@ KENNUNGEN = {
     },
     **{f"{k}_warmwasser": "0/11148/0" for k in WARMWASSER_SPEICHER},
     **{f"{k}_warmwasser_unten": "0/11130/0" for k in WARMWASSER_SPEICHER},
+    **{f"{k}_warmwasser": "0/11129/0" for k in PUFFER_SPEICHER},
+    **{f"{k}_warmwasser_zustand": "0/0/12129" for k in PUFFER_SPEICHER},
     **{f"{k}_pufferpumpe_drehzahl": "0/0/12575" for k in WARMWASSER_SPEICHER},
     "lager_vorrat": "0/0/12015",
     "lager_warngrenze": "0/0/12042",
@@ -424,6 +439,9 @@ KENNUNGEN = {
     "solar_ertrag_gestern": "0/0/12769",
     "solar_zustand": "0/0/12183",
     "solar_pumpe": "0/11142/2001",
+    "solar_kollektor_2": "0/11249/0",
+    "solar_ventil_1": "0/11251/0",
+    "solar_ventil_2": "0/11256/0",
     "partikelabscheider_zustand": "0/0/12733",
     "partikelabscheider_leistung_soll": "0/11318/2328",
     "partikelabscheider_leistung_max": "14912/0/15424",
@@ -444,6 +462,7 @@ KENNUNGEN = {
     "brenner_temperatur": "0/0/12361",
     "brenner_leistung_soll": "0/0/12008",
     "brenner_volllaststunden": "0/0/12153",
+    "brenner_zustand": "0/0/12289",
     "fremdwaerme_temperatur": "0/11112/0",
     "fremdwaerme_speicher": "0/11089/0",
     "fremdwaerme_zustand": "0/0/12386",
@@ -565,6 +584,8 @@ OHNE_AUSGAENGE = {
     **{f"{k}_ladepumpe": "0/11157/2001" for k in PUFFER_SPEICHER},
     **{f"{k}_pumpe": "0/11106/2001" for k in FERNLEITUNGEN},
     "solar_pumpe": "0/0/12278",
+    "solar_ventil_1": "0/0/12754",
+    "solar_ventil_2": "0/0/12777",
 }
 """Woran eine Regelung ohne den Zweig "Ausgänge" zeigt, ob eine Pumpe läuft.
 
@@ -576,6 +597,9 @@ Ladepumpe" 12274 unter "Warmwasserspeicher", "Kollektorpumpe" 12278 unter
 Sie melden "Ein" oder "Aus", ebenso die "Zirkulation" 12273. Nur die
 Kollektorpumpe nennt ihre Drehzahl, siehe pumpen.py.
 
+Die Ventile zweier Kollektorfelder, 12754 und 12777, sind unbelegt: An
+einer alten Regelung ist noch keine Anlage mit zwei Feldern gemeldet.
+
 Gilt nur für Blöcke ohne "Ausgänge": Eine neuere Anlage führt dieselben
 Menüpunkte auch dann, wenn es die Pumpe gar nicht gibt.
 """
@@ -583,7 +607,7 @@ Menüpunkte auch dann, wenn es die Pumpe gar nicht gibt.
 OHNE_EINGAENGE = {
     **{f"{k}_warmwasser_unten": "0/0/12272" for k in WARMWASSER_SPEICHER},
     **{f"{k}_warmwasser": "0/0/12271" for k in PUFFER_SPEICHER},
-    **{f"{k}_warmwasser_zustand": "0/0/12129" for k in PUFFER_SPEICHER},
+    "solar_kollektor_2": "0/0/12756",
     **{
         f"{k}_{art}": kennung
         for k in EXTERNE_ANFORDERUNGEN
@@ -597,7 +621,7 @@ OHNE_EINGAENGE = {
 """Was eine Regelung ohne den Zweig "Eingänge" bei der Funktion führt, zu der es gehört.
 
 Der untere Fühler eines Warmwasserspeichers, das Warmwasser im älteren
-Puffer und was ein fremdes Gerät anfordert. Gilt nur für Blöcke ohne
+Puffer, das zweite Kollektorfeld und was ein fremdes Gerät anfordert. Gilt nur für Blöcke ohne
 "Eingänge": An einer neueren Anlage stehen dieselben Menüpunkte auch ohne
 den Fühler da, und bei einer externen Anforderung haben sie dort nie
 einen Wert. Eine alte Regelung lässt meist weg, was es nicht gibt: Die
@@ -1633,8 +1657,9 @@ def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
     weitere_werte. twin und brennwert: siehe NEBEN_DEM_KESSEL.
     wt_reinigung: die automatische Reinigung des Wärmetauschers, siehe
     WT_REINIGUNG. ausgaenge: ob der Kessel seine Ausgänge überhaupt zeigt.
-    glutbett, design und leistung: siehe GLUTBETT, DESIGNVARIANTE und
-    KESSELLEISTUNG. Ausgewertet wird das in
+    glutbett, design, angefordert und leistung: siehe GLUTBETT,
+    DESIGNVARIANTE, ANGEFORDERTE_LEISTUNG und KESSELLEISTUNG. Ausgewertet
+    wird das in
     ETADataUpdateCoordinator.kesselbauart.
     """
     kennungen = {
@@ -1642,6 +1667,7 @@ def _merkmale_des_kessels(fubs, kessel) -> dict[str, list[str]]:
         "ausgaenge": (AUSGAENGE,),
         "glutbett": (GLUTBETT,),
         "design": (DESIGNVARIANTE,),
+        "angefordert": (ANGEFORDERTE_LEISTUNG,),
         "leistung": (KESSELLEISTUNG,),
     }
     merkmale = {

@@ -1167,6 +1167,9 @@
       "brenner_temperatur": {
         "name": "Temperature"
       },
+      "brenner_zustand": {
+        "name": "State"
+      },
       "brenner_volllaststunden": {
         "name": "Full-load hours"
       },
@@ -2044,6 +2047,15 @@
       },
       "solar_waermemenge": {
         "name": "Heat quantity"
+      },
+      "solar_kollektor_2": {
+        "name": "Collector 2 temperature"
+      },
+      "solar_ventil_1": {
+        "name": "Collector 1 valve"
+      },
+      "solar_ventil_2": {
+        "name": "Collector 2 valve"
       },
       "solar_zustand": {
         "name": "State"

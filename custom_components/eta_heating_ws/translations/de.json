@@ -1167,6 +1167,9 @@
       "brenner_temperatur": {
         "name": "Temperatur"
       },
+      "brenner_zustand": {
+        "name": "Zustand"
+      },
       "brenner_volllaststunden": {
         "name": "Volllaststunden"
       },
@@ -2044,6 +2047,15 @@
       },
       "solar_waermemenge": {
         "name": "Wärmemenge"
+      },
+      "solar_kollektor_2": {
+        "name": "Kollektor 2 Temperatur"
+      },
+      "solar_ventil_1": {
+        "name": "Kollektor 1 Ventil"
+      },
+      "solar_ventil_2": {
+        "name": "Kollektor 2 Ventil"
       },
       "solar_zustand": {
         "name": "Zustand"

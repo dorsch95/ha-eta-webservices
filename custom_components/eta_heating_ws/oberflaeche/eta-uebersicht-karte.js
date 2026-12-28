@@ -249,6 +249,7 @@ const TEXTE = {
     solar: "Solar",
     leistung: "Leistung",
     kollektor: "Kollektor",
+    kollektoren: "Kollektoren",
     ertrag_heute: "Ertrag heute",
     heute: "Heute",
     liefert: "Liefert",
@@ -588,6 +589,7 @@ const TEXTE = {
     solar: "Solar",
     leistung: "Power",
     kollektor: "Collector",
+    kollektoren: "Collectors",
     ertrag_heute: "Yield today",
     heute: "Today",
     liefert: "Delivering",
@@ -773,6 +775,12 @@ const FREMDWAERME_STOERUNG = "Störung";
  */
 const SOLAR_LIEFERT = ["In Betrieb", "Nachlauf", "Laden"];
 const SOLAR_STOERUNG = "Störung";
+/** So nennt ein Brenner an der ETA-Regelung, dass er läuft, auch bei einer Messung. */
+const BRENNER_LAEUFT = ["Ein", "On", "Messung"];
+/** Hier steht er, auch wenn die Regelung gerade Wärme von ihm anfordert. */
+const BRENNER_STEHT = ["Aus", "Off", "Bereit", "Störung", "Warte Verzögerung", "Verriegelt", "Aus Schaltuhr", "Übertemperatur", "Aus Solltemperatur"];
+/** Ein verriegelter Ausgang schaltet nicht. */
+const VERRIEGELT = "Verriegelt";
 /** So nennen Fernleitung und externe Anforderung ihre Störung. */
 const ZUSTAND_STOERUNG = "Störung";
 /** Der Kontakt einer externen Anforderung ist geschlossen, oder sie verlangt gerade Wärme. */
@@ -1153,7 +1161,7 @@ const STIL = `
   [data-aktiv] .s-sonne circle { fill: var(--sonne); }
   [data-aktiv] .s-strahlen { animation: eta-drehen 14s linear infinite; }
   [data-aktiv] .s-strahlen line { stroke: var(--sonne); }
-  [data-aktiv] .s-glas { fill: url(#eta-kollektor); animation: eta-leuchten 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+  [data-aktiv]:not([data-zu1]) .s-glas1, [data-aktiv]:not([data-zu2]) .s-glas2 { fill: url(#eta-kollektor); animation: eta-leuchten 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
 
   .f-platte { fill: var(--metall); }
   .f-strahl { display: none; fill: none; stroke: var(--kalt); stroke-opacity: .7; stroke-width: 2.8; stroke-linecap: round; }
@@ -2209,7 +2217,7 @@ const solarBild = einmal(() => {
   ${s.setzen(`${s.strich("guss", 30, [40, 0, 900], [40, 1400, 870])}${s.strich("guss", 30, [40, 0, 20], [40, 0, 900])}${s.strich("guss-dunkel", 30, [1880, 0, 900], [1880, 1400, 870])}
     ${platte(s.text(auf(-14, 0), auf(-14, 1), [-14, kopf[0] - 60, kopf[1] + 40], [-14, fuss[0] - 60, fuss[1] + 40]), "guss-dunkel")}
     ${[0, 980].map((x) => platte(feld(x, x + 940, 0, 1), "guss", "eta-blech", 8)).join("")}`)}
-  ${[40, 1020].map((x, i) => `<path class="s-glas" style="--i:${i}" d="${glas(x)}"/><path d="${glas(x)}" fill="url(#eta-glasfeld)"/>`).join("")}
+  ${[40, 1020].map((x, i) => `<path class="s-glas s-glas${i + 1}" style="--i:${i}" d="${glas(x)}"/><path d="${glas(x)}" fill="url(#eta-glasfeld)"/>`).join("")}
   <path class="s-rohre" d="${[0, 1, 2, 3, 4].flatMap((i) => [150 + i * 160, 1130 + i * 160]).map((x) => strecke(s, auf(x, 0.06), auf(x, 0.94))).join("")}"/>
 </svg>`;
 });
@@ -3214,21 +3222,37 @@ function anlageLesen(hass, struktur, t, fussboden) {
      * Die Pumpe selbst hat keine Zeile in der Kachel: Wer sie sehen will,
      * wählt sie über das Zahnrad als eigenen Wert.
      */
+    /**
+     * Die Solaranlage. Mit zwei Kollektorfeldern nennt sie beide
+     * Temperaturen. felder: welche Hälfte der Zeichnung dunkel bleibt, weil
+     * das Ventil dieses Felds zu ist. Die Pumpe ist gemeinsam.
+     */
     solar() {
       const pumpe = wert("solar_pumpe"), zustand = wert("solar_zustand");
-      const kollektor = wert("solar_kollektor"), heute = wert("solar_ertrag_heute");
+      const kollektor = wert("solar_kollektor"), kollektor2 = wert("solar_kollektor_2"), heute = wert("solar_ertrag_heute");
       const stumm = (w) => !w || w.roh === "";
+      const zu = (w) => !stumm(w) && (!an(w) || w.roh === VERRIEGELT);
+      const erster = kollektor2 ? `${t.kollektor} 1` : t.kollektor, zweiter = `${t.kollektor} 2`;
       const leistung = [wert("solar_leistung")].find((w) => w && (!stumm(w) || stumm(kollektor))) || null;
       return {
         leistung,
         pumpe,
         zustand,
         kollektor,
+        kollektor2,
+        erster,
+        zweiter,
+        felder: [1, 2].map((feld) => (zu(wert(`solar_ventil_${feld}`)) ? `data-zu${feld}` : "")).join(" "),
         haupt: leistung || kollektor,
         aktiv: pumpe ? an(pumpe) : leistung ? ueber(leistung) : SOLAR_LIEFERT.includes(zustand?.roh),
         stoerung: zustand?.roh === SOLAR_STOERUNG,
         heute,
-        neben: [!leistung && zustand ? zustand.text : "", leistung && kollektor ? `${t.kollektor} ${kollektor.text}` : "", heute ? `${t.heute} ${heute.text}` : ""].filter(Boolean).join(" · "),
+        neben: [
+          !leistung && zustand ? zustand.text : "",
+          leistung && kollektor ? (kollektor2 ? `${t.kollektoren} ${kollektor.zahl} / ${kollektor2.text}` : `${t.kollektor} ${kollektor.text}`) : "",
+          !leistung && kollektor2 ? `${zweiter} ${kollektor2.text}` : "",
+          heute ? `${t.heute} ${heute.text}` : "",
+        ].filter(Boolean).join(" · "),
       };
     },
     pvm() {
@@ -3267,9 +3291,28 @@ function anlageLesen(hass, struktur, t, fussboden) {
       }).filter(Boolean);
       return { netzteile, bauform: wahl === "lang" || wahl === "kurz" ? wahl : teil.bauform === "lang" ? "lang" : "kurz", aktiv: netzteile.some((netzteil) => netzteil.glut > 0), zustand, stoerung: zustand === PARTIKEL_STOERUNG, spannung: netzteile[0]?.spannung || null, strom: netzteile[0]?.strom || null };
     },
+    /**
+     * Ein zweiter Wärmeerzeuger an der ETA-Regelung. status: sein Zustand in
+     * den Worten der Heizung, ohne ihn die eigenen. ungemessen: Die Heizung
+     * kennt die Temperatur eines fremden Kessels nicht. Dann steht an ihrer
+     * Stelle der Zustand, in der Kachel die Anforderung.
+     */
     brenner() {
-      const anforderung = wert("brenner_anforderung");
-      return { anforderung, aktiv: an(anforderung), temperatur: wert("brenner_temperatur"), leistung: wert("brenner_leistung_soll"), erzeuger: erzeuger("brenner") };
+      const anforderung = wert("brenner_anforderung"), zustand = wert("brenner_zustand"), temperatur = wert("brenner_temperatur");
+      const aktiv = BRENNER_LAEUFT.includes(zustand?.roh) || (an(anforderung) && !BRENNER_STEHT.includes(zustand?.roh));
+      const ungemessen = Boolean(zustand) && !temperatur?.roh;
+      return {
+        anforderung,
+        zustand,
+        aktiv,
+        status: zustand?.text || (aktiv ? t.heizt : t.aus),
+        stoerung: zustand?.roh === ZUSTAND_STOERUNG,
+        temperatur,
+        ungemessen,
+        neben: zustand && !ungemessen ? zustand.text : anforderung ? `${t.anforderung} ${anforderung.text}` : "",
+        leistung: wert("brenner_leistung_soll"),
+        erzeuger: erzeuger("brenner"),
+      };
     },
     fremdwaerme() {
       const zustand = wert("fremdwaerme_zustand"), ladepumpe = wert("fremdwaerme_ladepumpe");
@@ -4350,18 +4393,18 @@ class EtaUebersichtKarte extends HTMLElement {
       hackgutlager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", this._chip(l.aktiv ? t.in_betrieb : t.aus, l.aktiv), `
         <div class="eta-buehne" ${this._info(l.heute || l.austragung || l.stoker)}>${this._figur(l, hackgutBild(), 118)}${l.heute ? this._haupt(t.richtwert_heute, l.heute) : ""}</div>
         ${this._zeilen([[t.austragung, l.austragung], [t.stoker, l.stoker]], l)}`),
-      solar: (s) => kachel(s, s.aktiv ? "data-aktiv" : "", this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.aus), s.aktiv, s.stoerung ? "stoer" : ""), `
-        <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(s, solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : t.kollektor, s.haupt)}</div>
-        ${this._zeilen([[t.kollektor, s.leistung ? s.kollektor : null], [t.ertrag_heute, s.heute]], s)}`),
+      solar: (s) => kachel(s, `${s.aktiv ? "data-aktiv" : ""} ${s.felder}`, this._chip(s.zustand?.text || (s.aktiv ? t.liefert : t.aus), s.aktiv, s.stoerung ? "stoer" : ""), `
+        <div class="eta-buehne" ${this._info(s.haupt)}>${this._figur(s, solarBild(), 132)}${this._haupt(s.leistung ? t.leistung : s.erster, s.haupt)}</div>
+        ${this._zeilen([[s.erster, s.leistung ? s.kollektor : null], [s.zweiter, s.kollektor2], [t.ertrag_heute, s.heute]], s)}`),
       pvm: (p) => kachel(p, p.aktiv ? "data-aktiv" : "", this._chip(p.zustand?.text || (p.aktiv ? t.heizt : t.aus), p.aktiv), `
         <div class="eta-buehne" ${this._info(p.leistung)}>${this._figur(p, pvmBild(), 98)}${this._haupt(t.heizstab, p.leistung)}</div>
         ${this._zeilen([[t.speicher_oben, p.oben], [t.ertrag_heute, p.heute]], p)}`),
       partikelabscheider: (a) => kachel(a, a.aktiv ? "data-aktiv" : "", this._chip(a.zustand || (a.aktiv ? t.in_betrieb : t.aus), a.aktiv, a.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(a.spannung || a.strom)}>${this._figur(a, abscheiderBild(a.netzteile, a.bauform), 104)}${this._haupt(t.hochspannung, a.spannung)}</div>
         ${this._zeilen(a.netzteile.length > 1 ? a.netzteile.map((n) => [n.name, n.spannung || n.strom ? { ...(n.spannung || n.strom), text: [n.spannung?.text, n.strom?.text].filter(Boolean).join(" · ") } : null]) : [[t.strom, a.strom]], a)}`),
-      brenner: (b) => kachel(b, b.aktiv ? "data-aktiv" : "", this._chip(b.aktiv ? t.heizt : t.aus, b.aktiv), `
-        <div class="eta-buehne" ${this._info(b.temperatur || b.anforderung)}>${this._figur(b, b.erzeuger.bild(), 96)}${this._haupt(t.temperatur, b.temperatur)}</div>
-        ${this._zeilen([[t.anforderung, b.anforderung], [t.leistung_soll, b.leistung]], b)}`),
+      brenner: (b) => kachel(b, b.aktiv ? "data-aktiv" : "", this._chip(b.status, b.aktiv, b.stoerung ? "stoer" : ""), `
+        <div class="eta-buehne" ${this._info(b.ungemessen ? b.zustand : b.temperatur || b.anforderung)}>${this._figur(b, b.erzeuger.bild(), 96)}${b.ungemessen ? this._haupt(t.anforderung, b.anforderung) : this._haupt(t.temperatur, b.temperatur)}</div>
+        ${this._zeilen([[t.anforderung, b.ungemessen ? null : b.anforderung], [t.leistung_soll, b.leistung]], b)}`),
       fremdwaerme: (w) => kachel(w, w.heizt ? "data-aktiv" : "", this._chip(w.zustand?.text || (w.heizt ? t.heizt : t.aus), w.heizt, w.stoerung ? "stoer" : ""), `
         <div class="eta-buehne" ${this._info(w.temperatur || w.zustand)}>${this._figur(w, w.erzeuger.bild(), 96)}${this._haupt(t.temperatur, w.temperatur)}</div>
         ${this._zeilen([[t.ladepumpe, w.ladepumpe], [t.speichertemperatur, w.speicher]], w)}`),
@@ -4456,10 +4499,10 @@ class EtaUebersichtKarte extends HTMLElement {
         const neben = [k.gesperrt ? t.gesperrt : "", brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
         return station(k, "", `${this._kesselMerkmale(k)} ${k.brennt ? "data-fluss" : ""}`, this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, neben, null, false, brenner));
       },
-      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, s.aktiv ? "data-aktiv data-fluss" : "", this._info(s.haupt), this._figur(s, solarBild(), 92), schild(s, s.haupt, s.neben)),
+      solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, `${s.aktiv ? "data-aktiv data-fluss" : ""} ${s.felder}`, this._info(s.haupt), this._figur(s, solarBild(), 92), schild(s, s.haupt, s.neben)),
       pvm: (p) => station(p, "quer links", p.aktiv ? "data-aktiv data-fluss" : "", this._info(p.leistung), this._figur(p, pvmBild(), 72), schild(p, p.leistung, p.heute ? `${t.heute} ${p.heute.text}` : "")),
       partikelabscheider: (a) => station(a, "quer links", a.aktiv ? "data-aktiv" : "", this._info(a.spannung || a.strom), this._figur(a, abscheiderBild(a.netzteile, a.bauform), 70), schild(a, a.spannung, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "))),
-      brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.temperatur || b.anforderung), this._figur(b, b.erzeuger.bild(), 72), schild(b, b.temperatur, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "")),
+      brenner: (b) => station(b, "quer links", b.aktiv ? "data-aktiv data-fluss" : "", this._info(b.ungemessen ? b.zustand : b.temperatur || b.anforderung), this._figur(b, b.erzeuger.bild(), 72), b.ungemessen ? schild(b, null, b.neben, b.status, true) : schild(b, b.temperatur, b.neben)),
       fremdwaerme: (w) => station(w, "quer links", `${w.heizt ? "data-aktiv" : ""} ${w.aktiv ? "data-fluss" : ""}`, this._info(w.temperatur || w.zustand), this._figur(w, w.erzeuger.bild(), 72), schild(w, w.temperatur, w.zustand ? w.zustand.text : "")),
       fremderzeuger: (w) => {
         const stellen = klappe(w), offen = this._offen === w.id;
@@ -4686,7 +4729,7 @@ class EtaUebersichtKarte extends HTMLElement {
       solar: (s) => zeile("sonne", s.aktiv, s.name, s.neben, s.haupt, "", "", s),
       partikelabscheider: (a) => zeile("blitz", a.aktiv, a.name, [a.zustand, a.strom ? `${t.strom} ${a.strom.text}` : ""].filter(Boolean).join(" · "), a.spannung, "", "", a),
       pvm: (p) => zeile("blitz", p.aktiv, p.name, [p.oben ? `${t.speicher_oben} ${p.oben.text}` : "", p.heute ? `${t.heute} ${p.heute.text}` : ""].filter(Boolean).join(" · "), p.leistung, "", "", p),
-      brenner: (b) => zeile("flamme", b.aktiv, b.name, b.anforderung ? `${t.anforderung} ${b.anforderung.text}` : "", b.temperatur, "", this._knoepfe(b), b),
+      brenner: (b) => zeile("flamme", b.aktiv, b.name, b.neben, b.ungemessen ? b.zustand : b.temperatur, "", this._knoepfe(b), b, b.ungemessen),
       fremdwaerme: (w) => zeile("flamme", w.heizt, w.name, w.zustand ? w.zustand.text : "", w.temperatur, "", this._knoepfe(w), w),
       fremderzeuger: (w) => {
         const neben = [w.temperatur ? w.zustand.text : "", w.sperre?.an ? `${t.kessel} ${t.gesperrt.toLowerCase()}` : ""].filter(Boolean).join(" · ");

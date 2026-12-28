@@ -183,6 +183,7 @@ ANLAGEN = {
             "brenner_leistung_soll",
             "brenner_temperatur",
             "brenner_volllaststunden",
+            "brenner_zustand",
             "fernleitung_pumpe",
             "fernleitung_zustand",
             "fwm_ladepumpe",

@@ -61,6 +61,7 @@ from .const import (
     SENSORS,
     THERMOSTATE,
     UNBENUTZT,
+    WAHLWEISE,
     WARMWASSER_SPEICHER,
     KOMBI_GRENZEN,
     WARMWASSER_GRENZEN,
@@ -2016,10 +2017,10 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 for key in (f"{komponente}_warmwasser", f"{komponente}_warmwasser_zustand")
                 if key in self.discovered_uris and key not in self.von_hand
             ]
-            if frischwasser:
-                for key in self.ersatzwerte.intersection(schluessel):
+            if frischwasser and f"{komponente}_warmwasser" in self.ersatzwerte:
+                for key in schluessel:
                     del self.discovered_uris[key]
-                    schluessel.remove(key)
+                continue
             soll = next(
                 (
                     info["soll_uri"]
@@ -2047,7 +2048,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         fordert über einen Kontakt an, eine andere mit einer Temperatur oder
         einer Leistung, und nicht jede hat eine eigene Pumpe. Ebenso die
         Ersatzwerte einer alten Regelung, etwa eine Zirkulation, die nicht
-        aktiviert ist. Antwortet die Anlage zu einem Menüpunkt gerade nicht,
+        aktiviert ist, und Fühler, die nicht jede Anlage hat, siehe
+        WAHLWEISE. Antwortet die Anlage zu einem Menüpunkt gerade nicht,
         bleibt er, ebenso, was der Nutzer von Hand zugeordnet hat.
         """
         vorhanden = EXTERNE_ANFORDERUNGEN.keys() & set(self.components)
@@ -2056,12 +2058,21 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                 key: uri
                 for key, uri in self.discovered_uris.items()
                 if key not in self.von_hand
-                and (key in self.ersatzwerte or SENSORS.get(key, {}).get("component") in vorhanden)
+                and (
+                    key in self.ersatzwerte
+                    or key in WAHLWEISE
+                    or key in WAHLWEISE["solar_kollektor_2"]
+                    or SENSORS.get(key, {}).get("component") in vorhanden
+                )
             }
         )
         for key, wert in gelesen.items():
-            if wert.text.strip() in UNBENUTZT:
-                del self.discovered_uris[key]
+            ohne_fuehler = key in WAHLWEISE and wert.value is None and not wert.unit
+            if wert.text.strip() not in UNBENUTZT and not ohne_fuehler:
+                continue
+            for weg in (key, *WAHLWEISE.get(key, ())):
+                if weg not in self.von_hand:
+                    self.discovered_uris.pop(weg, None)
 
     async def _pelletkessel_pruefen(self) -> None:
         """Liest, ob ein Pelletkessel ein PU oder ein PC ist und ob er noch ganz grau ist.
@@ -2073,10 +2084,12 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         Seit 2016 sind sie vorn dunkelgrau und gelb, vorher waren sie rundum
         grau. Die Designvariante sagt dazu "seit Anfang" oder nennt ein
         Jahr, etwa "ab 2016". Schweigt die Heizung, bleibt es bei den
-        heutigen Farben.
+        heutigen Farben. Nur eine Regelung, die sich nicht mehr
+        aktualisieren lässt, gehört im Normalfall zu einem grauen Kessel,
+        siehe uri_discovery.ANGEFORDERTE_LEISTUNG.
         """
         self.kessel_ist_pc = None
-        self.kessel_ganz_grau = False
+        self.kessel_ganz_grau = not self.merkmale.keys() & {"ausgaenge", "angefordert"}
         if self.kesselart != "pellets":
             return
         gelesen = await self.client.async_get_values(

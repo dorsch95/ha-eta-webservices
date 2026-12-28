@@ -515,6 +515,17 @@ nicht; am Display hat der Block deshalb meist einen eigenen Namen.
 UNBENUTZT = ("xxx", "Keine Klemme zugewiesen")
 """So zeigt die Heizung einen Menüpunkt, den sie zwar führt, aber nicht nutzt."""
 
+WAHLWEISE = {
+    "solar_kollektor_2": ("solar_ventil_1", "solar_ventil_2"),
+    **{f"{komponente}_warmwasser": (f"{komponente}_warmwasser_zustand",) for komponente in PUFFER_SPEICHER},
+}
+"""Fühler, die nicht jede Anlage hat, und was ohne sie ebenfalls wegfällt.
+
+Im Menü kann so ein Fühler trotzdem stehen. Ist keiner angeschlossen,
+zeigt die Heizung Striche ohne Einheit, siehe
+ETADataUpdateCoordinator._unbenutztes_entfernen.
+"""
+
 KESSELNUMMERN = {
     "1002": "pellets",
     "1026": "pellets",
@@ -1962,6 +1973,27 @@ SENSORS = {
         "icon": "mdi:pump",
         "is_string": True,
     },
+    "solar_kollektor_2": {
+        "component": "solar",
+        "name": "Solar Kollektor 2 Temperatur",
+        "translation_key": "solar_kollektor_2",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:solar-panel-large",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "default_unit": "°C",
+    },
+    **{
+        f"solar_ventil_{feld}": {
+            "component": "solar",
+            "name": f"Solar Kollektor {feld} Ventil",
+            "translation_key": f"solar_ventil_{feld}",
+            "nur_wenn_vorhanden": True,
+            "icon": "mdi:valve",
+            "is_string": True,
+        }
+        for feld in (1, 2)
+    },
     "pvm_heizstab": {
         "component": "pvm",
         "name": "PV-Heizmodul Heizstab",
@@ -2072,6 +2104,14 @@ SENSORS = {
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "default_unit": "s",
         "suggested_unit": "h",
+    },
+    "brenner_zustand": {
+        "component": "brenner",
+        "name": "Brenner Zustand",
+        "translation_key": "brenner_zustand",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:fire",
+        "is_string": True,
     },
     "fremdwaerme_temperatur": {
         "component": "fremdwaerme",
