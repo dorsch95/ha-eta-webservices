@@ -692,6 +692,9 @@
       },
       "kessel_entaschen": {
         "name": "Entaschen"
+      },
+      "kessel_entaschen_stueckholz": {
+        "name": "Entaschen Stückholz"
       }
     },
     "climate": {
@@ -2391,6 +2394,10 @@
           "description": "Nur nötig, wenn mehrere ETA-Heizungen eingerichtet sind."
         }
       }
+    },
+    "entaschung_zuruecknehmen": {
+      "name": "Entaschung zurücknehmen",
+      "description": "Nimmt eine Entaschung zurück, die nach dem nächsten Glutabbrand vorgemerkt ist. Der Kessel entascht dann wieder nach Bedarf."
     }
   }
 }

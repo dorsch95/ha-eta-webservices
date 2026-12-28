@@ -692,6 +692,9 @@
       },
       "kessel_entaschen": {
         "name": "De-ashing"
+      },
+      "kessel_entaschen_stueckholz": {
+        "name": "De-ashing log burner"
       }
     },
     "climate": {
@@ -2391,6 +2394,10 @@
           "description": "Only needed if several ETA heaters are set up."
         }
       }
+    },
+    "entaschung_zuruecknehmen": {
+      "name": "Cancel de-ashing",
+      "description": "Takes back a de-ashing that is scheduled after the next burn-down. The boiler then removes the ash as needed again."
     }
   }
 }

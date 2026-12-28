@@ -34,3 +34,8 @@ lieferung_zuruecknehmen:
       selector:
         config_entry:
           integration: eta_heating_ws
+entaschung_zuruecknehmen:
+  target:
+    entity:
+      integration: eta_heating_ws
+      domain: button

@@ -310,6 +310,7 @@ async def _diagnose(hass: HomeAssistant, entry: ETAConfigEntry, menue: Any) -> d
             "kesselsperre": _kesselsperre(coordinator),
             "fremderzeuger": _fremderzeuger(coordinator),
             "entaschentaste": coordinator.entaschen_def is not None,
+            "entaschentaste_stueckholz": coordinator.stueckholz_entaschen_def is not None,
             "aschebox_plan": (
                 None
                 if coordinator.aschebox is None

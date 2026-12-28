@@ -1,6 +1,6 @@
-"""Die Aktionen "Pelletlieferung eintragen" und "Letzte Lieferung zurücknehmen".
+"""Die Aktionen "Pelletlieferung eintragen", "Letzte Lieferung zurücknehmen" und "Entaschung zurücknehmen".
 
-Beide stehen in async_aktionen_registrieren.
+Alle stehen in async_aktionen_registrieren.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_platform_entity_service
 from homeassistant.util import dt as dt_util
 
 from . import logbuch
@@ -21,6 +22,7 @@ from .const import DOMAIN, MAX_LAGER_MAXIMUM, MAX_PELLET_PREIS
 
 AKTION_LIEFERUNG = "lieferung_eintragen"
 AKTION_RUECKNAHME = "lieferung_zuruecknehmen"
+AKTION_ENTASCHUNG = "entaschung_zuruecknehmen"
 CONF_EINTRAG = "config_entry_id"
 CONF_DATUM = "datum"
 CONF_MENGE = "menge"
@@ -43,6 +45,9 @@ def async_aktionen_registrieren(hass: HomeAssistant) -> None:
     Lieferung rückgängig, etwa nach einem Tippfehler bei der Menge, siehe
     ETADataUpdateCoordinator.async_lieferung_zuruecknehmen. Die Antwort
     nennt die Lieferung und den neuen Vorrat.
+
+    "Entaschung zurücknehmen" stellt eine Entaschentaste wieder auf "Aus",
+    siehe button.ETAEntaschenKnopf.async_zuruecknehmen.
     """
 
     async def lieferung_eintragen(call: ServiceCall) -> ServiceResponse:
@@ -78,6 +83,15 @@ def async_aktionen_registrieren(hass: HomeAssistant) -> None:
             "vorrat_geschrieben": vorrat is not None,
             "vorrat": vorrat,
         }
+
+    async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        AKTION_ENTASCHUNG,
+        entity_domain="button",
+        schema=None,
+        func="async_zuruecknehmen",
+    )
 
     hass.services.async_register(
         DOMAIN,

@@ -325,6 +325,7 @@ async def test_entitaeten_und_ids(hass, entry, uhr):
 
     entaschen = next(k for k in knoepfe if k.translation_key == "kessel_entaschen")
     hass.session.gesetzte_werte.clear()
+    entaschen.async_write_ha_state = lambda: None
     await entaschen.async_press()
     assert hass.session.gesetzte_werte == [(TASTE, "1803")]
 

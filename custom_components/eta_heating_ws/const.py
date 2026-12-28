@@ -774,6 +774,13 @@ jede Taste wird sie nur über den Namen gefunden und erst benutzt, wenn
 /user/varinfo sie als beschreibbar mit genau zwei Zuständen meldet.
 """
 
+STUECKHOLZ_ENTASCHEN = "kessel_entaschen_stueckholz"
+"""Der zweite Knopf zum Entaschen am SH TWIN, für die Taste des Stückholzteils.
+
+Sie reinigt nur dessen Wärmetauscher. "kessel_entaschen" bedient dort die
+Taste des Pelletteils.
+"""
+
 ASCHEBOX_ENTITAETEN = (
     "kessel_entaschen",
     "aschebox_leeren_um",

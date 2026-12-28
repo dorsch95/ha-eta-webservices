@@ -38,6 +38,7 @@ from .const import (
     LAGER_VORRAT_ZAHL,
     MAX_LIEFERUNGEN,
     SELECTS,
+    STUECKHOLZ_ENTASCHEN,
     SWITCHES,
     VERBRAUCHSKORREKTUR_ZAHL,
     ZAHLEN,
@@ -433,6 +434,8 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.zahl_defs: dict[str, dict] = {}
         """Je einstellbarer Zahl ihr Objekt, ihre Skalierung und ihre Grenzen, siehe ZAHLEN."""
         self.entaschen_def: dict | None = None
+        self.stueckholz_entaschen_def: dict | None = None
+        """Die Entaschentaste des Stückholzteils an einem SH TWIN, siehe _entaschen_pruefen."""
         self.pelletteil_def: dict | None = None
         self.aschebox = None
         self.fehlzyklen: dict[str, int] = {}
@@ -846,32 +849,37 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """Prüft die Entaschentaste des Kessels - wie einen Schalter.
 
         Wird sie bestätigt, entsteht der Knopf "Kessel entaschen". Ihr
-        Zustand wird mitgelesen: Der Aschebox-Plan stellt sie zurück, falls
-        die Anlage das nicht selbst tut.
+        Zustand wird mitgelesen: Steht sie auf "Ein", ist die Entaschung
+        vorgemerkt, siehe button.ETAEntaschenKnopf. Und der Aschebox-Plan
+        stellt sie zurück, falls die Anlage das nicht selbst tut.
 
         Am SH TWIN ist es die Taste des Pelletteils. Sie entascht ihn ganz
-        und reinigt auch den Wärmetauscher des Stückholzkessels, die Taste
-        dort nur diesen. An einem SH, den man mit dem Hebel reinigt, fehlt
+        und reinigt auch den Wärmetauscher des Stückholzkessels. Die Taste
+        dort reinigt nur diesen, sie bekommt einen eigenen Knopf. An einem SH, den man mit dem Hebel reinigt, fehlt
         die Taste am Display. Führen die Webservices sie trotzdem, bewirkt
         sie nichts, und es gibt keinen Knopf.
         """
-        self.entaschen_def = None
-        uri = self.discovered_uris.get("kessel_entaschen")
+        self.entaschen_def = await self._entaschentaste("kessel_entaschen")
+        self.stueckholz_entaschen_def = await self._entaschentaste(STUECKHOLZ_ENTASCHEN)
+
+    async def _entaschentaste(self, key: str) -> dict | None:
+        """Eine einzelne Entaschentaste: ihre Adresse und Rohwerte, oder None."""
+        uri = self.discovered_uris.get(key)
         if "kessel" not in self.components or not uri or self.reinigungshebel:
-            return
-        geprueft = await self._zweizustand_pruefen("kessel_entaschen", uri)
+            return None
+        geprueft = await self._zweizustand_pruefen(key, uri)
         if geprueft is None:
-            return
-        self.entaschen_def = {"uri": uri, **geprueft}
-        self.sensor_defs["kessel_entaschen"] = {
+            return None
+        self.sensor_defs[key] = {
             "component": "kessel",
-            "translation_key": "kessel_entaschen",
+            "translation_key": key,
             "icon": "mdi:delete-sweep",
             "is_string": True,
             "uri": uri,
             "platform": "button",
         }
         _LOGGER.info("ETA: Entaschentaste erkannt (%s)", uri)
+        return {"uri": uri, **geprueft}
 
     async def _pelletteil_pruefen(self) -> None:
         """Prüft am SH TWIN die Ein/Aus-Taste des Pelletteils - wie einen Schalter.

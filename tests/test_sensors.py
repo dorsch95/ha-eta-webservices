@@ -166,6 +166,7 @@ async def test_karten_werden_aus_der_integration_ausgeliefert():
 
     assert await eta_heating_ws.async_setup(Hass(), {}) is True
     assert sorted(Hass.services.angemeldet) == [
+        ("eta_heating_ws", "entaschung_zuruecknehmen"),
         ("eta_heating_ws", "lieferung_eintragen"),
         ("eta_heating_ws", "lieferung_zuruecknehmen"),
     ]

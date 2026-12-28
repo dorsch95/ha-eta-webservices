@@ -249,7 +249,7 @@ async def test_aktion_nimmt_datum_menge_und_preis(hass, entry):
     angemeldet: dict = {}
 
     class Dienste:
-        def async_register(self, domain, name, funktion, schema=None, **kwargs):
+        def async_register(self, domain, name, funktion, schema=None, *args, **kwargs):
             angemeldet[name] = (funktion, schema)
 
     geladen = SimpleNamespace(async_loaded_entries=lambda domain: [entry])
@@ -576,7 +576,7 @@ async def test_aktion_traegt_eine_fruehere_lieferung_nach(hass, entry):
     angemeldet: dict = {}
 
     class Dienste:
-        def async_register(self, domain, name, funktion, schema=None, **kwargs):
+        def async_register(self, domain, name, funktion, schema=None, *args, **kwargs):
             angemeldet[name] = (funktion, schema)
 
     geladen = SimpleNamespace(async_loaded_entries=lambda domain: [entry])
@@ -602,7 +602,7 @@ async def test_aktion_nimmt_die_letzte_lieferung_zurueck(hass, entry):
     angemeldet: dict = {}
 
     class Dienste:
-        def async_register(self, domain, name, funktion, schema=None, **kwargs):
+        def async_register(self, domain, name, funktion, schema=None, *args, **kwargs):
             angemeldet[name] = (funktion, schema)
 
     geladen = SimpleNamespace(async_loaded_entries=lambda domain: [entry])

@@ -197,8 +197,10 @@ const TEXTE = {
     kessel_ein: "Kessel Ein",
     kessel_aus: "Kessel Aus",
     entaschen: "Entaschen",
+    entaschen_stueckholz: "Entaschen Stückholz",
+    entaschen_twin: "Entaschen TWIN",
+    entaschen_vorgemerkt: "Entaschung wird nach Glutabbrand durchgeführt",
     aschebox_leeren: "Aschebox leeren",
-    frage_entaschen: "Kessel jetzt entaschen? Er geht dafür in den Glutabbrand.",
     frage_plan: "Aschebox-Plan abbrechen?",
     plan_abbrechen: "Plan abbrechen",
     ja: "Ja",
@@ -538,8 +540,10 @@ const TEXTE = {
     kessel_ein: "Boiler on",
     kessel_aus: "Boiler off",
     entaschen: "De-ash",
+    entaschen_stueckholz: "De-ash log burner",
+    entaschen_twin: "De-ash TWIN",
+    entaschen_vorgemerkt: "De-ashing follows after the next burn-down",
     aschebox_leeren: "Empty ash box",
-    frage_entaschen: "De-ash the boiler now? It will burn down to embers first.",
     frage_plan: "Cancel the ash box plan?",
     plan_abbrechen: "Cancel plan",
     ja: "Yes",
@@ -1058,6 +1062,7 @@ const STIL = `
   .eta-knopf { min-height: 54px; padding: 6px 4px; border: 0; border-radius: 12px; background: var(--flaeche); color: var(--text); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: transform .1s; }
   .eta-knopf:active { transform: scale(.97); }
   .eta-knopf[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+  .eta-knopf[data-vorgemerkt] { background: #fdd835; color: #1c1c1c; }
   .eta-frage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--flaeche); }
   .eta-frage span { flex: 1 1 160px; }
   .eta-frage div { display: flex; gap: 8px; }
@@ -3133,6 +3138,11 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const schalter = stand("kessel_schalter");
       const sperre = stand("kessel_sperre"), gesperrt = sperre?.state === "on";
       const plan = wert("aschebox_plan");
+      /* Am SH TWIN hat jeder Brenner seine eigene Entaschentaste. */
+      const geteilt = Boolean(struktur.entitaeten.kessel_entaschen_stueckholz);
+      const entaschen = [["kessel_entaschen_stueckholz", t.entaschen_stueckholz], ["kessel_entaschen", geteilt ? t.entaschen_twin : t.entaschen]]
+        .map(([schluessel, name]) => ({ id: struktur.entitaeten[schluessel], name, vorgemerkt: stand(schluessel)?.attributes?.vorgemerkt === true }))
+        .filter((taste) => taste.id);
       const asche = wert("aschebox_verbrauch"), schwelle = wert("aschebox_schwelle");
       const ascheFaellig = stand("aschebox_faellig")?.state === "on";
       const voll = stand("aschebox_voll_am"), vollTag = DATUM.test(voll?.state || "") ? new Date(`${voll.state}T12:00:00`) : null;
@@ -3158,7 +3168,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
         ascheStatus: wert("aschebox_status"),
         ascheAnteil: asche && schwelle && asche.n !== null && schwelle.n ? Math.min(asche.n / schwelle.n, 1) : null,
         schalter: schalter ? { id: schalter.entity_id, an: schalter.state === "on" } : null,
-        entaschen: struktur.entitaeten.kessel_entaschen || null,
+        entaschen,
         leeren: struktur.entitaeten.aschebox_leeren_um || null,
         abbrechen: struktur.entitaeten.aschebox_plan_abbrechen || null,
         plan: plan && PLAN_LAEUFT.includes(plan.roh) ? plan : null,
@@ -4360,14 +4370,16 @@ class EtaUebersichtKarte extends HTMLElement {
     if (!anlage.schreiben || !kessel) return "";
     const knoepfe = [];
     if (kessel.schalter) knoepfe.push(`<button type="button" class="eta-knopf" data-aktion="kessel" aria-pressed="${kessel.schalter.an}">${ICON.aus}<span>${e(kessel.schalter.an ? t.kessel_ein : t.kessel_aus)}</span></button>`);
-    if (kessel.entaschen) knoepfe.push(`<button type="button" class="eta-knopf" data-aktion="entaschen" aria-pressed="${kessel.bild === "entaschen"}">${ICON.besen}<span>${e(t.entaschen)}</span></button>`);
-    if (kessel.entaschen && kessel.leeren) knoepfe.push(`<button type="button" class="eta-knopf" data-info="${e(kessel.leeren)}" aria-pressed="${Boolean(kessel.plan)}">${ICON.box}<span>${e(t.aschebox_leeren)}</span></button>`);
+    for (const taste of kessel.entaschen) knoepfe.push(`<button type="button" class="eta-knopf" data-aktion="entaschen" data-ziel="${e(taste.id)}" ${taste.vorgemerkt ? "data-vorgemerkt" : ""} aria-pressed="${taste.vorgemerkt || (kessel.entaschen.length === 1 && kessel.bild === "entaschen")}">${ICON.besen}<span>${e(taste.name)}</span></button>`);
+    if (kessel.entaschen.length && kessel.leeren) knoepfe.push(`<button type="button" class="eta-knopf" data-info="${e(kessel.leeren)}" aria-pressed="${Boolean(kessel.plan)}">${ICON.box}<span>${e(t.aschebox_leeren)}</span></button>`);
     if (!knoepfe.length) return "";
     const frage = this._frage
       ? `<div class="eta-frage" role="alertdialog"><span>${e(t[`frage_${this._frage}`])}</span><div><button type="button" data-aktion="ja">${e(t.ja)}</button><button type="button" data-aktion="nein">${e(t.nein)}</button></div></div>`
       : kessel.plan && kessel.abbrechen
         ? `<div class="eta-frage"><span>${e(kessel.plan.text)}</span><div><button type="button" data-aktion="plan">${e(t.plan_abbrechen)}</button></div></div>`
-        : "";
+        : kessel.bild !== "entaschen" && kessel.entaschen.some((taste) => taste.vorgemerkt)
+          ? `<div class="eta-frage" role="status"><span>${e(t.entaschen_vorgemerkt)}</span></div>`
+          : "";
     return `<div class="eta-bedienung">${frage}<div class="eta-knoepfe">${knoepfe.join("")}</div></div>`;
   }
 
@@ -5727,9 +5739,10 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
-   * Führt eine Taste aus. Entaschen und das Abbrechen des Aschebox-Plans
-   * fragen vorher in der Karte nach, wie die bisherige Karte. Nach
-   * allem, was die Karte umbaut, ruht sie kurz, siehe _klick.
+   * Führt eine Taste aus. Das Abbrechen des Aschebox-Plans fragt vorher in
+   * der Karte nach. Entaschen merkt der erste Tipp nur vor, der zweite
+   * nimmt es zurück, wie am Display. Nach allem, was die Karte umbaut,
+   * ruht sie kurz, siehe _klick.
    */
   _aktion(knopf) {
     const aktion = knopf.dataset.aktion;
@@ -5791,10 +5804,13 @@ class EtaUebersichtKarte extends HTMLElement {
       this._offen = this._offen === knopf.dataset.teil ? null : knopf.dataset.teil;
     } else if (aktion === "soll") {
       this._sollStellen(knopf.dataset.ziel, Number(knopf.dataset.wert));
-    } else if (aktion === "entaschen" || aktion === "plan") {
+    } else if (aktion === "entaschen") {
+      const zurueck = knopf.hasAttribute("data-vorgemerkt");
+      dienst(zurueck ? "eta_heating_ws" : "button", zurueck ? "entaschung_zuruecknehmen" : "press", { entity_id: knopf.dataset.ziel });
+    } else if (aktion === "plan") {
       this._frage = aktion;
     } else if (aktion === "ja" || aktion === "nein") {
-      const ziel = this._frage === "entaschen" ? entitaeten.kessel_entaschen : entitaeten.aschebox_plan_abbrechen;
+      const ziel = entitaeten.aschebox_plan_abbrechen;
       if (aktion === "ja" && ziel) dienst("button", "press", { entity_id: ziel });
       this._frage = null;
     } else {

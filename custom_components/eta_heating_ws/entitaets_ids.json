@@ -8,7 +8,8 @@
   },
   "button": {
     "aschebox_plan_abbrechen": "button.eta_heizung_aschebox_plan_abbrechen",
-    "kessel_entaschen": "button.eta_heizung_kessel_entaschen"
+    "kessel_entaschen": "button.eta_heizung_kessel_entaschen",
+    "kessel_entaschen_stueckholz": "button.eta_heizung_kessel_entaschen_stueckholz"
   },
   "climate": {
     "heizkreis2_thermostat": "climate.eta_heizung_heizkreis_2_thermostat",

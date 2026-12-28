@@ -224,6 +224,7 @@ Gut zu wissen:
 | `switch.eta_heizung_kessel` | Ein/Aus | Schalter |
 | `switch.eta_heizung_kessel_sperren` | Kessel sperren, wenn in den Einstellungen angekreuzt oder wenn ein Fremderzeuger den Kessel sperrt | Schalter |
 | `button.eta_heizung_kessel_entaschen` | Entaschen | Knopf |
+| `button.eta_heizung_kessel_entaschen_stueckholz` | Entaschen Stückholz (nur am SH TWIN) | Knopf |
 | `datetime.eta_heizung_aschebox_leeren_um` | Aschebox leeren um, startet den Aschebox-Plan | Datum/Uhrzeit |
 | `sensor.eta_heizung_aschebox_plan` | Schritt des Aschebox-Plans | Text |
 | `button.eta_heizung_aschebox_plan_abbrechen` | Aschebox-Plan abbrechen | Knopf |
@@ -597,7 +598,8 @@ Was der Schalter sich gemerkt hat, übersteht einen Neustart. Nimmst du das Häk
 
 Findet die Integration die **Entaschentaste** (am Display unter *Sonstiges*), gibt es:
 
-- **`button.eta_heizung_kessel_entaschen`** drückt die Entaschentaste. Der Kessel geht in den Glutabbrand und entascht danach. An einem Stückholzkessel ohne automatische Reinigung des Wärmetauschers gibt es den Knopf nicht, sobald das Menü der Heizung das erkennen lässt.
+- **`button.eta_heizung_kessel_entaschen`** drückt die Entaschentaste. Wie am Display ist die Entaschung damit vorgemerkt: Der Kessel läuft normal weiter und entascht nach dem nächsten Glutabbrand. So lange ist der Knopf in der Karte gelb, und das Attribut `vorgemerkt` steht auf `true`. Ein zweites Tippen in der Karte nimmt die Vormerkung zurück, in Automatisierungen die Aktion `eta_heating_ws.entaschung_zuruecknehmen`. An einem Stückholzkessel ohne automatische Reinigung des Wärmetauschers gibt es den Knopf nicht, sobald das Menü der Heizung das erkennen lässt.
+- **`button.eta_heizung_kessel_entaschen_stueckholz`**, nur am SH TWIN: Dort hat jeder Brenner seine eigene Entaschentaste. Diese reinigt den Wärmetauscher des Stückholzkessels, `button.eta_heizung_kessel_entaschen` den Pelletbrenner und den Wärmetauscher dazu.
 - **Den Aschebox-Plan**, wenn dein Kessel eine Aschebox führt. Ein Stückholzkessel ohne TWIN hat keine. Die Aschebox darf nur bei ausgeschaltetem Kessel abgenommen werden. Unter `datetime.eta_heizung_aschebox_leeren_um` stellst du ein, wann du leeren willst. Home Assistant
   1. schaltet den Kessel rechtzeitig aus - beim ersten Mal 30 Minuten vorher, danach nach der gemessenen Dauer plus 5 Minuten,
   2. drückt die Entaschentaste, sobald der Kessel *Bereit* oder *Ausgeschaltet* meldet,

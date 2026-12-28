@@ -68,6 +68,7 @@ from .const import (
     PUFFER_SPEICHER,
     SELECTS,
     SENSORS,
+    STUECKHOLZ_ENTASCHEN,
     SWITCHES,
     ZAHLEN,
     URL_OBERFLAECHE,
@@ -681,6 +682,8 @@ def entitaet_vorgesehen(
         return ZAHLEN[key]["component"] in aktiv
     if key in ASCHEBOX_ENTITAETEN:
         return "kessel" in aktiv
+    if key == STUECKHOLZ_ENTASCHEN:
+        return {"kessel", "twin"} <= aktiv
     if key in _STOERUNG:
         return enable_errors
     if key in _ZEITRAUM:

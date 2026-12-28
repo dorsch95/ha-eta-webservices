@@ -25,6 +25,7 @@ from .const import (
     PUFFER_FUEHLER_MAX,
     PUFFER_SPEICHER,
     SELECTS,
+    STUECKHOLZ_ENTASCHEN,
     THERMOSTATE,
     WARMWASSER_SPEICHER,
     WOCHENTAGE,
@@ -1852,11 +1853,12 @@ async def async_discover_uris(
         if uri:
             discovered[key] = uri
 
-    entaschen = _finde_nach_namen(twin, ENTASCHEN_TASTE) or _finde_nach_namen(
-        fubs_by_role.get("kessel"), ENTASCHEN_TASTE
-    )
-    if entaschen:
-        discovered["kessel_entaschen"] = entaschen
+    am_pelletteil = _finde_nach_namen(twin, ENTASCHEN_TASTE)
+    am_kessel = _finde_nach_namen(fubs_by_role.get("kessel"), ENTASCHEN_TASTE)
+    if am_pelletteil or am_kessel:
+        discovered["kessel_entaschen"] = am_pelletteil or am_kessel
+    if am_pelletteil and am_kessel:
+        discovered[STUECKHOLZ_ENTASCHEN] = am_kessel
 
     if twin is not None:
         for key, kennung in TWIN_PLAN.items():

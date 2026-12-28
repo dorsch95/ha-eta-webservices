@@ -73,7 +73,7 @@ async def test_ohne_eigene_taste_am_pelletteil_gibt_es_keinen_aschebox_plan(hass
     assert {"aschebox_verbrauch", "aschebox_schwelle", "aschebox_status"} <= set(nach_schluessel)
     knoepfe: list = []
     await button_platform.async_setup_entry(hass, twin, knoepfe.extend)
-    assert [knopf.translation_key for knopf in knoepfe] == ["kessel_entaschen"]
+    assert [knopf.translation_key for knopf in knoepfe] == ["kessel_entaschen", "kessel_entaschen_stueckholz"]
 
 
 async def test_entaschen_drueckt_die_taste_des_pelletteils(hass, twin):
@@ -82,15 +82,37 @@ async def test_entaschen_drueckt_die_taste_des_pelletteils(hass, twin):
     knoepfe: list = []
     await button_platform.async_setup_entry(hass, twin, knoepfe.extend)
 
+    knoepfe[0].async_write_ha_state = lambda: None
     await knoepfe[0].async_press()
 
     assert hass.session.gesetzte_werte == [(f"{BLOCK}/0/0/12112", coordinator.entaschen_def["ein_roh"])]
+
+
+async def test_jeder_brenner_hat_seine_eigene_entaschentaste(hass, twin):
+    coordinator, _ = await einrichten(hass, twin)
+    knoepfe: list = []
+    await button_platform.async_setup_entry(hass, twin, knoepfe.extend)
+    pellets, stueckholz = knoepfe[:2]
+    stueckholz.async_write_ha_state = lambda: None
+
+    await stueckholz.async_press()
+
+    assert hass.session.gesetzte_werte == [(f"{STUECKHOLZTEIL}/0/0/12112", "1803")]
+    assert (stueckholz.vorgemerkt, pellets.vorgemerkt) == (True, False)
+    assert stueckholz.entity_id == "button.eta_heizung_kessel_entaschen_stueckholz"
+    await stueckholz.async_zuruecknehmen()
+    assert hass.session.gesetzte_werte[1:] == [(f"{STUECKHOLZTEIL}/0/0/12112", "1802")]
+    assert {key: eta_heating_ws.entitaet_vorgesehen("kessel_entaschen_stueckholz", key, True) for key in (("kessel",), ("kessel", "twin"))} == {
+        ("kessel",): False,
+        ("kessel", "twin"): True,
+    }
 
 
 async def test_ohne_eigene_taste_bleibt_es_bei_der_des_stueckholzkessels(hass, twin):
     hass.session.menu = ohne_objekt(hass.session.menu, f"{BLOCK}/0/0/12112")
     coordinator, _ = await einrichten(hass, twin)
     assert coordinator.entaschen_def["uri"] == f"{STUECKHOLZTEIL}/0/0/12112"
+    assert coordinator.stueckholz_entaschen_def is None, "sonst gäbe es zwei Knöpfe für dieselbe Taste"
 
 
 async def test_ein_aussetzer_beim_start_nimmt_am_twin_nichts_aus_dem_register(hass, twin):

@@ -155,7 +155,7 @@ async def test_lieferung_steht_im_logbuch(hass, entry):
     angemeldet: dict = {}
 
     class Dienste:
-        def async_register(self, domain, name, funktion, schema=None, **kwargs):
+        def async_register(self, domain, name, funktion, schema=None, *args, **kwargs):
             angemeldet[name] = (funktion, schema)
 
     hass.services = Dienste()
