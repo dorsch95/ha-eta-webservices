@@ -20,7 +20,7 @@ from .const import STUECKHOLZ_ENTASCHEN
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
-from .switch import Gegenkontrolle, vorwegnahme_pruefen
+from .switch import KESSEL_ZUSTAENDE, Gegenkontrolle, vorwegnahme_pruefen
 
 
 async def async_setup_entry(
@@ -73,6 +73,9 @@ class ETAEntaschenKnopf(Gegenkontrolle, ButtonEntity):
 
     def _nachzulesen(self) -> dict[str, str]:
         return {self._key: self._definition["uri"]}
+
+    def _dazu_lesen(self) -> tuple[str, ...]:
+        return KESSEL_ZUSTAENDE
 
     def _gemeldet(self) -> bool:
         wert = (self.coordinator.data or {}).get(self._key)

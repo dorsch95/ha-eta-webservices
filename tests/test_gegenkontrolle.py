@@ -60,11 +60,11 @@ async def test_springt_die_taste_zurueck_steht_sie_sofort_wieder_richtig_da(hass
     lesen = kessel.coordinator.async_nachlesen
     gelesen: list = []
 
-    async def springt(uris):
+    async def springt(uris, dazu=()):
         gelesen.append(uris)
         if len(gelesen) == 2:
             hass.session.geschrieben[kessel._uri] = EIN
-        return await lesen(uris)
+        return await lesen(uris, dazu)
 
     kessel.coordinator.async_nachlesen = springt
     await kessel.async_turn_off()
@@ -164,3 +164,31 @@ async def test_ein_abgelehnter_befehl_startet_kein_nachlesen(hass, kessel):
         await kessel.async_turn_off()
     assert kessel._kontrolle is None
     assert kessel.is_on is True
+
+
+@pytest.mark.parametrize(
+    ("plattform", "schluessel", "befehl"),
+    [(switch_platform, "kessel_schalter", "async_turn_off"), (button_platform, "kessel_entaschen", "async_press")],
+)
+async def test_der_zustand_des_kessels_kommt_gleich_mit(hass, entry, plattform, schluessel, befehl):
+    """Er sagt, wie der Kessel auf den Befehl reagiert."""
+    eine = await entitaet(hass, entry, plattform, schluessel)
+    await getattr(eine, befehl)()
+    hass.session.kessel_zustand = "Glutabbrand da ausgeschaltet"
+    assert eine.coordinator.data["kessel_zustand"].text != "Glutabbrand da ausgeschaltet"
+    await eine._kontrolle
+    assert eine.coordinator.data["kessel_zustand"].text == "Glutabbrand da ausgeschaltet"
+
+
+async def test_ohne_antwort_zum_zustand_zaehlt_trotzdem_die_taste(hass, kessel):
+    voll = kessel.coordinator.client.async_get_values
+
+    async def ohne_zustand(uris):
+        return {key: wert for key, wert in (await voll(uris)).items() if key != "kessel_zustand"}
+
+    kessel.coordinator.client.async_get_values = ohne_zustand
+    hass.session.traege = True
+    await kessel.async_turn_off()
+    await kessel._kontrolle
+    assert kessel.is_on is True
+    assert len(abgelehnt(hass)) == 1

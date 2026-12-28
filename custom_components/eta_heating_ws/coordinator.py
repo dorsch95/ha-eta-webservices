@@ -704,17 +704,19 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self._foerdern_merken(gelesen)
         self._schnell_uebernehmen(gelesen)
 
-    async def async_nachlesen(self, uris: dict[str, str]) -> bool:
+    async def async_nachlesen(self, uris: dict[str, str], dazu: tuple[str, ...] = ()) -> bool:
         """Liest einzelne Werte sofort und gibt sie weiter, siehe switch.Gegenkontrolle.
 
         Gibt zurück, ob die Anlage zu allen geantwortet hat. Sonst wird
         nichts übernommen: Aus einem Teil der Tasten einer Betriebsart
-        ergäbe sich eine falsche.
+        ergäbe sich eine falsche. dazu nennt Werte, die mitgelesen werden,
+        soweit die Anlage sie führt und beantwortet.
         """
         if self.data is None or not self.last_update_success:
             return False
-        gelesen = await self.client.async_get_values(uris)
-        if set(gelesen) != set(uris) or self.data is None:
+        mit = {key: self.sensor_defs[key]["uri"] for key in dazu if self.sensor_defs.get(key, {}).get("uri")}
+        gelesen = await self.client.async_get_values({**mit, **uris})
+        if not set(uris) <= set(gelesen) or self.data is None:
             return False
         self._schnell_uebernehmen(gelesen)
         return True

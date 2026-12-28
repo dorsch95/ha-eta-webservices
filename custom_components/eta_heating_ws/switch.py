@@ -88,6 +88,10 @@ BRENNER_NAMEN = {KESSEL_TASTE: "kessel", TWIN_TASTE: "twin"}
 """So nennt der Schalter "Kessel sperren" in seinem Attribut, was gerade gesperrt ist."""
 
 
+KESSEL_ZUSTAENDE = ("kessel_zustand", "twin_zustand")
+"""Woran man sieht, wie der Kessel reagiert. Den zweiten führt nicht jeder SH TWIN."""
+
+
 NACHLESEN = (3, 8, 20, 45)
 """So viele Sekunden nach einem Schaltbefehl liest die Integration die Taste nach, siehe Gegenkontrolle."""
 
@@ -160,6 +164,10 @@ class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
     dann zurücknimmt, oder wenn sie ihn VERWERFEN_FRUEHESTENS Sekunden
     lang nicht bestätigt. So lange kann sie dafür brauchen. Antwortet sie
     nicht, zählt das nicht. Geschrieben wird beim Nachlesen nie.
+
+    Am Kessel kommt sein Zustand mit: Er sagt, wie der Kessel auf den
+    Befehl reagiert, etwa "Glutabbrand da ausgeschaltet". So steht er
+    gleich in der Karte, und der Hinweis dort passt dazu.
     """
 
     _erwartet: Any = None
@@ -171,6 +179,10 @@ class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
     def _nachzulesen(self) -> dict[str, str]:
         """Die Werte, aus denen sich _gemeldet ergibt: Schlüssel und Adresse."""
         raise NotImplementedError
+
+    def _dazu_lesen(self) -> tuple[str, ...]:
+        """Was außer der Taste mitgelesen wird."""
+        return ()
 
     async def _abgelehnt(self, gemeldet: Any) -> None:
         """Die Anlage meldet etwas anderes als befohlen."""
@@ -194,7 +206,7 @@ class Gegenkontrolle(CoordinatorEntity[ETADataUpdateCoordinator]):
         for sekunde in NACHLESEN:
             await asyncio.sleep(sekunde - vergangen)
             vergangen = sekunde
-            if not await self.coordinator.async_nachlesen(self._nachzulesen()):
+            if not await self.coordinator.async_nachlesen(self._nachzulesen(), self._dazu_lesen()):
                 continue
             gemeldet = self._gemeldet()
             if gemeldet is None:
@@ -252,6 +264,9 @@ class ETASwitch(Gegenkontrolle, SwitchEntity):
 
     def _nachzulesen(self) -> dict[str, str]:
         return {self._key: self._uri}
+
+    def _dazu_lesen(self) -> tuple[str, ...]:
+        return KESSEL_ZUSTAENDE if self._key in SPERRE_GEMERKT else ()
 
     async def _abgelehnt(self, gemeldet: bool) -> None:
         self._nicht_uebernommen = True

@@ -561,7 +561,7 @@ Alle Personen mit Zugang zu deinem Home Assistant können die Heizung bedienen. 
 
 **Am Stückholzkessel** legt die Taste fest, ob er starten darf. Solange das Holz brennt, lässt er sich nicht ausschalten. Die Heizung stellt die Taste dann von selbst wieder auf „Ein“.
 
-**Nach jedem Schalten liest die Integration nach**, was die Heizung wirklich meldet, zuerst nach drei Sekunden, zuletzt nach 45. Das gilt für alle Schalter, die Betriebsart der Heizkreise und das Entaschen. Übernimmt die Heizung einen Schaltbefehl nicht, zeigt der Schalter wieder ihren tatsächlichen Stand. Bei Schaltern steht für eine Minute ein Hinweis in der Karte, und das Attribut `nicht_uebernommen` steht so lange auf `true`. Bei Schaltern und Betriebsart gibt es dazu einen Eintrag im Logbuch.
+**Nach jedem Schalten liest die Integration nach**, was die Heizung wirklich meldet, zuerst nach drei Sekunden, zuletzt nach 45. Das gilt für alle Schalter, die Betriebsart der Heizkreise und das Entaschen. Am Kessel liest sie dabei auch seinen Zustand, so siehst du gleich, wie er reagiert. Übernimmt die Heizung einen Schaltbefehl nicht, zeigt der Schalter wieder ihren tatsächlichen Stand. Bei Schaltern steht für eine Minute ein Hinweis in der Karte, und das Attribut `nicht_uebernommen` steht so lange auf `true`. Bei Schaltern und Betriebsart gibt es dazu einen Eintrag im Logbuch.
 
 ### Fremderzeuger
 
