@@ -365,6 +365,22 @@ async def test_abbrechen_stellt_her_was_vorher_war(hass, twin, uhr, aschebox_ohn
     assert hass.session.gesetzte_werte == ([(SCHALTER, danach)] if danach else [])
 
 
+async def test_abgebrochen_wird_die_entaschung_nicht_unterbrochen(hass, twin, uhr, aschebox_ohne_hass):
+    """Die Taste geht erst zurück, wenn der Antrieb steht. Der Kessel meldet währenddessen nur "Bereit"."""
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 20, "Bereit")
+    text(hass, ANTRIEB, "Vor")
+    await warten(coordinator, plan, uhr, 5)
+    await plan.abbrechen()
+    assert plan.phase == "aus"
+    await warten(coordinator, plan, uhr, 10, schritt=2)
+    assert (ENTASCHEN, "1802") not in hass.session.gesetzte_werte
+    text(hass, ANTRIEB, "Halt")
+    await warten(coordinator, plan, uhr, 6, schritt=2)
+    assert hass.session.gesetzte_werte[-1] == (ENTASCHEN, "1802")
+
+
 async def test_nach_einem_neustart_zaehlt_die_ruhe_neu(hass, twin, uhr, aschebox_ohne_hass):
     coordinator, plan = await aufbauen(hass, twin, uhr)
     await abschalten(hass, plan, uhr, aschebox_ohne_hass)

@@ -736,6 +736,19 @@ class TwinPlan(AscheboxPlan):
     def _kennzeichen(self) -> dict:
         return {"twin": True}
 
+    def _aus(self) -> dict:
+        """Wie sonst. Ist die Entaschentaste noch zurückzustellen, bleibt auch der Ruhewert des Antriebs gemerkt."""
+        daten = super()._aus()
+        if "taste" in daten:
+            daten["antrieb_ruhe"] = self._daten.get("antrieb_ruhe")
+        return daten
+
+    async def _taste_nachholen(self, zustand: str | None, jetzt: datetime) -> None:
+        """Wie sonst. Dass der Pelletteil noch entascht, zeigt aber womöglich nur sein Antrieb."""
+        if zustand is not None and self._anders("twin_entaschung", "antrieb_ruhe"):
+            zustand = "entaschen"
+        await super()._taste_nachholen(zustand, jetzt)
+
     def _text_ausgeschaltet(self) -> str:
         anfang = "Der Pelletbrenner war schon aus." if self._daten.get("war_aus") else "Pelletbrenner ausgeschaltet."
         return f"{anfang} Sobald beide Brenner aus sind, wird entascht. Bitte kein Holz nachlegen."
