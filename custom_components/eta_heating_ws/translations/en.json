@@ -303,10 +303,12 @@
         "title": "Switching",
         "description": "The boiler and the heating circuits can be operated directly in Home Assistant. Additional functions are set up here: a lock for the boiler and, in the next steps, room sensor and schedule if your heating circuits support them.",
         "data": {
-          "kessel_sperre": "Create the switch \"Lock boiler\""
+          "kessel_sperre": "Create the switch \"Lock boiler\"",
+          "kessel_sperre_brenner": "What is locked"
         },
         "data_description": {
-          "kessel_sperre": "For a stove or another device the ETA control does not know: while the switch is on, the boiler is switched off via its on/off key; afterwards Home Assistant switches it on again. In an emergency you can switch it back on at the heater's display at any time. Meant for your own automations or the blueprint - with the component Stand-alone heat source the switch appears by itself."
+          "kessel_sperre": "For a stove or another device the ETA control does not know: while the switch is on, the boiler is switched off via its on/off key; afterwards Home Assistant switches it on again. In an emergency you can switch it back on at the heater's display at any time. Meant for your own automations or the blueprint - with the component Stand-alone heat source the switch appears by itself.",
+          "kessel_sperre_brenner": "Applies to the switch \"Lock boiler\" and to the stand-alone heat source. A locked log boiler does not ignite by itself. If wood is already burning, the lock waits until it has burned down."
         }
       },
       "fremderzeuger": {
@@ -568,6 +570,13 @@
     "sperrbare_kessel": {
       "options": {
         "kessel": "Boiler"
+      }
+    },
+    "kessel_sperre_brenner": {
+      "options": {
+        "beide": "Log boiler and pellet burner",
+        "stueckholz": "Log boiler only",
+        "pellets": "Pellet burner only"
       }
     },
     "seitenleiste": {

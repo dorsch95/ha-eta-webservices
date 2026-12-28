@@ -25,7 +25,6 @@ from .const import (
     BETRIEBSART_TASTEN,
     COMPONENTS,
     CONF_FREMDERZEUGER_SCHWELLE,
-    CONF_KESSEL_GESPERRT,
     CONF_FREMDERZEUGER_NAME,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
@@ -35,6 +34,9 @@ from .const import (
     DEFAULT_FREMDERZEUGER_NAME,
     KESSEL_GESPERRT_AUSGESCHALTET,
     KESSEL_GESPERRT_WAR_AUS,
+    KESSEL_GESPERRT_WARTET,
+    KESSEL_TASTE,
+    SPERRE_GEMERKT,
     LAGER_VORRAT_ZAHL,
     MAX_LIEFERUNGEN,
     SELECTS,
@@ -369,6 +371,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self._hackgut_gefoerdert: float | None = None
         self.lager_maximum_eingetragen = 0.0
         self.kessel_sperre = False
+        self.gesperrte_tasten: tuple[str, ...] = (KESSEL_TASTE,)
         self.kesselsperre = None
         self.fremderzeuger = None
         self._vorrat_geschrieben: tuple[float, float, float] | None = None
@@ -1926,27 +1929,31 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
     @property
     def kessel_gesperrt(self) -> str | None:
-        """Was sich der Schalter "Kessel sperren" gemerkt hat, siehe CONF_KESSEL_GESPERRT."""
-        gemerkt = self.config_entry.options.get(CONF_KESSEL_GESPERRT)
-        if gemerkt in (KESSEL_GESPERRT_AUSGESCHALTET, KESSEL_GESPERRT_WAR_AUS):
+        """Was sich die Sperre für die Taste des Kessels gemerkt hat, siehe CONF_KESSEL_GESPERRT."""
+        return self.sperre_gemerkt(KESSEL_TASTE)
+
+    def sperre_gemerkt(self, taste: str) -> str | None:
+        """Was sich die Kesselsperre für eine Ein/Aus-Taste gemerkt hat."""
+        gemerkt = self.config_entry.options.get(SPERRE_GEMERKT[taste])
+        if gemerkt in (KESSEL_GESPERRT_AUSGESCHALTET, KESSEL_GESPERRT_WAR_AUS, KESSEL_GESPERRT_WARTET):
             return gemerkt
         return None
 
     @callback
-    def kessel_gesperrt_merken(self, gemerkt: str | None) -> None:
-        """Hält fest, ob und wie Home Assistant den Kessel gesperrt hat - None hebt es auf.
+    def sperre_merken(self, taste: str, gemerkt: str | None) -> None:
+        """Hält fest, ob und wie Home Assistant diesen Brenner gesperrt hat - None hebt es auf.
 
         Wie das Fassungsvermögen des Lagers steht das in den Optionen der
         Einrichtung. Neu geladen wird dafür nichts; seinen Zustand schreibt
         der Schalter selbst.
         """
-        if gemerkt == self.kessel_gesperrt:
+        if gemerkt == self.sperre_gemerkt(taste):
             return
         optionen = dict(self.config_entry.options)
         if gemerkt:
-            optionen[CONF_KESSEL_GESPERRT] = gemerkt
+            optionen[SPERRE_GEMERKT[taste]] = gemerkt
         else:
-            optionen.pop(CONF_KESSEL_GESPERRT, None)
+            optionen.pop(SPERRE_GEMERKT[taste], None)
         self.hass.config_entries.async_update_entry(self.config_entry, options=optionen)
 
     def zustand(self, key: str) -> str | None:

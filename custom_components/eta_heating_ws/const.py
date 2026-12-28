@@ -292,6 +292,29 @@ def kessel_sperre_gewaehlt(einstellungen) -> bool:
     return einstellungen.get(CONF_KESSEL_SPERRE, DEFAULT_KESSEL_SPERRE) is True
 
 
+CONF_KESSEL_SPERRE_BRENNER = "kessel_sperre_brenner"
+"""Welchen Brenner eines SH TWIN die Kesselsperre ausschaltet, einer aus SPERRE_BRENNER.
+
+Gefragt wird nur dort. Es gilt für den Schalter "Kessel sperren" und für
+den Fremderzeuger.
+"""
+SPERRE_BEIDE = "beide"
+SPERRE_BRENNER = {
+    SPERRE_BEIDE: ("kessel_schalter", "twin_schalter"),
+    "stueckholz": ("kessel_schalter",),
+    "pellets": ("twin_schalter",),
+}
+"""Je Auswahl die Ein/Aus-Tasten, die gesperrt werden."""
+
+
+def gesperrte_tasten(einstellungen, komponenten) -> tuple[str, ...]:
+    """Die Ein/Aus-Tasten, um die es der Kesselsperre geht - am SH TWIN nach Wahl, sonst die des Kessels."""
+    if "twin" not in komponenten:
+        return SPERRE_BRENNER["stueckholz"]
+    gewaehlt = einstellungen.get(CONF_KESSEL_SPERRE_BRENNER)
+    return SPERRE_BRENNER.get(gewaehlt, SPERRE_BRENNER[SPERRE_BEIDE])
+
+
 CONF_FREMDERZEUGER_NAME = "fremderzeuger_name"
 """Wie der Fremderzeuger in der Karte heißt, siehe COMPONENTS["fremderzeuger"]."""
 DEFAULT_FREMDERZEUGER_NAME = "Ofen"
@@ -382,14 +405,23 @@ Fehlt der Eintrag, ist der Kessel nicht von Home Assistant gesperrt.
 KESSEL_GESPERRT_AUSGESCHALTET: Home Assistant hat ihn ausgeschaltet und
 schaltet ihn beim Freigeben wieder ein. KESSEL_GESPERRT_WAR_AUS: Er war
 beim Sperren schon aus und bleibt es beim Freigeben.
+KESSEL_GESPERRT_WARTET: Im Stückholzkessel brennt noch Holz. So lange
+lässt er sich nicht ausschalten, danach holt die Sperre es nach.
 
 Der Eintrag steht in den Optionen der Einrichtung, in keinem Formular,
 und übersteht so einen Neustart von Home Assistant.
 """
 KESSEL_GESPERRT_AUSGESCHALTET = "ausgeschaltet"
 KESSEL_GESPERRT_WAR_AUS = "war_aus"
+KESSEL_GESPERRT_WARTET = "wartet"
+CONF_TWIN_GESPERRT = "twin_gesperrt"
+"""Dasselbe für den Pelletbrenner eines SH TWIN."""
 KESSEL_TASTE = "kessel_schalter"
 """Der Schlüssel der Ein/Aus-Taste des Kessels in SWITCHES."""
+TWIN_TASTE = "twin_schalter"
+"""Der Schlüssel der Ein/Aus-Taste des Pelletbrenners an einem SH TWIN in SWITCHES."""
+SPERRE_GEMERKT = {KESSEL_TASTE: CONF_KESSEL_GESPERRT, TWIN_TASTE: CONF_TWIN_GESPERRT}
+"""Je Ein/Aus-Taste der Eintrag, in dem sich die Kesselsperre ihren Stand merkt."""
 
 CONF_PROGNOSE = "prognose"
 """Selbstlernende Pelletprognose und Reichweite des Lagers anlegen."""

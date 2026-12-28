@@ -303,10 +303,12 @@
         "title": "Schalten",
         "description": "Kessel und Heizkreise lassen sich direkt in Home Assistant bedienen. Hier richtest du zusätzliche Funktionen ein: eine Sperre für den Kessel und in den nächsten Schritten Raumfühler und Zeitplan, sofern deine Heizkreise sie unterstützen.",
         "data": {
-          "kessel_sperre": "Schalter „Kessel sperren“ anlegen"
+          "kessel_sperre": "Schalter „Kessel sperren“ anlegen",
+          "kessel_sperre_brenner": "Was gesperrt wird"
         },
         "data_description": {
-          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt. Solange die Sperre eingeschaltet ist, bleibt der Kessel aus. Danach schaltet Home Assistant ihn wieder ein. Am Display der Heizung lässt er sich jederzeit von Hand einschalten. Gedacht für eigene Automationen und den Blueprint. Mit der Komponente Fremderzeuger wird der Schalter automatisch angelegt."
+          "kessel_sperre": "Für einen Ofen oder ein anderes Gerät, das die ETA-Regelung nicht kennt. Solange die Sperre eingeschaltet ist, bleibt der Kessel aus. Danach schaltet Home Assistant ihn wieder ein. Am Display der Heizung lässt er sich jederzeit von Hand einschalten. Gedacht für eigene Automationen und den Blueprint. Mit der Komponente Fremderzeuger wird der Schalter automatisch angelegt.",
+          "kessel_sperre_brenner": "Gilt für den Schalter „Kessel sperren“ und für den Fremderzeuger. Der gesperrte Stückholzkessel zündet nicht von selbst. Brennt schon Holz, wartet die Sperre, bis es verbraucht ist."
         }
       },
       "fremderzeuger": {
@@ -568,6 +570,13 @@
     "sperrbare_kessel": {
       "options": {
         "kessel": "Kessel"
+      }
+    },
+    "kessel_sperre_brenner": {
+      "options": {
+        "beide": "Stückholzkessel und Pelletbrenner",
+        "stueckholz": "Nur der Stückholzkessel",
+        "pellets": "Nur der Pelletbrenner"
       }
     },
     "seitenleiste": {

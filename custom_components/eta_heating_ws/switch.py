@@ -34,8 +34,11 @@ from .const import (
     FREMDERZEUGER_SCHALTER,
     KESSEL_GESPERRT_AUSGESCHALTET,
     KESSEL_GESPERRT_WAR_AUS,
+    KESSEL_GESPERRT_WARTET,
     KESSEL_SPERRE,
     KESSEL_TASTE,
+    SPERRE_GEMERKT,
+    TWIN_TASTE,
 )
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
@@ -71,6 +74,18 @@ Länger als bei einem Schalter im Dashboard: Gäbe die Sperre zu früh auf,
 hielte sie einen Kessel, den die Anlage erst danach ausschaltet, nicht
 mehr für gesperrt - und nichts schaltete ihn wieder ein.
 """
+
+
+HOLZ_BRENNT = ("heiz", "zünd", "glut", "ausbrand", "umschaltung auf stückholz")
+"""Woran man dem Zustand eines Stückholzkessels ansieht, dass Holz brennt oder glüht.
+
+"Pellet Betrieb" gehört nicht dazu: So meldet sich ein SH TWIN, solange
+nur sein Pelletbrenner läuft.
+"""
+
+
+BRENNER_NAMEN = {KESSEL_TASTE: "kessel", TWIN_TASTE: "twin"}
+"""So nennt der Schalter "Kessel sperren" in seinem Attribut, was gerade gesperrt ist."""
 
 
 NACHLESEN = (3, 8, 20, 45)
@@ -304,8 +319,9 @@ class ETASwitch(Gegenkontrolle, SwitchEntity):
         self._erwartet = erwartet
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0
-        if self._key == KESSEL_TASTE and self.coordinator.kesselsperre is not None:
-            self.coordinator.kesselsperre.befohlen(erwartet)
+        sperre = self.coordinator.kesselsperre
+        if sperre is not None and (teil := sperre.teil(self._key)) is not None:
+            teil.befohlen(erwartet)
         self._kontrolle_starten()
         self.async_write_ha_state()
         await logbuch.aenderung(
@@ -317,17 +333,25 @@ class ETASwitch(Gegenkontrolle, SwitchEntity):
         await self.coordinator.async_request_refresh()
 
 
-def kesselsperre_anlegen(coordinator: ETADataUpdateCoordinator) -> Kesselsperre | None:
+def kesselsperre_anlegen(coordinator: ETADataUpdateCoordinator) -> Kesselsperre | BeideSperren | None:
     """Die Kesselsperre dieser Einrichtung - None, wenn es keine geben soll oder kann.
 
     Es gibt sie, wenn der Schalter "Kessel sperren" angekreuzt ist oder ein
     Fremderzeuger den Kessel sperren soll (coordinator.kessel_sperre), und
-    nur, wenn sich die Ein/Aus-Taste des Kessels schalten lässt.
+    nur, wenn sich die Ein/Aus-Taste schalten lässt. Am SH TWIN hat jeder
+    Brenner seine eigene. Welche gesperrt werden, wählt der Nutzer, siehe
+    const.CONF_KESSEL_SPERRE_BRENNER.
     """
-    taste = coordinator.switch_defs.get(KESSEL_TASTE)
-    if not coordinator.kessel_sperre or not taste:
+    if not coordinator.kessel_sperre:
         return None
-    return Kesselsperre(coordinator, taste)
+    teile = [
+        Kesselsperre(coordinator, coordinator.switch_defs[taste], taste)
+        for taste in coordinator.gesperrte_tasten
+        if taste in coordinator.switch_defs
+    ]
+    if len(teile) > 1:
+        return BeideSperren(teile)
+    return teile[0] if teile else None
 
 
 class Kesselsperre:
@@ -362,10 +386,17 @@ class Kesselsperre:
     Neuladen noch einmal die volle Frist (SPERRE_VERWERFEN_FRUEHESTENS).
     Sonst gälte bei einer trägen Anlage die Sperre gleich als von Hand
     aufgehoben - und der Kessel, der danach ausgeht, bliebe aus.
+
+    Ein Stückholzkessel lässt sich nicht ausschalten, solange Holz brennt:
+    Die Anlage stellt seine Taste von selbst wieder auf "Ein". Das hebt die
+    Sperre nicht auf. Sie wartet, bis das Holz verbraucht ist, und schaltet
+    ihn dann aus, damit er nicht von selbst wieder zündet.
     """
 
-    def __init__(self, coordinator: ETADataUpdateCoordinator, taste: dict) -> None:
+    def __init__(self, coordinator: ETADataUpdateCoordinator, taste: dict, key: str = KESSEL_TASTE) -> None:
         self._coordinator = coordinator
+        self._key = key
+        self._geraet = "Pelletbrenner" if key == TWIN_TASTE else "Kessel"
         self._uri = taste["uri"]
         self._ein_roh = taste["ein_roh"]
         self._aus_roh = taste["aus_roh"]
@@ -373,11 +404,42 @@ class Kesselsperre:
         self._erwartet: bool | None = None
         self._erwartet_seit = 0.0
         self._widerspruch = 0
-        if coordinator.kessel_gesperrt == KESSEL_GESPERRT_AUSGESCHALTET:
+        if self.gemerkt == KESSEL_GESPERRT_AUSGESCHALTET:
             self.befohlen(False)
         self._beobachter: list = []
         self._schloss = asyncio.Lock()
         """Sperren und Freigeben laufen nacheinander - so gilt der letzte Befehl."""
+
+    @property
+    def gemerkt(self) -> str | None:
+        """Was sich die Sperre für ihre Taste gemerkt hat, siehe const.CONF_KESSEL_GESPERRT."""
+        return self._coordinator.sperre_gemerkt(self._key)
+
+    @callback
+    def _merken(self, gemerkt: str | None) -> None:
+        self._coordinator.sperre_merken(self._key, gemerkt)
+
+    def teil(self, taste: str) -> Kesselsperre | None:
+        """Die Sperre für diese Ein/Aus-Taste, wenn es um sie geht."""
+        return self if taste == self._key else None
+
+    @property
+    def gesperrte(self) -> list[str]:
+        """Die Tasten, die gerade gesperrt sind."""
+        return [self._key] if self.gesperrt else []
+
+    @property
+    def unvollstaendig(self) -> bool:
+        """Nur bei zwei Brennern möglich, siehe BeideSperren."""
+        return False
+
+    def _holz_brennt(self) -> bool:
+        """Brennt in einem Stückholzkessel gerade Holz? Am SH TWIN zählt das Feuer des Pelletbrenners nicht."""
+        if self._key != KESSEL_TASTE or self._coordinator.kesselart != "stueckholz":
+            return False
+        wert = (self._coordinator.data or {}).get("kessel_zustand")
+        zustand = ((wert.text if wert is not None else "") or "").strip().casefold()
+        return any(wort in zustand for wort in HOLZ_BRENNT)
 
     @callback
     def befohlen(self, ein: bool) -> float:
@@ -411,8 +473,8 @@ class Kesselsperre:
         Ohne Sperre hätte er ihn eingeschaltet. Das tut jetzt das
         Freigeben, auch wenn der Kessel beim Sperren schon aus war.
         """
-        if self._coordinator.kessel_gesperrt == KESSEL_GESPERRT_WAR_AUS:
-            self._coordinator.kessel_gesperrt_merken(KESSEL_GESPERRT_AUSGESCHALTET)
+        if self.gemerkt == KESSEL_GESPERRT_WAR_AUS:
+            self._merken(KESSEL_GESPERRT_AUSGESCHALTET)
             self._melden()
 
     @callback
@@ -432,7 +494,7 @@ class Kesselsperre:
 
     def _gemeldet(self) -> bool | None:
         """Ob die Anlage den Kessel zuletzt als eingeschaltet gemeldet hat."""
-        reading = (self._coordinator.data or {}).get(KESSEL_TASTE)
+        reading = (self._coordinator.data or {}).get(self._key)
         if reading is None:
             return None
         return reading.text == self._ein_text
@@ -450,12 +512,17 @@ class Kesselsperre:
     @property
     def gesperrt(self) -> bool:
         """Ob Home Assistant den Kessel gesperrt hält."""
-        return self._coordinator.kessel_gesperrt is not None
+        return self.gemerkt is not None
 
     @property
     def schaltet_wieder_ein(self) -> bool:
         """Ob das Freigeben den Kessel wieder einschaltet."""
-        return self._coordinator.kessel_gesperrt == KESSEL_GESPERRT_AUSGESCHALTET
+        return self.gemerkt == KESSEL_GESPERRT_AUSGESCHALTET
+
+    @property
+    def wartet_auf_abbrand(self) -> bool:
+        """Ob noch Holz brennt und der Kessel erst danach ausgeschaltet wird."""
+        return self.gemerkt == KESSEL_GESPERRT_WARTET
 
     @callback
     def abgleichen(self) -> None:
@@ -464,7 +531,27 @@ class Kesselsperre:
         Dann hat ihn jemand eingeschaltet - oder die Anlage hat das
         Ausschalten nicht ausgeführt. Wie lange ihr dafür Zeit bleibt,
         bestimmt vorwegnahme_pruefen. Läuft nach jeder Abfrage der Anlage.
+
+        Brennt in einem Stückholzkessel Holz, wartet die Sperre stattdessen.
         """
+        if (
+            self.gemerkt
+            and self._gemeldet()
+            and self._holz_brennt()
+            and (self._erwartet is None or time.monotonic() - self._erwartet_seit >= VERWERFEN_FRUEHESTENS)
+        ):
+            self._erwartet = None
+            if not self.wartet_auf_abbrand:
+                self._merken(KESSEL_GESPERRT_WARTET)
+                self._melden()
+            return
+        if self.wartet_auf_abbrand:
+            if self._gemeldet():
+                self._coordinator.hass.async_create_task(self._nachholen())
+            elif self._gemeldet() is False:
+                self._merken(KESSEL_GESPERRT_AUSGESCHALTET)
+                self._melden()
+            return
         if self._erwartet is not None:
             if self._gemeldet() == self._erwartet:
                 self._erwartet = None
@@ -477,26 +564,43 @@ class Kesselsperre:
                 )
                 if vorbei:
                     self._erwartet = None
-        if self._coordinator.kessel_gesperrt and self.kessel_ein():
-            self._coordinator.kessel_gesperrt_merken(None)
+        if self.gemerkt and self.kessel_ein():
+            self._merken(None)
+            self._melden()
+
+    async def _nachholen(self) -> None:
+        """Das Holz ist verbraucht: Jetzt lässt sich der Stückholzkessel ausschalten.
+
+        Nimmt die Anlage es nicht an, folgt nach der nächsten Abfrage ein
+        neuer Versuch.
+        """
+        async with self._schloss:
+            if not self.wartet_auf_abbrand or not self._gemeldet() or self._holz_brennt():
+                return
+            try:
+                await self._schalten(self._aus_roh, False)
+            except HomeAssistantError as err:
+                _LOGGER.debug("ETA: Stückholzkessel nach dem Abbrand nicht ausgeschaltet: %s", err)
+                return
+            self._merken(KESSEL_GESPERRT_AUSGESCHALTET)
             self._melden()
 
     async def async_sperren(self) -> None:
         """Sperrt den Kessel und merkt sich, ob er dafür ausgeschaltet wurde."""
         async with self._schloss:
-            if self._coordinator.kessel_gesperrt:
+            if self.gemerkt:
                 return
             ein = self.kessel_ein()
             if ein is None:
                 raise HomeAssistantError(
-                    "Die Anlage meldet gerade nicht, ob der Kessel ein- oder ausgeschaltet ist. "
-                    "Gesperrt wurde nichts."
+                    f"Die Anlage meldet gerade nicht, ob der {self._geraet} ein- oder ausgeschaltet ist. "
+                    "Er wurde nicht gesperrt."
                 )
             if ein:
                 await self._schalten(self._aus_roh, False)
-                self._coordinator.kessel_gesperrt_merken(KESSEL_GESPERRT_AUSGESCHALTET)
+                self._merken(KESSEL_GESPERRT_AUSGESCHALTET)
             else:
-                self._coordinator.kessel_gesperrt_merken(KESSEL_GESPERRT_WAR_AUS)
+                self._merken(KESSEL_GESPERRT_WAR_AUS)
             self._melden()
 
     async def async_bekraeftigen(self) -> bool:
@@ -511,10 +615,10 @@ class Kesselsperre:
         wurde.
         """
         async with self._schloss:
-            if not self._coordinator.kessel_gesperrt or self._gemeldet() is not True:
+            if not self.gemerkt or self.wartet_auf_abbrand or self._gemeldet() is not True:
                 return False
             await self._schalten(self._aus_roh, False)
-            self._coordinator.kessel_gesperrt_merken(KESSEL_GESPERRT_AUSGESCHALTET)
+            self._merken(KESSEL_GESPERRT_AUSGESCHALTET)
             self._melden()
             return True
 
@@ -527,17 +631,16 @@ class Kesselsperre:
         eigener Schaltbefehl mehr aus, wird nichts geschrieben.
         """
         async with self._schloss:
-            gemerkt = self._coordinator.kessel_gesperrt
+            gemerkt = self.gemerkt
             if gemerkt is None:
                 return
             plan = self._coordinator.aschebox
-            if (
-                gemerkt == KESSEL_GESPERRT_AUSGESCHALTET
-                and not (plan is not None and plan.haelt_kessel_aus)
-                and self.kessel_ein() is not True
-            ):
-                await self._schalten(self._ein_roh, True)
-            self._coordinator.kessel_gesperrt_merken(None)
+            if gemerkt == KESSEL_GESPERRT_AUSGESCHALTET:
+                if plan is not None and plan.haelt_aus(self._key):
+                    await plan.einschalten_uebernehmen()
+                elif self.kessel_ein() is not True:
+                    await self._schalten(self._ein_roh, True)
+            self._merken(None)
             self._melden()
 
     async def _schalten(self, roh_wert: str, erwartet: bool) -> None:
@@ -548,16 +651,105 @@ class Kesselsperre:
             raise HomeAssistantError(
                 f"Die Anlage hat den Schaltbefehl nicht angenommen: {err}"
             ) from err
-        logbuch.kessel_geschaltet(
-            self._coordinator.hass, self._coordinator.config_entry.entry_id, erwartet, "sperre"
-        )
+        _ins_logbuch(self._coordinator, self._key, erwartet)
         self._erwartet = erwartet
         self._erwartet_seit = time.monotonic()
         self._widerspruch = 0
 
 
+class BeideSperren:
+    """Die Kesselsperre eines SH TWIN, an dem beide Brenner gesperrt werden.
+
+    Jeder Brenner hat seine eigene Kesselsperre mit eigenem Gedächtnis.
+    Schaltet jemand einen davon von Hand ein, bleibt der andere gesperrt.
+    Nach außen ist es eine Sperre: Sie gilt, solange einer gesperrt ist.
+    """
+
+    def __init__(self, teile: list[Kesselsperre]) -> None:
+        self._teile = teile
+        self._gescheitert = False
+
+    def teil(self, taste: str) -> Kesselsperre | None:
+        return next((teil for teil in self._teile if teil.teil(taste)), None)
+
+    @property
+    def gesperrte(self) -> list[str]:
+        return [taste for teil in self._teile for taste in teil.gesperrte]
+
+    @property
+    def gesperrt(self) -> bool:
+        return any(teil.gesperrt for teil in self._teile)
+
+    @property
+    def unvollstaendig(self) -> bool:
+        """Ließ sich beim letzten Sperren nur ein Brenner sperren? Dann lohnt ein neuer Versuch."""
+        return self._gescheitert
+
+    @property
+    def schaltet_wieder_ein(self) -> bool:
+        return any(teil.schaltet_wieder_ein for teil in self._teile)
+
+    @property
+    def wartet_auf_abbrand(self) -> bool:
+        return any(teil.wartet_auf_abbrand for teil in self._teile)
+
+    def kessel_ein(self) -> bool | None:
+        staende = [teil.kessel_ein() for teil in self._teile]
+        return True if True in staende else None if None in staende else False
+
+    @callback
+    def beobachten(self, rueckruf):
+        abmelden = [teil.beobachten(rueckruf) for teil in self._teile]
+
+        def alle_abmelden() -> None:
+            for eine in abmelden:
+                eine()
+
+        return alle_abmelden
+
+    @callback
+    def abgleichen(self) -> None:
+        for teil in self._teile:
+            teil.abgleichen()
+
+    async def _alle(self, aufruf: str) -> list:
+        """Versucht es an jedem Brenner, auch wenn es am ersten scheitert. Den Fehler gibt es danach."""
+        ergebnisse, fehler = [], None
+        for teil in self._teile:
+            try:
+                ergebnisse.append(await getattr(teil, aufruf)())
+            except HomeAssistantError as err:
+                fehler = fehler or err
+        self._gescheitert = fehler is not None and aufruf == "async_sperren"
+        if fehler is not None:
+            raise fehler
+        return ergebnisse
+
+    async def async_sperren(self) -> None:
+        await self._alle("async_sperren")
+
+    async def async_freigeben(self) -> None:
+        await self._alle("async_freigeben")
+
+    async def async_bekraeftigen(self) -> bool:
+        return any(await self._alle("async_bekraeftigen"))
+
+
+def _ins_logbuch(coordinator: ETADataUpdateCoordinator, taste: str, ein: bool) -> None:
+    eintrag = logbuch.pelletbrenner_geschaltet if taste == TWIN_TASTE else logbuch.kessel_geschaltet
+    eintrag(coordinator.hass, coordinator.config_entry.entry_id, ein, "sperre")
+
+
 async def verwaiste_sperre_aufloesen(
     hass: HomeAssistant, coordinator: ETADataUpdateCoordinator
+) -> None:
+    """Räumt auf, was von einer Sperre übrig ist, die es nicht mehr gibt - je Ein/Aus-Taste."""
+    for taste in SPERRE_GEMERKT:
+        await _verwaiste_sperre(hass, coordinator, taste)
+
+
+async def _verwaiste_sperre(
+    hass: HomeAssistant, coordinator: ETADataUpdateCoordinator, key: str
 ) -> None:
     """Räumt auf, wenn der Kessel als gesperrt gemerkt ist, es die Kesselsperre aber nicht gibt.
 
@@ -573,9 +765,11 @@ async def verwaiste_sperre_aufloesen(
     eingeschaltet, soweit das geht. In jedem Fall, in dem der Kessel
     betroffen ist, erscheint eine Meldung in Home Assistant.
     """
-    gemerkt = coordinator.kessel_gesperrt
-    if gemerkt is None or coordinator.kesselsperre is not None:
+    gemerkt = coordinator.sperre_gemerkt(key)
+    sperre = coordinator.kesselsperre
+    if gemerkt is None or (sperre is not None and sperre.teil(key) is not None):
         return
+    geraet = "Pelletbrenner" if key == TWIN_TASTE else "Kessel"
 
     def melden(nachricht: str) -> None:
         _LOGGER.warning("ETA: %s", nachricht)
@@ -583,52 +777,59 @@ async def verwaiste_sperre_aufloesen(
             hass,
             nachricht,
             title="ETA Heizung: Kessel sperren",
-            notification_id=f"{DOMAIN}_kesselsperre_{coordinator.config_entry.entry_id}",
+            notification_id=(
+                f"{DOMAIN}_kesselsperre_{coordinator.config_entry.entry_id}"
+                + ("_twin" if key == TWIN_TASTE else "")
+            ),
         )
 
     ausgeschaltet = gemerkt == KESSEL_GESPERRT_AUSGESCHALTET
     gewollt = (
         coordinator.kessel_sperre
+        and key in coordinator.gesperrte_tasten
         and KESSEL_SPERRE["component"] in coordinator.components
     )
     if gewollt:
         if ausgeschaltet:
             melden(
-                "Home Assistant hält den Kessel gesperrt, kann ihn aber gerade nicht "
-                "freigeben: Die Anlage hat die Ein/Aus-Taste des Kessels beim Start nicht "
+                f"Home Assistant hält den {geraet} gesperrt, kann ihn aber gerade nicht "
+                f"freigeben: Die Anlage hat die Ein/Aus-Taste des {geraet}s beim Start nicht "
                 "bestätigt. Nach dem nächsten Neuladen der Integration geht es weiter. Soll "
-                "der Kessel vorher laufen, bitte an der Heizung einschalten."
+                f"der {geraet} vorher laufen, bitte an der Heizung einschalten."
             )
         return
 
-    coordinator.kessel_gesperrt_merken(None)
+    coordinator.sperre_merken(key, None)
     plan = coordinator.aschebox
-    if not ausgeschaltet or (plan is not None and plan.haelt_kessel_aus):
+    if not ausgeschaltet:
         return
-    taste = coordinator.switch_defs.get(KESSEL_TASTE)
+    if plan is not None and plan.haelt_aus(key):
+        await plan.einschalten_uebernehmen()
+        return
+    taste = coordinator.switch_defs.get(key)
     if taste is None:
         melden(
-            "Home Assistant hatte den Kessel gesperrt und dafür ausgeschaltet. Die Sperre "
+            f"Home Assistant hatte den {geraet} gesperrt und dafür ausgeschaltet. Die Sperre "
             "gibt es nicht mehr, und einschalten kann Home Assistant ihn nicht. Ist er noch "
             "aus, bitte an der Heizung wieder einschalten."
         )
         return
-    reading = (coordinator.data or {}).get(KESSEL_TASTE)
+    reading = (coordinator.data or {}).get(key)
     if reading is not None and reading.text == taste["ein_text"]:
         return
     try:
         await coordinator.client.async_set_value(taste["uri"], taste["ein_roh"])
     except ETAApiError as err:
         melden(
-            "Home Assistant hatte den Kessel gesperrt und dafür ausgeschaltet. Die Sperre "
-            f"gibt es nicht mehr, aber der Kessel ließ sich nicht wieder einschalten ({err}). "
-            "Bitte den Kessel selbst wieder einschalten."
+            f"Home Assistant hatte den {geraet} gesperrt und dafür ausgeschaltet. Die Sperre "
+            f"gibt es nicht mehr, aber der {geraet} ließ sich nicht wieder einschalten ({err}). "
+            f"Bitte den {geraet} selbst wieder einschalten."
         )
         return
-    logbuch.kessel_geschaltet(coordinator.hass, coordinator.config_entry.entry_id, True, "sperre")
+    _ins_logbuch(coordinator, key, True)
     melden(
-        "Home Assistant hatte den Kessel gesperrt und dafür ausgeschaltet. Die Sperre gibt "
-        "es nicht mehr - der Kessel ist wieder eingeschaltet."
+        f"Home Assistant hatte den {geraet} gesperrt und dafür ausgeschaltet. Die Sperre gibt "
+        f"es nicht mehr - der {geraet} ist wieder eingeschaltet."
     )
 
 
@@ -637,7 +838,7 @@ class ETAKesselSperre(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity)
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: ETADataUpdateCoordinator, sperre: Kesselsperre) -> None:
+    def __init__(self, coordinator: ETADataUpdateCoordinator, sperre: Kesselsperre | BeideSperren) -> None:
         super().__init__(coordinator)
         self._sperre = sperre
         self._attr_translation_key = KESSEL_SPERRE["translation_key"]
@@ -659,8 +860,17 @@ class ETAKesselSperre(CoordinatorEntity[ETADataUpdateCoordinator], SwitchEntity)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Sagt, ob das Freigeben den Kessel wieder einschaltet."""
-        return {"schaltet_kessel_wieder_ein": self._sperre.schaltet_wieder_ein}
+        """Sagt, ob das Freigeben den Kessel wieder einschaltet.
+
+        Am Stückholzkessel dazu, ob erst noch Holz abbrennt, und am SH TWIN,
+        welche Brenner gerade gesperrt sind.
+        """
+        angaben: dict[str, Any] = {"schaltet_kessel_wieder_ein": self._sperre.schaltet_wieder_ein}
+        if self.coordinator.kesselart == "stueckholz":
+            angaben["wartet_auf_abbrand"] = self._sperre.wartet_auf_abbrand
+        if "twin" in self.coordinator.components:
+            angaben["gesperrt"] = [BRENNER_NAMEN[taste] for taste in self._sperre.gesperrte]
+        return angaben
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._sperre.async_sperren()

@@ -259,15 +259,15 @@ def kessel_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool, durch: str)
 
 
 @_nie_stoerend
-def pelletbrenner_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool) -> None:
-    """Trägt ein, dass der Aschebox-Plan am SH TWIN den Pelletbrenner geschaltet hat.
+def pelletbrenner_geschaltet(hass: HomeAssistant, entry_id: str, ein: bool, durch: str = "plan") -> None:
+    """Trägt ein, dass Home Assistant selbst am SH TWIN den Pelletbrenner geschaltet hat.
 
-    Der Eintrag steht beim Schalter des Pelletbrenners.
+    durch wie bei kessel_geschaltet. Der Eintrag steht beim Schalter des Pelletbrenners.
     """
     t = texte(hass)
     entity_id, _name = _bei(hass, "switch", f"eta_switch_{entry_id}_twin_schalter", t["pelletbrenner"])
     nachricht = t["gestellt"].format(alt=ein_aus(hass, not ein), neu=ein_aus(hass, ein))
-    eintragen(hass, t["pelletbrenner"], nachricht + t["von"].format(wer=t["plan"]), entity_id)
+    eintragen(hass, t["pelletbrenner"], nachricht + t["von"].format(wer=t[durch]), entity_id)
 
 
 @_nie_stoerend

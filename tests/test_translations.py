@@ -141,6 +141,7 @@ def test_jeder_tabellenschluessel_hat_seinen_suchpfad():
         MERKMALE,
         PUMPEN,
         SWITCH_ROLES,
+        TWIN_PLAN,
     )
 
     mitgelesen = {f"partikelabscheider_{art}" for art in PARTIKEL_BEIWERTE} | set(MERKMALE)
@@ -148,5 +149,6 @@ def test_jeder_tabellenschluessel_hat_seinen_suchpfad():
     assert not mitgelesen & set(SENSORS), "Beiwerte stehen als Attribute an der Leistung, nicht als Sensoren"
     volumen = {f"{k}_volumen" for k in PUFFER_SPEICHER}
     assert {zahl["quelle"] for zahl in ZAHLEN.values() if zahl.get("puffer")} == volumen
-    assert set(SWITCHES) == set(SWITCH_ROLES)
+    assert set(SWITCHES) - {"twin_schalter"} == set(SWITCH_ROLES), "den des Pelletbrenners führt TWIN_PLAN"
+    assert "twin_schalter" in TWIN_PLAN
     assert set(SELECTS) == set(BETRIEBSART_ROLES)

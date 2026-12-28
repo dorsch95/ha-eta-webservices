@@ -326,7 +326,7 @@ class Fremderzeuger:
             return
         geschaltet = True
         try:
-            if heizt != sperre.gesperrt:
+            if heizt != sperre.gesperrt or (heizt and sperre.unvollstaendig):
                 await (sperre.async_sperren() if heizt else sperre.async_freigeben())
             elif heizt and self._beim_start:
                 geschaltet = await sperre.async_bekraeftigen()

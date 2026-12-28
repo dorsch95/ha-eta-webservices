@@ -624,7 +624,7 @@ async def test_abgewaehlt_mitten_im_aschebox_plan_schaltet_nicht_ein(
 async def test_freigeben_schreibt_nichts_wenn_der_kessel_schon_ein_ist(hass, entry):
     """Jemand hat den gesperrten Kessel eingeschaltet, und die Anlage meldet es schon - nur die Abfrage dazu steht noch aus."""
     coordinator, _, _ = await schalter_von(hass, entry)
-    coordinator.kessel_gesperrt_merken(KESSEL_GESPERRT_AUSGESCHALTET)
+    coordinator.sperre_merken("kessel_schalter", KESSEL_GESPERRT_AUSGESCHALTET)
 
     await coordinator.kesselsperre.async_freigeben()
 

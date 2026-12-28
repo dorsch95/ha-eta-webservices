@@ -278,6 +278,8 @@ const TEXTE = {
     fremdwaerme: "Fremdwärme",
     fremderzeuger: "Fremderzeuger",
     gesperrt: "Gesperrt",
+    gesperrt_kessel: "nur Stückholz",
+    gesperrt_twin: "nur TWIN",
     frei: "Frei",
     unbekannt: "Unbekannt",
     kessel_sperre: "Kesselsperre",
@@ -627,6 +629,8 @@ const TEXTE = {
     fremdwaerme: "External heat",
     fremderzeuger: "Stand-alone heat source",
     gesperrt: "Locked",
+    gesperrt_kessel: "log burner only",
+    gesperrt_twin: "TWIN only",
     frei: "Free",
     unbekannt: "Unknown",
     kessel_sperre: "Boiler lock",
@@ -3155,7 +3159,9 @@ function anlageLesen(hass, struktur, t, fussboden) {
         .filter(([taste]) => taste)
         .map(([taste, aktion, name]) => ({ id: taste.entity_id, aktion, an: taste.state === "on", name: t[`${name}_${taste.state === "on" ? "ein" : "aus"}`], abgelehnt: taste.attributes?.nicht_uebernommen === true }));
       const abgelehnt = schalter.find((taste) => taste.abgelehnt);
-      const sperre = stand("kessel_sperre"), gesperrt = sperre?.state === "on";
+      const sperre = stand("kessel_sperre");
+      const nurEiner = teil.pelletbrenner && sperre?.attributes?.gesperrt?.length === 1 ? sperre.attributes.gesperrt[0] : null;
+      const gesperrt = sperre?.state !== "on" ? "" : nurEiner ? `${t.gesperrt}: ${t[`gesperrt_${nurEiner}`]}` : t.gesperrt;
       const plan = wert("aschebox_plan");
       /* Am SH TWIN hat jeder Brenner seine eigene Entaschentaste. */
       const geteilt = Boolean(struktur.entitaeten.kessel_entaschen_stueckholz);
@@ -3180,7 +3186,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
         ].filter(([, w]) => w) : [],
         temperatur: wert("kessel_temperatur"),
         soll: wert("kessel_soll"),
-        zeilen: [[t.kessel_sperre, gesperrt ? { id: sperre.entity_id, text: t.gesperrt } : null], [t.ruecklauf, wert("ruecklauf_temperatur")], [t.druck, wert("kessel_druck")], [t.o2, wert("restsauerstoff")], [t.behaelter, wert("pellet_tagesbehälter")], [t.brennwert, brennwert ? { ...tauscher, html: brennwert.stoerung ? `<span class="eta-warnzeichen">${ICON.warn}</span> ${e(tauscher.text)}` : "" } : null]].filter(([, w]) => w),
+        zeilen: [[t.kessel_sperre, gesperrt ? { id: sperre.entity_id, text: gesperrt } : null], [t.ruecklauf, wert("ruecklauf_temperatur")], [t.druck, wert("kessel_druck")], [t.o2, wert("restsauerstoff")], [t.behaelter, wert("pellet_tagesbehälter")], [t.brennwert, brennwert ? { ...tauscher, html: brennwert.stoerung ? `<span class="eta-warnzeichen">${ICON.warn}</span> ${e(tauscher.text)}` : "" } : null]].filter(([, w]) => w),
         gesperrt,
         brennwert,
         asche,
@@ -4601,7 +4607,7 @@ class EtaUebersichtKarte extends HTMLElement {
       hackgutlager: (l) => station(l, "", l.foerdert ? "data-foerdert" : "", this._info(l.heute || l.austragung || l.stoker), this._figur(l, hackgutBild(), 128), schild(l, l.heute, l.heute ? t.richtwert_heute : "", l.heute ? null : l.aktiv ? t.in_betrieb : t.aus, !l.heute)),
       kessel: (k) => {
         const brenner = k.brenner.map(([name, w]) => `<span class="eta-neben" ${this._info(w)}>${e(name)}: ${e(w.text)}</span>`).join("");
-        const neben = [k.gesperrt ? t.gesperrt : "", brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
+        const neben = [k.gesperrt, brenner ? "" : k.zustand?.text, k.soll && !k.gesperrt ? `${t.soll} ${k.soll.text}` : ""].filter(Boolean).join(" · ");
         return station(k, "", this._kesselMerkmale(k), this._info(k.temperatur), this._kesselFigur(k, 100), schild(k, k.temperatur, neben, null, false, brenner));
       },
       solar: (s, frei) => station(s, `quer links ${frei && !speicherZiel(s) ? "oben" : ""}`, `${s.aktiv ? "data-aktiv" : ""} ${s.felder}`, this._info(s.haupt), this._figur(s, solarBild(), 92), schild(s, s.haupt, s.neben)),
@@ -4905,7 +4911,7 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<section class="eta-kachel eta-kompakt" ${kessel ? this._kesselMerkmale(kessel) : 'data-zustand="aus"'}>
       ${this._banner(anlage)}${this._nachrichtHinweis()}
       <header class="eta-kompakt-kopf"><h3>${e(titel)}</h3>${kessel?.zustand ? this._chip(`${t.kessel}: ${kessel.zustand.text}`, kessel.bild !== "aus" && kessel.bild !== "stoerung", kessel.bild === "stoerung" ? "stoer" : "") : ""}${this._einstellKnopf()}</header>
-      ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${meldet(kessel)} ${this._info(kessel.temperatur)}>${this._meldezeichen(kessel)}${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt ? t.gesperrt : "", anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}
+      ${kessel || pufferTeil ? `<div class="eta-buehne">${kessel ? `<div class="eta-gruppe" ${meldet(kessel)} ${this._info(kessel.temperatur)}>${this._meldezeichen(kessel)}${this._kesselFigur(kessel, 46)}${this._haupt(t.kessel, kessel.temperatur, [kessel.gesperrt, anlage.aussen ? `${t.aussen} ${anlage.aussen.text}` : ""].filter(Boolean).join(" · "), false, this._knoepfe(kessel))}</div>` : ""}${pufferTeil}</div>` : ""}
       <div class="eta-liste">${liste}</div>
       ${this._bedienung(kessel, anlage)}
     </section>`;

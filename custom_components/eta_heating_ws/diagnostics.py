@@ -26,7 +26,7 @@ from homeassistant.core import HomeAssistant
 
 from .api import ETAApiError
 from .bloecke import async_nicht_verwendete
-from .const import CONF_COMPONENTS, CONF_FUB_ADRESSEN, CONF_FUB_NAMES, PUFFER_SPEICHER
+from .const import CONF_COMPONENTS, CONF_FUB_ADRESSEN, CONF_FUB_NAMES, PUFFER_SPEICHER, TWIN_TASTE
 from . import weitere_werte
 from .coordinator import ETAConfigEntry, puffer_fuehler_schluessel
 from .zeitplan import als_text
@@ -125,6 +125,14 @@ def _kesselsperre(coordinator) -> dict[str, Any]:
         "vorhanden": sperre is not None,
         "gemerkt": coordinator.kessel_gesperrt,
         "kessel_ein": None if sperre is None else sperre.kessel_ein(),
+        **(
+            {
+                "tasten": list(coordinator.gesperrte_tasten),
+                "gemerkt_pelletbrenner": coordinator.sperre_gemerkt(TWIN_TASTE),
+            }
+            if "twin" in coordinator.components
+            else {}
+        ),
     }
 
 

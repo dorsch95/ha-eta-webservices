@@ -45,7 +45,7 @@ from homeassistant.util import dt as dt_util
 
 from . import logbuch
 from .api import ETAApiError
-from .const import ALTE_DOMAIN, ASCHEBOX_AUFSCHLAG, ASCHEBOX_DAUER_ANFANG, DOMAIN
+from .const import ALTE_DOMAIN, ASCHEBOX_AUFSCHLAG, ASCHEBOX_DAUER_ANFANG, DOMAIN, KESSEL_TASTE, TWIN_TASTE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -243,6 +243,7 @@ class AscheboxPlan:
     geraet = "Kessel"
     """Was der Plan aus- und wieder einschaltet, so steht es in seinen Meldungen."""
 
+    taste_ein_aus = KESSEL_TASTE
     bleibt_aus = BLEIBT_GESPERRT
     """So endet eine Meldung, wenn es am Ende ausgeschaltet bleibt."""
 
@@ -277,6 +278,19 @@ class AscheboxPlan:
     def haelt_kessel_aus(self) -> bool:
         """Ob der Plan den Kessel ausgeschaltet hat und ihn an seinem Ende wieder einschaltet."""
         return self.phase in LAEUFT
+
+    def haelt_aus(self, taste: str) -> bool:
+        """Dasselbe für eine bestimmte Ein/Aus-Taste, für die Kesselsperre."""
+        return taste == KESSEL_TASTE and self.haelt_kessel_aus
+
+    async def einschalten_uebernehmen(self) -> None:
+        """Die Kesselsperre endet, während der Plan läuft: Am Ende schaltet er selbst ein. Das tut er hier immer."""
+
+    @property
+    def _kesselsperre(self):
+        """Die Sperre für die Taste, die dieser Plan bedient, falls es sie gibt."""
+        sperre = self.coordinator.kesselsperre
+        return None if sperre is None else sperre.teil(self.taste_ein_aus)
 
     @property
     def ziel(self) -> datetime | None:
@@ -500,7 +514,7 @@ class AscheboxPlan:
         self._melden(f"{self._text_leeren()}{hinweis}")
 
     def _text_leeren(self) -> str:
-        sperre = self.coordinator.kesselsperre
+        sperre = self._kesselsperre
         danach = (
             "bleibt der Kessel aus, bis seine Sperre endet."
             if sperre is not None and sperre.gesperrt
@@ -645,7 +659,7 @@ class AscheboxPlan:
         nicht aus.
         """
         definition = self.coordinator.switch_defs["kessel_schalter"]
-        sperre = self.coordinator.kesselsperre
+        sperre = self._kesselsperre
         marke = sperre.befohlen(True) if sperre is not None and ein else None
         try:
             await self._senden(definition["uri"], definition["ein_roh" if ein else "aus_roh"])
@@ -667,7 +681,7 @@ class AscheboxPlan:
         er aus, und das Freigeben schaltet ihn ein, siehe
         switch.Kesselsperre. Gibt zurück, ob eingeschaltet wurde.
         """
-        sperre = self.coordinator.kesselsperre
+        sperre = self._kesselsperre
         if sperre is not None and sperre.gesperrt:
             sperre.einschalten_uebernehmen()
             return False
@@ -755,7 +769,7 @@ class TwinPlan(AscheboxPlan):
     """
 
     geraet = "Pelletbrenner"
-    bleibt_aus = "Der Pelletbrenner bleibt aus, so wie vor dem Plan."
+    taste_ein_aus = TWIN_TASTE
     hinweis_geplant = (
         " Zum Leeren muss auch der Stückholzkessel ausgebrannt sein. "
         "Bitte rechtzeitig kein Holz mehr nachlegen."
@@ -765,9 +779,25 @@ class TwinPlan(AscheboxPlan):
     lernen_bis = TWIN_LERNEN_BIS
 
     @property
+    def bleibt_aus(self) -> str:
+        sperre = self._kesselsperre
+        if sperre is not None and sperre.gesperrt:
+            return "Der Pelletbrenner bleibt aus, bis die Kesselsperre endet."
+        return "Der Pelletbrenner bleibt aus, so wie vor dem Plan."
+
+    @property
     def haelt_kessel_aus(self) -> bool:
-        """Nie: Dieser Plan bedient nicht die Taste, um die es der Kesselsperre geht."""
+        """Nie: Dieser Plan bedient die Taste des Kessels nicht, sondern die des Pelletteils."""
         return False
+
+    def haelt_aus(self, taste: str) -> bool:
+        return taste == TWIN_TASTE and self.phase in LAEUFT
+
+    async def einschalten_uebernehmen(self) -> None:
+        """Vor dem Plan war der Pelletteil nur wegen der Sperre aus. Sie ist vorbei, also geht er am Ende an."""
+        if self._daten.get("war_aus"):
+            self._daten["war_aus"] = False
+            await self._sichern()
 
     async def laden(self) -> None:
         """Holt den Plan aus dem Speicher.
@@ -806,11 +836,13 @@ class TwinPlan(AscheboxPlan):
         return f"{anfang} Sobald beide Brenner aus sind, wird entascht. Bitte kein Holz nachlegen."
 
     def _text_leeren(self) -> str:
-        danach = (
-            "bleibt der Pelletbrenner aus, so wie vor dem Plan."
-            if self._daten.get("war_aus")
-            else "geht der Pelletbrenner wieder an."
-        )
+        sperre = self._kesselsperre
+        if sperre is not None and sperre.gesperrt:
+            danach = "bleibt der Pelletbrenner aus, bis die Kesselsperre endet."
+        elif self._daten.get("war_aus"):
+            danach = "bleibt der Pelletbrenner aus, so wie vor dem Plan."
+        else:
+            danach = "geht der Pelletbrenner wieder an."
         return (
             "Die Aschebox kann jetzt geleert werden. Bitte vorher am Display prüfen, dass "
             f"beide Brenner aus sind. Ist sie wieder eingesetzt, {danach}"
@@ -919,15 +951,28 @@ class TwinPlan(AscheboxPlan):
             if (wert.text or "").strip() == definition["aus_text"]:
                 self._daten["war_aus"] = True
                 return
-        await self._senden(definition["uri"], definition["ein_roh" if ein else "aus_roh"])
+        sperre = self._kesselsperre
+        marke = sperre.befohlen(True) if sperre is not None and ein else None
+        try:
+            await self._senden(definition["uri"], definition["ein_roh" if ein else "aus_roh"])
+        except HomeAssistantError:
+            if marke is not None:
+                sperre.befehl_verworfen(marke)
+            raise
         logbuch.pelletbrenner_geschaltet(
             self.coordinator.hass, self.coordinator.config_entry.entry_id, ein
         )
+        if sperre is not None and not ein:
+            sperre.befohlen(False)
         await self.coordinator.async_request_refresh()
 
     async def _wieder_einschalten(self) -> bool:
-        """Schaltet den Pelletteil am Ende wieder ein, außer er war schon vor dem Plan aus."""
+        """Schaltet den Pelletteil am Ende wieder ein, außer er war schon vor dem Plan aus oder ist gesperrt."""
         if self._daten.get("war_aus"):
+            return False
+        sperre = self._kesselsperre
+        if sperre is not None and sperre.gesperrt:
+            sperre.einschalten_uebernehmen()
             return False
         await self._kessel(ein=True)
         return True

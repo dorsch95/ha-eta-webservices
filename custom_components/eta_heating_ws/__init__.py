@@ -76,6 +76,7 @@ from .const import (
     components_from_config,
     fremderzeuger_eingerichtet,
     fremderzeuger_sperrt,
+    gesperrte_tasten,
     kessel_sperre_gewaehlt,
     ohne_eigenes_schreiben,
     puffer_volumen_schluessel,
@@ -170,6 +171,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     coordinator.lager_maximum_eingetragen = float(config.get(CONF_LAGER_MAXIMUM) or 0)
     sperrt = fremderzeuger_sperrt(config, components)
     coordinator.kessel_sperre = kessel_sperre_gewaehlt(config) or bool(sperrt)
+    coordinator.gesperrte_tasten = gesperrte_tasten(config, components)
     coordinator.schnell_intervall = config.get(
         CONF_SCHNELL_INTERVALL, DEFAULT_SCHNELL_INTERVALL
     )

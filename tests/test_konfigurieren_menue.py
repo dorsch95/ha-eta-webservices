@@ -71,6 +71,8 @@ ALLES = {
     "enable_errors": False,
     CONF_FEHLENDE_AUSBLENDEN: True,
     "kessel_sperre": True,
+    "kessel_sperre_brenner": "stueckholz",
+    "twin_gesperrt": "ausgeschaltet",
     "verbrauch_zeitraeume": False,
     "prognose": False,
     "pellet_kwh_per_kg": 4.7,
@@ -210,7 +212,7 @@ def test_menue_und_formulare_sind_beschriftet(datei):
     for abschnitt, felder in ABSCHNITTE.items():
         assert schritte[abschnitt]["title"]
         mehr = ["ohne_block"] if abschnitt == "anlage" else []
-        dazu = ["hackgut_echtzeit"] if abschnitt == "abfrage" else []
+        dazu = {"abfrage": ["hackgut_echtzeit"], "schalten": ["kessel_sperre_brenner"]}.get(abschnitt, [])
         assert list(schritte[abschnitt]["data"]) == [*mehr, *felder, *dazu]
         assert set(schritte[abschnitt]["data_description"]) <= {*mehr, *felder, *dazu}
 

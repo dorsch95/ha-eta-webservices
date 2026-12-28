@@ -92,8 +92,8 @@ from .const import (
     CONF_FUB_NAMES,
     CONF_HACKGUT_ECHTZEIT,
     CONF_HACKGUT_KORREKTUR,
-    CONF_KESSEL_GESPERRT,
     CONF_KESSEL_SPERRE,
+    CONF_KESSEL_SPERRE_BRENNER,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
     CONF_WEITERE_INTERVALL,
@@ -122,6 +122,9 @@ from .const import (
     MAX_FREMDERZEUGER_WARTEZEIT,
     SENSORS,
     SPERRBARE_KESSEL,
+    SPERRE_BEIDE,
+    SPERRE_BRENNER,
+    SPERRE_GEMERKT,
     DEFAULT_PORT,
     DEFAULT_PROGNOSE,
     DEFAULT_ZEITRAEUME,
@@ -1836,6 +1839,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             CONF_PELLET_PREIS,
             CONF_HACKGUT_ECHTZEIT,
             CONF_HACKGUT_KORREKTUR,
+            CONF_KESSEL_SPERRE_BRENNER,
             CONF_EIGENE_WERTE,
             CONF_EIGENE_ANTIPPEN,
             CONF_EIGENE_KURVE,
@@ -1856,8 +1860,9 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
                 CONF_FREMDERZEUGER_SCHWELLE: self._current[CONF_FREMDERZEUGER_SCHWELLE],
                 **daten,
             }
-        if self._current.get(CONF_KESSEL_GESPERRT):
-            daten = {CONF_KESSEL_GESPERRT: self._current[CONF_KESSEL_GESPERRT], **daten}
+        for gemerkt in SPERRE_GEMERKT.values():
+            if self._current.get(gemerkt):
+                daten = {gemerkt: self._current[gemerkt], **daten}
         return self.async_create_entry(title="", data=daten)
 
     async def _abschluss(self) -> ConfigFlowResult:
@@ -2131,6 +2136,22 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
                         CONF_HACKGUT_ECHTZEIT,
                         default=bool(self._current.get(CONF_HACKGUT_ECHTZEIT)),
                     ): cv.boolean
+                }
+            )
+        if abschnitt == "schalten" and "twin" in components_from_config(self._current):
+            gewaehlt = self._current.get(CONF_KESSEL_SPERRE_BRENNER)
+            schema = schema.extend(
+                {
+                    vol.Required(
+                        CONF_KESSEL_SPERRE_BRENNER,
+                        default=gewaehlt if gewaehlt in SPERRE_BRENNER else SPERRE_BEIDE,
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(SPERRE_BRENNER),
+                            mode=SelectSelectorMode.LIST,
+                            translation_key="kessel_sperre_brenner",
+                        )
+                    )
                 }
             )
         return self.async_show_form(

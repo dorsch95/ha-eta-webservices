@@ -597,6 +597,10 @@ In der Karte [ETA Übersicht](#karte-eta-übersicht) hat er eine eigene Kachel. 
 - **Aus** schaltet ihn wieder ein, aber nur, wenn der Schalter ihn ausgeschaltet hat. War der Kessel beim Sperren schon aus, bleibt er aus.
 - Schaltest du den gesperrten Kessel selbst wieder ein, ist die Sperre aufgehoben.
 
+**Am Stückholzkessel** verhindert die Sperre, dass er von selbst zündet. Brennt beim Sperren schon Holz, lässt er sich noch nicht ausschalten. Die Sperre wartet dann, bis es verbraucht ist, und schaltet ihn danach aus. So lange steht das Attribut `wartet_auf_abbrand` auf `true`.
+
+**Am SH TWIN** sperrt sie beide Brenner. Unter **Konfigurieren → Schalten** wählst du mit **Was gesperrt wird**, ob sie nur für den Stückholzkessel oder nur für den Pelletbrenner gelten soll. Die Auswahl gilt auch für den Fremderzeuger. Schaltest du einen der beiden Brenner selbst wieder ein, bleibt der andere gesperrt.
+
 Was der Schalter sich gemerkt hat, übersteht einen Neustart. Nimmst du das Häkchen weg, während der Kessel gesperrt ist, schaltet Home Assistant ihn wieder ein und meldet das. Der Blueprint [Kessel sperren](#-blueprints) verbindet den Schalter mit einer Entität.
 
 > ⚠️ Der Kessel bleibt aus, bis der Schalter wieder aus ist - auch wenn Home Assistant in der Zeit ausfällt. **Im Notfall schaltest du den Kessel am Display der Heizung wieder ein.** An der Heizung steht er nur als ausgeschaltet da.
