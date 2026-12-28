@@ -265,7 +265,7 @@ async def test_ein_antrieb_der_nie_mehr_ruht_haelt_den_plan_nicht_auf(hass, twin
     assert plan.phase == "leeren"
 
 
-@pytest.mark.parametrize("ruhe", ["Halt (end)", "Halt (kurz)", "Halt (ohne Endschalter)", "Aus", "fertig"])
+@pytest.mark.parametrize("ruhe", ["Halt (end)", "Halt (kurz)", "Halt (ohne Endschalter)", "Halt (verriegelt)", "Aus", "fertig"])
 async def test_nach_dem_lauf_ruht_der_antrieb_auch_mit_anderen_worten(hass, twin, uhr, aschebox_ohne_hass, ruhe):
     """Sonst hielte der Plan ihn für noch in Bewegung und wartete eine Dreiviertelstunde zu lange."""
     coordinator, plan = await aufbauen(hass, twin, uhr)
@@ -281,11 +281,12 @@ async def test_nach_dem_lauf_ruht_der_antrieb_auch_mit_anderen_worten(hass, twin
     assert "nicht zu sehen" not in aschebox_ohne_hass.meldungen[-1]
 
 
-async def test_ein_anderes_wort_fuer_ruhe_ist_keine_entaschung(hass, twin, uhr, aschebox_ohne_hass):
+@pytest.mark.parametrize("wort", ["Halt (ohne Endschalter)", "Halt (verriegelt)", "Halt (Sicherung defekt)", "Fehler (gehen)", "Fehler (kommen)", "Keine Klemme zugewiesen", "Klemme nicht verfügbar"])
+async def test_ein_anderes_wort_fuer_stillstand_ist_keine_entaschung(hass, twin, uhr, aschebox_ohne_hass, wort):
     coordinator, plan = await aufbauen(hass, twin, uhr)
     await abschalten(hass, plan, uhr, aschebox_ohne_hass)
     await warten(coordinator, plan, uhr, 20, "Bereit")
-    text(hass, ANTRIEB, "Halt (ohne Endschalter)")
+    text(hass, ANTRIEB, wort)
     await warten(coordinator, plan, uhr, 55)
     assert plan.phase == "entaschen"
     await warten(coordinator, plan, uhr, 10)

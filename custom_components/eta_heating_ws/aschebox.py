@@ -149,12 +149,20 @@ ANTRIEB_RUHT = {
     "halt (ohne endschalter)",
     "halt (end)",
     "halt (kurz)",
+    "halt (verriegelt)",
+    "halt (sicherung defekt)",
     "fertig",
+    "wartungsposition",
+    "fehler (gehen)",
+    "fehler (kommen)",
+    "keine klemme zugewiesen",
+    "klemme nicht verfügbar",
 }
 """So meldet sich der Antrieb der Entaschung am SH TWIN, wenn er steht.
 
 Aus der Liste seiner Zustände an einer gemeldeten Anlage. Nach dem Lauf
-steht dort womöglich ein anderes dieser Worte als davor.
+steht dort womöglich ein anderes dieser Worte als davor. Auch bei einem
+Fehler steht er, als Entaschung zählt das nicht.
 """
 
 BOX_HERAUSGENOMMEN = {
