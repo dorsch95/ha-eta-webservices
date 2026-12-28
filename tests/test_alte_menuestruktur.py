@@ -316,3 +316,55 @@ async def test_betrieb_vertritt_die_fehlende_heizkreispumpe(hass):
     uris, _ = await erkennen(hass, ohne_objekt(MENU, f"{HK_1}/0/11124/0"), NAMEN)
     assert uris["heizkreis_anforderung"] == f"{HK_1}/0/0/12092"
     assert uris["heizkreis2_anforderung"] == f"{HK_2}/0/11124/2001"
+
+
+async def test_ein_umbenanntes_frischwassermodul_bleibt_eines(hass, entry):
+    """Ohne Ausgänge sagt die Nummer des Blocks, was es ist. Sonst zeichnete die Karte einen Speicher."""
+    hass.session.menu = REGELUNG_3_35.replace('name="FWM"', 'name="Warmwasser Oma"')
+    hass.session.varinfo_unterstuetzt = False
+    entry.data["components"] = ["kessel", "fwm", "hk1"]
+    entry.data["fub_names"] = {"fwm": "Warmwasser Oma"}
+    coordinator, _ = await setup_integration(hass, entry)
+    assert coordinator.discovered_uris["fwm_zustand"] == "/79/10531/0/0/12195"
+    assert coordinator.frischwassermodul("fwm") is True
+
+
+async def test_ein_warmwasserspeicher_ohne_ausgaenge_bleibt_einer(hass, entry):
+    coordinator, _ = await aufbauen(hass, entry)
+    assert coordinator.frischwassermodul("fwm") is False
+    assert coordinator.frischwassermodul("fwm2") is False
+
+
+ERSTE_GENERATION = """<eta version="1.0" xmlns="http://www.eta.co.at/rest/v1"><menu uri="/user/menu">
+<fub uri="/79/10991" name="{name}">
+  <object uri="/79/10991/0/0/10991" name="Ausgänge">
+    <object uri="/79/10991/0/11280/0" name="Primärpumpe Frischwasser">
+      <object uri="/79/10991/0/11280/2001" name="Anforderung"/>
+    </object>
+  </object>
+</fub>
+</menu></eta>"""
+"""Ein Frischwassermodul mit nur einer Pumpe. Ausgedacht: Ein echter Menübaum davon liegt noch nicht vor."""
+
+
+@pytest.mark.parametrize("name", ["FWM", "Warmwasser Oma"])
+async def test_die_primaerpumpe_macht_ein_frischwassermodul(hass, entry, name):
+    hass.session.menu = ERSTE_GENERATION.format(name=name)
+    entry.data["components"] = ["fwm"]
+    entry.data["fub_names"] = {"fwm": name}
+    coordinator, _ = await setup_integration(hass, entry)
+    assert coordinator.discovered_uris["fwm_pufferpumpe"] == "/79/10991/0/11280/2001"
+    assert coordinator.frischwassermodul("fwm") is True
+
+
+async def test_die_pufferpumpe_geht_der_primaerpumpe_vor(hass):
+    menu = (FIXTURES / "menu_epe.xml").read_text(encoding="utf-8").replace('name="Beimischpumpe">', 'name="Primärpumpe Frischwasser">')
+    uris, _ = await erkennen(hass, menu)
+    assert uris["fwm_pufferpumpe"] == "/79/10531/0/11280/2001"
+
+
+async def test_die_drehzahl_der_pufferpumpe_auch_in_einer_anderen_sprache(hass):
+    menu = (FIXTURES / "menu_epe.xml").read_text(encoding="utf-8")
+    uris, ueber_kennung = await erkennen(hass, menu.replace('/0/0/12575" name="Pufferpumpe"', '/0/0/12575" name="Buffer pump"'))
+    assert uris["fwm_pufferpumpe_drehzahl"] == "/79/10531/0/0/12575"
+    assert "fwm_pufferpumpe_drehzahl" in ueber_kennung

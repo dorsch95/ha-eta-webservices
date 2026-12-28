@@ -230,13 +230,19 @@ PUMPEN = {
     "puffer_ladepumpe": ("pufferflex", "pufferlade"),
     **{f"{k}_ladepumpe": (_rolle(k), "pufferlade") for k in WEITERE_PUFFER},
     **{f"{k}_ladepumpe": (_rolle(k), "ladepumpe") for k in WARMWASSER_SPEICHER},
-    **{f"{k}_pufferpumpe": (_rolle(k), "pufferpumpe") for k in WARMWASSER_SPEICHER},
+    **{f"{k}_pufferpumpe": (_rolle(k), ("pufferpumpe", "primärpumpe")) for k in WARMWASSER_SPEICHER},
 }
 """Pumpen, die über ein Stichwort in ihrem Namen gesucht werden.
 
 Je nach Anlage heißt eine Pumpe "Zirkulationspumpe", "Zirkulation" oder
 ähnlich. Gesucht wird unter "Ausgänge"; geliefert wird die URI ihrer
-"Anforderung", die den Laufzustand meldet.
+"Anforderung", die den Laufzustand meldet. Von mehreren Stichwörtern gilt
+das erste, das etwas findet.
+
+Das Frischwassermodul der ersten Generation mischt über ein Thermostat und
+hat nur eine Pumpe, die "Primärpumpe Frischwasser". Sie holt wie die
+"Pufferpumpe" das heiße Wasser aus dem Puffer. Ein Menübaum eines solchen
+Moduls liegt noch nicht vor.
 
 Das "Pufferladeventil/-pumpe" hat ein Puffer nur, wenn er im
 ETA-Assistenten als dezentral geladen eingerichtet ist - sonst sind
@@ -402,6 +408,7 @@ KENNUNGEN = {
     },
     **{f"{k}_warmwasser": "0/11148/0" for k in WARMWASSER_SPEICHER},
     **{f"{k}_warmwasser_unten": "0/11130/0" for k in WARMWASSER_SPEICHER},
+    **{f"{k}_pufferpumpe_drehzahl": "0/0/12575" for k in WARMWASSER_SPEICHER},
     "lager_vorrat": "0/0/12015",
     "lager_warngrenze": "0/0/12042",
     "lager_maximum": "0/0/12790",
@@ -1428,7 +1435,9 @@ def _finde_schalter(fub):
 
 
 def _finde_pumpe(fub, stichwort):
-    """Sucht unter "Ausgänge" eine Pumpe und liefert ihre Anforderung."""
+    """Sucht unter "Ausgänge" eine Pumpe und liefert ihre Anforderung. Auch mehrere Stichwörter gehen, siehe PUMPEN."""
+    if isinstance(stichwort, tuple):
+        return next((uri for wort in stichwort if (uri := _finde_pumpe(fub, wort))), None)
     if fub is None:
         return None
     ausgaenge = _find_path(fub, ["Ausgänge"])

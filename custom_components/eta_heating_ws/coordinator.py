@@ -137,6 +137,9 @@ neuen Versuch bliebe es dabei bis zum nächsten Neustart von Home
 Assistant, mit einer Anfrage je Messwert statt einer für alle.
 """
 
+FRISCHWASSERMODUL = "1053"
+"""Die Nummer im Block eines Frischwassermoduls, ohne ihre letzte Ziffer, siehe bloecke.NUMMERN."""
+
 AUS_BEGRIFFE = {"aus", "off", "0", "nein", "no", "ausgeschaltet"}
 """Zustandsnamen, die eine ausgeschaltete Funktion bezeichnen.
 
@@ -1228,13 +1231,19 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         Das Frischwassermodul hat unter "Ausgänge" eine Pufferpumpe, der
         Warmwasserspeicher eine Warmwasser Ladepumpe. Das gilt auch, wenn der
-        Funktionsblock umbenannt wurde. Führt der Menübaum keine von beiden,
-        zählt der Name: Das Frischwassermodul heißt ab Werk "FWM".
+        Funktionsblock umbenannt wurde. Eine ältere Regelung führt keine von
+        beiden. Dann zählt die Nummer des Blocks, siehe bloecke.NUMMERN, und
+        zuletzt der Name: Das Frischwassermodul heißt ab Werk "FWM".
         """
         if f"{komponente}_pufferpumpe" in self.discovered_uris:
             return True
         if f"{komponente}_ladepumpe" in self.discovered_uris:
             return False
+        if any(
+            key.startswith(f"{komponente}_") and uri.split("/")[2:3] and uri.split("/")[2][:-1] == FRISCHWASSERMODUL
+            for key, uri in self.discovered_uris.items()
+        ):
+            return True
         return self.funktionsblock(komponente).casefold().startswith("fwm")
 
     def zeitprogramm_fwm(self, programm: str) -> bool:
