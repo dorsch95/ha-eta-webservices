@@ -124,6 +124,15 @@ ausdrücklich geleert, siehe config_flow._geleert.
 GESPEICHERT = {key: wert for key, wert in ALLES.items() if key not in ("host", "port")}
 
 
+def nach(abschnitt: str) -> dict:
+    """Was nach einem unveränderten Durchlauf gespeichert ist.
+
+    Unter Schalten wird vergessen, dass die Heizung das Verstellen der
+    Räume einmal abgelehnt hat. Dann bietet die Karte es wieder an.
+    """
+    return {k: w for k, w in GESPEICHERT.items() if abschnitt != "schalten" or k != "raum_soll_abgelehnt"}
+
+
 async def anlage_mit_allem(hass, host, port, namen, komponenten, mit_helfern, adressen=None):
     """Die Anlage bietet für Heizkreis 1 einen Raumfühler und für beide ein Zeitprogramm."""
     if not mit_helfern:
@@ -284,7 +293,7 @@ async def test_unveraendert_abgeschickt_aendert_kein_menuepunkt_etwas(
     gespeichert = await bis_zum_speichern(flow, schritt, gezeigt=gezeigt)
 
     assert gezeigt == schritte
-    assert gespeichert == GESPEICHERT
+    assert gespeichert == nach(abschnitt)
 
 
 @pytest.mark.parametrize("abschnitt", ["anlage", "schalten"])
@@ -298,7 +307,7 @@ async def test_antwortet_die_anlage_nicht_bleibt_auch_alles(monkeypatch, abschni
     flow, schritt = await options_schritt(monkeypatch, bisher, eingabe, abschnitt, nicht_lesbar)
     gespeichert = await bis_zum_speichern(flow, schritt)
 
-    assert gespeichert == {**GESPEICHERT, "puffer2_volumen": None}
+    assert gespeichert == {**nach(abschnitt), "puffer2_volumen": None}
 
 
 async def test_abfrage_speichert_nur_ihre_drei_felder(monkeypatch):
@@ -484,7 +493,7 @@ async def test_schalten_fragt_nach_raumfuehler_und_zeitplan(monkeypatch, zeitpro
     gespeichert = await bis_zum_speichern(flow, schritt, gezeigt=gezeigt)
 
     assert gezeigt == ["raumfuehler", "zeitplaene"]
-    assert gespeichert == {**GESPEICHERT, "kessel_sperre": False}
+    assert gespeichert == {**nach("schalten"), "kessel_sperre": False}
 
 
 async def test_schalten_laesst_fallen_was_die_anlage_nicht_mehr_anbietet(monkeypatch):
@@ -497,7 +506,7 @@ async def test_schalten_laesst_fallen_was_die_anlage_nicht_mehr_anbietet(monkeyp
         monkeypatch, ALLES, {"kessel_sperre": True}, "schalten", ohne_alles
     )
 
-    erwartet = dict(GESPEICHERT)
+    erwartet = dict(nach("schalten"))
     del erwartet["hk1_raumfuehler"], erwartet["hk1_zeitplan"]
     assert ergebnis["data"] == erwartet
 

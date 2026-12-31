@@ -13,6 +13,7 @@ import logging
 import re
 
 from .const import (
+    BETRIEBSART_BIS,
     BETRIEBSART_TASTEN,
     COMPONENTS,
     ENTASCHEN_TASTE,
@@ -578,6 +579,8 @@ Diagnose ebenfalls unter "ueber_kennung_gefunden".
 """
 
 WEITERE_ANZEIGEWERTE = {
+    "kessel_zustand": ("0/0/19402",),
+    **{f"{k}_zustand": ("0/0/19403",) for k in PUFFER_SPEICHER},
     "ruecklauf_temperatur": ("0/0/12220",),
     **{f"{d['praefix']}_anforderung": ("0/0/13922",) for d in THERMOSTATE.values()},
     **{f"{k}_warmwasser": ("0/0/12291",) for k in WARMWASSER_SPEICHER},
@@ -586,6 +589,12 @@ WEITERE_ANZEIGEWERTE = {
     **{f"{k}_pufferpumpe_drehzahl": ("0/0/12295",) for k in WARMWASSER_SPEICHER},
 }
 """Anzeigewerte, die ein Messwert neben dem aus ANZEIGEWERTE haben kann.
+
+Kessel und Puffer nennen ihren Zustand unter "Kessel-Zustand detailliert"
+und "Puffer-Zustand detailliert". Ein gemeldeter SH 20 führt diese
+Menüpunkte nicht, sondern nur die darüber, 19402 und 19403, mit einer
+kürzeren Liste von Zuständen: Bereit, Startvorgang, Heizen, Abstellen,
+Glutabbrand. Der ausführliche geht deshalb vor.
 
 Den Rücklauf führt die Regelung von 2017 als "Rücklaufmischer" 12999.
 Ein Stückholzkessel von 2015 (Menübaum aus Issue 11) hat stattdessen
@@ -1946,6 +1955,10 @@ async def async_discover_uris(
             continue
         for modus, name in BETRIEBSART_TASTEN.items():
             uri = _finde_nach_namen(fub, name)
+            if uri:
+                discovered[f"{key}_{modus}"] = uri
+        for modus, kennung in BETRIEBSART_BIS.items():
+            uri = _finde_nach_kennung(fub, kennung)
             if uri:
                 discovered[f"{key}_{modus}"] = uri
 

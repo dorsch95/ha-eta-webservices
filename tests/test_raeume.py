@@ -290,3 +290,27 @@ def test_ein_umbenannter_block_wird_nur_gefunden_wenn_es_eindeutig_ist(gespeiche
     letzte = list(gespeichert)[-1]
     treffer = _resolve_fubs_by_role(fubs, gespeichert).get(letzte)
     assert (treffer or {}).get("@uri") == gefunden
+
+
+@pytest.mark.parametrize(("status", "bleibt"), [(400, True), (200, True)])
+async def test_eine_grenze_nimmt_das_verstellen_auch_mit_http_400_nicht_weg(hass, anlage_mit_raeumen, status, bleibt):
+    from .conftest import FakeResponse
+
+    _, _, alle = await thermostate(hass, anlage_mit_raeumen)
+    hass.session._wert_setzen = lambda url, daten: FakeResponse(
+        '<eta version="1.0"><error uri="/user/var">Value out of range</error></eta>', status=status
+    )
+    with pytest.raises(HomeAssistantError, match="out of range"):
+        await alle["raum2_thermostat"].async_set_temperature(temperature=21)
+    assert (CONF_RAUM_SOLL_ABGELEHNT not in anlage_mit_raeumen.options) is bleibt
+
+
+@pytest.mark.parametrize(("abschnitt", "bleibt"), [("abfrage", True), ("schalten", False)])
+def test_unter_schalten_speichern_bietet_das_verstellen_wieder_an(monkeypatch, abschnitt, bleibt):
+    from eta_heating_ws import config_flow as modul
+
+    monkeypatch.setattr(modul.ETAOptionsFlow, "_current", property(lambda self: {CONF_RAUM_SOLL_ABGELEHNT: True}))
+    monkeypatch.setattr(modul.ETAOptionsFlow, "async_create_entry", lambda self, title, data: data)
+    flow = modul.ETAOptionsFlow()
+    flow._abschnitt = abschnitt
+    assert (CONF_RAUM_SOLL_ABGELEHNT in flow._fertig({})) is bleibt

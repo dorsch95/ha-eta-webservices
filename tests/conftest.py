@@ -333,6 +333,12 @@ class FakeSession:
         beiden auf "Aus".
         """
         self.geschrieben[uri] = wert
+        bis_tasten = ("/12218", "/12231")
+        if wert == "950" and uri.endswith(bis_tasten):
+            stamm, eigene = uri.rsplit("/", 1)
+            for andere in bis_tasten:
+                if andere != f"/{eigene}":
+                    self.geschrieben[stamm + andere] = "949"
         modus_tasten = ("/12125", "/12126", "/12230")
         if wert == "950" and uri.endswith(modus_tasten):
             stamm = uri.rsplit("/", 1)[0]
@@ -403,7 +409,7 @@ class FakeSession:
         if uri.endswith("/12790"):
             roh = self._gemeldet(uri, "64000")
             return {"value": roh, "str_value": str(int(roh) // 10), "unit": "kg", "scale": "10"}
-        if uri.endswith(("/12125", "/12126", "/12230")):
+        if uri.endswith(("/12125", "/12126", "/12230", "/12218", "/12231")):
             vorgabe = "950" if uri.endswith("/12126") else "949"
             roh = self._gemeldet(uri, vorgabe)
             return {
@@ -579,7 +585,7 @@ class FakeSession:
                     f'<max strValue="x" unit="">{obere}</max>'
                     "</validValues></variable></varInfo></eta>"
                 )
-        if not any(t in url for t in ("12080", "12125", "12126", "12230")):
+        if not any(t in url for t in ("12080", "12125", "12126", "12230", "12218", "12231")):
             einheit = "" if pfad in self.ohne_einheit else "°C"
             return self._tracked(
                 '<eta version="1.0"><varInfo uri="/u"><variable uri="/u" '

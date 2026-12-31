@@ -876,6 +876,18 @@ Sie verhalten sich wie Radioknöpfe: Läuft der Heizkreis, steht genau eine
 auf "Ein"; ist er aus, stehen alle drei auf "Aus".
 """
 
+BETRIEBSART_BIS = {
+    "heizen_bis_absenkzeit": "0/0/12218",
+    "absenken_bis_heizzeit": "0/0/12231",
+}
+"""Heizen oder Absenken nur bis zur nächsten Schaltzeit, danach gilt wieder das Zeitprogramm.
+
+Dahinter stehen die Tasten "Kommen" und "Gehen" des Heizkreises. An einer
+laufenden Heizung nachgesehen: Die Auto-Taste bleibt dabei auf "Ein", die
+beiden schließen sich gegenseitig aus, und zur Schaltzeit stellt die
+Anlage sie selbst zurück.
+"""
+
 KESSEL_SPERRE = {
     "component": "kessel",
     "translation_key": "kessel_sperre",

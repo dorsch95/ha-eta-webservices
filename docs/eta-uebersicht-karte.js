@@ -244,6 +244,16 @@ const TEXTE = {
     modus_heizen: "Dauer",
     modus_absenken: "ECO",
     modus_aus: "Aus",
+    modus_heizen_wahl: "Heizen",
+    modus_heizen_bis_absenkzeit: "Heizen bis Absenkzeit",
+    modus_absenken_bis_heizzeit: "ECO bis Heizzeit",
+    bis_heizen: "Heizen bis zur nächsten Absenkzeit",
+    bis_absenken: "Absenken bis zur nächsten Heizzeit",
+    frage_heizen: "Wie lange heizen?",
+    frage_absenken: "Wie lange absenken?",
+    bis_absenkzeit: "Bis zur nächsten Absenkzeit",
+    bis_heizzeit: "Bis zur nächsten Heizzeit",
+    dauernd: "Dauernd",
     betriebsart: "Betriebsart",
     lager: "Pelletlager",
     hackgutlager: "Hackgutlager",
@@ -596,6 +606,16 @@ const TEXTE = {
     modus_heizen: "Day",
     modus_absenken: "ECO",
     modus_aus: "Off",
+    modus_heizen_wahl: "Heat",
+    modus_heizen_bis_absenkzeit: "Heat until setback",
+    modus_absenken_bis_heizzeit: "ECO until heating",
+    bis_heizen: "Heating until the next setback time",
+    bis_absenken: "Setback until the next heating time",
+    frage_heizen: "Heat for how long?",
+    frage_absenken: "Set back for how long?",
+    bis_absenkzeit: "Until the next setback time",
+    bis_heizzeit: "Until the next heating time",
+    dauernd: "Continuously",
     betriebsart: "Operating mode",
     lager: "Pellet store",
     hackgutlager: "Wood chip store",
@@ -752,12 +772,12 @@ const KESSEL_BILDER = {
     "Heizen", "Heizen Start", "Anheizen", "Pellet Betrieb", "Heizen, Vorbereitung auf Messung",
     "Heizen, Teillastmessung durchführen", "Heizen, Nennlastmessung durchführen",
   ],
-  zuendung: ["Zünden", "Heizversuch"],
+  zuendung: ["Zünden", "Heizversuch", "Startvorgang"],
   entaschen: ["Entaschen"],
   stoerung: ["Störung", "Störung beim Entaschen", "Wartung"],
   glut: [
     "Glutabbrand", "Glutabbrand wegen Entaschung", "Glutabbrand da ausgeschaltet",
-    "Glutabbrand weil Aschebox fehlt", "Glutabbrand wegen Störung", "Glutabbrand wegen Verriegelung", "Ausbrand",
+    "Glutabbrand weil Aschebox fehlt", "Glutabbrand wegen Störung", "Glutabbrand wegen Verriegelung", "Ausbrand", "Abstellen",
   ],
   aus: [
     "Ausgeschaltet", "Klappe Öffnen", "Pelletsbehälter auffüllen", "Füllen gestoppt wegen Zündung",
@@ -816,6 +836,9 @@ const LAGER_FOERDERT = "Fördern";
 const FUELLUNG_UNBEKANNT = 0.45;
 const PLAN_LAEUFT = ["geplant", "glutabbrand", "entaschen", "leeren"];
 const MODI = [["automatik", "uhr"], ["heizen", "flamme"], ["absenken", "blatt"], ["aus", "aus"]];
+
+/** Heizen und Absenken nur bis zur nächsten Schaltzeit, wo die Heizung es zulässt: die Auswahl dafür und ihr Text. */
+const MODI_BIS = { heizen: ["heizen_bis_absenkzeit", "bis_absenkzeit"], absenken: ["absenken_bis_heizzeit", "bis_heizzeit"] };
 
 const STIL = `
   :host {
@@ -1087,6 +1110,8 @@ const STIL = `
   .eta-frage span { flex: 1 1 160px; }
   .eta-frage div { display: flex; gap: 8px; }
   .eta-frage button { min-height: 40px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--karte); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
+  .eta-dauer > div { flex: 1 1 100%; }
+  .eta-dauer button { flex: 1 1 0; min-width: 0; padding: 6px 10px; line-height: 1.2; }
   .eta-frage button[data-aktion="ja"] { background: var(--akzent); color: var(--auf-akzent); }
   .eta-modi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--flaeche); }
   .eta-modus { min-height: 48px; padding: 4px 2px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: inherit; font-size: 11px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
@@ -4419,7 +4444,16 @@ class EtaUebersichtKarte extends HTMLElement {
   _modi(heizkreis, anlage) {
     const t = this._t;
     if (!anlage.schreiben || !heizkreis.modus) return "";
-    return `<div class="eta-modi" role="group" aria-label="${e(t.betriebsart)} ${e(heizkreis.name)}">${MODI.filter(([modus]) => !heizkreis.modus.auswahl || heizkreis.modus.auswahl.includes(modus)).map(([modus, symbol]) => `<button type="button" class="eta-modus" data-aktion="modus" data-ziel="${e(heizkreis.modus.id)}" data-modus="${modus}" aria-pressed="${heizkreis.modus.wert === modus}">${ICON[symbol]}<span>${e(t[`modus_${modus}`])}</span></button>`).join("")}</div>`;
+    const { id, wert, auswahl } = heizkreis.modus;
+    const bis = (modus) => (auswahl?.includes(MODI_BIS[modus]?.[0]) ? MODI_BIS[modus] : null);
+    const offen = this._modusFrage?.id === id && bis(this._modusFrage.modus) ? this._modusFrage.modus : null;
+    const laeuft = Object.keys(MODI_BIS).find((modus) => MODI_BIS[modus][0] === wert);
+    const wahl = (option, text) => `<button type="button" data-aktion="modus-wahl" data-ziel="${e(id)}" data-modus="${option}">${e(text)}</button>`;
+    const frage = offen
+      ? `<div class="eta-frage eta-dauer" role="group" aria-label="${e(`${t[`frage_${offen}`]} ${heizkreis.name}`)}"><span>${e(t[`frage_${offen}`])}</span><div>${wahl(bis(offen)[0], t[bis(offen)[1]])}${wahl(offen, t.dauernd)}</div></div>`
+      : laeuft ? `<div class="eta-frage" role="status"><span>${e(t[`bis_${laeuft}`])}</span></div>` : "";
+    const name = (modus) => t[modus === "heizen" && bis("heizen") ? "modus_heizen_wahl" : `modus_${modus}`];
+    return `${frage}<div class="eta-modi" role="group" aria-label="${e(t.betriebsart)} ${e(heizkreis.name)}">${MODI.filter(([modus]) => !auswahl || auswahl.includes(modus)).map(([modus, symbol]) => `<button type="button" class="eta-modus" data-aktion="modus" data-ziel="${e(id)}" data-modus="${modus}" ${bis(modus) ? `data-dauer aria-expanded="${offen === modus}"` : ""} aria-pressed="${wert === modus || laeuft === modus}">${ICON[symbol]}<span>${e(name(modus))}</span></button>`).join("")}</div>`;
   }
 
   /**
@@ -5780,7 +5814,7 @@ class EtaUebersichtKarte extends HTMLElement {
   _aktion(knopf) {
     const aktion = knopf.dataset.aktion;
     if (this._nurAnsehen && !["aufklappen", "dialog-zu"].includes(aktion)) return;
-    if (["aufklappen", "entaschen", "plan", "ja", "nein"].includes(aktion)) this._ruhigBis = Date.now() + DOPPELTIPP;
+    if (["aufklappen", "entaschen", "plan", "ja", "nein", "modus", "modus-wahl"].includes(aktion)) this._ruhigBis = Date.now() + DOPPELTIPP;
     if (aktion === "zeiten") {
       this._zeitenOeffnen(knopf.dataset.teil);
       return;
@@ -5831,7 +5865,11 @@ class EtaUebersichtKarte extends HTMLElement {
       dienst("switch", knopf.getAttribute("aria-pressed") === "true" ? "turn_off" : "turn_on", { entity_id: entitaeten.kessel_schalter });
     } else if (aktion === "schalter") {
       dienst("switch", knopf.getAttribute("aria-pressed") === "true" ? "turn_off" : "turn_on", { entity_id: knopf.dataset.ziel });
-    } else if (aktion === "modus") {
+    } else if (aktion === "modus" && "dauer" in knopf.dataset) {
+      const { ziel: id, modus } = knopf.dataset;
+      this._modusFrage = this._modusFrage?.id === id && this._modusFrage.modus === modus ? null : { id, modus };
+    } else if (aktion === "modus" || aktion === "modus-wahl") {
+      this._modusFrage = null;
       dienst("select", "select_option", { entity_id: knopf.dataset.ziel, option: knopf.dataset.modus });
     } else if (aktion === "aufklappen") {
       this._offen = this._offen === knopf.dataset.teil ? null : knopf.dataset.teil;

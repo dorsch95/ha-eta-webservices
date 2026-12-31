@@ -81,7 +81,10 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
     """Automatik, Heizen, Absenken oder Aus - für einen Heizkreis.
 
     An der Anlage sind das drei Tasten plus die Ein/Aus-Taste: Läuft der
-    Heizkreis, steht genau eine der drei auf "Ein".
+    Heizkreis, steht genau eine der drei auf "Ein". Wo die Anlage es
+    zulässt, gibt es Heizen und Absenken auch nur bis zur nächsten
+    Schaltzeit, siehe const.BETRIEBSART_BIS. Zurück ins Zeitprogramm geht
+    die Anlage dann von selbst, die Integration schreibt dafür nichts.
     """
 
     _attr_has_entity_name = True
@@ -96,18 +99,21 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
         self._key = key
         self.schluessel = key
         self._tasten = definition["tasten"]
+        self._bis = definition["bis"]
         self._schalter = definition["schalter"]
         self._attr_translation_key = definition["translation_key"]
         self._attr_icon = definition["icon"]
         self._attr_unique_id = f"eta_static_{coordinator.config_entry.entry_id}_{key}"
         self._attr_device_info = coordinator.device_info
-        self._attr_options = [BETRIEBSART_AUS, *self._tasten]
+        self._attr_options = [BETRIEBSART_AUS, *self._tasten, *self._bis]
         self._erwartet: str | None = None
         self._erwartet_seit = 0.0
         self._widerspruch = 0
 
     def _nachzulesen(self) -> dict[str, str]:
-        return {f"{self._key}_{modus}": taste["uri"] for modus, taste in self._tasten.items()}
+        return {
+            f"{self._key}_{modus}": taste["uri"] for modus, taste in {**self._tasten, **self._bis}.items()
+        }
 
     async def _abgelehnt(self, gemeldet: str) -> None:
         logbuch.nicht_uebernommen(
@@ -135,6 +141,11 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
 
         "Aus" geht über die Ein/Aus-Taste. Steht der Heizkreis auf "Aus",
         wird er vor dem Setzen einer Betriebsart eingeschaltet.
+
+        Bis zur nächsten Schaltzeit gilt nur zusammen mit dem
+        Zeitprogramm. Gilt es gerade nicht, wird es zuerst gewählt. Wer
+        danach etwas anderes wählt, beendet es: Seine Taste geht zuerst
+        auf "Aus".
         """
         if option not in self.options:
             raise HomeAssistantError(f"Unbekannte Betriebsart: {option}")
@@ -148,10 +159,14 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
             else:
                 if self.current_option == BETRIEBSART_AUS:
                     await self._schalter_setzen(ein=True)
-                taste = self._tasten[option]
-                await self.coordinator.client.async_set_value(
-                    taste["uri"], taste["ein_roh"]
-                )
+                if option in self._bis:
+                    if davor not in ("automatik", *self._bis):
+                        await self._druecken(self._tasten["automatik"])
+                    await self._druecken(self._bis[option])
+                else:
+                    if davor in self._bis:
+                        await self._druecken(self._bis[davor], ein=False)
+                    await self._druecken(self._tasten[option])
         except ETAApiError as err:
             raise HomeAssistantError(
                 f"Betriebsart konnte nicht gesetzt werden: {err}"
@@ -169,6 +184,9 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
             kontext=kontext,
         )
         await self.coordinator.async_request_refresh()
+
+    async def _druecken(self, taste: dict, ein: bool = True) -> None:
+        await self.coordinator.client.async_set_value(taste["uri"], taste["ein_roh" if ein else "aus_roh"])
 
     async def _schalter_setzen(self, ein: bool) -> None:
         """Legt die Ein/Aus-Taste des Heizkreises um."""

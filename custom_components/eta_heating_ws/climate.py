@@ -22,7 +22,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import logbuch
 from .api import ETAAntwortError, ETAApiError
-from .const import BETRIEBSART_AUS, THERMOSTAT_SOLL_GRENZEN, raumfuehler_schluessel
+from .const import BETRIEBSART_AUS, BETRIEBSART_BIS, THERMOSTAT_SOLL_GRENZEN, raumfuehler_schluessel
 from .coordinator import AUS_BEGRIFFE, ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
@@ -174,6 +174,8 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
             return None
         if aktuell == "absenken":
             return HVACMode.HEAT
+        if aktuell in BETRIEBSART_BIS:
+            return HVACMode.AUTO
         return next(
             (modus for modus, betriebsart in MODUS_ZU_BETRIEBSART.items() if betriebsart == aktuell),
             None,
@@ -189,7 +191,7 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
     def preset_mode(self) -> str | None:
         if "absenken" not in self._optionen:
             return None
-        return PRESET_ECO if self._betriebsart_aktuell == "absenken" else PRESET_NONE
+        return PRESET_ECO if (self._betriebsart_aktuell or "").startswith("absenken") else PRESET_NONE
 
     @property
     def hvac_action(self) -> HVACAction | None:

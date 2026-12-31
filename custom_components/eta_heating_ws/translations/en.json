@@ -956,7 +956,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis2_betriebsart": {
@@ -965,7 +967,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis3_betriebsart": {
@@ -974,7 +978,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis4_betriebsart": {
@@ -983,7 +989,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "kessel_bild": {
@@ -1071,7 +1079,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis5_bild": {
@@ -1087,7 +1097,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis6_bild": {
@@ -1103,7 +1115,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis7_bild": {
@@ -1119,7 +1133,9 @@
           "aus": "Off",
           "automatik": "Auto",
           "heizen": "Continuous",
-          "absenken": "ECO"
+          "absenken": "ECO",
+          "heizen_bis_absenkzeit": "Heating until the next setback time",
+          "absenken_bis_heizzeit": "Setback until the next heating time"
         }
       },
       "heizkreis8_bild": {

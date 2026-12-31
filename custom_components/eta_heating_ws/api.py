@@ -41,6 +41,12 @@ nicht festsitzen. Das meldet sie auf demselben Weg wie eine Störung.
 """
 
 
+def _grund_der_ablehnung(antwort: str | None) -> str:
+    """Womit die Anlage eine Ablehnung begründet, zum Anhängen an die Fehlermeldung, etwa ": Value out of range"."""
+    grund = re.search(r"<error[^>]*>([^<]*)<", antwort or "")
+    return f": {grund[1].strip()}" if grund and grund[1].strip() else ""
+
+
 class ETAError:
     """Eine Meldung, die an der Anlage gerade ansteht."""
 
@@ -205,7 +211,8 @@ class ETAApiClient:
                 if response.status == 404:
                     raise ETANotFoundError(f"{url} ist der Anlage nicht bekannt")
                 if response.status not in (200, 201):
-                    raise ETAAntwortError(f"HTTP {response.status} für {url}")
+                    grund = _grund_der_ablehnung(await response.text())
+                    raise ETAAntwortError(f"HTTP {response.status} für {url}{grund}")
                 return await response.text()
         except asyncio.TimeoutError as err:
             raise ETAApiError(f"Zeitüberschreitung bei {url}") from err
@@ -382,10 +389,8 @@ class ETAApiClient:
             "POST", f"/user/var{uri}", REQUEST_TIMEOUT, {"value": raw_value}
         )
         if "<success" not in antwort:
-            grund = re.search(r"<error[^>]*>([^<]*)<", antwort)
             raise ETAAntwortError(
-                f"Setzen von {uri} auf {raw_value} wurde abgelehnt"
-                + (f": {grund[1].strip()}" if grund and grund[1].strip() else "")
+                f"Setzen von {uri} auf {raw_value} wurde abgelehnt{_grund_der_ablehnung(antwort)}"
             )
 
     async def async_create_varset(self, name: str, uris: list[str]) -> None:

@@ -64,7 +64,7 @@ s("lager_niedrig", q.get("niedrig") === "1" ? "on" : "off"); s("aschebox_faellig
 [78.1, 62.4, 41.5, 35.2, 29.8].forEach((t, i) => s(`puffer_fuehler_${i + 1}`, t, "°C"));
 s("puffer_ladezustand", 78, "%"); s("puffer_energieinhalt", 18.7, "kWh"); s("puffer_zustand", "Laden");
 s("heizkreis_vorlauf", 41.2, "°C"); s("heizkreis_anforderung", "Ein"); s("heizkreis_raum", 21.3, "°C"); s("heizkreis_zeitprogramm", "Heizzeit");
-s("heizkreis_betriebsart", "automatik"); s("heizkreis_thermostat", "heat", null, { temperature: 21.5, current_temperature: 21.3, min_temp: 10, max_temp: 30, target_temp_step: 0.5 });
+s("heizkreis_betriebsart", "automatik", undefined, { options: ["aus", "automatik", "heizen", "absenken", "heizen_bis_absenkzeit", "absenken_bis_heizzeit"] }); s("heizkreis_thermostat", "heat", null, { temperature: 21.5, current_temperature: 21.3, min_temp: 10, max_temp: 30, target_temp_step: 0.5 });
 s("heizkreis2_vorlauf", 27.4, "°C"); s("heizkreis2_anforderung", "Aus"); s("heizkreis2_zeitprogramm", "Absenkzeit"); s("heizkreis2_betriebsart", "automatik");
 const zapft = q.get("zapf") === "1", zirkuliert = q.get("zirk") !== "0", laedt = q.get("ww") !== "0";
 s("fwm_warmwasser", fern ? 54.8 : zapft ? 52.3 : 31.6, "°C"); s("fwm_zirkulationspumpe", zirkuliert ? "Ein" : "Aus");

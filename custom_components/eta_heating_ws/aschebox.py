@@ -130,7 +130,7 @@ TWIN_WARTEN_HOECHSTENS = timedelta(hours=24)
 TWIN_LERNEN_BIS = timedelta(minutes=90)
 """Am SH TWIN: Dauerte es länger, hat Holz gebrannt. Das sagt nichts über das nächste Mal."""
 
-BRENNT = ("heiz", "zünd", "glut", "ausbrand", "pellet betrieb", "umschaltung auf stückholz")
+BRENNT = ("heiz", "zünd", "startvorgang", "glut", "ausbrand", "abstellen", "pellet betrieb", "umschaltung auf stückholz")
 """Woran man einem Zustand des Kessels ansieht, dass Feuer brennt oder glüht.
 
 Bei der Umschaltung auf Stückholz glüht der Pelletteil aus, während das

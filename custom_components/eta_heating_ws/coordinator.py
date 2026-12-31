@@ -22,6 +22,7 @@ from .api import ETAApiClient, ETAApiError, ETAError, ETANotFoundError, ETAValue
 from .bloecke import eigener_name
 from .const import (
     BETRIEBSART_AUS,
+    BETRIEBSART_BIS,
     BETRIEBSART_TASTEN,
     COMPONENTS,
     CONF_FREMDERZEUGER_NAME,
@@ -969,7 +970,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
         Auto, Heizen und Absenken sind an der Anlage drei Tasten; der
         vierte Eintrag "Aus" hängt an der Ein/Aus-Taste desselben
-        Heizkreises. Ohne diese Taste entsteht keine Auswahl.
+        Heizkreises. Ohne diese Taste entsteht keine Auswahl. Dazu kommen
+        Heizen und Absenken bis zur nächsten Schaltzeit, wenn die Anlage
+        ihre Tasten als beschreibbar meldet, siehe BETRIEBSART_BIS.
         """
         aktiv = set(self.components)
         for key, definition in SELECTS.items():
@@ -978,20 +981,22 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
             if definition["schalter"] not in self.switch_defs:
                 continue
 
-            tasten = {}
-            for modus in BETRIEBSART_TASTEN:
-                uri = self.discovered_uris.get(f"{key}_{modus}")
-                if not uri:
-                    continue
-                geprueft = await self._zweizustand_pruefen(f"{key}_{modus}", uri)
-                if geprueft:
-                    tasten[modus] = {**geprueft, "uri": uri}
+            async def pruefen(modi) -> dict[str, dict]:
+                gefunden = {}
+                for modus in modi:
+                    uri = self.discovered_uris.get(f"{key}_{modus}")
+                    geprueft = await self._zweizustand_pruefen(f"{key}_{modus}", uri) if uri else None
+                    if geprueft:
+                        gefunden[modus] = {**geprueft, "uri": uri}
+                return gefunden
 
+            tasten = await pruefen(BETRIEBSART_TASTEN)
             if not tasten:
                 continue
+            bis = await pruefen(BETRIEBSART_BIS) if "automatik" in tasten else {}
 
-            self.select_defs[key] = {**definition, "tasten": tasten}
-            for modus, taste in tasten.items():
+            self.select_defs[key] = {**definition, "tasten": tasten, "bis": bis}
+            for modus, taste in {**tasten, **bis}.items():
                 self.sensor_defs[f"{key}_{modus}"] = {
                     "component": definition["component"],
                     "translation_key": definition["translation_key"],
@@ -1685,23 +1690,32 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         """Die Betriebsart eines Heizkreises, wie die Anlage sie zuletzt gemeldet hat.
 
         Aus den drei Tasten: Steht eine auf "Ein", ist das die Betriebsart;
-        stehen alle auf "Aus", ist der Heizkreis aus. None, solange keine
-        Taste gelesen wurde.
+        stehen alle auf "Aus", ist der Heizkreis aus. Gilt das
+        Zeitprogramm, kann es bis zur nächsten Schaltzeit übergangen sein,
+        siehe BETRIEBSART_BIS. None, solange keine Taste gelesen wurde.
         """
         definition = self.select_defs.get(key)
         if definition is None:
             return None
-        zustaende = {}
-        for modus, taste in definition["tasten"].items():
-            reading = (self.data or {}).get(f"{key}_{modus}")
-            zustaende[modus] = (
-                None
-                if reading is None or not reading.text
-                else reading.text.strip().casefold() == taste["ein_text"].strip().casefold()
-            )
+
+        def gedrueckt(tasten: dict[str, dict]) -> dict[str, bool | None]:
+            zustaende = {}
+            for modus, taste in tasten.items():
+                reading = (self.data or {}).get(f"{key}_{modus}")
+                zustaende[modus] = (
+                    None
+                    if reading is None or not reading.text
+                    else reading.text.strip().casefold() == taste["ein_text"].strip().casefold()
+                )
+            return zustaende
+
+        zustaende = gedrueckt(definition["tasten"])
         if all(zustand is None for zustand in zustaende.values()):
             return None
-        return next((modus for modus, zustand in zustaende.items() if zustand), BETRIEBSART_AUS)
+        modus = next((modus for modus, zustand in zustaende.items() if zustand), BETRIEBSART_AUS)
+        if modus != "automatik":
+            return modus
+        return next((bis for bis, zustand in gedrueckt(definition["bis"]).items() if zustand), modus)
 
     def zahl(self, key: str) -> float | None:
         """Ein gelesener Wert als Zahl, oder None ohne gültigen Messwert."""

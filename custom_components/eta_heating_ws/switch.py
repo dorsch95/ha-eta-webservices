@@ -76,7 +76,7 @@ mehr für gesperrt - und nichts schaltete ihn wieder ein.
 """
 
 
-HOLZ_BRENNT = ("heiz", "zünd", "glut", "ausbrand", "umschaltung auf stückholz")
+HOLZ_BRENNT = ("heiz", "zünd", "startvorgang", "glut", "ausbrand", "abstellen", "umschaltung auf stückholz")
 """Woran man dem Zustand eines Stückholzkessels ansieht, dass Holz brennt oder glüht.
 
 "Pellet Betrieb" gehört nicht dazu: So meldet sich ein SH TWIN, solange

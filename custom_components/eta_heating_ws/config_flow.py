@@ -1851,7 +1851,7 @@ class ETAOptionsFlow(_Anlagenschritte, OptionsFlowWithReload):
             CONF_ZUORDNUNGEN,
             CONF_SEITENLEISTE,
             CONF_PC_ERKANNT,
-            CONF_RAUM_SOLL_ABGELEHNT,
+            *(() if self._abschnitt == "schalten" else (CONF_RAUM_SOLL_ABGELEHNT,)),
         ):
             if schluessel in self._current and schluessel not in daten:
                 daten = {schluessel: self._current[schluessel], **daten}

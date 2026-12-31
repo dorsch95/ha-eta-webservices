@@ -504,6 +504,8 @@ Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN. Was am Hackgutkessel 
 
 **Je Zeitraum:** Die Integration zählt, was **heute**, **diese Woche** (ab Montag) und **dieses Jahr** verbrannt wurde, in kg und mit Pelletpreis auch in Euro. Gezählt wird ab dem Einrichten.
 
+**Wann gezählt wird:** Tag, Monat, Woche und Jahr enden um Mitternacht. Die Heizung selbst zählt ihren Gesamtverbrauch erst beim **Saugen** weiter. Was nach dem letzten Saugen verbrennt, erscheint deshalb beim nächsten Saugen und zählt zu dem Tag. Verloren geht dabei nichts, und die Saugzeit musst du dafür nicht ändern.
+
 **Stimmt die Menge nicht mit deinen Lieferungen überein?** Pelletkessel mit neuerer Software haben dafür eine eigene **Verbrauchskorrektur**. Führt deine Heizung sie und lässt sie sich beschreiben, gibt es am Gerät *Kessel* das Feld `number.eta_heizung_verbrauchskorrektur`. Es ändert die Einstellung an der Heizung selbst, am Display steht sie im Menü des Kessels unter **Einschub**. Einheit und Grenzen gibt die Heizung vor. Verbrauch und Vorrat zählt die Heizung, die Integration übernimmt ihre Werte.
 
 **Heizsaison:** Eine Saison läuft vom 1. Juli bis zum 30. Juni. `sensor.eta_heizung_pelletverbrauch_diese_saison` und `…_letzte_saison` zeigen die Pellets je Saison, die Kosten-Sensoren dazu die Euro zum heutigen Pelletpreis. Gerechnet wird aus der Langzeitstatistik von Home Assistant, deshalb gibt es auch die vergangene Saison, sofern Home Assistant den Gesamtverbrauch damals schon aufgezeichnet hat; das Attribut `vollstaendig` sagt, ob die ganze Saison erfasst ist.
@@ -669,6 +671,10 @@ Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenk
 | Dauer | dauerhaft Heizbetrieb | `heizen` |
 | ECO | dauerhaft Absenkbetrieb | `absenken` |
 | Aus | Der Heizkreis wird über seine Ein/Aus-Taste abgeschaltet | `aus` |
+| Heizen bis zur nächsten Absenkzeit | Heizbetrieb, danach gilt wieder das Zeitprogramm | `heizen_bis_absenkzeit` |
+| Absenken bis zur nächsten Heizzeit | Absenkbetrieb, danach gilt wieder das Zeitprogramm | `absenken_bis_heizzeit` |
+
+Die letzten beiden gibt es, wenn die Heizung ihre Tasten **Kommen** und **Gehen** dafür freigibt. In der Karte tippst du auf **Heizen** oder **ECO** und wählst dann **Bis zur nächsten Absenkzeit** (bei ECO: **Heizzeit**) oder **Dauernd**, wie am Display. Zurück ins Zeitprogramm geht die Heizung von selbst, auch wenn Home Assistant dann nicht läuft.
 
 Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_8_`) als **Tag** oder **Absenk**, in Automatisierungen `heizzeit` oder `absenkzeit`.
 
@@ -735,7 +741,7 @@ Die Karte **ETA Räume** zeigt alle in einer Tabelle: Temperatur, Sollwert und o
 Den Sollwert stellst du mit **−** und **+** in halben Grad, zwischen 10 und 30 °C, oder mit `climate.eta_heizung_raum_1`. Ob die Heizung das zulässt, ist unterschiedlich:
 
 - **Webservices ab 1.2:** Die Heizung sagt es selbst. Ohne ihre Erlaubnis zeigt die Karte den Sollwert nur an.
-- **Ältere Webservices:** Die Heizung sagt es nicht vorher. Die Karte bietet das Verstellen an. Lehnt die Heizung es einmal ab, bleibt der Sollwert, wie er war, und die Karte zeigt ihn danach nur noch an.
+- **Ältere Webservices:** Die Heizung sagt es nicht vorher. Die Karte bietet das Verstellen an. Lehnt die Heizung es einmal ab, bleibt der Sollwert, wie er war, und die Karte zeigt ihn danach nur noch an. Nach einem Update der Heizung kannst du es erneut versuchen: Unter **Konfigurieren → Schalten** einmal speichern, dann bietet die Karte das Verstellen wieder an.
 
 ### Zeitprogramm aus Home Assistant
 
