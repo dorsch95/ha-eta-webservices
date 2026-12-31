@@ -504,7 +504,7 @@ Für Kessel mit Gesamtverbrauch, also Pellets und SH TWIN. Was am Hackgutkessel 
 
 **Je Zeitraum:** Die Integration zählt, was **heute**, **diese Woche** (ab Montag) und **dieses Jahr** verbrannt wurde, in kg und mit Pelletpreis auch in Euro. Gezählt wird ab dem Einrichten.
 
-**Wann gezählt wird:** Tag, Monat, Woche und Jahr enden um Mitternacht. Die Heizung selbst zählt ihren Gesamtverbrauch erst beim **Saugen** weiter. Was nach dem letzten Saugen verbrennt, erscheint deshalb beim nächsten Saugen und zählt zu dem Tag. Verloren geht dabei nichts, und die Saugzeit musst du dafür nicht ändern.
+**Wann gezählt wird:** Tag, Monat, Woche und Jahr enden um Mitternacht. Die Heizung zählt ihren Gesamtverbrauch laufend weiter, während sie Pellets verbrennt. Wann sie saugt, spielt dafür keine Rolle.
 
 **Stimmt die Menge nicht mit deinen Lieferungen überein?** Pelletkessel mit neuerer Software haben dafür eine eigene **Verbrauchskorrektur**. Führt deine Heizung sie und lässt sie sich beschreiben, gibt es am Gerät *Kessel* das Feld `number.eta_heizung_verbrauchskorrektur`. Es ändert die Einstellung an der Heizung selbst, am Display steht sie im Menü des Kessels unter **Einschub**. Einheit und Grenzen gibt die Heizung vor. Verbrauch und Vorrat zählt die Heizung, die Integration übernimmt ihre Werte.
 
