@@ -63,9 +63,9 @@ s("stoerung", stoert ? "on" : "off", null, { fehler: stoerBloecke.map((block) =>
 s("lager_niedrig", q.get("niedrig") === "1" ? "on" : "off"); s("aschebox_faellig", q.get("asche") === "1" ? "on" : "off"); s("aktive_fehler", 0); s("animationen", "on"); s("verbindung", q.get("getrennt") === "1" ? "off" : "on"); st[ent.verbindung].last_changed = q.get("seit") || new Date(Date.now() - 42 * 60000).toISOString();
 [78.1, 62.4, 41.5, 35.2, 29.8].forEach((t, i) => s(`puffer_fuehler_${i + 1}`, t, "°C"));
 s("puffer_ladezustand", 78, "%"); s("puffer_energieinhalt", 18.7, "kWh"); s("puffer_zustand", "Laden");
-s("heizkreis_vorlauf", 41.2, "°C"); s("heizkreis_anforderung", "Ein"); s("heizkreis_raum", 21.3, "°C"); s("heizkreis_zeitprogramm", "Heizzeit");
+s("heizkreis_vorlauf", 41.2, "°C"); s("heizkreis_anforderung", "Ein"); s("heizkreis_raum", 21.3, "°C"); s("heizkreis_zeitprogramm", "Heizen");
 s("heizkreis_betriebsart", "automatik", undefined, { options: ["aus", "automatik", "heizen", "absenken", "heizen_bis_absenkzeit", "absenken_bis_heizzeit"] }); s("heizkreis_thermostat", "heat", null, { temperature: 21.5, current_temperature: 21.3, min_temp: 10, max_temp: 30, target_temp_step: 0.5 });
-s("heizkreis2_vorlauf", 27.4, "°C"); s("heizkreis2_anforderung", "Aus"); s("heizkreis2_zeitprogramm", "Absenkzeit"); s("heizkreis2_betriebsart", "automatik");
+s("heizkreis2_vorlauf", 27.4, "°C"); s("heizkreis2_anforderung", "Aus"); s("heizkreis2_zeitprogramm", "Absenken"); s("heizkreis2_betriebsart", "automatik");
 const zapft = q.get("zapf") === "1", zirkuliert = q.get("zirk") !== "0", laedt = q.get("ww") !== "0";
 s("fwm_warmwasser", fern ? 54.8 : zapft ? 52.3 : 31.6, "°C"); s("fwm_zirkulationspumpe", zirkuliert ? "Ein" : "Aus");
 if (fern) { s("fwm_zustand", laedt ? "Laden" : "Geladen"); s("fwm_ladepumpe", laedt ? "Ein" : "Aus"); }
@@ -138,7 +138,7 @@ if (q.get("partikel")) {
 if (fern) {
   [69.8, 55.1, 40.3, 30.2].forEach((t, i) => s(`puffer2_fuehler_${i + 1}`, t, "°C"));
   s("puffer2_ladezustand", 61, "%"); s("puffer2_zustand", "Laden");
-  s("heizkreis3_vorlauf", 36.8, "°C"); s("heizkreis3_anforderung", "Ein"); s("heizkreis3_zeitprogramm", "Heizzeit"); s("heizkreis3_betriebsart", "heizen");
+  s("heizkreis3_vorlauf", 36.8, "°C"); s("heizkreis3_anforderung", "Ein"); s("heizkreis3_zeitprogramm", "Heizen"); s("heizkreis3_betriebsart", "heizen");
   s("fernleitung_pumpe", "Ein"); s("brenner_anforderung", "Ein"); s("brenner_temperatur", 64.2, "°C"); s("brenner_leistung_soll", 60, "%");
   teile.push({ id: "puffer", art: "puffer", nummer: 1, block: "PufferFlex", von: "kessel" }, { id: "puffer2", art: "puffer", nummer: 2, block: "PufferFlex 2", von: "fernleitung" },
     { id: "fwm", art: "warmwasser", nummer: 1, block: "WW", von: "puffer2", bauart: "speicher" },

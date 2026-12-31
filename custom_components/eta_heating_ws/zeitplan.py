@@ -24,7 +24,7 @@ für Heizkreise, an denen nur Tag und Absenkung zählen.
 Nie geschrieben wird
 - ohne lesbaren Zeitplan, etwa wenn der Helfer gelöscht wurde,
 - eine Woche ganz ohne Blöcke - das hieße Dauerabsenkung und ist eher ein
-  Versehen; dafür gibt es die Betriebsart ECO,
+  Versehen; dafür gibt es die Betriebsart Absenken,
 - ein Tag mit mehr Blöcken, als die Anlage Fenster hat. Dafür gibt es einen
   Reparaturhinweis, die übrigen Tage werden übertragen.
 """

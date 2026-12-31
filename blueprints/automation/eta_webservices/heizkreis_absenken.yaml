@@ -1,12 +1,12 @@
 blueprint:
-  name: ETA Heizung - Heizkreis auf ECO bei offenem Fenster
+  name: ETA Heizung - Heizkreis absenken bei offenem Fenster
   description: >-
-    Setzt einen Heizkreis auf ECO, solange ein Fenster oder eine Tür offen
+    Senkt einen Heizkreis ab, solange ein Fenster oder eine Tür offen
     steht, und stellt danach die Betriebsart von vorher wieder her.
 
 
-    Umgeschaltet wird nur aus Auto oder Dauer heraus. Ein Heizkreis auf Aus
-    bleibt aus, einer auf ECO bleibt unberührt. Wird die Betriebsart
+    Umgeschaltet wird nur aus Auto oder Heizen heraus. Ein Heizkreis auf Aus
+    bleibt aus, einer auf Absenken bleibt unberührt. Wird die Betriebsart
     geändert, während das Fenster offen ist, bleibt es bei dieser Änderung.
 
 
@@ -16,7 +16,7 @@ blueprint:
 
     Startet Home Assistant neu, während ein Fenster offen steht, geht die
     Erinnerung an die vorherige Betriebsart verloren - der Heizkreis bleibt
-    dann auf ECO, bis du ihn zurückstellst.
+    dann auf Absenken, bis du ihn zurückstellst.
   domain: automation
   source_url: https://github.com/dorsch95/ha-eta-webservices/blob/main/blueprints/automation/eta_webservices/heizkreis_absenken.yaml
   input:
@@ -56,7 +56,7 @@ blueprint:
               value: vorher
             - label: Auto
               value: automatik
-            - label: Dauer
+            - label: "Heizen: Dauernd"
               value: heizen
 
 mode: single
@@ -75,7 +75,7 @@ triggers:
 
 conditions:
   - condition: template
-    value_template: "{{ states(betriebsart) in ['automatik', 'heizen'] }}"
+    value_template: "{{ states(betriebsart) in ['automatik', 'heizen', 'heizen_bis_absenkzeit'] }}"
 
 actions:
   - variables:

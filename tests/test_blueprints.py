@@ -134,3 +134,9 @@ def test_wieder_da_nur_nach_der_meldung_weg():
     zurueck = next(f for f in faelle if "zurueck" in f["conditions"])
     assert "weg_sekunden | int >= warte_sekunden | int" in zurueck["conditions"]
     assert "delay" in zurueck["sequence"][0]
+
+
+def test_offenes_fenster_senkt_auch_beim_heizen_bis_zur_absenkzeit():
+    """Aus und Absenken bleiben unberührt, jedes Heizen wird abgesenkt."""
+    text = (ORDNER / "heizkreis_absenken.yaml").read_text(encoding="utf-8")
+    assert "in ['automatik', 'heizen', 'heizen_bis_absenkzeit']" in text

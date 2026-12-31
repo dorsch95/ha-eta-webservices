@@ -668,15 +668,15 @@ Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenk
 | Auswahl | Was geschieht | Wert in Automatisierungen |
 |---|---|---|
 | Auto | Der Heizkreis folgt seinem Zeitprogramm | `automatik` |
-| Dauer | dauerhaft Heizbetrieb | `heizen` |
-| ECO | dauerhaft Absenkbetrieb | `absenken` |
+| Heizen: Dauernd | dauerhaft Heizbetrieb | `heizen` |
+| Absenken: Dauernd | dauerhaft Absenkbetrieb | `absenken` |
 | Aus | Der Heizkreis wird über seine Ein/Aus-Taste abgeschaltet | `aus` |
-| Heizen bis zur nächsten Absenkzeit | Heizbetrieb, danach gilt wieder das Zeitprogramm | `heizen_bis_absenkzeit` |
-| Absenken bis zur nächsten Heizzeit | Absenkbetrieb, danach gilt wieder das Zeitprogramm | `absenken_bis_heizzeit` |
+| Heizen: Bis zur nächsten Absenkzeit | Heizbetrieb, danach gilt wieder das Zeitprogramm | `heizen_bis_absenkzeit` |
+| Absenken: Bis zur nächsten Heizzeit | Absenkbetrieb, danach gilt wieder das Zeitprogramm | `absenken_bis_heizzeit` |
 
-Die letzten beiden gibt es, wenn die Heizung ihre Tasten **Kommen** und **Gehen** dafür freigibt. In der Karte tippst du auf **Heizen** oder **ECO** und wählst dann **Bis zur nächsten Absenkzeit** (bei ECO: **Heizzeit**) oder **Dauernd**, wie am Display. Zurück ins Zeitprogramm geht die Heizung von selbst, auch wenn Home Assistant dann nicht läuft.
+Die Worte sind dieselben wie am Display der Heizung. Die letzten beiden gibt es, wenn die Heizung ihre Tasten **Kommen** und **Gehen** dafür freigibt. In der Karte tippst du auf **Heizen** oder **Absenken** und wählst dann **Bis zur nächsten Absenkzeit** (beim Absenken: **Heizzeit**) oder **Dauernd**. Zurück ins Zeitprogramm geht die Heizung von selbst, auch wenn Home Assistant dann nicht läuft.
 
-Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_8_`) als **Tag** oder **Absenk**, in Automatisierungen `heizzeit` oder `absenkzeit`.
+Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_8_`) als **Heizen** oder **Absenken**, in Automatisierungen `heizzeit` oder `absenkzeit`.
 
 ### Heizkurve
 
@@ -686,7 +686,7 @@ Führt der Heizkreis eine Heizkurve, zeigt die Karte „ETA Übersicht“ sie am
 |---|---|
 | `number.eta_heizung_heizkreis_vorlauf_bei_minus_10_grad` | Vorlauf bei −10 °C außen |
 | `number.eta_heizung_heizkreis_vorlauf_bei_plus_10_grad` | Vorlauf bei +10 °C außen |
-| `number.eta_heizung_heizkreis_vorlauf_absenkung` | Differenz der Vorlauftemperatur im Absenkbetrieb zur Tag-Temperatur, in Kelvin |
+| `number.eta_heizung_heizkreis_vorlauf_absenkung` | Differenz der Vorlauftemperatur im Absenkbetrieb zum Heizbetrieb, in Kelvin |
 | `number.eta_heizung_heizkreis_heizgrenze_heizen` | Heizgrenze im Heizbetrieb: Liegt die Außentemperatur darüber, schaltet der Heizkreis ab |
 | `number.eta_heizung_heizkreis_heizgrenze_absenken` | Heizgrenze im Absenkbetrieb |
 
@@ -696,7 +696,7 @@ Heizkreis 2 bis 8 heißen `number.eta_heizung_heizkreis_2_…` usw. Jede Änderu
 
 Ist ein Heizkreis im ETA-Assistenten mit **„Raumfühler ext. Schnittstelle“** eingerichtet, kann Home Assistant der Anlage die Raumtemperatur liefern, etwa von einem Zigbee-Thermometer. Dann entsteht:
 
-- **`climate.eta_heizung_heizkreis_1_thermostat`** (bis `_8_`): Istwert ist „Raum“, Sollwert „Raum Soll“ von 10 bis 30 °C in halben Grad. Stellst du ihn um, ändert das wie am Display die Temperatur der Heizzeiten für alle Tage.
+- **`climate.eta_heizung_heizkreis_1_thermostat`** (bis `_8_`): Istwert ist „Raum“, Sollwert „Raum Soll“ von 10 bis 30 °C in halben Grad. Stellst du ihn um, ändert das wie am Display die Temperatur der Heizzeiten für alle Tage. Die Voreinstellung **Absenken** stellt den Heizkreis dauerhaft auf Absenkbetrieb. In Automatisierungen heißt sie `eco`.
 - **Der Schritt „Raumfühler aus Home Assistant“** unter **Konfigurieren → Schalten**: je Heizkreis ein Thermometer und die **Zeitüberwachung** (1 bis 60 Minuten).
 
 Die Integration schreibt den Wert des Thermometers alle 30 Sekunden und bei jeder Änderung in die Anlage.
@@ -751,7 +751,7 @@ Statt über die Karte kann das Zeitprogramm eines Heizkreises einem **Zeitplan**
 - **Danach** schreibt sie ohne Rückfrage, sobald du den Zeitplan änderst, und beim Start. Was jemand am Display ändert, gilt bis dahin.
 - **Grenzen der Heizung:** höchstens 3 Zeitfenster je Tag, Zeiten in Viertelstunden. Hat ein Tag mehr Blöcke, bleibt er, wie er ist, und unter **Reparaturen** erscheint ein Hinweis.
 - **Temperatur:** Sie wird nur geschrieben, wenn ein Block sie in seinen zusätzlichen Daten mitbringt (`temperatur: 21`). Die Absenktemperatur stellst du an der Heizung ein.
-- **Nie geschrieben** wird ein Zeitplan ganz ohne Blöcke. Dafür gibt es die Betriebsart *ECO*.
+- **Nie geschrieben** wird ein Zeitplan ganz ohne Blöcke. Dafür gibt es die Betriebsart *Absenken: Dauernd*.
 
 Das Zeitprogramm wirkt nur in der Betriebsart *Auto*. Stehen Temperaturen im Zeitplan, überschreibt der nächste Abgleich, was du am Thermostat verstellt hast.
 
@@ -790,7 +790,7 @@ Antwortet die Heizung gar nicht mehr - nach einem Stromausfall, mit gestörtem N
 | **Heizung nicht erreichbar** | Nachricht, wenn die Heizung eine Weile nicht antwortet, und noch einmal, sobald sie wieder da ist - mit Kesselzustand und Störung | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizung_erreichbar.yaml) |
 | **Aschebox leeren** | Erinnerung, sobald die Schwelle der Anlage erreicht ist | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Faschebox_leeren.yaml) |
 | **Pelletvorrat niedrig** | Erinnerung zum Bestellen, sobald der Vorrat die Warngrenze der Anlage erreicht | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fpelletvorrat_melden.yaml) |
-| **Heizkreis auf ECO bei offenem Fenster** | Setzt den Heizkreis auf ECO, solange ein Fenster offen steht, und stellt danach die Betriebsart von vorher wieder her | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizkreis_absenken.yaml) |
+| **Heizkreis absenken bei offenem Fenster** | Senkt den Heizkreis ab, solange ein Fenster offen steht, und stellt danach die Betriebsart von vorher wieder her | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fheizkreis_absenken.yaml) |
 | **Kessel sperren** | Sperrt den Kessel, solange eine andere Wärmequelle heizt, und gibt ihn danach wieder frei. Braucht den Schalter [Kessel sperren](#kessel-sperren) | [![Importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdorsch95%2Fha-eta-webservices%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Feta_webservices%2Fkessel_sperren.yaml) |
 
 Die Dateien liegen unter [`blueprints/automation/eta_webservices`](blueprints/automation/eta_webservices). Ohne Zugang zu GitHub kopierst du sie von Hand nach `config/blueprints/automation/eta_webservices/` und startest Home Assistant neu.

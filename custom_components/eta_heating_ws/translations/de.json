@@ -708,28 +708,84 @@
     },
     "climate": {
       "heizkreis2_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis3_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis4_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis5_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis6_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis7_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis8_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "heizkreis_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Absenken"
+            }
+          }
+        }
       },
       "raum1_thermostat": {
         "name": "Thermostat"
@@ -955,10 +1011,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis2_betriebsart": {
@@ -966,10 +1022,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis3_betriebsart": {
@@ -977,10 +1033,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis4_betriebsart": {
@@ -988,10 +1044,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "kessel_bild": {
@@ -1078,10 +1134,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis5_bild": {
@@ -1096,10 +1152,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis6_bild": {
@@ -1114,10 +1170,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis7_bild": {
@@ -1132,10 +1188,10 @@
         "state": {
           "aus": "Aus",
           "automatik": "Auto",
-          "heizen": "Dauer",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heizen bis zur nächsten Absenkzeit",
-          "absenken_bis_heizzeit": "Absenken bis zur nächsten Heizzeit"
+          "heizen": "Heizen: Dauernd",
+          "absenken": "Absenken: Dauernd",
+          "heizen_bis_absenkzeit": "Heizen: Bis zur nächsten Absenkzeit",
+          "absenken_bis_heizzeit": "Absenken: Bis zur nächsten Heizzeit"
         }
       },
       "heizkreis8_bild": {
@@ -1516,8 +1572,8 @@
       "heizkreis2_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis3_anforderung": {
@@ -1532,8 +1588,8 @@
       "heizkreis3_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis4_anforderung": {
@@ -1548,8 +1604,8 @@
       "heizkreis4_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis5_anforderung": {
@@ -1564,8 +1620,8 @@
       "heizkreis5_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis6_anforderung": {
@@ -1580,8 +1636,8 @@
       "heizkreis6_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis7_anforderung": {
@@ -1596,8 +1652,8 @@
       "heizkreis7_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis8_anforderung": {
@@ -1612,8 +1668,8 @@
       "heizkreis8_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "heizkreis_anforderung": {
@@ -1628,8 +1684,8 @@
       "heizkreis_zeitprogramm": {
         "name": "Zeitprogramm",
         "state": {
-          "heizzeit": "Tag",
-          "absenkzeit": "Absenk"
+          "heizzeit": "Heizen",
+          "absenkzeit": "Absenken"
         }
       },
       "kessel_druck": {

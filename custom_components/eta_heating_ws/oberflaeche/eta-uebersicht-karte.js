@@ -241,14 +241,13 @@ const TEXTE = {
     anforderung: "Anforderung",
     heizt: "Heizt",
     modus_automatik: "Auto",
-    modus_heizen: "Dauer",
-    modus_absenken: "ECO",
+    modus_heizen: "Heizen: Dauernd",
+    modus_absenken: "Absenken: Dauernd",
     modus_aus: "Aus",
-    modus_heizen_wahl: "Heizen",
-    modus_heizen_bis_absenkzeit: "Heizen bis Absenkzeit",
-    modus_absenken_bis_heizzeit: "ECO bis Heizzeit",
-    bis_heizen: "Heizen bis zur nächsten Absenkzeit",
-    bis_absenken: "Absenken bis zur nächsten Heizzeit",
+    modus_heizen_bis_absenkzeit: "Heizen: Bis zur nächsten Absenkzeit",
+    modus_absenken_bis_heizzeit: "Absenken: Bis zur nächsten Heizzeit",
+    taste_heizen: "Heizen",
+    taste_absenken: "Absenken",
     frage_heizen: "Wie lange heizen?",
     frage_absenken: "Wie lange absenken?",
     bis_absenkzeit: "Bis zur nächsten Absenkzeit",
@@ -603,19 +602,18 @@ const TEXTE = {
     anforderung: "Demand",
     heizt: "Heating",
     modus_automatik: "Auto",
-    modus_heizen: "Day",
-    modus_absenken: "ECO",
+    modus_heizen: "Heating: Continuous",
+    modus_absenken: "Setback: Continuous",
     modus_aus: "Off",
-    modus_heizen_wahl: "Heat",
-    modus_heizen_bis_absenkzeit: "Heat until setback",
-    modus_absenken_bis_heizzeit: "ECO until heating",
-    bis_heizen: "Heating until the next setback time",
-    bis_absenken: "Setback until the next heating time",
+    modus_heizen_bis_absenkzeit: "Heating: Until the next setback time",
+    modus_absenken_bis_heizzeit: "Setback: Until the next heating time",
+    taste_heizen: "Heating",
+    taste_absenken: "Setback",
     frage_heizen: "Heat for how long?",
-    frage_absenken: "Set back for how long?",
+    frage_absenken: "Setback for how long?",
     bis_absenkzeit: "Until the next setback time",
     bis_heizzeit: "Until the next heating time",
-    dauernd: "Continuously",
+    dauernd: "Continuous",
     betriebsart: "Operating mode",
     lager: "Pellet store",
     hackgutlager: "Wood chip store",
@@ -4441,7 +4439,12 @@ class EtaUebersichtKarte extends HTMLElement {
     return `<div class="eta-bedienung">${frage}<div class="eta-knoepfe">${knoepfe.join("")}</div></div>`;
   }
 
-  _modi(heizkreis, anlage) {
+  /**
+   * Die Tasten der Betriebsart, darüber die Frage nach der Dauer. Was bis zur
+   * nächsten Schaltzeit gilt, steht nur in der Kachel dabei (mitStand): Sonst
+   * nennt es schon die Zeile unter dem Namen des Heizkreises.
+   */
+  _modi(heizkreis, anlage, mitStand = false) {
     const t = this._t;
     if (!anlage.schreiben || !heizkreis.modus) return "";
     const { id, wert, auswahl } = heizkreis.modus;
@@ -4451,8 +4454,8 @@ class EtaUebersichtKarte extends HTMLElement {
     const wahl = (option, text) => `<button type="button" data-aktion="modus-wahl" data-ziel="${e(id)}" data-modus="${option}">${e(text)}</button>`;
     const frage = offen
       ? `<div class="eta-frage eta-dauer" role="group" aria-label="${e(`${t[`frage_${offen}`]} ${heizkreis.name}`)}"><span>${e(t[`frage_${offen}`])}</span><div>${wahl(bis(offen)[0], t[bis(offen)[1]])}${wahl(offen, t.dauernd)}</div></div>`
-      : laeuft ? `<div class="eta-frage" role="status"><span>${e(t[`bis_${laeuft}`])}</span></div>` : "";
-    const name = (modus) => t[modus === "heizen" && bis("heizen") ? "modus_heizen_wahl" : `modus_${modus}`];
+      : laeuft && mitStand ? `<div class="eta-frage" role="status"><span>${e(t[`modus_${wert}`])}</span></div>` : "";
+    const name = (modus) => t[`taste_${modus}`] || t[`modus_${modus}`];
     return `${frage}<div class="eta-modi" role="group" aria-label="${e(t.betriebsart)} ${e(heizkreis.name)}">${MODI.filter(([modus]) => !auswahl || auswahl.includes(modus)).map(([modus, symbol]) => `<button type="button" class="eta-modus" data-aktion="modus" data-ziel="${e(id)}" data-modus="${modus}" ${bis(modus) ? `data-dauer aria-expanded="${offen === modus}"` : ""} aria-pressed="${wert === modus || laeuft === modus}">${ICON[symbol]}<span>${e(name(modus))}</span></button>`).join("")}</div>`;
   }
 
@@ -4470,11 +4473,20 @@ class EtaUebersichtKarte extends HTMLElement {
     return `${x.fordert ? "data-fordert" : ""} ${x.pumpt ? "data-aktiv" : ""}`;
   }
 
+  /** Was der Heizkreis gerade tut. Das Zeitprogramm zählt nur, solange er ihm folgt. */
   _heizkreisStatus(h) {
     const t = this._t;
     if (h.modus?.wert === "aus") return t.aus;
     if (h.heizt) return t.heizt;
+    const gewaehlt = t[`taste_${h.modus?.wert?.split("_")[0]}`];
+    if (gewaehlt) return gewaehlt;
     return h.programm ? h.programm.text : t.aus;
+  }
+
+  /** Betriebsart und Status in einer Zeile, ohne dasselbe Wort zweimal zu nennen. */
+  _heizkreisStand(h) {
+    const modus = h.modus ? this._t[`modus_${h.modus.wert}`] || "" : "", status = this._heizkreisStatus(h);
+    return modus === status || modus.startsWith(`${status}:`) ? [modus] : [modus, status];
   }
 
   _umlauf(w, an) {
@@ -4531,7 +4543,7 @@ class EtaUebersichtKarte extends HTMLElement {
         <div class="eta-buehne" ${h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf)}>${this._figur(h, h.boden ? fussbodenBild() : heizkreisBild(), 132)}${this._haupt(t.vorlauf, h.vorlauf)}</div>
         ${this._zeilen([[t.raum, h.raum && h.raumSoll && !(anlage.schreiben && h.soll) ? { ...h.raum, text: `${h.raum.text} · ${t.soll} ${h.raumSoll}` } : h.raum], [t.zeitprogramm, h.programm], [t.anforderung, h.anforderung]], h)}
         ${this._raumSoll(h, anlage)}
-        ${this._modi(h, anlage)}`),
+        ${this._modi(h, anlage, true)}`),
       lager: (l) => kachel(l, l.foerdert ? "data-foerdert" : "", l.mangel ? this._chip(l.mangel, false, "warn") : l.zustand ? this._chip(l.zustand.text, l.foerdert) : "", `
         <div class="eta-buehne" ${this._info(l.vorrat)}>${this._figur(l, lagerBild(l.fuellung), 118)}${this._haupt(t.vorrat, l.vorrat, l.anteil !== null && l.maximum ? `${Math.round(l.anteil * 100)} % ${t.von} ${l.maximum.text}` : "")}</div>
         ${l.anteil === null ? "" : `<div class="eta-messung"><div class="eta-balken" data-art="${l.niedrig ? "warn" : "pellet"}"><i style="width:${(l.anteil * 100).toFixed(1)}%"></i>${l.warnAnteil === null ? "" : `<u style="left:${(l.warnAnteil * 100).toFixed(1)}%"></u>`}</div></div>`}
@@ -4674,7 +4686,7 @@ class EtaUebersichtKarte extends HTMLElement {
           ? `data-aktion="aufklappen" data-teil="${h.id}" tabindex="0" role="button" aria-expanded="${offen}"`
           : h.thermostat && !this._nurAnsehen ? `data-info="${e(h.thermostat)}" tabindex="0" role="button"` : this._info(h.vorlauf);
         const bild = this._figur(h, h.boden ? fussbodenBild() : heizkreisBild(), 96);
-        const text = schild(h, h.vorlauf, [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h)].filter(Boolean).join(" · "));
+        const text = schild(h, h.vorlauf, this._heizkreisStand(h).filter(Boolean).join(" · "));
         return `${station(h, "quer", h.heizt ? "data-aktiv" : "", tipp, bild, text)}${stellen && offen ? `<div class="eta-klappe eta-inline">${stellen}</div>` : ""}`;
       },
       warmwasser: (w) => station(w, "quer", this._warmwasserMerkmale(w), this._info(w.temperatur), this._warmwasserBild(w, 96), schild(w, w.temperatur, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "))),
@@ -4912,7 +4924,7 @@ class EtaUebersichtKarte extends HTMLElement {
         (p.kombi ? zeile("tropfen", p.kombi.laedt, mehrere ? `${t.warmwasser} ${p.name}` : t.warmwasser_im_puffer, p.kombi.zustand?.text || "", p.kombi.temperatur) : ""),
       warmwasser: (w) => zeile("tropfen", w.laedt || w.fliesst, w.name, [this._warmwasserStatus(w)[0], w.zirkulation ? `${t.zirkulation} ${w.zirkulation.text}` : ""].filter(Boolean).join(" · "), w.temperatur, "", this._knoepfe(w), w),
       heizkreis: (h) => {
-        const neben = [h.modus ? t[`modus_${h.modus.wert}`] : "", this._heizkreisStatus(h), h.raum ? `${t.raum} ${h.raum.text}` : ""].filter(Boolean).join(" · ");
+        const neben = [...this._heizkreisStand(h), h.raum ? `${t.raum} ${h.raum.text}` : ""].filter(Boolean).join(" · ");
         const stellen = this._stellen(h, anlage);
         if (!stellen) return zeile("heizung", h.heizt, h.name, neben, h.vorlauf, "", this._knoepfe(h), h);
         return klappzeile(h, "heizung", h.heizt, neben, h.vorlauf ? h.vorlauf.text : "–", stellen);

@@ -708,28 +708,84 @@
     },
     "climate": {
       "heizkreis2_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis3_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis4_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis5_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis6_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis7_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis8_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "heizkreis_thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Setback"
+            }
+          }
+        }
       },
       "raum1_thermostat": {
         "name": "Thermostat"
@@ -955,10 +1011,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis2_betriebsart": {
@@ -966,10 +1022,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis3_betriebsart": {
@@ -977,10 +1033,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis4_betriebsart": {
@@ -988,10 +1044,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "kessel_bild": {
@@ -1078,10 +1134,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis5_bild": {
@@ -1096,10 +1152,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis6_bild": {
@@ -1114,10 +1170,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis7_bild": {
@@ -1132,10 +1188,10 @@
         "state": {
           "aus": "Off",
           "automatik": "Auto",
-          "heizen": "Continuous",
-          "absenken": "ECO",
-          "heizen_bis_absenkzeit": "Heating until the next setback time",
-          "absenken_bis_heizzeit": "Setback until the next heating time"
+          "heizen": "Heating: Continuous",
+          "absenken": "Setback: Continuous",
+          "heizen_bis_absenkzeit": "Heating: Until the next setback time",
+          "absenken_bis_heizzeit": "Setback: Until the next heating time"
         }
       },
       "heizkreis8_bild": {
@@ -1516,7 +1572,7 @@
       "heizkreis2_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1532,7 +1588,7 @@
       "heizkreis3_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1548,7 +1604,7 @@
       "heizkreis4_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1564,7 +1620,7 @@
       "heizkreis5_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1580,7 +1636,7 @@
       "heizkreis6_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1596,7 +1652,7 @@
       "heizkreis7_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1612,7 +1668,7 @@
       "heizkreis8_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },
@@ -1628,7 +1684,7 @@
       "heizkreis_zeitprogramm": {
         "name": "Schedule",
         "state": {
-          "heizzeit": "Day",
+          "heizzeit": "Heating",
           "absenkzeit": "Setback"
         }
       },

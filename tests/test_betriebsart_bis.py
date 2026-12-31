@@ -114,3 +114,29 @@ async def test_der_thermostat_zeigt_dabei_das_zeitprogramm(hass, auswahl):
         await waehlen(hass, auswahl, option)
         assert thermostat.hvac_mode == HVACMode.AUTO
         assert thermostat.preset_mode == voreinstellung
+
+
+WORTE = {
+    "automatik": "Auto",
+    "heizen": "Heizen: Dauernd",
+    "absenken": "Absenken: Dauernd",
+    "aus": "Aus",
+    KOMMEN: "Heizen: Bis zur nächsten Absenkzeit",
+    GEHEN: "Absenken: Bis zur nächsten Heizzeit",
+}
+
+
+def test_auswahl_und_karte_nennen_die_betriebsart_gleich():
+    """Dieselben Worte wie am Display der Heizung, an jedem Heizkreis und in der Karte."""
+    import json
+    import pathlib
+
+    ordner = pathlib.Path(__file__).parent.parent / "custom_components" / "eta_heating_ws"
+    texte = json.loads((ordner / "translations" / "de.json").read_text(encoding="utf-8"))["entity"]
+    karte = (ordner / "oberflaeche" / "eta-uebersicht-karte.js").read_text(encoding="utf-8")
+    for nummer in ("", *range(2, 9)):
+        assert texte["select"][f"heizkreis{nummer}_betriebsart"]["state"] == WORTE
+        assert texte["sensor"][f"heizkreis{nummer}_zeitprogramm"]["state"] == {"heizzeit": "Heizen", "absenkzeit": "Absenken"}
+        assert texte["climate"][f"heizkreis{nummer}_thermostat"]["state_attributes"] == {"preset_mode": {"state": {"eco": "Absenken"}}}
+    for schluessel, wort in WORTE.items():
+        assert f'    modus_{schluessel}: "{wort}",' in karte
