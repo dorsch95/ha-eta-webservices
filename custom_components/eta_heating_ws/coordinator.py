@@ -88,6 +88,7 @@ from . import zuordnung
 from .entitaets_ids import Ids
 from .geraete import geraet_des_teils, geraetename
 from .pumpen import ein_oder_aus
+from .quittierung import Quittierungen
 from .repairs import async_check_components
 from .uri_discovery import HEIZKURVE_TEILE, TWIN_PLAN, async_discover_uris
 
@@ -438,6 +439,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.errors: list[ETAError] = []
         self.hinweise: list[ETAError] = []
         """Meldungen, die keine Störung sind, siehe api.KEINE_STOERUNG."""
+        self.quittiert: list[ETAError] = []
+        """Störungen, die an der Heizung anstehen und nur in Home Assistant quittiert sind."""
+        self.quittierungen = Quittierungen(hass, entry.entry_id)
         self.switch_defs: dict[str, dict] = {}
         self.select_defs: dict[str, dict] = {}
         self.zahl_defs: dict[str, dict] = {}
@@ -2658,8 +2662,17 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         stoerungen = [meldung for meldung in neu if meldung.ist_stoerung]
         if self._fehler_bekannt:
             logbuch.stoerungen_vergleichen(
-                self.hass, self.config_entry.entry_id, self.errors, stoerungen
+                self.hass,
+                self.config_entry.entry_id,
+                [*self.errors, *self.quittiert],
+                stoerungen,
             )
         self._fehler_bekannt = True
-        self.errors = stoerungen
+        await self.quittierungen.abgleichen(stoerungen)
+        self.stoerungen_ordnen(stoerungen)
         self.hinweise = [meldung for meldung in neu if not meldung.ist_stoerung]
+
+    def stoerungen_ordnen(self, stoerungen: list[ETAError]) -> None:
+        """Trennt, was zählt, von dem, was in Home Assistant quittiert ist."""
+        self.errors = [fehler for fehler in stoerungen if fehler not in self.quittierungen]
+        self.quittiert = [fehler for fehler in stoerungen if fehler in self.quittierungen]

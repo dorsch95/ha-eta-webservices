@@ -102,6 +102,8 @@ from .entitaets_ids import feste_ids
 from .prognose_koordinator import ETAPrognoseKoordinator
 from .saison import ETASaisonKoordinator
 from .uebernahme import UEBERNOMMEN_VON, async_uebernehmen
+from .quittierung import async_quittierung_anmelden
+from .quittierung import speicher as quittierung_speicher
 from .repairs import async_raumfuehler_pruefen, async_zeitplan_hinweise_entfernen
 from .meldung import async_entfernt as meldung_entfernt
 from .meldung import async_gemerktes_laden, async_meldung_anmelden
@@ -136,6 +138,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_seitenleiste_anmelden(hass)
     async_meldung_anmelden(hass)
     async_nachrichten_anmelden(hass)
+    async_quittierung_anmelden(hass)
     return True
 
 
@@ -191,6 +194,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     coordinator.mit_zeitraeumen = config.get(CONF_ZEITRAEUME, DEFAULT_ZEITRAEUME)
     coordinator.feste_ids = await hass.async_add_executor_job(feste_ids)
     await coordinator.async_discover(fub_name_overrides, config.get(CONF_FUB_ADRESSEN))
+    await coordinator.quittierungen.laden()
     await coordinator.async_config_entry_first_refresh()
 
     if coordinator.mit_prognose and _prognose_moeglich(hass, coordinator):
@@ -890,12 +894,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> boo
 async def async_remove_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> None:
     """Löscht, was die Integration zu dieser Anlage gespeichert hat.
 
-    Den gelernten Aschebox-Plan und welche Zeitpläne freigegeben sind - sonst
-    blieben ihre Dateien nach dem Entfernen für immer liegen. Zu einer
-    gesendeten Meldung bleibt nur die Kennung, siehe meldung.async_entfernt.
+    Den gelernten Aschebox-Plan, welche Zeitpläne freigegeben und welche
+    Störungen quittiert sind - sonst blieben ihre Dateien nach dem
+    Entfernen für immer liegen. Zu einer gesendeten Meldung bleibt nur die
+    Kennung, siehe meldung.async_entfernt.
     """
     await aschebox_speicher(hass, entry.entry_id).async_remove()
     await zeitplan_speicher(hass, entry.entry_id).async_remove()
+    await quittierung_speicher(hass, entry.entry_id).async_remove()
     await meldung_entfernt(hass, entry)
 
 

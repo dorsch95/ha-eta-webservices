@@ -18,6 +18,7 @@ daran, dass keiner ihrer Fühler etwas misst.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any
@@ -137,6 +138,9 @@ MIT_FUEHLER = ("puffer", "warmwasser", "heizkreis", "solar", "fremdwaerme")
 Ein Brenner zum Beispiel gehört nicht dazu: Eine Gastherme ohne
 Temperaturfühler an der Regelung gibt es wirklich.
 """
+
+_EINGANG = re.compile(r"/0/\d{5}/0$")
+"""Womit die Adresse eines angeschlossenen Fühlers, einer Pumpe oder eines Ventils endet."""
 
 
 @dataclass(frozen=True)
@@ -451,6 +455,7 @@ async def async_ohne_messwerte(
     Der angezeigte Vorlauf eines Heizkreises zählt deshalb nur, wenn er
     etwas misst, siehe VORLAUF_ANGEZEIGT. Sonst fehlte jeder Heizkreis
     ohne eigenen Fühler, der beim Einrichten gerade aus ist, etwa im Sommer.
+    Bei Solar genügt auch ein anderer Fühler des Blocks, siehe _misst_anderswo.
 
     Ebenso ein Block, von dem sich nicht jeder Fühler lesen ließ. Misst
     an der ganzen Anlage kein Fühler etwas, sagt das nichts über einzelne
@@ -472,8 +477,44 @@ async def async_ohne_messwerte(
     messen = {teil for teil, werte in fuehler.items() if any(map(_misst, werte))}
     if not messen:
         return set()
-    return {
+    leer = {
         uri
         for uri, teil in zuordnung.items()
         if fuehler[teil] and teil not in messen and None not in fuehler[teil]
     }
+    solar = {uri for uri in leer if zuordnung[uri] in TEILE_JE_ART["solar"]}
+    return leer - await _misst_anderswo(client, menue, solar)
+
+
+async def _misst_anderswo(client: ETAApiClient, menue: Any, bloecke: set[str]) -> set[str]:
+    """Welche dieser Blöcke an irgendeinem ihrer übrigen Eingänge eine Temperatur messen.
+
+    Von einem Solar-Block kennt die Integration nur die Kollektorfühler.
+    Ist der einzige defekt, meldet er "---", als gäbe es ihn nicht. Vorlauf
+    und Rücklauf messen dann aber weiter, und daran ist die Anlage zu
+    erkennen.
+    """
+    eingaenge = {
+        uri: fub["@uri"]
+        for fub in _fubs(menue)
+        if fub.get("@uri") in bloecke
+        for uri in _adressen(fub)
+        if _EINGANG.search(uri)
+    }
+    if not eingaenge:
+        return set()
+    werte = await client.async_get_values({uri: uri for uri in eingaenge})
+    return {
+        block
+        for uri, block in eingaenge.items()
+        if _misst(wert := werte.get(uri)) and "°" in wert.unit
+    }
+
+
+def _adressen(knoten: dict[str, Any]) -> list[str]:
+    """Die Adressen aller Menüpunkte unter diesem."""
+    adressen = []
+    for punkt in _as_list(knoten.get("object")):
+        if isinstance(punkt, dict):
+            adressen += [punkt.get("@uri", ""), *_adressen(punkt)]
+    return adressen

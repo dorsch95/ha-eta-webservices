@@ -24,6 +24,8 @@ const FLUSS_AB = 0.05;
 const SOLL_SENDEN_NACH = 700;
 const SOLL_WARTEN = 8000;
 const DOPPELTIPP = 500;
+/** Wie lange nach dem Quittieren dasteht, dass die Störung an der Heizung weiter ansteht, in Millisekunden. */
+const QUITTUNG_ZEIGEN = 12000;
 /** Ab dieser Menge in kg fragt das Fenster "Lieferung eintragen" noch einmal nach - gegen Tippfehler wie 60000 statt 6000. */
 const UNGEWOEHNLICH_VIEL = 30000;
 const NACHTRAG_AB_TAGEN = 31;
@@ -180,6 +182,14 @@ const TEXTE = {
     aussen: "Außen",
     stoerung: "Störung",
     keine_stoerung: "Keine Störung",
+    quittieren: "Störung in Home Assistant quittieren",
+    quittieren_zurueck: "Zurücknehmen",
+    quittiert: "Nur in Home Assistant quittiert, an der Heizung steht sie weiter an.",
+    quittiert_wo: "Zurücknehmen kannst du es in den Einstellungen hinter dem Zahnrad.",
+    quittiert_kurz: "{n} quittiert",
+    quittiert_titel: "Quittierte Störungen",
+    quittiert_hinweis: "Sie sind nur in Home Assistant quittiert, an der Heizung stehen sie weiter an.",
+    quittieren_fehler: "Das Quittieren in Home Assistant hat nicht geklappt.",
     hinweis_blockierschutz: "Die Heizung bewegt Pumpen und Mischer kurz, damit sie nicht festsitzen.",
     keine_verbindung: "Keine Verbindung zur Heizung",
     keine_verbindung_neben: "Die Werte kommen wieder, sobald sie antwortet.",
@@ -541,6 +551,14 @@ const TEXTE = {
     aussen: "Outside",
     stoerung: "Fault",
     keine_stoerung: "No fault",
+    quittieren: "Acknowledge fault in Home Assistant",
+    quittieren_zurueck: "Undo",
+    quittiert: "Acknowledged in Home Assistant only, it is still active on the heater.",
+    quittiert_wo: "You can undo this in the settings behind the gear.",
+    quittiert_kurz: "{n} acknowledged",
+    quittiert_titel: "Acknowledged faults",
+    quittiert_hinweis: "They are acknowledged in Home Assistant only and are still active on the heater.",
+    quittieren_fehler: "Acknowledging in Home Assistant did not work.",
     hinweis_blockierschutz: "The heater briefly moves pumps and mixers so that they do not get stuck.",
     keine_verbindung: "No connection to the heater",
     keine_verbindung_neben: "The values come back as soon as it answers.",
@@ -892,6 +910,14 @@ const STIL = `
   .eta-kompakt .eta-banner { margin: 0; }
   .eta-banner:is([data-art="getrennt"], [data-art="nachricht"], [data-art="hinweis"]) { background: var(--flaeche); color: var(--text); }
   .eta-banner[data-art="nachricht"] { cursor: pointer; }
+  .eta-banner:is([data-art="stoerung"], [data-art="quittiert"]) { cursor: auto; }
+  .eta-banner:is([data-art="stoerung"], [data-art="quittiert"]) ul { flex: 1; gap: 8px; }
+  .eta-banner[data-art="quittiert"] { background: var(--flaeche); color: var(--text); }
+  .eta-banner[data-art="quittiert"] ul { gap: 3px; }
+  .eta-banner[data-art="quittiert"] li + li { color: var(--text-2); font-size: 13px; line-height: 1.4; }
+  .eta-meldetext { min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+  .eta-quittung { display: block; margin-top: 8px; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .2); color: #fff; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; }
+  :is(.eta-meldetext, .eta-quittung):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .eta[data-getrennt] .eta-kachel :is(svg, .eta-tank) { filter: grayscale(1); opacity: .55; }
   .eta[data-getrennt] .eta-kachel .eta-tank svg { filter: none; opacity: 1; }
   .eta[data-getrennt] .eta-banner svg { filter: none; opacity: 1; }
@@ -1034,6 +1060,8 @@ const STIL = `
   .eta-treffer:focus-visible { outline: 2px solid var(--akzent); }
   .eta-wahl > span, .eta-treffer > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
   .eta-wahl b, .eta-treffer b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eta-quittiert { display: grid; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--rand); }
+  .eta-quittiert .eta-wahl b { white-space: normal; overflow-wrap: anywhere; }
   .eta-wahl small, .eta-treffer small { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .eta-treffer .eta-icon { color: var(--text-2); }
   .eta-wahl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; }
@@ -3514,11 +3542,14 @@ function anlageLesen(hass, struktur, t, fussboden) {
   const gemeldet = (liste) => (Array.isArray(liste) ? liste : []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" }));
   const meldungen = gemeldet(stoerung?.attributes?.fehler);
   const gleich = (name) => String(name || "").trim().toLowerCase();
-  const meldungenVon = (teil) => {
+  const quittiert = gemeldet(stoerung?.attributes?.quittiert);
+  const vom = (teil, liste) => {
     const bloecke = (teil.bloecke || [teil.block]).map(gleich).filter(Boolean);
-    return stoerung?.state === "on" ? meldungen.filter((m) => bloecke.includes(gleich(m.block))) : [];
+    return liste.filter((m) => bloecke.includes(gleich(m.block)));
   };
+  const meldungenVon = (teil) => (stoerung?.state === "on" ? vom(teil, meldungen) : []);
   const teile = struktur.teile.filter((teil) => lesen[teil.art]).map((teil) => ({ ...teil, name: teilName(teil, struktur.teile, t), meldungen: meldungenVon(teil), ...lesen[teil.art](teil) }));
+  for (const teil of teile) if (teil.stoerung && !teil.meldungen.length && vom(teil, quittiert).length) teil.stoerung = false;
   for (const teil of teile) teil.zulauf = ankunft(teil, teile);
   const animationen = stand("animationen");
   const verbindung = stand("verbindung");
@@ -3528,6 +3559,8 @@ function anlageLesen(hass, struktur, t, fussboden) {
     aussen: wert("aussentemperatur"),
     stoerung: stoerung?.state === "on",
     meldungen,
+    quittiert,
+    quittierbar: Array.isArray(stoerung?.attributes?.quittiert),
     hinweise: [...new Set(gemeldet(stoerung?.attributes?.hinweise).map((h) => h.text).filter(Boolean))],
     fehler: struktur.entitaeten.aktive_fehler || struktur.entitaeten.stoerung || null,
     ruhe: animationen?.state === "off",
@@ -4309,7 +4342,8 @@ class EtaUebersichtKarte extends HTMLElement {
     const chips = [];
     if (anlage.aussen) chips.push(`<button type="button" class="eta-chip" data-info="${e(anlage.aussen.id)}">${ICON.thermo}${e(t.aussen)} ${e(anlage.aussen.text)}</button>`);
     if (kessel?.zustand) chips.push(`<button type="button" class="eta-chip" data-info="${e(kessel.zustand.id)}"><i class="eta-punkt" ${kessel.bild !== "aus" && kessel.bild !== "stoerung" ? "data-an" : ""}></i>${e(t.kessel)}: ${e(kessel.zustand.text)}</button>`);
-    if (anlage.fehler && !anlage.getrennt) chips.push(`<button type="button" class="eta-chip" ${anlage.stoerung ? 'data-art="stoer"' : ""} data-info="${e(anlage.fehler)}">${anlage.stoerung ? ICON.warn : ICON.haken}${e(anlage.stoerung ? t.stoerung : t.keine_stoerung)}</button>`);
+    if (anlage.fehler && !anlage.getrennt && !anlage.stoerung && anlage.quittiert.length) chips.push(`<button type="button" class="eta-chip" data-info="${e(anlage.fehler)}" title="${e(`${t.quittiert_titel}: ${anlage.quittiert.map((m) => `${m.block} ${m.text}`).join(", ")}`)}">${ICON.info}${e(t.quittiert_kurz.replace("{n}", anlage.quittiert.length))}</button>`);
+    else if (anlage.fehler && !anlage.getrennt) chips.push(`<button type="button" class="eta-chip" ${anlage.stoerung ? 'data-art="stoer"' : ""} data-info="${e(anlage.fehler)}">${anlage.stoerung ? ICON.warn : ICON.haken}${e(anlage.stoerung ? t.stoerung : t.keine_stoerung)}</button>`);
     return `<div class="eta-kopf">${titel ? `<h2 class="eta-titel">${e(titel)}</h2>` : "<span></span>"}<div class="eta-chips">${chips.join("")}${this._einstellKnopf()}</div></div>${this._banner(anlage)}${this._nachrichtHinweis()}`;
   }
 
@@ -4319,15 +4353,24 @@ class EtaUebersichtKarte extends HTMLElement {
    * nicht, steht davor, seit wann; die Zeichnungen sind dann grau und
    * stehen still, siehe data-getrennt. Was sie über eine gewöhnliche
    * Funktion meldet, steht darunter ohne Rot, siehe HINWEISE.
+   *
+   * Administratoren können eine Störung in Home Assistant quittieren. Das
+   * steht nur kurz da, siehe _quittieren. Im Kopf steht danach die Zahl der
+   * quittierten und nicht "Keine Störung", denn an der Heizung steht sie
+   * weiter an. Eine ältere Integration kennt das nicht, dann fehlt der Knopf.
    */
   _banner(anlage) {
     const getrennt = anlage.getrennt ? `<button type="button" class="eta-banner" data-art="getrennt" data-info="${e(anlage.getrennt.id)}">${ICON.getrennt}<ul><li><b>${e(this._t.keine_verbindung)}</b> ${e(this._seit(anlage.getrennt.seit))}</li><li>${e(this._t.keine_verbindung_neben)}</li></ul></button>` : "";
     const mehr = anlage.fehler ? `data-info="${e(anlage.fehler)}"` : "";
     const hinweise = anlage.getrennt ? "" : anlage.hinweise.map((text) => `<button type="button" class="eta-banner" data-art="hinweis" ${mehr}>${ICON.info}<ul><li><b>${e(text)}</b></li>${HINWEISE[text.trim().toLowerCase()] ? `<li>${e(this._t[HINWEISE[text.trim().toLowerCase()]])}</li>` : ""}</ul></button>`).join("");
-    if (!anlage.stoerung || !anlage.meldungen.length) return `${getrennt}${hinweise}`;
-    const zeilen = anlage.meldungen.slice(0, 3).map((m) => `<li><b>${e(m.block)}</b>${m.block && m.text ? ": " : ""}${e(m.text)}</li>`);
+    const text = (m) => `<button type="button" class="eta-meldetext" ${mehr}><b>${e(m.block)}</b>${m.block && m.text ? ": " : ""}${e(m.text)}</button>`;
+    const taste = (m) => (this._nurAnsehen || anlage.getrennt || !anlage.quittierbar || !this._hass?.user?.is_admin ? "" : `<button type="button" class="eta-quittung" data-aktion="quittieren" data-block="${e(m.block)}" data-meldung="${e(m.text)}" aria-label="${e(`${this._t.quittieren}: ${m.block} ${m.text}`)}">${e(this._t.quittieren)}</button>`);
+    const m = this._quittung;
+    const quittiert = anlage.getrennt || !m || Date.now() >= m.bis ? "" : `<div class="eta-banner" data-art="quittiert" role="status">${ICON.info}<ul><li><b>${e(m.block)}</b>${m.block && m.text ? ": " : ""}${e(m.text)}</li><li>${e(this._t.quittiert)} ${e(this._t.quittiert_wo)}</li></ul></div>`;
+    if (!anlage.stoerung || !anlage.meldungen.length) return `${getrennt}${quittiert}${hinweise}`;
+    const zeilen = anlage.meldungen.slice(0, 3).map((m) => `<li>${text(m)}${taste(m)}</li>`);
     if (anlage.meldungen.length > 3) zeilen.push(`<li>+${anlage.meldungen.length - 3} ${e(this._t.weitere)}</li>`);
-    return `${getrennt}<button type="button" class="eta-banner" ${mehr}>${ICON.warn}<ul>${zeilen.join("")}</ul></button>${hinweise}`;
+    return `${getrennt}<div class="eta-banner" data-art="stoerung">${ICON.warn}<ul>${zeilen.join("")}</ul></div>${quittiert}${hinweise}`;
   }
 
   /**
@@ -5155,6 +5198,8 @@ class EtaUebersichtKarte extends HTMLElement {
         ? `<div class="eta-melden" data-wege><span><b>${e(t.melden)}</b><small>${e(t.melden_wege)}</small></span><button type="button" class="eta-textknopf" data-direkt>${e(t.melden)}</button><button type="button" class="eta-textknopf" data-melden>${e(t.melden_github)}</button></div>`
         : `<div class="eta-melden"><span><b>${e(t.melden)}</b><small>${e(t.melden_text)}</small></span><button type="button" class="eta-textknopf" data-melden>${e(t.melden)}</button></div>`) +
       this._formularKnoepfe(t.speichern);
+    const quittiert = this._quittierteListe();
+    if (quittiert) formular.prepend(quittiert);
     formular.querySelector("[data-melden]").addEventListener("click", () => this._melden(formular));
     formular.querySelector("[data-direkt]")?.addEventListener("click", () => this._meldenFenster(formular));
     const suche = formular.elements.suche;
@@ -5818,6 +5863,60 @@ class EtaUebersichtKarte extends HTMLElement {
   }
 
   /**
+   * Quittiert eine Störung in Home Assistant. An die Heizung geht nichts.
+   * Danach steht QUITTUNG_ZEIGEN lang da, dass sie dort weiter ansteht und
+   * wo es sich zurücknehmen lässt, siehe _banner und _quittierteListe.
+   * Klappt es nicht, sagt Home Assistant es unten am Rand.
+   */
+  _quittieren(block, text) {
+    const zeichnen = () => {
+      this._neuZeichnen = true;
+      this._zeichnen();
+    };
+    this._quittungSenden(block, text, true).then((erledigt) => {
+      if (!erledigt) return;
+      this._quittung = { block, text, bis: Date.now() + QUITTUNG_ZEIGEN };
+      zeichnen();
+      setTimeout(zeichnen, QUITTUNG_ZEIGEN + 50);
+    });
+  }
+
+  async _quittungSenden(block, meldung, quittiert) {
+    try {
+      const antwort = await this._hass.callWS({ type: "eta_heating_ws/stoerung_quittieren", eintrag: this._struktur.eintrag, block, meldung, quittiert });
+      return Boolean(antwort?.erledigt);
+    } catch {
+      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this._t.quittieren_fehler }, bubbles: true, composed: true }));
+      return false;
+    }
+  }
+
+  /** Was in Home Assistant quittiert ist, je mit einer Taste zum Zurücknehmen - oder null, wenn es nichts gibt. */
+  _quittierteListe() {
+    const t = this._t;
+    const melder = this._hass.states[this._struktur.entitaeten?.stoerung];
+    const liste = (melder?.attributes?.quittiert || []).map((f) => ({ block: f?.funktionsblock || "", text: f?.meldung || "" }));
+    if (!liste.length) return null;
+    const kasten = document.createElement("div");
+    kasten.className = "eta-quittiert";
+    kasten.innerHTML = `<b class="eta-abschnitt">${e(t.quittiert_titel)}</b><div class="eta-wahlliste">${liste.map((m, i) => `<div class="eta-wahl"><span><b>${e(m.text)}</b><small>${e(m.block)}</small></span><button type="button" class="eta-textknopf" data-zurueck="${i}" aria-label="${e(`${t.quittieren_zurueck}: ${m.block} ${m.text}`)}">${e(t.quittieren_zurueck)}</button></div>`).join("")}</div><p class="eta-hinweis">${e(t.quittiert_hinweis)}</p>`;
+    kasten.addEventListener("click", async (ereignis) => {
+      const knopf = ereignis.target.closest?.("[data-zurueck]");
+      if (!knopf) return;
+      const { block, text } = liste[Number(knopf.dataset.zurueck)];
+      knopf.disabled = true;
+      if (!(await this._quittungSenden(block, text, false))) {
+        knopf.disabled = false;
+        return;
+      }
+      this._quittung = null;
+      knopf.closest(".eta-wahl").remove();
+      if (!kasten.querySelector("[data-zurueck]")) kasten.remove();
+    });
+    return kasten;
+  }
+
+  /**
    * Führt eine Taste aus. Das Abbrechen des Aschebox-Plans fragt vorher in
    * der Karte nach. Entaschen merkt der erste Tipp nur vor, der zweite
    * nimmt es zurück, wie am Display. Nach allem, was die Karte umbaut,
@@ -5826,7 +5925,7 @@ class EtaUebersichtKarte extends HTMLElement {
   _aktion(knopf) {
     const aktion = knopf.dataset.aktion;
     if (this._nurAnsehen && !["aufklappen", "dialog-zu"].includes(aktion)) return;
-    if (["aufklappen", "entaschen", "plan", "ja", "nein", "modus", "modus-wahl"].includes(aktion)) this._ruhigBis = Date.now() + DOPPELTIPP;
+    if (["aufklappen", "entaschen", "plan", "ja", "nein", "modus", "modus-wahl", "quittieren"].includes(aktion)) this._ruhigBis = Date.now() + DOPPELTIPP;
     if (aktion === "zeiten") {
       this._zeitenOeffnen(knopf.dataset.teil);
       return;
@@ -5869,6 +5968,10 @@ class EtaUebersichtKarte extends HTMLElement {
     }
     if (aktion === "lieferungen") {
       this._lieferungenFenster();
+      return;
+    }
+    if (aktion === "quittieren") {
+      this._quittieren(knopf.dataset.block, knopf.dataset.meldung);
       return;
     }
     const entitaeten = this._struktur?.entitaeten || {};

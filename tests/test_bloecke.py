@@ -412,3 +412,20 @@ def test_ein_partikelabscheider_ohne_messwerte_steht_nicht_zur_wahl(mit_netzteil
     arten = [block.art for block in bloecke_im_menue(menue)]
     assert arten == (["kessel", "partikelabscheider"] if mit_netzteil else ["kessel"])
 
+
+
+async def solar_ohne_kollektor(hass, *messen: str) -> bool:
+    """Fehlt Solar in der Einrichtung, wenn der Kollektorfühler nichts meldet und nur diese Eingänge messen?"""
+    import re
+
+    menu = (FIXTURES / "menu_epe.xml").read_text(encoding="utf-8")
+    for uri in re.findall(r'uri="(/120/10221/[^"]+)"', menu):
+        hass.session.texte[uri] = "---"
+    for uri in messen:
+        del hass.session.texte[uri]
+    return "Solar" in await ohne_messwerte(hass, menu)
+
+
+async def test_solar_bleibt_wenn_nur_der_kollektorfuehler_defekt_ist(hass):
+    assert await solar_ohne_kollektor(hass)
+    assert not await solar_ohne_kollektor(hass, "/120/10221/0/11192/0")

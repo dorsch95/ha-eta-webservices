@@ -40,6 +40,8 @@ TEXTE = {
         "stoerung": "Störung",
         "beginnt": "beginnt",
         "vorbei": "vorbei",
+        "quittiert": "in Home Assistant quittiert, an der Heizung steht sie weiter an",
+        "quittierung_zurueck": "Quittierung in Home Assistant zurückgenommen",
         "gestellt": "von {alt} auf {neu} gestellt",
         "gesetzt": "auf {neu} gestellt",
         "gedrueckt": "gedrückt",
@@ -64,6 +66,8 @@ TEXTE = {
         "stoerung": "Fault",
         "beginnt": "started",
         "vorbei": "ended",
+        "quittiert": "acknowledged in Home Assistant, still active on the heating system",
+        "quittierung_zurueck": "acknowledgement in Home Assistant withdrawn",
         "gestellt": "changed from {alt} to {neu}",
         "gesetzt": "set to {neu}",
         "gedrueckt": "pressed",
@@ -146,6 +150,30 @@ def _schluessel(fehler) -> tuple[str, str, str]:
     return (fehler.fub, re.sub(r"[0-9.,]+", "0", fehler.msg or ""), fehler.time)
 
 
+def _stoerung_text(fehler, was: str) -> str:
+    """Eine Störung mit dem, was mit ihr geschehen ist: "Kessel: Aschebox voll – beginnt"."""
+    return " – ".join(filter(None, [f"{fehler.fub}: {fehler.msg}" if fehler.fub else fehler.msg, was]))
+
+
+def _stoerungsmelder(hass: HomeAssistant, entry_id: str) -> str | None:
+    return er.async_get(hass).async_get_entity_id(
+        "binary_sensor", DOMAIN, f"eta_static_{entry_id}_stoerung"
+    )
+
+
+@_nie_stoerend
+async def stoerung_quittiert(
+    hass: HomeAssistant, entry_id: str, fehler, quittiert: bool, context: Context | None
+) -> None:
+    """Trägt ein, wer eine Störung nur in Home Assistant quittiert oder das zurückgenommen hat."""
+    t = texte(hass)
+    nachricht = _stoerung_text(fehler, t["quittiert" if quittiert else "quittierung_zurueck"])
+    person = await wer(hass, context)
+    if person:
+        nachricht += t["von"].format(wer=person)
+    eintragen(hass, t["stoerung"], nachricht, _stoerungsmelder(hass, entry_id), context)
+
+
 @_nie_stoerend
 def stoerungen_vergleichen(hass: HomeAssistant, entry_id: str, vorher: list, jetzt: list) -> None:
     """Trägt ein, welche Störungen seit der letzten Abfrage begonnen haben und welche vorbei sind.
@@ -156,20 +184,14 @@ def stoerungen_vergleichen(hass: HomeAssistant, entry_id: str, vorher: list, jet
     t = texte(hass)
     alt = {_schluessel(fehler): fehler for fehler in vorher}
     neu = {_schluessel(fehler): fehler for fehler in jetzt}
-    melder = er.async_get(hass).async_get_entity_id(
-        "binary_sensor", DOMAIN, f"eta_static_{entry_id}_stoerung"
-    )
-
-    def text(fehler, wann: str) -> str:
-        teile = [f"{fehler.fub}: {fehler.msg}" if fehler.fub else fehler.msg, t[wann]]
-        return " – ".join(teil for teil in teile if teil)
+    melder = _stoerungsmelder(hass, entry_id)
 
     for schluessel, fehler in neu.items():
         if schluessel not in alt:
-            eintragen(hass, t["stoerung"], text(fehler, "beginnt"), melder)
+            eintragen(hass, t["stoerung"], _stoerung_text(fehler, t["beginnt"]), melder)
     for schluessel, fehler in alt.items():
         if schluessel not in neu:
-            eintragen(hass, t["stoerung"], text(fehler, "vorbei"), melder)
+            eintragen(hass, t["stoerung"], _stoerung_text(fehler, t["vorbei"]), melder)
 
 
 async def wer(hass: HomeAssistant, context: Context | None) -> str:

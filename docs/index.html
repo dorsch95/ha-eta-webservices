@@ -56,10 +56,10 @@ s("kessel_druck", 1.48, "bar"); s("restsauerstoff", 8.1, "%"); s("pellet_tagesbe
 s("aschebox_verbrauch", 459, "kg"); s("aschebox_schwelle", 1000, "kg"); s("aschebox_status", "459/1000kg"); s("aschebox_voll_am", new Date(Date.now() + 18 * 864e5).toISOString().slice(0, 10)); s("aschebox_plan", q.get("plan") || "unknown");
 s("kessel_schalter", "on"); s("kessel_entaschen", "unknown"); s("aschebox_plan_abbrechen", "unknown"); s("aschebox_leeren_um", "unknown");
 /* stoert=<Block>,<Block>: Diese Funktionsblöcke melden eine Störung, der Kessel läuft weiter. */
-const MELDUNG = { Kessel: "Zündung fehlgeschlagen", Lager: "Austragung blockiert", Sys: "Verbindung zum Außenfühler unterbrochen" };
+const MELDUNG = { Kessel: "Zündung fehlgeschlagen", Lager: "Austragung blockiert", Solar: "Kollektorfühler unterbrochen", Sys: "Verbindung zum Außenfühler unterbrochen" };
 const stoerBloecke = (q.get("stoert") || (kesselZustand === "Störung" ? "Kessel,Lager" : "")).split(",").filter(Boolean);
 const stoert = stoerBloecke.length > 0;
-s("stoerung", stoert ? "on" : "off", null, { fehler: stoerBloecke.map((block) => ({ funktionsblock: block, meldung: MELDUNG[block] || "Fühler defekt", prioritaet: "Error", zeit: "2026-11-12 06:14:03", hinweis: "" })) });
+s("stoerung", stoert ? "on" : "off", null, { quittiert: [], fehler: stoerBloecke.map((block) => ({ funktionsblock: block, meldung: MELDUNG[block] || "Fühler defekt", prioritaet: "Error", zeit: "2026-11-12 06:14:03", hinweis: "" })) });
 s("lager_niedrig", q.get("niedrig") === "1" ? "on" : "off"); s("aschebox_faellig", q.get("asche") === "1" ? "on" : "off"); s("aktive_fehler", 0); s("animationen", "on"); s("verbindung", q.get("getrennt") === "1" ? "off" : "on"); st[ent.verbindung].last_changed = q.get("seit") || new Date(Date.now() - 42 * 60000).toISOString();
 [78.1, 62.4, 41.5, 35.2, 29.8].forEach((t, i) => s(`puffer_fuehler_${i + 1}`, t, "°C"));
 s("puffer_ladezustand", 78, "%"); s("puffer_energieinhalt", 18.7, "kWh"); s("puffer_zustand", "Laden");
@@ -304,6 +304,16 @@ function hass() {
       return `${n.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen })} ${u}`;
     },
     callWS: async (nachricht) => {
+      if (nachricht?.type === "eta_heating_ws/stoerung_quittieren") {
+        window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);
+        if (q.get("quittfehler") === "1") throw { message: "Unauthorized" };
+        const a = st[ent.stoerung].attributes, von = nachricht.quittiert ? "fehler" : "quittiert", nach = nachricht.quittiert ? "quittiert" : "fehler";
+        const passt = (f) => f.funktionsblock === nachricht.block && f.meldung === nachricht.meldung;
+        const neu = { ...a, [von]: a[von].filter((f) => !passt(f)), [nach]: [...a[nach], ...a[von].filter(passt)] };
+        st[ent.stoerung] = { ...st[ent.stoerung], state: neu.fehler.length ? "on" : "off", attributes: neu };
+        setTimeout(window.neuesHass, 60);
+        return { erledigt: true };
+      }
       if (nachricht?.type === "auth/sign_path") {
         window.aufrufe.push(["ws", JSON.parse(JSON.stringify(nachricht))]);
         if (q.get("signfehler") === "1") throw { message: "Unauthorized" };

@@ -4,6 +4,11 @@ blueprint:
     Meldet sich, sobald an der Heizung eine Störung ansteht, und nennt die
     Meldung im Klartext. Der Hinweis der Anlage - etwa "Heizungswasser
     nachfüllen" - steht mit in der Nachricht.
+
+
+    Kommt eine weitere Störung dazu, während schon eine ansteht, gibt es
+    eine eigene Nachricht. Sie nennt nur die neue. Eine Störung, die in
+    Home Assistant quittiert ist, meldet sich nicht noch einmal.
   domain: automation
   source_url: https://github.com/dorsch95/ha-eta-webservices/blob/main/blueprints/automation/eta_webservices/stoerung_melden.yaml
   input:
@@ -24,25 +29,45 @@ blueprint:
       selector:
         action: {}
 
-mode: single
+mode: queued
+max: 10
 
 triggers:
   - trigger: state
     entity_id: !input stoerungsmelder
-    from: "off"
-    to: "on"
 
 variables:
   melder: !input stoerungsmelder
-  meldung: >-
-    {% set fehler = state_attr(melder, 'fehler') or [] %}
-    {% if fehler %}
-    {{ fehler | map(attribute='meldung') | join(', ') }}
-    {% else %}
-    Störung an der Heizung
+  neue: >-
+    {% set jetzt = state_attr(melder, 'fehler') or [] %}
+    {% if trigger is defined and trigger.to_state is defined and trigger.to_state %}
+    {% set jetzt = trigger.to_state.attributes.get('fehler') or [] %}
     {% endif %}
+    {% set messwert = '[0-9]+[.,][0-9]+|[0-9]+(?= *(?:°C|bar|%))' %}
+    {% set ns = namespace(bekannt=[], neu=[]) %}
+    {% if trigger is defined and trigger.from_state is defined and trigger.from_state %}
+    {% set vorher = trigger.from_state.attributes %}
+    {% for f in (vorher.get('fehler') or []) + (vorher.get('quittiert') or []) %}
+    {% set ns.bekannt = ns.bekannt + [f.funktionsblock ~ '|' ~ (f.meldung | regex_replace(messwert, '0'))] %}
+    {% endfor %}
+    {% endif %}
+    {% for f in jetzt %}
+    {% if f.funktionsblock ~ '|' ~ (f.meldung | regex_replace(messwert, '0')) not in ns.bekannt %}
+    {% set ns.neu = ns.neu + [{'meldung': f.meldung, 'hinweis': f.hinweis}] %}
+    {% endif %}
+    {% endfor %}
+    {{ ns.neu }}
+  meldung: >-
+    {{ neue | map(attribute='meldung') | join(', ') or 'Störung an der Heizung' }}
   hinweis: >-
-    {% set fehler = state_attr(melder, 'fehler') or [] %}
-    {{ fehler | map(attribute='hinweis') | select | join(' ') }}
+    {{ neue | map(attribute='hinweis') | select | join(' ') }}
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger is not defined or trigger.from_state is not defined
+         or (trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state in ['on', 'off'] and trigger.to_state.state == 'on'
+             and neue | length > 0) }}
 
 actions: !input aktion

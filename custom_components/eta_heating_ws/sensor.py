@@ -815,6 +815,7 @@ class ETAErrorSensor(ETABaseSensor):
         return {
             "fehler": [fehler.as_dict() for fehler in self.coordinator.errors],
             "hinweise": [hinweis.as_dict() for hinweis in self.coordinator.hinweise],
+            "quittiert": [fehler.as_dict() for fehler in self.coordinator.quittiert],
         }
 
 

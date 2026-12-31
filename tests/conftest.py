@@ -939,12 +939,12 @@ def aschebox_ohne_hass(monkeypatch) -> SimpleNamespace:
     """Speicher, Meldungen und Zeitgeber des Aschebox-Plans ohne laufendes Home Assistant.
 
     Derselbe Speicher dient dem Zeitplan-Abgleich für seine Freigaben und
-    der Meldung einer Anlage.
+    der Meldung einer Anlage und den quittierten Störungen.
 
     Der Speicher lebt nur im Arbeitsspeicher, bleibt aber über ein neues
     Einrichten hinweg erhalten - so lässt sich ein Neustart nachstellen.
     """
-    from eta_heating_ws import aschebox, meldung, zeitplan
+    from eta_heating_ws import aschebox, meldung, quittierung, zeitplan
 
     stand = SimpleNamespace(speicher={}, meldungen=[], zeitgeber=[])
 
@@ -966,6 +966,7 @@ def aschebox_ohne_hass(monkeypatch) -> SimpleNamespace:
     monkeypatch.setattr(aschebox, "Store", Speicher)
     monkeypatch.setattr(zeitplan, "Store", Speicher)
     monkeypatch.setattr(meldung, "Store", Speicher)
+    monkeypatch.setattr(quittierung, "Store", Speicher)
     monkeypatch.setattr(aschebox, "async_track_point_in_utc_time", zeitgeber)
     monkeypatch.setattr(
         aschebox,

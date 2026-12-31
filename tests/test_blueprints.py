@@ -140,3 +140,56 @@ def test_offenes_fenster_senkt_auch_beim_heizen_bis_zur_absenkzeit():
     """Aus und Absenken bleiben unberührt, jedes Heizen wird abgesenkt."""
     text = (ORDNER / "heizkreis_absenken.yaml").read_text(encoding="utf-8")
     assert "in ['automatik', 'heizen', 'heizen_bis_absenkzeit']" in text
+
+
+def _stoerung(meldung: str, block: str = "Kessel") -> dict:
+    return {"funktionsblock": block, "meldung": meldung, "hinweis": f"Hinweis zu {meldung}", "zeit": ""}
+
+
+@pytest.mark.parametrize(
+    ("vorher", "nachher", "neu"),
+    [
+        (("off", []), ("on", ["A"]), "A"),
+        (("on", ["A"]), ("on", ["A", "B"]), "B"),
+        (("on", ["A"]), ("on", ["B"]), "B"),
+        (("on", ["A", "B"]), ("on", ["A"]), None),
+        (("on", ["Druck 0,85 bar"]), ("on", ["Druck 0,40 bar"]), None),
+        (("on", ["Fühler 1"]), ("on", ["Fühler 2"]), "Fühler 2"),
+        (("off", [], ["A"]), ("on", ["A"]), None),
+        (("off", [], ["A"]), ("on", ["B"], ["A"]), "B"),
+        (("on", ["A"]), ("off", [], ["A"]), None),
+        (("unavailable", None), ("on", ["A"]), None),
+        (None, ("on", ["A"]), None),
+    ],
+)
+async def test_stoerung_melden_nennt_nur_was_neu_ist(tmp_path, vorher, nachher, neu):
+    """Auch die zweite Störung meldet sich, während die erste noch ansteht - eine quittierte nicht noch einmal."""
+    from homeassistant.core import HomeAssistant, State
+    from homeassistant.helpers import config_validation as cv
+    from homeassistant.helpers.template import Template
+
+    def stand(angaben) -> State | None:
+        if angaben is None:
+            return None
+        zustand, fehler, *quittiert = angaben
+        attribute = {} if fehler is None else {
+            "fehler": [_stoerung(m) for m in fehler],
+            "quittiert": [_stoerung(m) for m in (quittiert or [[]])[0]],
+        }
+        return State("binary_sensor.eta", zustand, attribute)
+
+    hass = HomeAssistant(str(tmp_path))
+    vorlage = laden(ORDNER / "stoerung_melden.yaml")
+    eingesetzt = BlueprintInputs(
+        vorlage,
+        {"use_blueprint": {"path": "x", "input": {"stoerungsmelder": "binary_sensor.eta", "aktion": []}}},
+    ).async_substitute()
+    ausloeser = {"trigger": {"platform": "state", "from_state": stand(vorher), "to_state": stand(nachher)}}
+    werte = cv.SCRIPT_VARIABLES_SCHEMA(eingesetzt["variables"]).async_render(hass, ausloeser)
+    bedingung = str(eingesetzt["conditions"][0]["value_template"])
+    bedingung = getattr(eingesetzt["conditions"][0]["value_template"], "template", bedingung)
+
+    assert Template(bedingung, hass).async_render(werte) is (neu is not None)
+    if neu is not None:
+        assert (werte["meldung"], werte["hinweis"]) == (neu, f"Hinweis zu {neu}")
+    await hass.async_stop(force=True)
