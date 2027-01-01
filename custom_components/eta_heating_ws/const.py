@@ -157,6 +157,29 @@ DEFAULT_HACKGUT_KORREKTUR = 1.0
 MIN_HACKGUT_KORREKTUR = 0.2
 MAX_HACKGUT_KORREKTUR = 5.0
 
+CONF_HACKGUT_EINHEIT = "hackgut_einheit"
+"""Ob der Verbrauch eines Hackgutkessels in Kilogramm oder in Kubikmetern gezählt wird, eine aus HACKGUT_EINHEITEN.
+
+Hackgut wird nach Schüttraummetern geliefert und abgerechnet. Die
+Kilogramm der Heizung hängen an der eingestellten Dichte, und die ist
+geschätzt. Die Kubikmeter rechnet die Integration aus der Laufzeit der
+Austragschnecke, siehe ETADataUpdateCoordinator.hackgut_volumen. Gewählt
+wird am Gerät Kessel über HACKGUT_EINHEIT_AUSWAHL, nicht in den
+Formularen der Einrichtung. Die Wahl gilt für den Verbrauch je Zeitraum
+und die Heizsaison. Alles zur Aschebox und die Prognose bleiben in
+Kilogramm, so führt sie die Heizung.
+"""
+HACKGUT_KG = "kg"
+HACKGUT_M3 = "m3"
+HACKGUT_EINHEITEN = (HACKGUT_KG, HACKGUT_M3)
+CONF_HACKGUT_KORREKTUR_M3 = "hackgut_korrektur_m3"
+"""Der Korrekturfaktor für die Kubikmeter, siehe CONF_HACKGUT_KORREKTUR.
+
+Jede Einheit hat ihren eigenen: In Kilogramm gleicht er die geschätzte
+Dichte aus, in Kubikmetern, wie voll die Schnecke läuft. Das Zahlenfeld
+stellt den der gewählten Einheit.
+"""
+
 MIN_PELLET_KWH_PER_KG = 3.0
 MAX_PELLET_KWH_PER_KG = 6.0
 
@@ -269,7 +292,18 @@ MAX_LIEFERUNGEN = 20
 PELLET_PREIS_ZAHL = "pellet_preis"
 """Schlüssel des Zahlenfelds "Pelletpreis". Es stellt CONF_PELLET_PREIS."""
 HACKGUT_KORREKTUR_ZAHL = "hackgut_korrektur"
-"""Schlüssel des Zahlenfelds "Hackgut Korrekturfaktor". Es stellt CONF_HACKGUT_KORREKTUR."""
+"""Schlüssel des Zahlenfelds "Hackgut Korrekturfaktor". Es stellt CONF_HACKGUT_KORREKTUR oder CONF_HACKGUT_KORREKTUR_M3."""
+HACKGUT_EINHEIT_AUSWAHL = "hackgut_einheit"
+"""Schlüssel der Auswahl "Hackgutverbrauch in". Sie stellt CONF_HACKGUT_EINHEIT."""
+HACKGUT_GESAMT = "hackgut_gesamtverbrauch"
+"""Schlüssel des Sensors "Hackgut Gesamtverbrauch" in Kubikmetern, siehe ETADataUpdateCoordinator.hackgut_volumen."""
+HACKGUT_ZEITRAUM = "hackgut_volumen"
+"""Womit die Schlüssel des Verbrauchs in Kubikmetern beginnen: hackgut_volumen_heute, hackgut_volumen_saison.
+
+Eigene Entitäten neben denen in Kilogramm, es gibt je nach Wahl nur die
+einen oder die anderen. Dieselbe Entität mit wechselnder Einheit nähme
+Home Assistant für die Langzeitstatistik nicht an.
+"""
 VERBRAUCHSKORREKTUR_ZAHL = "kessel_verbrauchskorrektur_stellen"
 """Schlüssel des Zahlenfelds "Verbrauchskorrektur" in ZAHLEN."""
 LAGER_VORRAT_ZAHL = "lager_vorrat_stellen"

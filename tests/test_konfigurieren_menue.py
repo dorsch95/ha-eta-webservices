@@ -79,6 +79,8 @@ ALLES = {
     "pellet_kwh_per_kg": 4.7,
     "pellet_preis": 289.0,
     "hackgut_korrektur": 1.25,
+    "hackgut_korrektur_m3": 0.9,
+    "hackgut_einheit": "m3",
     "hackgut_echtzeit": True,
     "wetter": "weather.zuhause",
     "fub_names": {rolle: f"Block {rolle}" for rolle in fub_roles_for_components(KOMPONENTEN)},

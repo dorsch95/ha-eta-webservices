@@ -1006,6 +1006,13 @@
       }
     },
     "select": {
+      "hackgut_einheit": {
+        "name": "Hackgutverbrauch in",
+        "state": {
+          "kg": "Kilogramm (kg)",
+          "m3": "Kubikmeter (m³)"
+        }
+      },
       "heizkreis_betriebsart": {
         "name": "Betriebsart",
         "state": {
@@ -2388,6 +2395,24 @@
         "name": "Hackgutverbrauch diese Saison"
       },
       "hackgut_verbrauch_vorsaison": {
+        "name": "Hackgutverbrauch letzte Saison"
+      },
+      "hackgut_gesamtverbrauch": {
+        "name": "Hackgut Gesamtverbrauch"
+      },
+      "hackgut_volumen_heute": {
+        "name": "Hackgutverbrauch heute"
+      },
+      "hackgut_volumen_woche": {
+        "name": "Hackgutverbrauch diese Woche"
+      },
+      "hackgut_volumen_jahr": {
+        "name": "Hackgutverbrauch dieses Jahr"
+      },
+      "hackgut_volumen_saison": {
+        "name": "Hackgutverbrauch diese Saison"
+      },
+      "hackgut_volumen_vorsaison": {
         "name": "Hackgutverbrauch letzte Saison"
       },
       "hackgut_prognose_morgen": {

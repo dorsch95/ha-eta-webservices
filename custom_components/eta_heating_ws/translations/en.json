@@ -1006,6 +1006,13 @@
       }
     },
     "select": {
+      "hackgut_einheit": {
+        "name": "Wood chip consumption in",
+        "state": {
+          "kg": "Kilograms (kg)",
+          "m3": "Cubic metres (m³)"
+        }
+      },
       "heizkreis_betriebsart": {
         "name": "Mode",
         "state": {
@@ -2388,6 +2395,24 @@
         "name": "Wood chip consumption this season"
       },
       "hackgut_verbrauch_vorsaison": {
+        "name": "Wood chip consumption last season"
+      },
+      "hackgut_gesamtverbrauch": {
+        "name": "Wood chip total consumption"
+      },
+      "hackgut_volumen_heute": {
+        "name": "Wood chip consumption today"
+      },
+      "hackgut_volumen_woche": {
+        "name": "Wood chip consumption this week"
+      },
+      "hackgut_volumen_jahr": {
+        "name": "Wood chip consumption this year"
+      },
+      "hackgut_volumen_saison": {
+        "name": "Wood chip consumption this season"
+      },
+      "hackgut_volumen_vorsaison": {
         "name": "Wood chip consumption last season"
       },
       "hackgut_prognose_morgen": {

@@ -354,6 +354,22 @@ Pelletteils ("twin_zustand"). Den führt nicht jede Anlage, und eine an
 anderer Stelle, siehe WEITERE_ANZEIGEWERTE.
 """
 
+HACKGUT_VOLUMEN = {
+    "hackgut_laufzeit": "0/0/12236",
+    "hackgut_getriebe": "14882/0/2227",
+    "hackgut_cm3": "14882/0/2237",
+}
+"""Woraus sich errechnet, wie viele Kubikmeter Hackgut die Austragschnecke gefördert hat.
+
+Ihre Laufzeit seit der Inbetriebnahme, die Umdrehungen ihres Getriebes je
+Minute und die Kubikzentimeter je Umdrehung. So steht es im Kesselblock
+gemeldeter Hackgutanlagen: die Laufzeit unter "Zählerstände", die beiden
+anderen unter "Austragung", "Stoker Einheit", "Austragung". Der Stoker
+führt daneben eigene Werte mit denselben Namen, deshalb gilt hier nur die
+Kennung. Entitäten entstehen daraus nicht, siehe
+ETADataUpdateCoordinator.hackgut_volumen.
+"""
+
 AUSWEICHPFADE = {
     "abgas_temperatur": [["Eingänge", "Abgas Wendekammer"]],
     "ruecklauf_temperatur": [["Kessel", "Rücklauf"]],
@@ -1945,6 +1961,12 @@ async def async_discover_uris(
     if twin is not None:
         for key, kennung in TWIN_PLAN.items():
             uri = _finde_nach_kennung(twin, kennung)
+            if uri:
+                discovered[key] = uri
+
+    if "kessel_austragung" in discovered:
+        for key, kennung in HACKGUT_VOLUMEN.items():
+            uri = _finde_nach_kennung(fubs_by_role.get("kessel"), kennung)
             if uri:
                 discovered[key] = uri
 

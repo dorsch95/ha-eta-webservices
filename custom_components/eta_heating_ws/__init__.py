@@ -29,7 +29,9 @@ from .const import (
     CONF_LAGER_MAXIMUM,
     ECHTZEIT_TAKT,
     CONF_HACKGUT_ECHTZEIT,
+    CONF_HACKGUT_EINHEIT,
     CONF_HACKGUT_KORREKTUR,
+    CONF_HACKGUT_KORREKTUR_M3,
     CONF_PELLET_PREIS,
     DEFAULT_HACKGUT_KORREKTUR,
     ASCHEBOX_ENTITAETEN,
@@ -46,6 +48,10 @@ from .const import (
     FREMDERZEUGER_SCHWELLE_ZAHL,
     KESSEL_SPERRE,
     HACKGUT_KORREKTUR_ZAHL,
+    HACKGUT_ZEITRAUM,
+    HACKGUT_KG,
+    HACKGUT_GESAMT,
+    HACKGUT_EINHEIT_AUSWAHL,
     PELLET_PREIS_ZAHL,
     CONF_PROGNOSE,
     CONF_WEITERE_INTERVALL,
@@ -174,6 +180,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
     coordinator.pellet_preis = config.get(CONF_PELLET_PREIS, DEFAULT_PELLET_PREIS)
     coordinator.hackgut_echtzeit = bool(config.get(CONF_HACKGUT_ECHTZEIT))
     coordinator.hackgut_korrektur = config.get(CONF_HACKGUT_KORREKTUR, DEFAULT_HACKGUT_KORREKTUR)
+    coordinator.hackgut_korrektur_m3 = config.get(CONF_HACKGUT_KORREKTUR_M3, DEFAULT_HACKGUT_KORREKTUR)
+    coordinator.hackgut_einheit = config.get(CONF_HACKGUT_EINHEIT, HACKGUT_KG)
     coordinator.lager_maximum_eingetragen = float(config.get(CONF_LAGER_MAXIMUM) or 0)
     sperrt = fremderzeuger_sperrt(config, components)
     coordinator.kessel_sperre = kessel_sperre_gewaehlt(config) or bool(sperrt)
@@ -211,7 +219,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ETAConfigEntry) -> bool:
         coordinator.saison = ETASaisonKoordinator(
             hass,
             entry,
-            lambda: _statistik_ids(hass, entry, coordinator.verbrauchszaehler),
+            lambda: _statistik_ids(hass, entry, coordinator.mengenzaehler),
             lambda: coordinator.verbrauch_faktor,
         )
 
@@ -551,7 +559,7 @@ def _saison_moeglich(hass: HomeAssistant, coordinator: ETADataUpdateCoordinator)
     """
     if "recorder" not in getattr(hass.config, "components", set()):
         return False
-    return bool(coordinator.verbrauchszaehler)
+    return bool(coordinator.mengenzaehler)
 
 
 def _statistik_ids(
@@ -627,6 +635,8 @@ _EIGENE_ENTITAETEN = {
     "lager_niedrig": "lager",
     "lager_fuellstand": "lager",
     "fremderzeuger_heizt": "fremderzeuger",
+    HACKGUT_GESAMT: "kessel",
+    HACKGUT_EINHEIT_AUSWAHL: "kessel",
     **{key: definition["component"] for key, definition in BILD_AUSWAHLEN.items()},
 }
 _PROGNOSE = {
@@ -640,6 +650,9 @@ _PROGNOSE = {
 }
 _ZEITRAUM = {"pellet_verbrauch_heute", "pellet_verbrauch_woche", "pellet_verbrauch_jahr"}
 _SAISON = {"pellet_verbrauch_saison", "pellet_verbrauch_vorsaison", "pellet_saison_vergleich"}
+_ZEITRAUM_M3 = {f"{HACKGUT_ZEITRAUM}_{zeitraum}" for zeitraum in ("heute", "woche", "jahr")}
+_SAISON_M3 = {f"{HACKGUT_ZEITRAUM}_saison", f"{HACKGUT_ZEITRAUM}_vorsaison"}
+"""Der Verbrauch eines Hackgutkessels in Kubikmetern. Es gibt ihn statt dessen in Kilogramm, siehe const.CONF_HACKGUT_EINHEIT."""
 _SAISON_KOSTEN = {"pellet_kosten_saison", "pellet_kosten_vorsaison"}
 _KOSTEN = {"pellet_kosten_heute", "pellet_kosten_woche", "pellet_kosten_jahr"}
 _ENTFALLEN = {"puffer_energieinhalt", *(f"{komponente}_volumen" for komponente in PUFFER_SPEICHER)}
@@ -663,6 +676,7 @@ def entitaet_vorgesehen(
     ofenfuehler: bool = False,
     ofenschalter: bool = False,
     weitere: frozenset[str] | set[str] = frozenset(),
+    hackgut_m3: bool = False,
 ) -> bool | None:
     """Sagt, ob eine Entität mit dieser Einrichtung noch entstehen kann.
 
@@ -699,13 +713,17 @@ def entitaet_vorgesehen(
     if key in _STOERUNG:
         return enable_errors
     if key in _ZEITRAUM:
-        return mit_zeitraeumen and "kessel" in aktiv
+        return mit_zeitraeumen and "kessel" in aktiv and not hackgut_m3
+    if key in _ZEITRAUM_M3:
+        return mit_zeitraeumen and "kessel" in aktiv and hackgut_m3
+    if key in _SAISON_M3:
+        return "kessel" in aktiv and hackgut_m3
     if key in _KOSTEN:
         return mit_kosten and mit_zeitraeumen and "kessel" in aktiv
     if key in _PROGNOSE:
         return mit_prognose and _PROGNOSE[key] in aktiv
     if key in _SAISON:
-        return "kessel" in aktiv
+        return "kessel" in aktiv and not (hackgut_m3 and key != "pellet_saison_vergleich")
     if key in _SAISON_KOSTEN:
         return mit_kosten and "kessel" in aktiv
     if key == FREMDERZEUGER_SCHWELLE_ZAHL:
@@ -843,6 +861,7 @@ def _verwaiste_entitaeten_entfernen(
             coordinator.fremderzeuger is not None and bool(coordinator.fremderzeuger.fuehler),
             coordinator.fremderzeuger is not None and coordinator.fremderzeuger.eigener_schalter,
             set(coordinator.weitere_werte),
+            coordinator.hackgut_in_m3,
         )
         if vorgesehen is False:
             _LOGGER.info(

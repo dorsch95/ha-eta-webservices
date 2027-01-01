@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Callable
 
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import UnitOfTemperature, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -270,7 +270,7 @@ async def async_tageswerte(
         None,
         ids,
         "day",
-        {"temperature": UnitOfTemperature.CELSIUS, "mass": "kg"},
+        {"temperature": UnitOfTemperature.CELSIUS, "mass": "kg", "volume": UnitOfVolume.CUBIC_METERS},
         {"change", "mean"},
     )
     verbrauch = {

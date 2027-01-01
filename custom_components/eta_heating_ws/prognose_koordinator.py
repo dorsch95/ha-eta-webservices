@@ -228,7 +228,7 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
         verbrauch, schwelle = self._zahl("aschebox_verbrauch"), self._zahl("aschebox_schwelle")
         if verbrauch is None or schwelle is None or schwelle <= 0:
             return None
-        return max(0.0, schwelle - verbrauch) * self.haupt.verbrauch_faktor
+        return max(0.0, schwelle - verbrauch) * self.haupt.gewicht_faktor
 
     @callback
     def bestand_pruefen(self) -> None:
@@ -284,7 +284,7 @@ class ETAPrognoseKoordinator(DataUpdateCoordinator[prognose.Ergebnis]):
             _LOGGER.warning("ETA Prognose: Verlauf nicht lesbar: %s", err)
             return prognose.Ergebnis(status="Verlauf nicht lesbar")
 
-        faktor = self.haupt.verbrauch_faktor
+        faktor = self.haupt.gewicht_faktor
         verbrauch = [(zeit, None if kg is None else kg * faktor) for zeit, kg in verbrauch]
         tage, heute_schon, self.puffer_tage = await self.hass.async_add_executor_job(
             tage_vorbereiten,

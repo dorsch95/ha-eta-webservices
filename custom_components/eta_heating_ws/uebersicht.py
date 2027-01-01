@@ -573,7 +573,8 @@ def saison(coordinator) -> dict:
     monate ist leer, wenn die Langzeitstatistik nichts hergibt. preis: der
     heutige Pelletpreis je Tonne, None ohne Preis und am Hackgutkessel -
     die Karte rechnet damit die Kosten wie die Sensoren. brennstoff: was
-    der Kessel verbrennt, danach richten sich die Texte.
+    der Kessel verbrennt, danach richten sich die Texte. einheit: worin
+    die Mengen stehen, am Hackgutkessel nach Wahl auch Kubikmeter.
     """
     ergebnis = coordinator.saison.data if coordinator.saison is not None else None
     if ergebnis is None:
@@ -592,6 +593,7 @@ def saison(coordinator) -> dict:
         "daten_ab": ergebnis.daten_ab.isoformat() if ergebnis.daten_ab else None,
         "preis": coordinator.pellet_preis if coordinator.pellet_preis > 0 and not coordinator.hackgut else None,
         "brennstoff": "hackgut" if coordinator.hackgut else "pellet",
+        "einheit": "m³" if coordinator.hackgut_in_m3 else "kg",
         "monate": ergebnis.monate,
     }
 

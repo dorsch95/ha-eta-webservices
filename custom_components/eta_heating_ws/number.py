@@ -333,7 +333,9 @@ class ETAHackgutKorrektur(CoordinatorEntity[ETADataUpdateCoordinator], NumberEnt
     """Womit der Verbrauch des Hackgutkessels malgenommen wird, siehe const.CONF_HACKGUT_KORREKTUR.
 
     Zählt die Heizung 8 Tonnen und waren es in Wirklichkeit 10, ist 1,25
-    richtig. An die Heizung geht nichts.
+    richtig. An die Heizung geht nichts. Der Faktor gilt für die gewählte
+    Einheit, Kilogramm und Kubikmeter haben je ihren eigenen, siehe
+    const.CONF_HACKGUT_KORREKTUR_M3.
     """
 
     _attr_has_entity_name = True
@@ -357,7 +359,7 @@ class ETAHackgutKorrektur(CoordinatorEntity[ETADataUpdateCoordinator], NumberEnt
 
     @property
     def native_value(self) -> float:
-        return self.coordinator.hackgut_korrektur
+        return self.coordinator.verbrauch_faktor
 
     async def async_set_native_value(self, value: float) -> None:
         if not self.native_min_value <= value <= self.native_max_value:

@@ -32,7 +32,13 @@
     </object>
   </object>
   <object uri="/40/10561/0/0/12058" name="Austragung">
-    <object uri="/40/10561/14882/0/0" name="Stoker Einheit" />
+    <object uri="/40/10561/14882/0/0" name="Stoker Einheit">
+      <object uri="/40/10561/14882/0/2227" name="Getriebe" />
+      <object uri="/40/10561/14882/0/2237" name="cm³ pro Umdrehung" />
+      <object uri="/40/10561/14882/0/2226" name="Getriebe" />
+      <object uri="/40/10561/14882/0/2236" name="cm³ pro Umdrehung" />
+      <object uri="/40/10561/14882/0/2233" name="Laufzeitverhältnis" />
+    </object>
     <object uri="/40/10561/0/0/12069" name="Brennstoffverstärkung" />
   </object>
   <object uri="/40/10561/0/0/10996" name="Sonstiges">

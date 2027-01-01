@@ -364,8 +364,9 @@ const TEXTE = {
     saison_monat: "Monat",
     saison_rechnet: "Home Assistant ist gerade erst gestartet. Bitte öffne das Fenster in einigen Minuten noch einmal.",
     saison_seit_hackgut: "Hackgutverbrauch seit 1. Juli",
-    saison_verbrauch_hackgut: "Hackgut in kg",
+    saison_verbrauch_hackgut: "Hackgut in {einheit}",
     saison_richtwert: "Die Heizung wiegt das Hackgut nicht, die Mengen sind deshalb Richtwerte. Mit dem Korrekturfaktor am Gerät Kessel kannst du sie anpassen.",
+    saison_richtwert_m3: "Die Kubikmeter sind aus der Laufzeit der Austragschnecke gerechnet und deshalb Richtwerte. Mit dem Korrekturfaktor am Gerät Kessel kannst du sie anpassen.",
     saison_leer: "Es ist noch kein Verbrauch aufgezeichnet. Die ersten Werte erscheinen etwa eine Stunde nach der Einrichtung.",
     saison_ab: "Home Assistant zeichnet seit dem {datum} auf. Frühere Monate bleiben leer.",
     saison_fehler: "Die Heizsaison konnte nicht geladen werden",
@@ -733,8 +734,9 @@ const TEXTE = {
     saison_monat: "Month",
     saison_rechnet: "Home Assistant has only just started. Please open this window again in a few minutes.",
     saison_seit_hackgut: "Wood chip consumption since 1 July",
-    saison_verbrauch_hackgut: "Wood chips in kg",
+    saison_verbrauch_hackgut: "Wood chips in {einheit}",
     saison_richtwert: "The heating system does not weigh the wood chips, so the amounts are approximate values. You can adjust them with the correction factor on the boiler device.",
+    saison_richtwert_m3: "The cubic metres are calculated from the running time of the discharge screw, so they are approximate values. You can adjust them with the correction factor on the boiler device.",
     saison_leer: "No consumption has been recorded yet. The first values appear about an hour after setup.",
     saison_ab: "Home Assistant has been recording since {datum}. Earlier months stay empty.",
     saison_fehler: "The heating season could not be loaded",
@@ -2618,6 +2620,17 @@ function heizkurveBild(k, aussen, t) {
 /** Der Name eines Monats, 1 bis 12, in der Sprache der Karte. */
 const monatsname = (nummer, sprache) => new Date(2026, nummer - 1, 1).toLocaleDateString(sprache, { month: "long" });
 
+/**
+ * Eine Menge der Heizsaison mit ihrer Einheit: Kilogramm ohne Stelle,
+ * Kubikmeter mit einer. Die stehen nur am Hackgutkessel, wenn dort so
+ * gewählt ist.
+ */
+function saisonMenge(n, einheit, sprache, mitEinheit = true) {
+  const stellen = einheit === "m³" ? 1 : 0;
+  const zahl = (Math.round(n * 10 ** stellen) / 10 ** stellen || 0).toLocaleString(sprache, { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+  return mitEinheit ? `${zahl}\u00a0${einheit === "m³" ? "m³" : "kg"}` : zahl;
+}
+
 /** Runde Schritte für eine Achse von 0 bis hoechster, höchstens vier. */
 function achsenschritt(hoechster) {
   const stufe = 10 ** Math.floor(Math.log10(Math.max(hoechster, 1) / 4));
@@ -2659,9 +2672,10 @@ function waehlbar(felder, waehlen) {
  * ganz, steht je Monat ein breiterer Balken. Darunter, mit eigener Achse,
  * die mittlere Außentemperatur beider Saisons: Sie erklärt, warum ein
  * Monat mehr Pellets brauchte. Ohne Temperaturen entfällt dieser Teil.
- * Jeder Monat lässt sich antippen, siehe _saisonFenster.
+ * Jeder Monat lässt sich antippen, siehe _saisonFenster. Am Hackgutkessel
+ * stehen die Mengen nach Wahl in Kubikmetern, siehe saisonMenge.
  */
-function saisonBild({ monate, vorsaison }, t, sprache) {
+function saisonBild({ monate, vorsaison, einheit }, t, sprache) {
   const B = 360, L = 32, R = 4, O = 20, HOCH = 132, FUSS = O + HOCH;
   const feld = (B - L - R) / monate.length;
   const da = (n) => typeof n === "number";
@@ -2669,7 +2683,7 @@ function saisonBild({ monate, vorsaison }, t, sprache) {
   const grade = monate.flatMap((m) => [m.temperatur, m.temperatur_vorjahr]).filter(da);
   const TO = FUSS + 40, THOCH = 44;
   const H = grade.length ? TO + THOCH + 6 : FUSS + 20;
-  const zahl = (n) => n.toLocaleString(sprache, { maximumFractionDigits: 1 }).replace("-", "−");
+  const zahl = (n) => n.toLocaleString(sprache, { maximumFractionDigits: einheit === "m³" ? 2 : 1 }).replace("-", "−");
   const hoechster = Math.max(1, ...monate.flatMap((m) => [m.verbrauch, m.vorjahr]).filter(da));
   const schritt = achsenschritt(hoechster);
   const oben = Math.ceil(hoechster / schritt) * schritt;
@@ -2683,7 +2697,7 @@ function saisonBild({ monate, vorsaison }, t, sprache) {
   monate.forEach((m, i) => {
     const x = L + i * feld, mitte = x + feld / 2, breite = vergleich ? 9 : 15;
     const name = monatsname(m.monat, sprache);
-    const kg = (n) => (da(n) ? `${Math.round(n).toLocaleString(sprache)} kg` : "–");
+    const kg = (n) => (da(n) ? saisonMenge(n, einheit, sprache) : "–");
     const alt = m.vorjahr_bis_heute;
     const grau = !vergleich ? "" : da(alt) ? balken(mitte - 10, breite, m.vorjahr, i, "data-vorjahr data-offen") + balken(mitte - 10, breite, alt, i, "data-vorjahr") : balken(mitte - 10, breite, m.vorjahr, i, "data-vorjahr");
     teile.push(`<g class="monat" data-monat="${i}" tabindex="0" role="button" aria-pressed="false" aria-label="${e(`${name}: ${kg(m.verbrauch)}${vergleich ? `, ${vorsaison} ${kg(m.vorjahr)}` : ""}`)}"><rect class="band" x="${x + 0.75}" y="${O - 4}" width="${feld - 1.5}" height="${H - O + 2}" rx="5"/>${grau}${balken(vergleich ? mitte + 1 : mitte - breite / 2, breite, m.verbrauch, i)}<text x="${mitte}" y="${FUSS + 14}" text-anchor="middle">${e(name.slice(0, 3))}</text></g>`);
@@ -3343,7 +3357,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
         foerdert: zustand?.roh === LAGER_FOERDERT,
         reichtBis: falsch ? null : wert("lager_reicht_bis"),
         bestellenBis: falsch ? null : wert("lager_bestellen_bis"),
-        heute: wert("pellet_verbrauch_heute"),
+        heute: wert("pellet_verbrauch_heute") || wert("hackgut_volumen_heute"),
         niedrig,
         mangel: falsch ? t.vorrat_eintragen : niedrig ? t.vorrat_niedrig : "",
         stellen: wert("lager_maximum_stellen"),
@@ -3368,7 +3382,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const austragung = wert("hackgut_anforderung") || wert("hackgut_austragung"), stoker = wert("hackgut_stoker");
       const angaben = ["hackgut_anforderung", "hackgut_austragung", "hackgut_stoker"].map((key) => stand(key)?.attributes || {});
       const aktiv = angaben.some((a) => a.in_betrieb === true), echtzeit = angaben.some((a) => "laeuft" in a);
-      return { austragung, stoker, aktiv, foerdert: echtzeit ? angaben.some((a) => a.laeuft === true) : aktiv, heute: wert("pellet_verbrauch_heute") };
+      return { austragung, stoker, aktiv, foerdert: echtzeit ? angaben.some((a) => a.laeuft === true) : aktiv, heute: wert("pellet_verbrauch_heute") || wert("hackgut_volumen_heute") };
     },
     /**
      * Ob die Solaranlage liefert, sagt ihre Kollektorpumpe. Ohne sie
@@ -4056,8 +4070,9 @@ class EtaUebersichtKarte extends HTMLElement {
 
   _saisonZeigen(inhalt, daten) {
     const hackgut = daten?.brennstoff === "hackgut", sprache = this._sprache || "de";
+    const einheit = daten?.einheit === "m³" ? "m³" : "kg";
     const t = hackgut
-      ? { ...this._t, ...Object.fromEntries(["saison_seit", "saison_verbrauch"].map((name) => [name, this._t[`${name}_hackgut`]])) }
+      ? { ...this._t, ...Object.fromEntries(["saison_seit", "saison_verbrauch"].map((name) => [name, this._t[`${name}_hackgut`].replace("{einheit}", einheit)])) }
       : this._t;
     const monate = daten?.monate || [];
     if (!monate.length) {
@@ -4065,7 +4080,7 @@ class EtaUebersichtKarte extends HTMLElement {
       return;
     }
     const da = (n) => typeof n === "number";
-    const kg = (n) => `${Math.round(n).toLocaleString(sprache)} kg`;
+    const kg = (n) => saisonMenge(n, einheit, sprache);
     const euro = (n) => (da(daten.preis) ? ((n * daten.preis) / 1000).toLocaleString(sprache, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : "");
     const menge = (n) => (da(n) ? [kg(n), euro(n)].filter(Boolean).join(" · ") : "–");
     const grad = (n) => `${(Math.round(n * 10) / 10 || 0).toLocaleString(sprache, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−")} °C`;
@@ -4086,7 +4101,7 @@ class EtaUebersichtKarte extends HTMLElement {
     const spalten = [daten.saison, ...(vergleich ? [daten.vorsaison] : [])];
     const zelle = (n) => `<td>${da(n) ? e(kg(n)) : "–"}</td>`;
     inhalt.innerHTML = `
-      <div class="eta-saison-kopf"><span class="eta-label">${e(t.saison_seit)}</span><span class="eta-zahl">${e(Math.round(daten.verbrauch || 0).toLocaleString(sprache))}<small>kg${da(daten.preis) ? ` · ${e(euro(daten.verbrauch || 0))}` : ""}</small></span>${satz ? `<span class="eta-neben">${e(satz)}</span>` : ""}</div>
+      <div class="eta-saison-kopf"><span class="eta-label">${e(t.saison_seit)}</span><span class="eta-zahl">${e(saisonMenge(daten.verbrauch || 0, einheit, sprache, false))}<small>${einheit}${da(daten.preis) ? ` · ${e(euro(daten.verbrauch || 0))}` : ""}</small></span>${satz ? `<span class="eta-neben">${e(satz)}</span>` : ""}</div>
       ${vergleich ? `<div class="eta-legende">${legende(daten.saison, true)}${legende(daten.vorsaison, false)}</div>` : ""}
       ${saisonBild(daten, t, sprache)}
       <div class="eta-saison-monat" aria-live="polite"></div>
@@ -4095,7 +4110,7 @@ class EtaUebersichtKarte extends HTMLElement {
       ${da(daten.verbrauch_vorsaison) && daten.vorsaison_vollstaendig ? wertzeile(t.saison_vorjahr, menge(daten.verbrauch_vorsaison)) : ""}
       ${da(daten.vergleich) ? wertzeile(t.saison_bereinigt, vorzeichen(daten.vergleich, 1), t.saison_bereinigt_neben) : ""}
       ${!daten.vorsaison_vollstaendig && daten.daten_ab ? `<p class="eta-hinweis">${e(t.saison_ab.replace("{datum}", datum(daten.daten_ab, { year: "numeric" })))}</p>` : ""}
-      ${hackgut ? `<p class="eta-hinweis">${e(t.saison_richtwert)}</p>` : ""}
+      ${hackgut ? `<p class="eta-hinweis">${e(einheit === "m³" ? t.saison_richtwert_m3 : t.saison_richtwert)}</p>` : ""}
       <details class="eta-saison-tabelle"><summary>${e(t.saison_tabelle)}</summary><table><thead><tr><th scope="col">${e(t.saison_monat)}</th>${spalten.map((name) => `<th scope="col">${e(name)}</th>`).join("")}</tr></thead><tbody>${monate.map((m) => `<tr><th scope="row">${e(monatsname(m.monat, sprache))}</th>${zelle(m.verbrauch)}${vergleich ? zelle(m.vorjahr) : ""}</tr>`).join("")}</tbody></table></details>`;
     const tafel = inhalt.querySelector(".eta-saison-monat");
     const waehlen = waehlbar([...inhalt.querySelectorAll("[data-monat]")], (i) => {

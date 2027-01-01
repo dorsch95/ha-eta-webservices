@@ -27,7 +27,9 @@ from .const import (
     COMPONENTS,
     CONF_FREMDERZEUGER_NAME,
     CONF_FREMDERZEUGER_SCHWELLE,
+    CONF_HACKGUT_EINHEIT,
     CONF_HACKGUT_KORREKTUR,
+    CONF_HACKGUT_KORREKTUR_M3,
     CONF_LAGER_MAXIMUM,
     CONF_LIEFERUNGEN,
     CONF_PC_ERKANNT,
@@ -35,6 +37,10 @@ from .const import (
     CONF_RAUM_SOLL_ABGELEHNT,
     DEFAULT_FREMDERZEUGER_NAME,
     DEFAULT_HACKGUT_KORREKTUR,
+    HACKGUT_EINHEITEN,
+    HACKGUT_GESAMT,
+    HACKGUT_KG,
+    HACKGUT_M3,
     DOMAIN,
     ECHTZEIT_PAUSE,
     EXTERNE_ANFORDERUNGEN,
@@ -90,7 +96,7 @@ from .geraete import geraet_des_teils, geraetename
 from .pumpen import ein_oder_aus
 from .quittierung import Quittierungen
 from .repairs import async_check_components
-from .uri_discovery import HEIZKURVE_TEILE, TWIN_PLAN, async_discover_uris
+from .uri_discovery import HACKGUT_VOLUMEN, HEIZKURVE_TEILE, TWIN_PLAN, async_discover_uris
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -301,6 +307,25 @@ def _angaben_der_anlage(info: dict) -> dict | None:
     }
 
 
+LAUFZEIT_IN_SEKUNDEN = {"": 1, "s": 1, "min": 60, "h": 3600}
+"""Womit eine Laufzeit der Anlage malgenommen wird, damit Sekunden daraus werden, je nach ihrer Einheit.
+
+Gemeldete Anlagen nennen Laufzeiten ohne Einheit in Sekunden, wie die
+Volllaststunden. Eine unbekannte Einheit zählt nicht.
+"""
+
+
+def _sekunden(wert: ETAValue | None) -> float | None:
+    """Eine Laufzeit der Anlage in Sekunden, oder None ohne gültigen Wert."""
+    if wert is None or wert.is_text or wert.value is None:
+        return None
+    faktor = LAUFZEIT_IN_SEKUNDEN.get((wert.unit or "").strip().casefold())
+    try:
+        return None if faktor is None else float(wert.value) * faktor
+    except (TypeError, ValueError):
+        return None
+
+
 def _foerdert(wert: ETAValue | None) -> bool:
     """Sagt dieser Zustand von Austragung oder Stoker, dass sie gerade fördern?"""
     if wert is None:
@@ -372,6 +397,9 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         self.pellet_kwh_per_kg = pellet_kwh_per_kg
         self.pellet_preis = 0.0
         self.hackgut_korrektur = DEFAULT_HACKGUT_KORREKTUR
+        self.hackgut_korrektur_m3 = DEFAULT_HACKGUT_KORREKTUR
+        self.hackgut_einheit = HACKGUT_KG
+        """Was unter const.CONF_HACKGUT_EINHEIT gewählt ist. Ob es auch gilt, sagt hackgut_in_m3."""
         self.hackgut_echtzeit = False
         self._austragung_liest = False
         self._austragung_pause = 0
@@ -934,6 +962,23 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
                     "platform": "plan",
                 }
 
+    def _hackgut_volumen_pruefen(self) -> None:
+        """Liest am Hackgutkessel mit, woraus sich die Kubikmeter errechnen, siehe hackgut_volumen.
+
+        Nur, wenn die Anlage alle drei Werte führt. Entitäten entstehen
+        daraus nicht, Vermerk "platform": "volumen".
+        """
+        if not self.hackgut or not all(key in self.discovered_uris for key in HACKGUT_VOLUMEN):
+            return
+        for key in HACKGUT_VOLUMEN:
+            self.sensor_defs[key] = {
+                "component": "kessel",
+                "translation_key": key,
+                "icon": "mdi:screw-lag",
+                "uri": self.discovered_uris[key],
+                "platform": "volumen",
+            }
+
     async def _zweizustand_pruefen(self, key: str, uri: str) -> dict | None:
         """Prüft an der Anlage nach, ob sich eine Taste schalten lässt.
 
@@ -1260,6 +1305,57 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         return None
 
     @property
+    def hackgut_volumen_moeglich(self) -> bool:
+        """Führt die Anlage alles, woraus sich der Verbrauch in Kubikmetern errechnet?"""
+        return all(self.sensor_defs.get(key, {}).get("platform") == "volumen" for key in HACKGUT_VOLUMEN)
+
+    @property
+    def hackgut_volumen(self) -> float | None:
+        """Wie viele Kubikmeter Hackgut die Austragschnecke seit der Inbetriebnahme gefördert hat.
+
+        Laufzeit mal Umdrehungen je Minute mal Kubikzentimeter je
+        Umdrehung. Alle drei nennt die Heizung, siehe
+        uri_discovery.HACKGUT_VOLUMEN. Es sind lose Kubikmeter, also
+        Schüttraummeter, und ein Richtwert: Die Rechnung nimmt an, dass die
+        Schnecke voll läuft. None, solange einer der drei Werte fehlt, null
+        ist oder in einer unerwarteten Einheit kommt.
+
+        Die Laufzeit zählt seit der Inbetriebnahme durch, anders als der
+        Verbrauch seit der Entaschung. Stellt jemand an der Heizung
+        Getriebe oder Kubikzentimeter um, ändert sich der ganze Stand.
+        """
+        if not self.hackgut_volumen_moeglich:
+            return None
+        sekunden = _sekunden((self.data or {}).get("hackgut_laufzeit"))
+        getriebe, cm3 = self.zahl("hackgut_getriebe"), self.zahl("hackgut_cm3")
+        if sekunden is None or getriebe is None or cm3 is None:
+            return None
+        if sekunden < 0 or getriebe <= 0 or cm3 <= 0:
+            return None
+        return sekunden / 60 * getriebe * cm3 / 1_000_000
+
+    @property
+    def hackgut_in_m3(self) -> bool:
+        """Gilt für Verbrauch und Heizsaison der Kubikmeter statt des Kilogramms, siehe const.CONF_HACKGUT_EINHEIT?"""
+        return self.hackgut_einheit == HACKGUT_M3 and self.hackgut_volumen_moeglich
+
+    @property
+    def mengenzaehler(self) -> str | None:
+        """Woraus der Verbrauch je Zeitraum und die Heizsaison rechnen.
+
+        Am Hackgutkessel mit gewählten Kubikmetern der Stand aus
+        hackgut_volumen, sonst der verbrauchszaehler. Die Prognose bleibt
+        bei dem: Sie rechnet auf die Kilogramm der Aschebox hin.
+        """
+        return HACKGUT_GESAMT if self.hackgut_in_m3 else self.verbrauchszaehler
+
+    def zaehlerstand(self, zaehler: str | None) -> float | None:
+        """Der Stand eines Zählers aus mengenzaehler, oder None ohne gültigen Wert."""
+        if zaehler == HACKGUT_GESAMT:
+            return self.hackgut_volumen
+        return self.zahl(zaehler) if zaehler else None
+
+    @property
     def aschebox_abgeschaltet(self) -> bool:
         """Steht "Aschebox leeren nach" an der Heizung auf 0 kg?
 
@@ -1342,9 +1438,17 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
     def verbrauch_faktor(self) -> float:
         """Womit der gezählte Verbrauch malgenommen wird, nur am Hackgutkessel etwas anderes als 1.
 
-        Er gilt für Verbrauch, Heizsaison und Prognose, auch rückwirkend.
-        Die Zähler der Heizung stehen weiter da, wie sie sie führt.
+        Er gilt für Verbrauch und Heizsaison, auch rückwirkend. Die Zähler
+        der Heizung stehen weiter da, wie sie sie führt. Jede Einheit hat
+        ihren eigenen Faktor, siehe const.CONF_HACKGUT_KORREKTUR_M3.
         """
+        if not self.hackgut:
+            return 1.0
+        return self.hackgut_korrektur_m3 if self.hackgut_in_m3 else self.hackgut_korrektur
+
+    @property
+    def gewicht_faktor(self) -> float:
+        """Der Faktor für die Kilogramm, auch wenn Kubikmeter gewählt sind: Damit rechnet die Prognose."""
         return self.hackgut_korrektur if self.hackgut else 1.0
 
     def verbrauch_schluessel(self, key: str) -> str:
@@ -1859,18 +1963,37 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
 
     @callback
     def hackgut_korrektur_merken(self, faktor: float) -> None:
-        """Übernimmt einen neuen Korrekturfaktor, siehe verbrauch_faktor, und rechnet sofort damit."""
-        if faktor == self.hackgut_korrektur:
+        """Übernimmt einen neuen Korrekturfaktor für die gewählte Einheit, siehe verbrauch_faktor, und rechnet sofort damit."""
+        if faktor == self.verbrauch_faktor:
             return
-        self.hackgut_korrektur = faktor
+        if self.hackgut_in_m3:
+            self.hackgut_korrektur_m3, schluessel = faktor, CONF_HACKGUT_KORREKTUR_M3
+        else:
+            self.hackgut_korrektur, schluessel = faktor, CONF_HACKGUT_KORREKTUR
         self.hass.config_entries.async_update_entry(
             self.config_entry,
-            options={**self.config_entry.options, CONF_HACKGUT_KORREKTUR: faktor},
+            options={**self.config_entry.options, schluessel: faktor},
         )
         self.async_update_listeners()
         for rechner in (self.saison, self.prognose):
             if rechner is not None:
                 self.config_entry.async_create_task(self.hass, rechner.async_request_refresh())
+
+    @callback
+    def hackgut_einheit_merken(self, einheit: str) -> None:
+        """Übernimmt die Einheit des Hackgutverbrauchs, siehe const.CONF_HACKGUT_EINHEIT.
+
+        Danach lädt die Integration neu: Der Verbrauch in Kubikmetern hat
+        eigene Entitäten.
+        """
+        if einheit not in HACKGUT_EINHEITEN or einheit == self.hackgut_einheit:
+            return
+        self.hackgut_einheit = einheit
+        self.hass.config_entries.async_update_entry(
+            self.config_entry,
+            options={**self.config_entry.options, CONF_HACKGUT_EINHEIT: einheit},
+        )
+        self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     @property
     def lieferungen(self) -> list[dict]:
@@ -2099,6 +2222,7 @@ class ETADataUpdateCoordinator(DataUpdateCoordinator[dict[str, ETAValue]]):
         await self._schalter_pruefen()
         await self._entaschen_pruefen()
         await self._pelletteil_pruefen()
+        self._hackgut_volumen_pruefen()
         await self._betriebsarten_pruefen()
         await self._thermostate_pruefen()
         await self._raeume_pruefen()

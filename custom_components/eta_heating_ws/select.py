@@ -10,10 +10,19 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import logbuch
 from .api import ETAApiError
-from .const import BETRIEBSART_AUS, BILD_AUSWAHLEN, ERZEUGER_BILDER
+from .const import (
+    BETRIEBSART_AUS,
+    BILD_AUSWAHLEN,
+    ERZEUGER_BILDER,
+    HACKGUT_EINHEIT_AUSWAHL,
+    HACKGUT_EINHEITEN,
+    HACKGUT_KG,
+    HACKGUT_M3,
+)
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
@@ -37,6 +46,8 @@ async def async_setup_entry(
         for key, definition in BILD_AUSWAHLEN.items()
         if definition["component"] in coordinator.components
     )
+    if coordinator.hackgut_volumen_moeglich:
+        entities.append(ETAHackgutEinheit(coordinator))
     ids_vorschlagen(coordinator.feste_ids, "select", entities)
     geraete_zuordnen(coordinator, entities)
     async_add_entities(entities)
@@ -75,6 +86,50 @@ class ETABildAuswahl(SelectEntity, RestoreEntity):
     async def async_select_option(self, option: str) -> None:
         self._attr_current_option = option
         self.async_write_ha_state()
+
+
+class ETAHackgutEinheit(CoordinatorEntity[ETADataUpdateCoordinator], SelectEntity):
+    """Ob der Verbrauch des Hackgutkessels in Kilogramm oder in Kubikmetern gezählt wird, siehe const.CONF_HACKGUT_EINHEIT.
+
+    Nur an Anlagen, die führen, woraus sich die Kubikmeter errechnen. Die
+    Wahl steht in Home Assistant, an die Heizung geht nichts. Danach lädt
+    die Integration neu.
+    """
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = HACKGUT_EINHEIT_AUSWAHL
+    _attr_icon = "mdi:scale-balance"
+    _attr_options = list(HACKGUT_EINHEITEN)
+
+    def __init__(self, coordinator: ETADataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"eta_static_{coordinator.config_entry.entry_id}_{HACKGUT_EINHEIT_AUSWAHL}"
+        self._attr_device_info = coordinator.device_info
+
+    @property
+    def available(self) -> bool:
+        """Die Wahl steht in Home Assistant - sie bleibt möglich, auch wenn die Anlage fehlt."""
+        return True
+
+    @property
+    def current_option(self) -> str:
+        return HACKGUT_M3 if self.coordinator.hackgut_in_m3 else HACKGUT_KG
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self.options:
+            raise HomeAssistantError(f"Unbekannte Einheit: {option}")
+        kontext = self._context
+        davor = self.current_option
+        self.coordinator.hackgut_einheit_merken(option)
+        self.async_write_ha_state()
+        if option != davor:
+            await logbuch.aenderung(
+                self,
+                await logbuch.option_text(self.hass, self.translation_key, davor),
+                await logbuch.option_text(self.hass, self.translation_key, option),
+                kontext=kontext,
+            )
 
 
 class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):

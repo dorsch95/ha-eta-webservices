@@ -10,7 +10,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfTime, UnitOfVolume
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -19,7 +19,7 @@ from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ASCHEBOX_PHASEN, DOMAIN, PARTIKEL_BEIWERTE
+from .const import ASCHEBOX_PHASEN, DOMAIN, HACKGUT_GESAMT, HACKGUT_ZEITRAUM, PARTIKEL_BEIWERTE
 from .coordinator import ETAConfigEntry, ETADataUpdateCoordinator, puffer_fuehler_schluessel
 from .entitaets_ids import ids_vorschlagen
 from .geraete import geraete_zuordnen
@@ -55,7 +55,9 @@ async def async_setup_entry(
     ):
         entities.append(ETAAscheboxStatusSensor(coordinator))
     mit_kosten = coordinator.pellet_preis > 0 and not coordinator.hackgut
-    if coordinator.mit_zeitraeumen and coordinator.verbrauchszaehler:
+    if coordinator.hackgut_volumen_moeglich:
+        entities.append(ETAHackgutVolumenSensor(coordinator))
+    if coordinator.mit_zeitraeumen and coordinator.mengenzaehler:
         for zeitraum in ZEITRAEUME:
             entities.append(ETAPelletZeitraumSensor(coordinator, zeitraum))
             if mit_kosten:
@@ -65,6 +67,7 @@ async def async_setup_entry(
             ETASaisonSensor(coordinator.saison, coordinator, key)
             for key in SAISON
             if (not SAISON[key].get("kosten") or mit_kosten)
+            and (SAISON[key].get("gradtage") or bool(SAISON[key].get("volumen")) == coordinator.hackgut_in_m3)
             and (not SAISON[key].get("gradtage") or coordinator.sensor_defs.get("aussentemperatur", {}).get("uri"))
         )
     if "lager_vorrat" in coordinator.sensor_defs:
@@ -388,6 +391,46 @@ class ETAHackgutSensor(ETAMeasurementSensor):
         }
 
 
+class ETAHackgutVolumenSensor(ETABaseSensor):
+    """Wie viele Kubikmeter Hackgut die Austragschnecke seit der Inbetriebnahme gefördert hat.
+
+    Gerechnet aus drei Werten der Heizung, siehe
+    ETADataUpdateCoordinator.hackgut_volumen. Die Attribute nennen sie,
+    damit sich die Rechnung am Display nachvollziehen lässt. Den Sensor
+    gibt es an jedem Hackgutkessel, der die drei Werte führt, auch wenn der
+    Verbrauch in Kilogramm gezeigt wird: So hat die Langzeitstatistik den
+    Verlauf schon, wenn jemand später auf Kubikmeter umstellt.
+    """
+
+    _attr_translation_key = HACKGUT_GESAMT
+    _attr_icon = "mdi:screw-lag"
+    _attr_device_class = SensorDeviceClass.VOLUME
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: ETADataUpdateCoordinator) -> None:
+        super().__init__(coordinator, HACKGUT_GESAMT)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.sensor_status("hackgut_laufzeit") != "nicht_erreichbar"
+
+    @property
+    def native_value(self) -> float | None:
+        return self.coordinator.hackgut_volumen
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        daten = self.coordinator.data or {}
+        laufzeit = daten.get("hackgut_laufzeit")
+        return {
+            "laufzeit_austragschnecke": (laufzeit.text or None) if laufzeit is not None else None,
+            "umdrehungen_je_minute": self.coordinator.zahl("hackgut_getriebe"),
+            "cm3_je_umdrehung": self.coordinator.zahl("hackgut_cm3"),
+        }
+
+
 class ETAPlaceholderSensor(ETAMeasurementSensor):
     """Ein Messwert, den der Menübaum dieser Anlage nicht hergibt.
 
@@ -682,6 +725,11 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
 
     Die Kosten rechnen den Verbrauch mit dem eingestellten Pelletpreis in
     Euro je Tonne um.
+
+    Am Hackgutkessel mit gewählten Kubikmetern rechnet der Sensor aus dem
+    Stand der Austragschnecke, siehe
+    ETADataUpdateCoordinator.hackgut_volumen, und ist eine eigene Entität.
+    Der Stand zählt durch wie ein Gesamtverbrauch.
     """
 
     _attr_state_class = SensorStateClass.TOTAL
@@ -689,10 +737,16 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
     def __init__(
         self, coordinator: ETADataUpdateCoordinator, zeitraum: str, kosten: bool = False
     ) -> None:
-        key = f"pellet_{'kosten' if kosten else 'verbrauch'}_{zeitraum}"
+        volumen = coordinator.hackgut_in_m3 and not kosten
+        key = (
+            f"{HACKGUT_ZEITRAUM}_{zeitraum}"
+            if volumen
+            else f"pellet_{'kosten' if kosten else 'verbrauch'}_{zeitraum}"
+        )
         super().__init__(coordinator, key)
         self._attr_translation_key = coordinator.verbrauch_schluessel(key)
-        self._zaehler = coordinator.verbrauchszaehler
+        self._zaehler = coordinator.mengenzaehler
+        self._zaehlt_durch = self._zaehler in ("pellet_gesamtverbrauch", HACKGUT_GESAMT)
         self._zeitraum = zeitraum
         self._kosten = kosten
         self._beginn: datetime | None = None
@@ -704,6 +758,11 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
             self._attr_native_unit_of_measurement = "EUR"
             self._attr_suggested_display_precision = 2
             self._attr_icon = "mdi:cash"
+        elif volumen:
+            self._attr_device_class = SensorDeviceClass.VOLUME
+            self._attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
+            self._attr_suggested_display_precision = 2
+            self._attr_icon = "mdi:fire"
         else:
             self._attr_device_class = SensorDeviceClass.WEIGHT
             self._attr_native_unit_of_measurement = "kg"
@@ -711,13 +770,7 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
             self._attr_icon = "mdi:fire"
 
     def _gesamt(self) -> float | None:
-        wert = (self.coordinator.data or {}).get(self._zaehler)
-        if wert is None:
-            return None
-        try:
-            return float(wert.value)
-        except (TypeError, ValueError):
-            return None
+        return self.coordinator.zaehlerstand(self._zaehler)
 
     def _pruefen(self) -> None:
         """Beginnt bei Bedarf einen neuen Zeitraum, erkennt einen geleerten Zähler."""
@@ -729,7 +782,7 @@ class ETAPelletZeitraumSensor(ETABaseSensor, RestoreEntity):
             self._davor = 0.0
         elif self._basis is None:
             self._basis = gesamt
-        elif gesamt is not None and self._zaehler != "pellet_gesamtverbrauch":
+        elif gesamt is not None and not self._zaehlt_durch:
             if self._zuletzt is not None and gesamt < self._zuletzt * VON_VORN:
                 self._davor += max(0.0, self._zuletzt - self._basis)
                 self._basis = 0.0
@@ -919,12 +972,20 @@ SAISON = {
         "vorsaison": True,
     },
     "pellet_saison_vergleich": {"wert": "vergleich", "icon": "mdi:scale-balance", "gradtage": True},
+    f"{HACKGUT_ZEITRAUM}_saison": {"wert": "verbrauch", "icon": "mdi:fire", "volumen": True},
+    f"{HACKGUT_ZEITRAUM}_vorsaison": {
+        "wert": "verbrauch_vorsaison",
+        "icon": "mdi:fire",
+        "vorsaison": True,
+        "volumen": True,
+    },
 }
 """Die Sensoren des Heizsaison-Rückblicks, siehe saison.py.
 
 wert: das Feld des Rückblicks. kosten: der Verbrauch mal Pelletpreis,
 nur mit Pelletpreis. vorsaison: die Saison davor. gradtage: braucht die
-Außentemperatur.
+Außentemperatur. volumen: in Kubikmetern, nur am Hackgutkessel und statt
+des Verbrauchs in Kilogramm, siehe const.CONF_HACKGUT_EINHEIT.
 """
 
 
@@ -956,6 +1017,10 @@ class ETASaisonSensor(CoordinatorEntity[ETASaisonKoordinator], SensorEntity):
             self._attr_suggested_display_precision = 0
         elif self._art.get("gradtage"):
             self._attr_native_unit_of_measurement = "%"
+            self._attr_suggested_display_precision = 1
+        elif self._art.get("volumen"):
+            self._attr_device_class = SensorDeviceClass.VOLUME
+            self._attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
             self._attr_suggested_display_precision = 1
         else:
             self._attr_device_class = SensorDeviceClass.WEIGHT

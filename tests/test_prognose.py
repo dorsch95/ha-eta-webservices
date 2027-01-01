@@ -432,7 +432,7 @@ def prognose_koordinator(hass, entry, monkeypatch):
         },
     )
     haupt = SimpleNamespace(
-        data={"lager_vorrat": _wert(3000), "lager_warngrenze": _wert(500)}, verbrauch_faktor=1.0
+        data={"lager_vorrat": _wert(3000), "lager_warngrenze": _wert(500)}, gewicht_faktor=1.0
     )
     koordinator = modul.ETAPrognoseKoordinator(
         hass, entry, haupt, None, lambda: ("sensor.verbrauch", "sensor.aussen")
@@ -858,7 +858,7 @@ async def test_der_korrekturfaktor_gilt_fuer_mengen_nicht_fuer_die_aschebox(prog
     haupt = prognose_koordinator.haupt
     haupt.data = {"aschebox_verbrauch": _wert(500), "aschebox_schwelle": _wert(1000)}
     ohne = await prognose_koordinator._async_update_data()
-    haupt.verbrauch_faktor = 1.25
+    haupt.gewicht_faktor = 1.25
     mit = await prognose_koordinator._async_update_data()
     assert mit.morgen_kg == pytest.approx(ohne.morgen_kg * 1.25, rel=0.01)
     assert mit.gestern_tatsaechlich == pytest.approx(ohne.gestern_tatsaechlich * 1.25, rel=0.01)
