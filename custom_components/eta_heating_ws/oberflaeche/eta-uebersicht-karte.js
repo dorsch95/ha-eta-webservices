@@ -3190,9 +3190,13 @@ function anlageLesen(hass, struktur, t, fussboden) {
      * ascheVoll: der Tag, an dem die Aschebox nach der Verbrauchsprognose
      * voll ist. Ist das Leeren schon fällig, sagt das die Warnung.
      *
-     * pellets: nur am SH TWIN - ob sein Pelletbrenner arbeitet. Einen
-     * eigenen Zustand meldet er nicht. Es zählt, dass er Pellets
-     * einschiebt oder der Kessel "Pellet Betrieb" meldet. feuer ist das
+     * pellets: nur am SH TWIN - ob sein Pelletbrenner arbeitet. Das sagt
+     * sein eigener Zustand. Führt die Anlage keinen, zählt, dass er
+     * Pellets einschiebt oder der Kessel "Pellet Betrieb" meldet, solange
+     * der Pelletbrenner nicht ausgeschaltet ist. "Pellet Betrieb" allein
+     * heißt nur, dass kein Holz brennt. Dann steht beim Kessel, was der
+     * Pelletbrenner gerade tut, ebenso wenn nur er etwas tut, siehe
+     * gesamt. feuer ist das
      * Bild im großen Sichtfenster: bei "Pellet Betrieb" bleibt es dunkel,
      * das Feuer brennt dann nebenan. brennt: einer von beiden heizt.
      * brenner sind die zwei Zeilen dazu, das Stückholz in den Worten der
@@ -3204,7 +3208,12 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const zustand = wert("kessel_zustand");
       const bild = kesselArt(zustand?.roh);
       const mitPellets = zustand?.roh === PELLET_BETRIEB, einschub = wert("twin_einschub");
-      const pellets = Boolean(teil.pelletbrenner) && (mitPellets || (einschub?.n ?? 0) > 0);
+      const eigener = teil.pelletbrenner ? wert("twin_zustand") : null;
+      const ausgeschaltet = stand("twin_schalter")?.state === "off";
+      const pellets = Boolean(teil.pelletbrenner) && (eigener ? kesselArt(eigener.roh) === "flamme" : (mitPellets && !ausgeschaltet) || (einschub?.n ?? 0) > 0);
+      const artDaneben = eigener ? kesselArt(eigener.roh) : "aus";
+      const eigenerGilt = Boolean(eigener) && (mitPellets ? !pellets : bild === "aus" && artDaneben !== "aus");
+      const gesamt = eigenerGilt ? { zustand: eigener, bild: artDaneben } : teil.pelletbrenner && mitPellets && !pellets ? { zustand: { ...zustand, text: t.aus }, bild: "aus" } : { zustand, bild };
       const feuer = teil.pelletbrenner && mitPellets ? "aus" : bild;
       /* Am SH TWIN hat jeder Brenner seine eigene Ein/Aus-Taste. Die am Stückholzkessel sagt, ob er starten darf. Brennt er, stellt die Heizung sie von selbst wieder auf Ein. */
       const schalter = [["kessel_schalter", "kessel", teil.pelletbrenner ? "stueckholz" : "kessel"], ["twin_schalter", "schalter", "twin"]]
@@ -3225,8 +3234,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
       const ascheFaellig = stand("aschebox_faellig")?.state === "on";
       const voll = stand("aschebox_voll_am"), vollTag = DATUM.test(voll?.state || "") ? new Date(`${voll.state}T12:00:00`) : null;
       return {
-        zustand,
-        bild,
+        ...gesamt,
         feuer,
         pellets,
         brennt: feuer === "flamme" || pellets,
@@ -3235,7 +3243,7 @@ function anlageLesen(hass, struktur, t, fussboden) {
         hebel: teil.hebel,
         brenner: teil.pelletbrenner ? [
           [t.stueckholzbrenner, zustand ? { id: zustand.id, text: mitPellets ? t.aus : zustand.text } : null, feuer === "flamme"],
-          [t.pelletbrenner, { id: (einschub || zustand)?.id, text: pellets ? t.in_betrieb : t.aus }, pellets],
+          [t.pelletbrenner, eigener || { id: (einschub || zustand)?.id, text: pellets ? t.in_betrieb : t.aus }, pellets],
         ].filter(([, w]) => w) : [],
         temperatur: wert("kessel_temperatur"),
         soll: wert("kessel_soll"),

@@ -566,6 +566,7 @@
     "twin_restsauerstoff": "sensor.eta_heizung_pelletbrenner_restsauerstoff",
     "twin_temperatur": "sensor.eta_heizung_pelletbrenner_kesseltemperatur",
     "twin_volllaststunden": "sensor.eta_heizung_pelletbrenner_volllaststunden",
+    "twin_zustand": "sensor.eta_heizung_pelletbrenner_zustand",
     "umfeld_strom": "sensor.eta_heizung_heizungsumfeld_stromverbrauch"
   },
   "switch": {

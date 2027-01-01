@@ -316,6 +316,7 @@ Gut zu wissen:
 | `sensor.eta_heizung_brennwert_warmetauscher_zustand` | Brennwert-Wärmetauscher Zustand | Text |
 | **Pelletbrenner am SH TWIN** (die Werte des Stückholzkessels stehen unter Kessel) | | |
 | `switch.eta_heizung_pelletbrenner` | Pelletbrenner Ein/Aus | Schalter |
+| `sensor.eta_heizung_pelletbrenner_zustand` | Pelletbrenner Zustand | Text |
 | `sensor.eta_heizung_pelletbrenner_einschub` | Pelletbrenner Einschub | % |
 | `sensor.eta_heizung_pelletbrenner_kesseltemperatur` | Pelletbrenner Kesseltemperatur | °C |
 | `sensor.eta_heizung_pelletbrenner_abgastemperatur` | Pelletbrenner Abgastemperatur | °C |
@@ -461,7 +462,7 @@ Welche Werte ankommen, entscheidet die Anlage.
 - **Pelletkessel** führen einen Gesamtverbrauch. Daraus entstehen Energiewert, Verbrauch je Zeitraum und Prognose. **Stückholzkessel** messen ihren Verbrauch nicht, die Pelletwerte fallen dort weg, siehe [Fehlende Werte](#fehlende-werte).
 - **Hackgutkessel** zählen die Kilogramm seit der letzten Entaschung. Daraus entstehen Verbrauch je Zeitraum, Heizsaison und Prognose, siehe [Hackgutkessel](#hackgutkessel).
 - **Ältere Stückholzkessel:** Belegt an einem SH30 von 2015. Kessel, Rücklauf, Abgas und Restsauerstoff stehen dort an anderer Stelle im Menü und werden trotzdem gefunden.
-- **SH TWIN:** ein Stückholzkessel mit angebautem Pelletbrenner. Pelletverbrauch, Tagesbehälter und Aschebox erscheinen wie bei einem Pelletkessel. Der Pelletbrenner hat zusätzlich eigene Werte: Einschub (wie stark er gerade Pellets nachschiebt, in Prozent), Kesseltemperatur, Abgastemperatur, Restsauerstoff und Volllaststunden. Die Karte zeigt beide Brenner getrennt. Jeder Brenner hat seine eigenen Tasten zum [Ein- und Ausschalten](#kessel-ein-und-aus) und zum [Entaschen](#entaschen-und-aschebox-leeren).
+- **SH TWIN:** ein Stückholzkessel mit angebautem Pelletbrenner. Pelletverbrauch, Tagesbehälter und Aschebox erscheinen wie bei einem Pelletkessel. Der Pelletbrenner hat zusätzlich eigene Werte: Zustand, Einschub (wie stark er gerade Pellets nachschiebt, in Prozent), Kesseltemperatur, Abgastemperatur, Restsauerstoff und Volllaststunden. Die Karte zeigt beide Brenner getrennt. Jeder Brenner hat seine eigenen Tasten zum [Ein- und Ausschalten](#kessel-ein-und-aus) und zum [Entaschen](#entaschen-und-aschebox-leeren).
 - **Abgastemperatur:** nur, wenn der Kessel einen Abgasfühler im Menübaum führt.
 - **Pelletlager:** Vorrat, Warngrenze und Fassungsvermögen kommen von der Anlage, siehe [Pelletlager](#pelletlager-vorrat-fassungsvermögen-preis-und-lieferung).
 - **Ältere Regelungen** (Webservices 1.1): Manche Steuerungen lassen sich nicht auf neuere Software bringen, und ihr Menü zeigt weniger. Die Integration liest dort Pelletkessel, Pufferspeicher, Warmwasserspeicher, Frischwassermodul, Heizkreise, Pelletlager, Fernleitung, externe Anforderung, Außentemperatur und Solaranlage. Ein PufferFlex nennt nur die Temperatur oben und unten, den Ladezustand des älteren Puffers rechnet die Integration selbst. Ob eine Pumpe läuft, leitet sie aus dem Zustand oder der Drehzahl ab. Das Fassungsvermögen des Lagers trägst du ein. Ein Partikelabscheider steht dort nicht zur Wahl, denn er nennt weder Hochspannung noch Strom oder Leistung. Bedienen lässt sich die Heizung erst ab Webservices 1.2.
@@ -671,10 +672,10 @@ Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenk
 | Heizen: Dauernd | dauerhaft Heizbetrieb | `heizen` |
 | Absenken: Dauernd | dauerhaft Absenkbetrieb | `absenken` |
 | Aus | Der Heizkreis wird über seine Ein/Aus-Taste abgeschaltet | `aus` |
-| Heizen: Bis zur nächsten Absenkzeit | Heizbetrieb, danach gilt wieder das Zeitprogramm | `heizen_bis_absenkzeit` |
-| Absenken: Bis zur nächsten Heizzeit | Absenkbetrieb, danach gilt wieder das Zeitprogramm | `absenken_bis_heizzeit` |
+| Heizen: Bis zur nächsten Absenkzeit | Heizbetrieb, auch die kommende Nacht hindurch. Danach gilt wieder **Auto** | `heizen_bis_absenkzeit` |
+| Absenken: Bis zur nächsten Heizzeit | Absenkbetrieb, danach gilt wieder **Auto** | `absenken_bis_heizzeit` |
 
-Die Worte sind dieselben wie am Display der Heizung. Die letzten beiden gibt es, wenn die Heizung ihre Tasten **Kommen** und **Gehen** dafür freigibt. In der Karte tippst du auf **Heizen** oder **Absenken** und wählst dann **Bis zur nächsten Absenkzeit** (beim Absenken: **Heizzeit**) oder **Dauernd**. Zurück ins Zeitprogramm geht die Heizung von selbst, auch wenn Home Assistant dann nicht läuft.
+Die Worte sind dieselben wie am Display der Heizung. Die letzten beiden gibt es, wenn die Heizung ihre Tasten **Kommen** und **Gehen** dafür freigibt. In der Karte tippst du auf **Heizen** oder **Absenken** und wählst dann **Bis zur nächsten Absenkzeit** (beim Absenken: **Heizzeit**) oder **Dauernd**. Ohne **Dauernd** geht die Heizung später von selbst auf **Auto** zurück, auch wenn Home Assistant dann nicht läuft.
 
 Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_8_`) als **Heizen** oder **Absenken**, in Automatisierungen `heizzeit` oder `absenkzeit`.
 

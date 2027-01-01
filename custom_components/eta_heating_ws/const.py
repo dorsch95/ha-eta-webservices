@@ -1889,6 +1889,14 @@ SENSORS = {
         "icon": "mdi:screw-lag",
         "is_string": True,
     },
+    "twin_zustand": {
+        "component": "twin",
+        "name": "Pelletbrenner Zustand",
+        "translation_key": "twin_zustand",
+        "nur_wenn_vorhanden": True,
+        "icon": "mdi:fire",
+        "is_string": True,
+    },
     "twin_einschub": {
         "component": "twin",
         "name": "Pelletbrenner Einschub",

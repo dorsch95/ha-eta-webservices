@@ -28,6 +28,7 @@ SCHALTER, ENTASCHEN = f"{BLOCK}/0/0/12080", f"{BLOCK}/0/0/12112"
 GEBLAESE, EINSCHUB = f"{BLOCK}/0/0/12165", f"{BLOCK}/0/0/12007"
 ANTRIEB, BOX = f"{BLOCK}/0/11048/0", f"{BLOCK}/0/11034/0"
 EIGENER_ZUSTAND = f"{BLOCK}/0/0/12000"
+ZUSTAND_DARUEBER = f"{BLOCK}/0/0/19402"
 SEIT_ENTASCHUNG, SEIT_LEEREN = f"{BLOCK}/0/0/12012", f"{BLOCK}/0/0/12013"
 AUS, EIN = "949", "950"
 
@@ -42,7 +43,12 @@ def text(hass, uri: str, wort: str) -> None:
 
 
 async def aufbauen(hass, twin, uhr):
-    """Beide Brenner sind aus, der Pelletteil ist aber eingeschaltet."""
+    """Beide Brenner sind aus, der Pelletteil ist aber eingeschaltet.
+
+    Seinen eigenen Zustand führt die Anlage nur, wenn der Test ihn setzt.
+    """
+    if ZUSTAND_DARUEBER not in hass.session.texte:
+        hass.session.menu = hass.session.menu.replace(f'"{ZUSTAND_DARUEBER}"', f'"{BLOCK}/0/0/19999"')
     for uri in (GEBLAESE, EINSCHUB):
         zahl(hass, uri, 0)
     zahl(hass, SEIT_ENTASCHUNG, 80, "kg")
@@ -631,7 +637,7 @@ async def test_nur_lesbar_gibt_es_keinen_plan(hass, twin):
     assert coordinator.aschebox is None
 
 
-@pytest.mark.parametrize("key", ["kessel_zustand", "aschebox_verbrauch", "entaschung_verbrauch", "twin_einschub"])
+@pytest.mark.parametrize("key", ["kessel_zustand", "aschebox_verbrauch", "entaschung_verbrauch", "twin_einschub", "twin_zustand"])
 async def test_nach_von_hand_zugeordneten_werten_schaltet_er_nicht(hass, twin, key):
     import eta_heating_ws
 
@@ -685,7 +691,8 @@ async def test_der_pelletbrenner_hat_seinen_eigenen_schalter(hass, twin):
     assert hass.session.gesetzte_werte[0][1] == definition["aus_roh"]
 
     assert coordinator.sensor_defs["twin_schalter"]["platform"] == "switch"
-    assert "twin_zustand" not in coordinator.discovered_uris, "diese Anlage führt keinen"
+    assert coordinator.sensor_defs["twin_zustand"]["uri"] == ZUSTAND_DARUEBER
+    assert [s for s in nach_name.values() if (s.unique_id or "").endswith("twin_zustand")], "er ist auch ein Sensor"
     for key in ("twin_geblaese", "twin_entaschung", "twin_aschebox"):
         assert coordinator.sensor_defs[key]["platform"] == "plan"
         assert not [s for s in nach_name.values() if (s.unique_id or "").endswith(key)]
@@ -707,3 +714,85 @@ async def test_schaltet_ihn_jemand_waehrend_des_plans_ein_endet_der_plan(hass, t
     await abfrage(coordinator, plan)
     assert plan.phase == "aus"
 
+
+
+@pytest.fixture
+def mit_zustand_darueber(hass, twin):
+    """So führt ihn die gemeldete Anlage, von der das Menü stammt: nur im Menüpunkt darüber."""
+    text(hass, ZUSTAND_DARUEBER, "Bereit")
+    return twin
+
+
+async def test_bei_pellet_betrieb_entscheidet_der_pelletteil(hass, mit_zustand_darueber, uhr, aschebox_ohne_hass):
+    """"Pellet Betrieb" heißt nur, dass kein Holz brennt. So stand es dort auch, während der Pelletteil entaschte."""
+    coordinator, plan = await aufbauen(hass, mit_zustand_darueber, uhr)
+    assert coordinator.discovered_uris["twin_zustand"] == ZUSTAND_DARUEBER
+    for wort, lage in (
+        ("Ausgeschaltet", "aus"), ("Bereit", "aus"), ("Entaschen", "entascht"), ("Startvorgang", "brennt"),
+        ("Heizen", "brennt"), ("Abstellen", "brennt"), ("Glutabbrand", "brennt"), ("Störung", "störung"),
+        ("Etwas Neues", "ungewiss"),
+    ):
+        text(hass, ZUSTAND_DARUEBER, wort)
+        await coordinator.async_refresh()
+        assert plan._lage("pellet betrieb") == lage, wort
+        assert plan._lage("heizen") in ("brennt", "entascht", "störung"), "das Holz"
+
+
+async def test_bleibt_pellet_betrieb_stehen_laeuft_der_plan_trotzdem_durch(
+    hass, mit_zustand_darueber, uhr, aschebox_ohne_hass
+):
+    coordinator, plan = await aufbauen(hass, mit_zustand_darueber, uhr)
+    text(hass, ZUSTAND_DARUEBER, "Heizen")
+    hass.session.kessel_zustand = "Pellet Betrieb"
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    text(hass, ZUSTAND_DARUEBER, "Glutabbrand")
+    await warten(coordinator, plan, uhr, 40, "Pellet Betrieb")
+    assert plan.phase == "glutabbrand"
+    text(hass, ZUSTAND_DARUEBER, "Ausgeschaltet")
+    await warten(coordinator, plan, uhr, 20, "Pellet Betrieb")
+    assert plan.phase == "entaschen"
+    text(hass, ZUSTAND_DARUEBER, "Entaschen")
+    await warten(coordinator, plan, uhr, 10, "Pellet Betrieb")
+    text(hass, ZUSTAND_DARUEBER, "Ausgeschaltet")
+    await warten(coordinator, plan, uhr, 20, "Pellet Betrieb")
+    assert plan.phase == "leeren"
+    await warten(coordinator, plan, uhr, 30, "Pellet Betrieb")
+    assert plan.phase == "leeren", "das ist kein neues Feuer"
+    await warten(coordinator, plan, uhr, 5, "Heizen")
+    assert plan.phase == "glutabbrand", "Holz dagegen schon"
+
+
+async def test_ohne_eigenen_zustand_zaehlen_taste_einschub_und_geblaese(hass, twin, uhr, aschebox_ohne_hass):
+    coordinator, plan = await aufbauen(hass, twin, uhr)
+    hass.session.kessel_zustand = "Pellet Betrieb"
+    await coordinator.async_refresh()
+    assert plan._lage("pellet betrieb") == "brennt", "die Taste steht auf Ein"
+    zahl(hass, GEBLAESE, 900)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await warten(coordinator, plan, uhr, 90, "Pellet Betrieb")
+    assert plan.phase == "glutabbrand", "das Gebläse läuft noch"
+    assert plan._lage("pellet betrieb") == "brennt"
+    zahl(hass, GEBLAESE, 0)
+    await warten(coordinator, plan, uhr, 20, "Pellet Betrieb")
+    assert plan.phase == "entaschen"
+
+
+async def test_bei_pellet_betrieb_zaehlt_das_geblaese_immer(hass, mit_zustand_darueber, uhr, aschebox_ohne_hass):
+    """Sonst gälte der Stückholzteil nach einer Stunde als aus, obwohl dort noch etwas glüht."""
+    coordinator, plan = await aufbauen(hass, mit_zustand_darueber, uhr)
+    zahl(hass, GEBLAESE, 900)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    text(hass, ZUSTAND_DARUEBER, "Ausgeschaltet")
+    await warten(coordinator, plan, uhr, 120, "Pellet Betrieb")
+    assert plan.phase == "glutabbrand"
+    await warten(coordinator, plan, uhr, 65, "Bereit")
+    assert plan.phase == "entaschen", "meldet der Kessel selbst Bereit, genügt das wie bisher"
+
+
+async def test_ist_der_eigene_zustand_nicht_mehr_lesbar_gilt_pellet_betrieb_als_feuer(
+    hass, mit_zustand_darueber, uhr, aschebox_ohne_hass, monkeypatch
+):
+    coordinator, plan = await aufbauen(hass, mit_zustand_darueber, uhr)
+    assert plan._lage("pellet betrieb") == "aus"
+    monkeypatch.setattr(coordinator, "sensor_status", lambda key: "nicht_erreichbar")
+    assert plan._lage("pellet betrieb") == "brennt"

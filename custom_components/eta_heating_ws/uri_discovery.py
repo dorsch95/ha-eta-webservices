@@ -65,6 +65,7 @@ DISCOVERY_PATHS = {
     "hackgut_anforderung": ("kessel", ["Austragung"]),
     "hackgut_austragung": ("kessel", ["Ausgänge", "Austragung", "Anforderung"]),
     "hackgut_stoker": ("kessel", ["Ausgänge", "Stoker", "Anforderung"]),
+    "twin_zustand": ("twin", ["Kessel", "Kessel-Zustand detailliert"]),
     "twin_einschub": ("twin", ["Kessel", "Einschub"]),
     "twin_temperatur": ("twin", ["Eingänge", "Kessel"]),
     "twin_abgas_temperatur": ("twin", ["Eingänge", "Abgas"]),
@@ -339,18 +340,18 @@ wurde.
 
 TWIN_PLAN = {
     "twin_schalter": "0/0/12080",
-    "twin_zustand": "0/0/12000",
     "twin_geblaese": "0/0/12165",
     "twin_entaschung": "0/11048/0",
     "twin_aschebox": "0/11034/0",
 }
 """Was der Aschebox-Plan am Pelletteil eines SH TWIN bedient und beobachtet, siehe aschebox.TwinPlan.
 
-Die Ein/Aus-Taste, der eigene Zustand des Pelletteils, das Abgasgebläse,
-der Antrieb der Entaschung und der Schalter, der die eingesetzte Aschebox
-meldet. So steht es in den Menübäumen gemeldeter Anlagen, den eigenen
-Zustand führt nicht jede. Eine Entität entsteht nur aus der Taste, siehe
-const.SWITCHES.
+Die Ein/Aus-Taste, das Abgasgebläse, der Antrieb der Entaschung und der
+Schalter, der die eingesetzte Aschebox meldet. So steht es in den
+Menübäumen gemeldeter Anlagen. Eine Entität entsteht nur aus der Taste,
+siehe const.SWITCHES. Dazu liest der Plan den eigenen Zustand des
+Pelletteils ("twin_zustand"). Den führt nicht jede Anlage, und eine an
+anderer Stelle, siehe WEITERE_ANZEIGEWERTE.
 """
 
 AUSWEICHPFADE = {
@@ -433,6 +434,7 @@ KENNUNGEN = {
             "leistung": "0/0/14556",
         }.items()
     },
+    "twin_zustand": "0/0/12000",
     "twin_einschub": "0/0/12007",
     "twin_temperatur": "0/11109/0",
     "twin_abgas_temperatur": "0/11110/0",
@@ -580,6 +582,7 @@ Diagnose ebenfalls unter "ueber_kennung_gefunden".
 
 WEITERE_ANZEIGEWERTE = {
     "kessel_zustand": ("0/0/19402",),
+    "twin_zustand": ("0/0/19402",),
     **{f"{k}_zustand": ("0/0/19403",) for k in PUFFER_SPEICHER},
     "ruecklauf_temperatur": ("0/0/12220",),
     **{f"{d['praefix']}_anforderung": ("0/0/13922",) for d in THERMOSTATE.values()},

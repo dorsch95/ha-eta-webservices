@@ -159,7 +159,7 @@ async def test_ein_gewaehlter_twin_ohne_block_ist_kein_zweiter_brenner(hass, twi
 
 def test_vom_pelletbrenner_gibt_es_nur_messwerte_und_die_ein_aus_taste():
     """Dazu seine Ein/Aus-Taste. Einstellen lässt sich an ihm nichts."""
-    assert {key for key, info in SENSORS.items() if info["component"] == "twin"} == set(WERTE)
+    assert {key for key, info in SENSORS.items() if info["component"] == "twin"} == {*WERTE, "twin_zustand"}
     for tabelle, erlaubt in (("SWITCHES", ["twin_schalter"]), ("SELECTS", []), ("ZAHLEN", [])):
         definitionen = getattr(eta_heating_ws.const, tabelle)
         assert [key for key, angaben in definitionen.items() if angaben.get("component") == "twin"] == erlaubt, tabelle

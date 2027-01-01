@@ -67,7 +67,7 @@ Sie lassen sich zuordnen, damit ihr Sensor einen Wert hat. Den
 Aschebox-Plan gibt es dann aber nicht.
 """
 
-STEUERND_TWIN = STEUERND | {"entaschung_verbrauch", "twin_einschub"}
+STEUERND_TWIN = STEUERND | {"entaschung_verbrauch", "twin_einschub", "twin_zustand"}
 """Dasselbe am SH TWIN, siehe aschebox.TwinPlan."""
 
 

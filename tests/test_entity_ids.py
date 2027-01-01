@@ -29,6 +29,7 @@ ERWARTETE_IDS = {
     "hackgut_austragung": "sensor.eta_heizung_hackgut_austragung",
     "hackgut_stoker": "sensor.eta_heizung_hackgut_stoker",
     "twin_einschub": "sensor.eta_heizung_pelletbrenner_einschub",
+    "twin_zustand": "sensor.eta_heizung_pelletbrenner_zustand",
     "twin_temperatur": "sensor.eta_heizung_pelletbrenner_kesseltemperatur",
     "twin_abgas_temperatur": "sensor.eta_heizung_pelletbrenner_abgastemperatur",
     "twin_restsauerstoff": "sensor.eta_heizung_pelletbrenner_restsauerstoff",

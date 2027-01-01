@@ -2614,6 +2614,9 @@
       },
       "raum16_zustand": {
         "name": "Zustand"
+      },
+      "twin_zustand": {
+        "name": "Pelletbrenner Zustand"
       }
     },
     "switch": {

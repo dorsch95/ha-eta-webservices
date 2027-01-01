@@ -224,6 +224,7 @@ if (twin) {
   if (!q.get("kessel")) s("kessel_zustand", "Pellet Betrieb");
   s("kessel_entaschen_stueckholz", "unknown");
   s("twin_schalter", "on");
+  s("twin_zustand", q.get("twinzustand") || (q.get("kessel") ? "Verriegelt" : "Heizen"));
   Object.assign(teile.find((x) => x.id === "kessel"), { pelletbrenner: true, bauart: kesselart === "etwin" ? "esh" : "sh", bloecke: ["Kessel", "Twin"] });
   for (const id of ["aschebox_leeren_um", "aschebox_plan", "aschebox_plan_abbrechen"]) delete ent[id];
 }
