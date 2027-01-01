@@ -246,7 +246,22 @@ class ETAThermostat(CoordinatorEntity[ETADataUpdateCoordinator], ClimateEntity):
         await self._betriebsart_setzen(MODUS_ZU_BETRIEBSART.get(hvac_mode))
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        await self._betriebsart_setzen("absenken" if preset_mode == PRESET_ECO else "heizen")
+        """Eco stellt auf Absenken. Ohne Voreinstellung geht es zurück in den Modus, der angezeigt wird.
+
+        Aus dauerndem Absenken wird dauerndes Heizen, aus Absenken bis zur
+        nächsten Heizzeit wieder das Zeitprogramm. Gilt Eco gar nicht, wird
+        nichts geschrieben: Sonst stellte eine Automatisierung, die die
+        Voreinstellung nur aufhebt, einen Heizkreis im Zeitprogramm auf
+        dauerndes Heizen.
+        """
+        if preset_mode == PRESET_ECO:
+            await self._betriebsart_setzen("absenken")
+            return
+        aktuell = self._betriebsart_aktuell
+        if aktuell == "absenken":
+            await self._betriebsart_setzen("heizen")
+        elif aktuell in BETRIEBSART_BIS and self.preset_mode == PRESET_ECO:
+            await self._betriebsart_setzen("automatik")
 
     async def async_turn_on(self) -> None:
         await self._betriebsart_setzen("automatik")
@@ -299,6 +314,9 @@ class ETARaumThermostat(Gegenkontrolle, ClimateEntity):
 
     Faktor und Einheit kommen an einer alten Regelung aus dem Wert selbst,
     frisch gelesen vor dem Schreiben. Ohne beides wird nicht geschrieben.
+    Als Ablehnung zählt nur, was die Regelung auf das Schreiben selbst
+    antwortet. Scheitert das Lesen davor oder kann sie gerade nicht (HTTP
+    ab 500), bleibt das Verstellen angeboten.
     """
 
     _attr_has_entity_name = True
@@ -416,9 +434,13 @@ class ETARaumThermostat(Gegenkontrolle, ClimateEntity):
         self._nicht_uebernommen = False
         try:
             roh = str(round(temperatur * await self._skala(definition)))
+        except ETAApiError as err:
+            raise HomeAssistantError(f"Raum Soll konnte nicht gesetzt werden: {err}") from err
+        try:
             await self.coordinator.client.async_set_value(definition["uri"], roh)
         except ETAAntwortError as err:
-            if definition["auf_verdacht"] and "range" not in str(err).casefold():
+            entschieden = (err.status or 0) < 500 and "range" not in str(err).casefold()
+            if definition["auf_verdacht"] and entschieden:
                 self.coordinator.raum_soll_abgelehnt()
                 raise HomeAssistantError(
                     "Die Heizung lässt den Sollwert der Räume nicht verstellen. Er bleibt, wie er war."

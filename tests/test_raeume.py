@@ -305,6 +305,30 @@ async def test_eine_grenze_nimmt_das_verstellen_auch_mit_http_400_nicht_weg(hass
     assert (CONF_RAUM_SOLL_ABGELEHNT not in anlage_mit_raeumen.options) is bleibt
 
 
+@pytest.mark.parametrize("wo", ["lesen", "lesen_unbekannt", "schreiben_500"])
+async def test_nur_eine_antwort_auf_das_schreiben_zaehlt_als_ablehnung(hass, anlage_mit_raeumen, wo):
+    """Ein Aussetzer beim Lesen davor oder eine Anlage, die gerade nicht kann, nimmt das Verstellen nicht weg."""
+    from eta_heating_ws.api import ETAAntwortError, ETANotFoundError
+
+    from .conftest import FakeResponse
+
+    coordinator, _, alle = await thermostate(hass, anlage_mit_raeumen)
+
+    async def liest_nicht(uri):
+        raise ETAAntwortError("HTTP 503", 503) if wo == "lesen" else ETANotFoundError("nicht bekannt")
+
+    if wo == "schreiben_500":
+        hass.session._wert_setzen = lambda url, daten: FakeResponse("", status=500)
+    else:
+        coordinator.client.async_get_rohwert = liest_nicht
+    hass.session.gesetzte_werte.clear()
+    with pytest.raises(HomeAssistantError, match="konnte nicht gesetzt werden"):
+        await alle["raum2_thermostat"].async_set_temperature(temperature=21)
+    assert CONF_RAUM_SOLL_ABGELEHNT not in anlage_mit_raeumen.options
+    assert alle["raum2_thermostat"].supported_features == ClimateEntityFeature.TARGET_TEMPERATURE
+    assert hass.session.gesetzte_werte == []
+
+
 @pytest.mark.parametrize(("abschnitt", "bleibt"), [("abfrage", True), ("schalten", False)])
 def test_unter_schalten_speichern_bietet_das_verstellen_wieder_an(monkeypatch, abschnitt, bleibt):
     from eta_heating_ws import config_flow as modul

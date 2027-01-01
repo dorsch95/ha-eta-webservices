@@ -145,7 +145,10 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
         Bis zur nächsten Schaltzeit gilt nur zusammen mit dem
         Zeitprogramm. Gilt es gerade nicht, wird es zuerst gewählt. Wer
         danach etwas anderes wählt, beendet es: Seine Taste geht zuerst
-        auf "Aus".
+        auf "Aus". Das gilt für jede der beiden Tasten, die die Anlage
+        noch auf "Ein" meldet, etwa weil inzwischen jemand am Display
+        umgestellt hat. Sonst stünde nach "Auto" wieder "bis zur nächsten
+        Schaltzeit" da.
         """
         if option not in self.options:
             raise HomeAssistantError(f"Unbekannte Betriebsart: {option}")
@@ -164,8 +167,9 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
                         await self._druecken(self._tasten["automatik"])
                     await self._druecken(self._bis[option])
                 else:
-                    if davor in self._bis:
-                        await self._druecken(self._bis[davor], ein=False)
+                    for bis, taste in self._bis.items():
+                        if bis == davor or self._steht_auf_ein(bis, taste):
+                            await self._druecken(taste, ein=False)
                     await self._druecken(self._tasten[option])
         except ETAApiError as err:
             raise HomeAssistantError(
@@ -184,6 +188,11 @@ class ETABetriebsartSelect(Gegenkontrolle, SelectEntity):
             kontext=kontext,
         )
         await self.coordinator.async_request_refresh()
+
+    def _steht_auf_ein(self, modus: str, taste: dict) -> bool:
+        """Meldet die Anlage diese Taste zuletzt auf "Ein"?"""
+        wert = (self.coordinator.data or {}).get(f"{self._key}_{modus}")
+        return wert is not None and (wert.text or "").strip().casefold() == taste["ein_text"].strip().casefold()
 
     async def _druecken(self, taste: dict, ein: bool = True) -> None:
         await self.coordinator.client.async_set_value(taste["uri"], taste["ein_roh" if ein else "aus_roh"])

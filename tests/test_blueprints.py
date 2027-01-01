@@ -155,6 +155,8 @@ def _stoerung(meldung: str, block: str = "Kessel") -> dict:
         (("on", ["A", "B"]), ("on", ["A"]), None),
         (("on", ["Druck 0,85 bar"]), ("on", ["Druck 0,40 bar"]), None),
         (("on", ["Fühler 1"]), ("on", ["Fühler 2"]), "Fühler 2"),
+        (("on", ["Durchfluss 3 l/min"]), ("on", ["Durchfluss 12 l/min"]), None),
+        (("on", ["Zone 1 Vorlauf"]), ("on", ["Zone 2 Vorlauf"]), "Zone 2 Vorlauf"),
         (("off", [], ["A"]), ("on", ["A"]), None),
         (("off", [], ["A"]), ("on", ["B"], ["A"]), "B"),
         (("on", ["A"]), ("off", [], ["A"]), None),
@@ -193,3 +195,16 @@ async def test_stoerung_melden_nennt_nur_was_neu_ist(tmp_path, vorher, nachher, 
     if neu is not None:
         assert (werte["meldung"], werte["hinweis"]) == (neu, f"Hinweis zu {neu}")
     await hass.async_stop(force=True)
+
+
+def test_blueprint_und_integration_erkennen_messwerte_gleich():
+    """Sonst meldete der Blueprint eine quittierte Störung bei jedem neuen Messwert noch einmal."""
+    import re
+
+    from eta_heating_ws.quittierung import _MESSWERT
+
+    text = (ORDNER / "stoerung_melden.yaml").read_text(encoding="utf-8")
+    muster = re.search(r"set messwert = '([^']+)'", text)[1]
+    for alt, neu in (("[0-9A-Za-z_]", r"\w"), ("[0-9]", r"\d"), (" *", r"\s*")):
+        muster = muster.replace(alt, neu)
+    assert muster == _MESSWERT.pattern

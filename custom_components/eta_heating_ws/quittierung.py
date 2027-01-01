@@ -27,18 +27,27 @@ if TYPE_CHECKING:
     from .api import ETAError
     from .coordinator import ETADataUpdateCoordinator
 
-_MESSWERT = re.compile(r"\d+[.,]\d+|\d+(?=\s*(?:°C|bar|%))")
+_MESSWERT = re.compile(
+    r"\d+[.,]\d+|\d+(?=\s*(?:°C|m?bar|%|l/min|l/h|kWh?|mV|kV|mA|U/min|Pa|kg|ppm)(?!\w))"
+)
 """Ein Messwert mitten in einer Meldung, etwa "Wasserdruck zu niedrig 0,85 bar".
 
 Er ändert sich, ohne dass es eine andere Störung ist. Eine ganze Zahl ohne
-Einheit zählt dagegen mit: "Fühler 1" ist nicht "Fühler 2".
+Einheit zählt dagegen mit: "Fühler 1" ist nicht "Fühler 2". Einheiten aus
+einem einzelnen Buchstaben stehen deshalb nicht dabei: "Ausgang 1 A"
+könnte auch ein Name sein, und eine neue Störung darf nie als bekannt
+gelten. Dasselbe Muster steht im Blueprint "Störung melden".
 """
+
+
+def _kennung(block: str | None, meldung: str | None) -> tuple[str, str]:
+    text = _MESSWERT.sub("0", meldung or "")
+    return (block or "").strip().casefold(), text.strip().casefold()
 
 
 def kennung(fehler: ETAError) -> tuple[str, str]:
     """Woran eine quittierte Meldung wiedererkannt wird: Funktionsblock und Text, ohne ihre Uhrzeit."""
-    text = _MESSWERT.sub("0", fehler.msg or "")
-    return (fehler.fub or "").strip().casefold(), text.strip().casefold()
+    return _kennung(fehler.fub, fehler.msg)
 
 
 def speicher(hass: HomeAssistant, entry_id: str) -> Store:
@@ -93,10 +102,13 @@ async def async_quittieren(
     """Quittiert eine anstehende Störung in Home Assistant oder nimmt es zurück.
 
     An die Heizung geht nichts. False, wenn dort keine solche Meldung mehr
-    ansteht oder sie schon so geführt wird.
+    ansteht oder sie schon so geführt wird. Gesucht wird wie beim
+    Wiedererkennen: Hat sich seit der Anzeige nur ein Messwert in der
+    Meldung geändert, ist es dieselbe.
     """
+    gesucht = _kennung(block, meldung)
     bisher = coordinator.errors if quittiert else coordinator.quittiert
-    fehler = next((f for f in bisher if (f.fub, f.msg) == (block, meldung)), None)
+    fehler = next((f for f in bisher if kennung(f) == gesucht), None)
     if fehler is None:
         return False
     await coordinator.quittierungen.setzen(fehler, quittiert)

@@ -43,7 +43,7 @@ variables:
     {% if trigger is defined and trigger.to_state is defined and trigger.to_state %}
     {% set jetzt = trigger.to_state.attributes.get('fehler') or [] %}
     {% endif %}
-    {% set messwert = '[0-9]+[.,][0-9]+|[0-9]+(?= *(?:°C|bar|%))' %}
+    {% set messwert = '[0-9]+[.,][0-9]+|[0-9]+(?= *(?:°C|m?bar|%|l/min|l/h|kWh?|mV|kV|mA|U/min|Pa|kg|ppm)(?![0-9A-Za-z_]))' %}
     {% set ns = namespace(bekannt=[], neu=[]) %}
     {% if trigger is defined and trigger.from_state is defined and trigger.from_state %}
     {% set vorher = trigger.from_state.attributes %}

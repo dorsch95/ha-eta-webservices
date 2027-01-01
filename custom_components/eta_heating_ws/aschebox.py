@@ -896,10 +896,12 @@ class TwinPlan(AscheboxPlan):
 
         zustand ist der des Kessels. Führt die Anlage für den Pelletteil
         einen eigenen, zählt er genauso: Aus sind beide nur, wenn keiner
-        etwas anderes sagt.
+        etwas anderes sagt. Kam der eigene zuletzt nicht mehr an, gilt
+        sein alter Wert nicht als aus.
         """
         zustand = self._stueckholzteil(zustand)
         pelletteil = self._wort("twin_zustand")
+        veraltet = pelletteil is not None and self.coordinator.sensor_status("twin_zustand") != "ok"
         worte = [wort for wort in (zustand, pelletteil) if wort]
         if any(wort.startswith("störung") for wort in worte):
             return "störung"
@@ -907,7 +909,7 @@ class TwinPlan(AscheboxPlan):
             return "entascht"
         if any(self._brennt(wort) for wort in worte):
             return "brennt"
-        if zustand in KEIN_FEUER and (pelletteil is None or pelletteil in PELLETTEIL_AUS):
+        if zustand in KEIN_FEUER and not veraltet and (pelletteil is None or pelletteil in PELLETTEIL_AUS):
             return "aus"
         return "ungewiss"
 

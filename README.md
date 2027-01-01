@@ -697,7 +697,7 @@ Heizkreis 2 bis 8 heißen `number.eta_heizung_heizkreis_2_…` usw. Jede Änderu
 
 Ist ein Heizkreis im ETA-Assistenten mit **„Raumfühler ext. Schnittstelle“** eingerichtet, kann Home Assistant der Anlage die Raumtemperatur liefern, etwa von einem Zigbee-Thermometer. Dann entsteht:
 
-- **`climate.eta_heizung_heizkreis_1_thermostat`** (bis `_8_`): Istwert ist „Raum“, Sollwert „Raum Soll“ von 10 bis 30 °C in halben Grad. Stellst du ihn um, ändert das wie am Display die Temperatur der Heizzeiten für alle Tage. Die Voreinstellung **Absenken** stellt den Heizkreis dauerhaft auf Absenkbetrieb. In Automatisierungen heißt sie `eco`.
+- **`climate.eta_heizung_heizkreis_1_thermostat`** (bis `_8_`): Istwert ist „Raum“, Sollwert „Raum Soll“ von 10 bis 30 °C in halben Grad. Stellst du ihn um, ändert das wie am Display die Temperatur der Heizzeiten für alle Tage. Die Voreinstellung **Absenken** stellt den Heizkreis dauerhaft auf Absenkbetrieb. In Automatisierungen heißt sie `eco`. Hebst du sie auf, heizt der Heizkreis wieder dauerhaft. Galt das Absenken nur bis zur nächsten Heizzeit, gilt danach wieder das Zeitprogramm. Steht der Heizkreis nicht auf Absenken, ändert das Aufheben nichts.
 - **Der Schritt „Raumfühler aus Home Assistant“** unter **Konfigurieren → Schalten**: je Heizkreis ein Thermometer und die **Zeitüberwachung** (1 bis 60 Minuten).
 
 Die Integration schreibt den Wert des Thermometers alle 30 Sekunden und bei jeder Änderung in die Anlage.

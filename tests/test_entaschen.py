@@ -113,3 +113,10 @@ async def test_bestaetigt_die_anlage_nie_endet_die_anzeige(hass, knopf, monkeypa
     for _ in range(5):
         knopf._handle_coordinator_update()
     assert knopf.vorgemerkt is False
+
+
+async def test_die_aktion_an_einem_anderen_knopf_sagt_warum_es_nicht_geht():
+    from eta_heating_ws.button import ETAAscheboxAbbrechenKnopf
+
+    with pytest.raises(HomeAssistantError, match="keine Entaschentaste"):
+        await object.__new__(ETAAscheboxAbbrechenKnopf).async_zuruecknehmen()

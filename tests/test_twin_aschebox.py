@@ -796,3 +796,17 @@ async def test_ist_der_eigene_zustand_nicht_mehr_lesbar_gilt_pellet_betrieb_als_
     assert plan._lage("pellet betrieb") == "aus"
     monkeypatch.setattr(coordinator, "sensor_status", lambda key: "nicht_erreichbar")
     assert plan._lage("pellet betrieb") == "brennt"
+
+
+async def test_ein_alter_eigener_zustand_gilt_nie_als_aus(
+    hass, mit_zustand_darueber, uhr, aschebox_ohne_hass, monkeypatch
+):
+    """Kam er zuletzt nicht mehr an, steht dort noch das letzte Wort. Darauf baut der Plan nicht."""
+    coordinator, plan = await aufbauen(hass, mit_zustand_darueber, uhr)
+    await abschalten(hass, plan, uhr, aschebox_ohne_hass)
+    await coordinator.async_refresh()
+    assert plan._pelletteil_steht()
+    assert plan._lage("pellet betrieb") == "aus" and plan._lage("bereit") == "aus"
+    monkeypatch.setattr(coordinator, "sensor_status", lambda key: "nicht_erreichbar" if key == "twin_zustand" else "ok")
+    assert plan._lage("pellet betrieb") == "ungewiss" and plan._lage("bereit") == "ungewiss"
+    assert plan._lage("heizen") == "brennt"

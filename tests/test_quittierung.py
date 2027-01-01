@@ -108,12 +108,33 @@ async def test_das_logbuch_nennt_die_person_und_kein_ende_der_stoerung(hass, anl
     assert {e["entity_id"] for e in eintraege(hass)} == {MELDER}
 
 
+async def test_aendert_sich_nur_der_messwert_ist_es_dieselbe_meldung(hass, anlage):
+    """Zwischen Anzeige und Tippen kann die Anlage einen neuen Wert in die Meldung schreiben."""
+    hass.session.errors_xml = FEHLER_XML.replace("0,00 bar", "0,40 bar")
+    await fehler_lesen(anlage)
+    assert await async_quittieren(anlage, "Kessel", DRUCK, True)
+    assert meldungen(anlage.quittiert) == ["Wasserdruck zu niedrig 0,40 bar"]
+    hass.session.errors_xml = FEHLER_XML.replace("0,00 bar", "0,85 bar")
+    await fehler_lesen(anlage)
+    assert meldungen(anlage.quittiert) == ["Wasserdruck zu niedrig 0,85 bar"], "sie bleibt quittiert"
+    assert await async_quittieren(anlage, "Kessel", DRUCK, False)
+    assert anlage.quittiert == []
+
+
 @pytest.mark.parametrize(
     ("eine", "andere", "gleich"),
     [
         ("Druck zu niedrig 0,85 bar", "Druck zu niedrig 0,40 bar", True),
         ("Übertemperatur 95 °C", "Übertemperatur 96 °C", True),
+        ("Durchfluss zu gering 3 l/min", "Durchfluss zu gering 12 l/min", True),
+        ("Strom zu hoch 5 mA", "Strom zu hoch 6 mA", True),
+        ("Spannung 12kV", "Spannung 14kV", True),
         ("Fühler 1 unterbrochen", "Fühler 2 unterbrochen", False),
+        ("Netzteil 1 Ausfall", "Netzteil 2 Ausfall", False),
+        ("Zone 1 Vorlauf", "Zone 2 Vorlauf", False),
+        ("Stufe 1 Weiter", "Stufe 2 Weiter", False),
+        ("Ausgang 1 A defekt", "Ausgang 2 A defekt", False),
+        ("Kreis 1 K", "Kreis 2 K", False),
     ],
 )
 def test_ein_messwert_macht_keine_andere_meldung_daraus(eine, andere, gleich):

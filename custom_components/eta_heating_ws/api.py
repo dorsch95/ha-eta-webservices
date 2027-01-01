@@ -21,7 +21,15 @@ class ETAApiError(Exception):
 
 
 class ETAAntwortError(ETAApiError):
-    """Die Anlage hat geantwortet, aber nicht mit dem Gefragten - sie ist also erreichbar."""
+    """Die Anlage hat geantwortet, aber nicht mit dem Gefragten - sie ist also erreichbar.
+
+    status ist der HTTP-Status, wenn es an ihm lag. Ab 500 hat sich die
+    Anlage nicht gegen die Anfrage entschieden, sondern konnte gerade nicht.
+    """
+
+    def __init__(self, text: str, status: int | None = None) -> None:
+        super().__init__(text)
+        self.status = status
 
 
 class ETANotFoundError(ETAAntwortError):
@@ -212,7 +220,7 @@ class ETAApiClient:
                     raise ETANotFoundError(f"{url} ist der Anlage nicht bekannt")
                 if response.status not in (200, 201):
                     grund = _grund_der_ablehnung(await response.text())
-                    raise ETAAntwortError(f"HTTP {response.status} für {url}{grund}")
+                    raise ETAAntwortError(f"HTTP {response.status} für {url}{grund}", response.status)
                 return await response.text()
         except asyncio.TimeoutError as err:
             raise ETAApiError(f"Zeitüberschreitung bei {url}") from err

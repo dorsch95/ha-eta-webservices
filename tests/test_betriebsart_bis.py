@@ -89,6 +89,48 @@ async def test_etwas_anderes_beendet_es(hass, auswahl, danach):
     assert auswahl.current_option == danach
 
 
+async def test_steht_die_taste_noch_auf_ein_wird_sie_immer_zurueckgestellt(hass, auswahl):
+    """Jemand hat am Display auf dauerndes Heizen gestellt, die Taste "bis zur nächsten Schaltzeit" blieb an.
+
+    Ohne das Zurückstellen stünde nach "Auto" wieder "bis zur nächsten Absenkzeit" da.
+    """
+    await waehlen(hass, auswahl, KOMMEN)
+    definition = auswahl.coordinator.select_defs["heizkreis_betriebsart"]["tasten"]
+    hass.session.geschrieben[definition["automatik"]["uri"]] = AUS
+    hass.session.geschrieben[definition["heizen"]["uri"]] = EIN
+    await auswahl.coordinator.async_refresh()
+    auswahl._handle_coordinator_update()
+    assert auswahl.current_option == "heizen"
+    assert await waehlen(hass, auswahl, "automatik") == [(KOMMEN, AUS), ("automatik", EIN)]
+    assert auswahl.current_option == "automatik"
+
+
+async def test_ohne_voreinstellung_geht_der_thermostat_nur_aus_eco_zurueck(hass, auswahl):
+    """Eine Automatisierung, die die Voreinstellung nur aufhebt, stellt nichts um, was nicht auf Eco steht."""
+    from eta_heating_ws.climate import ETAThermostat
+
+    thermostat = object.__new__(ETAThermostat)
+    thermostat.coordinator = auswahl.coordinator
+    thermostat._betriebsart = "heizkreis_betriebsart"
+    thermostat._context = None
+    thermostat.async_write_ha_state = lambda: None
+    auswahl.coordinator.betriebsart_auswahl["heizkreis_betriebsart"] = auswahl
+
+    async def ohne(vorher: str) -> str:
+        await waehlen(hass, auswahl, vorher)
+        hass.session.gesetzte_werte.clear()
+        await thermostat.async_set_preset_mode("none")
+        await auswahl.coordinator.async_refresh()
+        auswahl._handle_coordinator_update()
+        return auswahl.current_option
+
+    for vorher in ("automatik", "heizen", KOMMEN, "aus"):
+        assert await ohne(vorher) == vorher, vorher
+        assert hass.session.gesetzte_werte == [], vorher
+    assert await ohne("absenken") == "heizen"
+    assert await ohne(GEHEN) == "automatik"
+
+
 async def test_zur_schaltzeit_schreibt_die_integration_nichts(hass, auswahl):
     """Die Anlage stellt die Taste selbst zurück, danach gilt wieder das Zeitprogramm."""
     await waehlen(hass, auswahl, KOMMEN)

@@ -5874,7 +5874,9 @@ class EtaUebersichtKarte extends HTMLElement {
    * Quittiert eine Störung in Home Assistant. An die Heizung geht nichts.
    * Danach steht QUITTUNG_ZEIGEN lang da, dass sie dort weiter ansteht und
    * wo es sich zurücknehmen lässt, siehe _banner und _quittierteListe.
-   * Klappt es nicht, sagt Home Assistant es unten am Rand.
+   * Klappt es nicht, sagt Home Assistant es unten am Rand. Steht die
+   * Störung inzwischen nicht mehr an, ist nichts zu sagen: Sie verschwindet
+   * dann von selbst aus der Karte.
    */
   _quittieren(block, text) {
     const zeichnen = () => {
@@ -5885,17 +5887,18 @@ class EtaUebersichtKarte extends HTMLElement {
       if (!erledigt) return;
       this._quittung = { block, text, bis: Date.now() + QUITTUNG_ZEIGEN };
       zeichnen();
-      setTimeout(zeichnen, QUITTUNG_ZEIGEN + 50);
+      setTimeout(() => this.isConnected && zeichnen(), QUITTUNG_ZEIGEN + 50);
     });
   }
 
+  /** true: geändert. false: Es war nichts mehr zu ändern. null: Es hat nicht geklappt, das ist dann schon gesagt. */
   async _quittungSenden(block, meldung, quittiert) {
     try {
       const antwort = await this._hass.callWS({ type: "eta_heating_ws/stoerung_quittieren", eintrag: this._struktur.eintrag, block, meldung, quittiert });
       return Boolean(antwort?.erledigt);
     } catch {
       this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this._t.quittieren_fehler }, bubbles: true, composed: true }));
-      return false;
+      return null;
     }
   }
 
@@ -5913,7 +5916,7 @@ class EtaUebersichtKarte extends HTMLElement {
       if (!knopf) return;
       const { block, text } = liste[Number(knopf.dataset.zurueck)];
       knopf.disabled = true;
-      if (!(await this._quittungSenden(block, text, false))) {
+      if ((await this._quittungSenden(block, text, false)) === null) {
         knopf.disabled = false;
         return;
       }

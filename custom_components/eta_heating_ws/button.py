@@ -147,7 +147,15 @@ class ETAEntaschenKnopf(Gegenkontrolle, ButtonEntity):
         await self.coordinator.async_request_refresh()
 
 
-class ETAAscheboxAbbrechenKnopf(ButtonEntity):
+class _OhneEntaschen(ButtonEntity):
+    """Ein Knopf, der keine Entaschentaste ist."""
+
+    async def async_zuruecknehmen(self) -> None:
+        """Die Aktion "Entaschung zurücknehmen" gilt nur für die Knöpfe zum Entaschen."""
+        raise HomeAssistantError("Dieser Knopf ist keine Entaschentaste. Wähle einen Knopf zum Entaschen.")
+
+
+class ETAAscheboxAbbrechenKnopf(_OhneEntaschen):
     """Bricht den Aschebox-Plan ab - nur verfügbar, solange einer läuft."""
 
     _attr_has_entity_name = True
