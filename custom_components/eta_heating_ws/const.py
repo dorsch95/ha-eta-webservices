@@ -882,7 +882,7 @@ BETRIEBSART_BIS = {
 }
 """Heizen oder Absenken nur bis zur nächsten Schaltzeit, danach gilt wieder das Zeitprogramm.
 
-Dahinter stehen die Tasten "Kommen" und "Gehen" des Heizkreises. An einer
+Dahinter stehen zwei Tasten in der Regelung des Heizkreises. An einer
 laufenden Heizung nachgesehen: Die Auto-Taste bleibt dabei auf "Ein", die
 beiden schließen sich gegenseitig aus, und zur Schaltzeit stellt die
 Anlage sie selbst zurück.

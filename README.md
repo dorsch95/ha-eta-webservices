@@ -675,7 +675,7 @@ Findet die Integration am Heizkreis die Tasten **Auto**, **Heizen** und **Absenk
 | Heizen: Bis zur nächsten Absenkzeit | Heizbetrieb, auch die kommende Nacht hindurch. Danach gilt wieder **Auto** | `heizen_bis_absenkzeit` |
 | Absenken: Bis zur nächsten Heizzeit | Absenkbetrieb, danach gilt wieder **Auto** | `absenken_bis_heizzeit` |
 
-Die Worte sind dieselben wie am Display der Heizung. Die letzten beiden gibt es, wenn die Heizung ihre Tasten **Kommen** und **Gehen** dafür freigibt. In der Karte tippst du auf **Heizen** oder **Absenken** und wählst dann **Bis zur nächsten Absenkzeit** (beim Absenken: **Heizzeit**) oder **Dauernd**. Ohne **Dauernd** geht die Heizung später von selbst auf **Auto** zurück, auch wenn Home Assistant dann nicht läuft.
+Die Worte sind dieselben wie am Display der Heizung. Die letzten beiden gibt es nur, wenn die Heizung sie anbietet. In der Karte tippst du auf **Heizen** oder **Absenken** und wählst dann **Bis zur nächsten Absenkzeit** (beim Absenken: **Heizzeit**) oder **Dauernd**. Ohne **Dauernd** geht die Heizung später von selbst auf **Auto** zurück, auch wenn Home Assistant dann nicht läuft.
 
 Ob das Zeitprogramm gerade eine Heizzeit oder eine Absenkzeit hat, zeigt `sensor.eta_heizung_heizkreis_zeitprogramm` (bis `_8_`) als **Heizen** oder **Absenken**, in Automatisierungen `heizzeit` oder `absenkzeit`.
 
